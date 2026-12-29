@@ -93,7 +93,7 @@ const CH1_OUTCOME = {
 };
 
 // Wrap by glyph, keeping closing punctuation with the preceding word.
-function wrapLines(ctx, text, width) {
+export function wrapLines(ctx, text, width) {
   const lines = [];
   for (const paragraph of String(text || "").split("\n")) {
     let line = "";
@@ -374,11 +374,9 @@ export class GuideSystem {
     const target = obj?.target;
     if (!target) return;
     const adv = this.adv;
-    if (!adv.view.sees(target.x, target.y, 220) || adv.mapOpen) return;
+    if (adv.fighting || adv.mapOpen || !adv.view.sees(target.x, target.y, 220)) return; // 首领已经在打了，不用再标它原来站的地方
     ctx.save();
-    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + Math.sin(t * 4.5) * 0.18;
-    const glow = adv.map.colors ? adv.map.colors : null;
-    ctx.strokeStyle = "#f5c451"; ctx.lineWidth = 3; ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = "#f5c451"; ctx.lineWidth = 3;
     const k = (t * 0.8) % 1;
     ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(target.x, target.y, 24 + k * 42, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = 1;

@@ -4,16 +4,16 @@ import { ink } from "../combat-art.js";
 import { keyLabel, settingsStore } from "../settings.js";
 
 const TAU = Math.PI * 2, FONT = '"PingFang SC","Microsoft YaHei",sans-serif', INK = "#050817", CYAN = "#38f2ff", RED = "#ff4d5e", GOLD = "#ffd166";
-const RING = { x: 590, y: 1690, r: 46 }, DUMMY = { x: 830, y: 1735 };
+const RING = { x: 590, y: 1690, r: 46 }, DUMMY = { x: 830, y: 1735, r: 19 };
 const SWING = { rest: 1.15, warn: 1.05 }, REACH = 150, PARRY_GRACE = 0.12, NEXT_DELAY = 0.75, SKIP_GUARD = 1, ROOM = 340; // ROOM：木人周围多远算学招的空地
 
 const label = action => keyLabel(settingsStore.data.keybinds?.[action] || { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", dash: "Space" }[action]);
 const STEPS = [
   { id: "move", keys: () => [label("up"), label("left"), label("down"), label("right")], text: "走到光圈里", need: 1 },
-  { id: "slash", keys: () => ["左键"], text: "砍木人", need: 3 },
-  { id: "dash", keys: () => [label("dash")], text: "冲刺，可以躲开所有攻击", need: 2 },
-  { id: "parry", keys: () => ["右键"], text: "红圈收到底时，把木人的拳头弹开", need: 2 },
-  { id: "save", keys: () => [], text: "走到绿色存档点，倒下后会从这里站起来", need: 1 },
+  { id: "slash", keys: () => ["左键"], need: 3 },
+  { id: "dash", keys: () => [label("dash")], text: "冲刺两次，穿过木人再折返", need: 2 },
+  { id: "parry", keys: () => ["右键"], text: "红圈变金时，弹开木人的拳头", need: 2 },
+  { id: "save", keys: () => [], text: "走到绿色标记处，点亮存档点", need: 1 },
 ];
 
 export class FirstLesson {
@@ -21,7 +21,21 @@ export class FirstLesson {
     this.adv = adventure;
     this.game = adventure.game;
     this.reset();
-    this.game.events.on("slash", () => { if (this.active && STEPS[this.step].id === "slash") this._hitDummy(); });
+    this.game.events.on("slash", ({ weapon, attack, radius }) => {
+      const d = this.attackTarget;
+      if (!d) return;
+      const p = this.game.player;
+      const arc = (attack.isHeavy ? weapon.heavyArc : weapon.baseArc) * (attack.arcMult || 1);
+      if (this.game._pointInAttack(d.x, d.y, d.r, p.x, p.y, attack.aim, radius, arc, weapon.style === "lance")) this.hitDummy();
+    });
+    // 只跟踪练习时射出的箭。同一发散射和回旋箭都只记一次。
+    this.game.events.on("bow:shot", ({ shot }) => {
+      if (!this.attackTarget) return;
+      const volley = { hit: false };
+      for (const arrow of shot.arrows) {
+        this.arrows.set(arrow, { x: this.game.player.x, y: this.game.player.y, volley });
+      }
+    });
   }
 
   // 有过任何进度的存档都不用再教
@@ -30,16 +44,33 @@ export class FirstLesson {
   // 学招的那块空地
   static isRoom({ x, y }) { return Math.hypot(x - DUMMY.x, y - DUMMY.y) < ROOM; }
 
-  get active() { return this.adv.save.lesson === "on" && this.adv.map?.id === "city"; }
+  get active() { return this.adv.active && this.adv.save.lesson === "on" && this.adv.map?.id === "city"; }
 
-  reset() { this.step = 0; this.count = 0; this.wait = 0; this.age = 0; this.clock = 0; this.wobble = 0; this.arm = 0; this.missed = 0; this.dashing = false; this.dummy = { ...DUMMY }; }
+  get attackTarget() {
+    return this.active && this.stepId === "slash" && this.wait <= 0 && !this.adv.isModalOpen() ? this.dummy : null;
+  }
+  get stepId() { return STEPS[this.step].id; }
+
+  shrineAvailable(s) {
+    return !this.active || (this.stepId === "save" && s === this.adv.map.shrines[0]);
+  }
+  onBound(s) {
+    if (this.active && this.stepId === "save" && s.id === this.adv.save.shrine) this._score(s.x, s.y, "#5ef2c2");
+  }
+
+  reset() {
+    this.arrows = new WeakMap();
+    this.step = 0; this.count = 0; this.wait = 0; this.age = 0; this.clock = 0; this.wobble = 0; this.arm = 0; this.missed = 0;
+    this.dashing = false;
+    this.dummy = { ...DUMMY };
+  }
 
   begin() {
     if (!FirstLesson.neededBy(this.adv.save)) return;
     this.adv.save.lesson = "on";
     this.reset();
     const [x, y] = this.adv.map.street(DUMMY.x, DUMMY.y);
-    this.dummy = { x, y };
+    this.dummy = { x, y, r: DUMMY.r };
     document.body.classList.add("lesson-on");
   }
 
@@ -69,10 +100,27 @@ export class FirstLesson {
     g.audio.playPickup(true);
   }
 
-  _hitDummy() {
-    const g = this.game, p = g.player, d = this.dummy, far = Math.hypot(d.x - p.x, d.y - p.y), off = Math.atan2(d.y - p.y, d.x - p.x) - p.aimAngle;
-    if (far > REACH || (far > 60 && Math.cos(off) < 0.25)) return;
-    this.wobble = Math.sign(d.x - p.x || 1) * 0.42;
+  _checkArrows() {
+    const g = this.game, d = this.dummy;
+    for (let i = g.bullets.length - 1; i >= 0; i--) {
+      const arrow = g.bullets[i], prev = this.arrows.get(arrow);
+      if (!prev || prev.volley.hit) continue;
+      // 在前一帧与当前帧之间检测，兼容蓄力快箭和贴身射击。
+      const dx = arrow.x - prev.x, dy = arrow.y - prev.y;
+      const t = Math.max(0, Math.min(1, ((d.x - prev.x) * dx + (d.y - prev.y) * dy) / (dx * dx + dy * dy || 1)));
+      const dist = Math.hypot(d.x - prev.x - dx * t, d.y - prev.y - dy * t);
+      prev.x = arrow.x; prev.y = arrow.y;
+      if (dist > d.r + arrow.r) continue;
+      prev.volley.hit = true;
+      if (!arrow.pierce && arrow.bowType !== "return") g._removeBullet(i);
+      this.hitDummy();
+      if (this.wait > 0) break;
+    }
+  }
+
+  hitDummy() {
+    const g = this.game, d = this.dummy;
+    this.wobble = 0.42;
     g.vfx.spawnSparks(d.x, d.y - 24, 12, GOLD);
     g.hitstop = Math.max(g.hitstop, 0.04);
     g.audio.playWallSlam();
@@ -80,40 +128,47 @@ export class FirstLesson {
   }
 
   update(dt) {
-    if (!this.active || this.adv.guide.introActive) return;
-    const g = this.game, p = g.player, d = this.dummy, step = STEPS[this.step];
+    if (!this.active || this.adv.isModalOpen() || this.adv.down > 0 || dt <= 0) return;
+    const p = this.game.player, step = STEPS[this.step];
     this.age += dt;
     this.wobble *= Math.exp(-7 * dt);
     if (this.wait > 0) { if ((this.wait -= dt) <= 0) this._next(); return; }
     if (step.id === "move" && Math.hypot(p.x - RING.x, p.y - RING.y) < RING.r + 12) this._score(RING.x, RING.y, CYAN);
+    if (step.id === "slash" && this.game.bullets.length) this._checkArrows();
     if (step.id === "dash") {
       const dashing = p.dashTimer > 0;
       if (dashing && !this.dashing) this._score(p.x, p.y, CYAN);
       this.dashing = dashing;
     }
     if (step.id === "parry") this._swing(dt);
-    if (step.id === "save") { const s = g.world.map.shrines[0]; if (Math.hypot(p.x - s.x, p.y - s.y) < 78) this._score(s.x, s.y, "#5ef2c2"); }
+    // 老存档可能在教学前几步就绑定过，回到同一座信标时不会再触发绑定事件。
+    if (step.id === "save") {
+      const s = this.adv.map.shrines[0];
+      if (Math.hypot(p.x - s.x, p.y - s.y) < 62) this.onBound(s);
+    }
   }
 
   // 木人慢慢抬手、红圈收拢，然后挥一拳。没弹到只是被推开，不扣血
   _swing(dt) {
     const g = this.game, p = g.player, d = this.dummy, near = Math.hypot(d.x - p.x, d.y - p.y) < REACH;
-    if (!near && this.clock < SWING.rest) { this.clock = 0; this.arm = 0; return; }
+    if (!near) { this.clock = 0; this.arm = 0; return; }
     this.clock += dt;
     this.arm = Math.max(0, Math.min(1, (this.clock - SWING.rest) / SWING.warn));
     if (this.clock < SWING.rest + SWING.warn) return;
-    if (near && p.parryActive > 0) {
-      this.clock = 0; this.wobble = Math.sign(d.x - p.x || 1) * 0.6;
+    if (p.parryActive > 0) {
+      p.parryCd = 0; p.parryActive = 0; this.arm = 0;
+      this.clock = 0; this.wobble = 0.6;
       g.hitstop = Math.max(g.hitstop, 0.07); g.audio.playParry(); g.vfx.addShake(5); g.vfx.spawnSparks((d.x + p.x) / 2, (d.y + p.y) / 2 - 20, 22, GOLD);
       this.missed = 0; this._score((d.x + p.x) / 2, (d.y + p.y) / 2 - 16, GOLD);
     } else if (this.clock > SWING.rest + SWING.warn + PARRY_GRACE) {
-      this.clock = 0; this.missed++;
-      if (near) { const a = Math.atan2(p.y - d.y, p.x - d.x); p.vx += Math.cos(a) * 320; p.vy += Math.sin(a) * 320; g.audio.playWallSlam(); }
+      this.clock = 0; this.arm = 0; this.missed++;
+      const a = Math.atan2(p.y - d.y, p.x - d.x);
+      p.vx += Math.cos(a) * 320; p.vy += Math.sin(a) * 320; g.audio.playWallSlam();
     }
   }
 
   _next() {
-    this.step++; this.count = 0; this.clock = 0; this.arm = 0;
+    this.step++; this.count = 0; this.wait = 0; this.clock = 0; this.arm = 0;
     if (this.step >= STEPS.length) { this.step = STEPS.length - 1; this.finish(); }
   }
 
@@ -122,9 +177,15 @@ export class FirstLesson {
     if (!this.active || this.adv.guide.introActive) return;
     const id = STEPS[this.step].id, pulse = 0.6 + Math.sin(t * 5) * 0.25;
     ctx.save(); ctx.lineCap = "round";
-    if (id === "move") {
-      ctx.strokeStyle = CYAN; ctx.globalAlpha = pulse; ctx.lineWidth = 3;
-      for (const r of [RING.r, RING.r * 0.6]) { ctx.beginPath(); ctx.ellipse(RING.x, RING.y + 22, r, r * 0.42, 0, 0, TAU); ctx.stroke(); }
+    if (id === "move" || id === "save") {
+      const item = id === "move" ? RING : this.adv.map.shrines[0];
+      const y = item.y + (id === "move" ? 22 : 12);
+      ctx.strokeStyle = id === "move" ? CYAN : "#62f7c1";
+      ctx.globalAlpha = pulse;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(item.x, y, RING.r, RING.r * 0.42, 0, 0, TAU);
+      ctx.fillStyle = id === "move" ? "#26ddff26" : "#39ffab26";
+      ctx.fill(); ctx.stroke();
     }
     if (id === "parry" && this.arm > 0) {
       const p = this.game.player, r = 118 - this.arm * 82, ready = this.arm > 0.84;
@@ -139,41 +200,155 @@ export class FirstLesson {
   drawAbove(ctx) { if (this.active && !this.adv.guide.introActive && this.dummy.y > this.game.player.y) this._drawDummy(ctx); }
 
   _drawDummy(g) {
-    const { x, y } = this.dummy, face = this.game.player.x < x ? -1 : 1, hit = Math.abs(this.wobble);
-    g.save(); g.translate(x, y + 26); g.lineJoin = "round";
-    g.fillStyle = "rgba(1,4,18,0.6)"; g.beginPath(); g.ellipse(0, 2, 30, 9, 0, 0, TAU); g.fill();
-    ink(g, "M-16 0L-11 -7H11L16 0Z", "#4a3324", INK, 2.2);
-    g.rotate(this.wobble);
+    const { x, y } = this.dummy, face = this.game.player.x < x ? -1 : 1;
+    const hit = this.wobble > 0.18;
+    const ready = this.arm > 0.84;
+    const light = hit || ready ? GOLD : this.arm > 0 ? RED : CYAN;
+    const wood = hit ? "#ffebb8" : "#b37140", steel = "#3e4c64", rim = "#9daec6";
+    const plate = (path, fill, width = 1.85) => ink(g, path, fill, INK, width);
+    g.save(); g.translate(x, y + 26); g.lineJoin = "round"; g.lineCap = "round";
+    // 铆接底座固定在地面。受击时只有轴上的木桩和拳套后仰。
+    g.fillStyle = "#030813a8"; g.beginPath(); g.ellipse(0, 1, 26, 7, 0, 0, TAU); g.fill();
+    plate("M-18 -4L-11 -9H11L18 -4V1L11 5H-11L-18 1Z", "#20273c");
+    plate("M-18 -4L-11 -9H11L18 -4L10 0H-10Z", steel, 1.4);
+    ink(g, "M-15 -4L-10 -7H-6L-11 -3ZM12 -5L15 -3L10 -1L7 -2Z", rim);
     g.scale(face, 1);
-    ink(g, "M-3.5 -6V-24H3.5V-6Z", "#6b4a30", INK, 2);
-    const arm = (sx, a, len) => { g.save(); g.translate(sx, -46); g.rotate(a); ink(g, `M-3 -3.4H${len}V3.4H-3Z`, "#8a6240", INK, 2); ink(g, `M${len - 5} -5.4H${len + 6}V5.4H${len - 5}Z`, "#c9d4e6", INK, 2); g.restore(); };
-    arm(-9, 2.5, 15);
-    ink(g, "M-13 -22L-15 -48L-8 -54H8L15 -48L13 -22L6 -18H-6Z", hit > 0.18 ? "#f3dcb4" : "#b98a55", INK, 2.2);
-    ink(g, "M-13.6 -30H13.6M-14.6 -42H14.6", null, "#7a5433", 3);
-    ink(g, "M0 -44L8 -36L0 -28L-8 -36Z", CYAN, INK, 1.8);
-    ink(g, "M-9 -56L-7 -70H7L9 -56L5 -52H-5Z", "#8a6240", INK, 2.2);
-    ink(g, "M-1 -63H7L5 -59H0Z", this.arm > 0 ? RED : "#e9f6ff");
-    arm(9, this.arm > 0 ? -2.3 * this.arm + 0.1 : 0.35, 17);
+    g.rotate(-this.wobble);
+    plate("M-5 -5L-6 -28H6L5 -5L1 -2Z", "#674437");
+    ink(g, "M-3 -23H0V-5L-3 -6Z", "#d79751");
+    plate("M-9 -7L-6 -12H6L9 -7V-3L-3 -2L-9 -4Z", steel, 1.5);
+    ink(g, "M-5 -10L3 -10L4 -8L-6 -7Z", rim);
+    // 双节木臂。预备时收肘，最后一拍沿着玩家方向出拳。
+    const arm = (near, a, bend) => {
+      g.save();
+      g.translate(near ? 9 : -10, -42);
+      g.rotate(a);
+      plate("M-4 -4H10L14 0L10 4H-4Z", "#8b5737");
+      ink(g, "M0 -3H9L8 -1H1Z", "#edb875");
+      g.translate(11, 0);
+      g.rotate(bend);
+      plate("M-4 -3L0 -5L8 -4L11 0L7 4L0 5L-4 2Z", steel);
+      ink(g, "M-1 -3L5 -3L3 -1H-2Z", rim);
+      plate("M5 -6L13 -7L17 -3L16 4L12 7L5 5Z", near ? "#b33137" : "#772635");
+      ink(g, "M6 -5L12 -6L15 -3L9 -2Z", "#ff9878");
+      ink(g, "M6 2L11 4L15 1L15 4L12 6L6 5Z", "#561932");
+      if (near) ink(g, "M12 -2L16 -3L15 2L13 2Z", light);
+      g.restore();
+    };
+    arm(false, 2.22, -0.74);
+    plate("M-10 -54L7 -55L15 -48L12 -22L5 -17L-8 -18L-14 -25L-16 -45Z", wood, 2.3);
+    ink(g, "M-14 -46L-8 -50L-7 -25L-2 -19L-9 -21L-12 -26Z", "#704031");
+    ink(g, "M1 -51L6 -52L10 -47L8 -27L5 -23Z", "#f0b369");
+    ink(g, "M-5 -51L-4 -43M-6 -35L-4 -25M4 -32L3 -24M10 -44L8 -36", null, "#693931", 1.1);
+    plate("M-15 -30L2 -27L13 -30L12 -24L3 -21L-14 -24Z", steel, 1.3);
+    ink(g, "M-10 -28L1 -26L11 -28L8 -26L1 -24Z", rim);
+    plate("M-15 -47L-6 -51L4 -48L13 -51L16 -45L5 -40L-13 -42Z", "#232e47");
+    ink(g, "M-12 -46L-7 -49L3 -46L12 -49L10 -46L3 -44Z", rim);
+    plate("M2 -46L12 -36L2 -26L-8 -36Z", INK);
+    ink(g, "M2 -44L10 -36L2 -28L-6 -36ZM2 -41L-3 -36L2 -31L7 -36Z", light);
+    ink(g, "M2 -39L5 -36L2 -33L-1 -36Z", "#fff5d8");
+    plate("M-10 -68L-5 -72L7 -71L12 -66L10 -55L4 -50L-7 -53L-11 -59Z", wood, 2);
+    ink(g, "M-9 -67L-4 -71H6L10 -67L4 -66Z", "#f5c78a");
+    ink(g, "M-9 -65L-4 -64L-5 -54L-9 -59Z", "#6d402e");
+    plate("M-9 -64L4 -62L12 -65L12 -58L4 -55L-8 -58Z", INK, 1.4);
+    ink(g, "M-2 -61L4 -60L11 -63L9 -59L4 -57Z", light);
+    ink(g, "M4 -60L10 -62L7 -60L4 -59Z", "#fffbe0");
+    const punch = Math.max(0, (this.arm - 0.84) / 0.16);
+    arm(true, (0.54 - this.arm * 1.75) * (1 - punch), (-0.95 + this.arm * 0.68) * (1 - punch));
+    plate("M6 -47L12 -49L17 -45L16 -39L11 -36L5 -40Z", steel, 1.6);
+    ink(g, "M7 -45L12 -47L15 -44L11 -45L7 -42Z", rim);
     g.restore();
   }
 
+  // 提示跟随当前步骤和实际兵器。走远时先引回目标，避免一直等木人挥拳。
+  _instruction() {
+    const step = STEPS[this.step], { player, weapon } = this.game;
+    const distance = Math.hypot(this.dummy.x - player.x, this.dummy.y - player.y);
+    const move = STEPS[0].keys;
+    if (step.id === "slash") {
+      if (weapon.id === "bow") return { keys: ["按住左键"], text: "瞄准木人，松开射箭", target: this.dummy };
+      if (distance > weapon.baseRange * player.rangeMult + this.dummy.r + 8)
+        return { keys: move(), text: "靠近木人", target: this.dummy };
+      if (weapon.id === "chainsaw") {
+        const dry = player.chainsawState?.outOfFuel;
+        return { keys: [dry ? "左键" : "按住左键"], text: dry ? "挥动锯身敲击木人" : "对准木人，持续锯击" };
+      }
+      const verb = { gauntlets: "出拳击打", lance: "瞄准并刺向", hammer: "挥锤击打", anchor: "挥锚击打" }[weapon.id] || "攻击";
+      return { keys: step.keys(), text: verb + "木人" };
+    }
+    if (step.id === "parry") {
+      if (distance >= REACH) return { keys: move(), text: "靠近木人，等它出拳", target: this.dummy };
+      if (this.arm > 0.84) return { keys: this.missed >= 2 ? [label("parry")] : step.keys(), text: "现在弹反" };
+      if (this.missed >= 2) return { keys: [label("parry")], text: "也能用键盘弹反，等红圈变金再按" };
+    }
+    const target = step.id === "save" ? this.adv.map.shrines[0] : step.id === "move" ? RING : null;
+    return { keys: step.keys(), text: step.text, target };
+  }
+
+  _pointer(ctx, w, h, target) {
+    const g = this.game;
+    const dx = (target.x - g.camX) * g.camScale, dy = (target.y - g.camY) * g.camScale;
+    const lift = target === RING ? 25 : 65;
+    const top = h / 2 + dy - lift * g.camScale;
+    const visible = Math.abs(dx) < w / 2 - 45 && top > 40 && h / 2 + dy < h * 0.74;
+    const color = this.stepId === "save" ? "#62f7c1" : this.stepId === "move" ? CYAN : GOLD;
+    ctx.save();
+    if (visible) {
+      ctx.translate(w / 2 + dx, top + Math.sin(g.time * 4) * 4);
+    } else {
+      const t = Math.min((w / 2 - 48) / Math.abs(dx || 1), (dy > 0 ? h * 0.19 : h / 2 - 54) / Math.abs(dy || 1));
+      ctx.translate(w / 2 + dx * t, h / 2 + dy * t);
+      ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+    }
+    const size = Math.max(1, h / 850);
+    ctx.scale(size, size);
+    ink(ctx, "M-13 -8L0 -3L13 -8L0 8Z", color, INK, 2);
+    ink(ctx, "M-7 -12L0 -10L7 -12L0 -6Z", "#fff8e5");
+    ctx.restore();
+  }
+
   drawScreen(ctx, w, h) {
-    if (!this.active || this.adv.guide.introActive) return;
-    const step = STEPS[this.step], done = this.wait > 0, keys = step.keys(), cy = h * 0.8, k = Math.max(1, h / 900);
+    if (!this.active || this.adv.isModalOpen() || this.adv.down > 0) return;
+    const step = STEPS[this.step], done = this.wait > 0, cy = h * 0.82;
+    const tip = this._instruction();
+    const keys = done ? [] : tip.keys;
+    const parryNow = !done && step.id === "parry" && this.arm > 0.84;
+    const text = done ? ["到达光圈", "命中木人", "冲刺完成", "弹反成功", "存档点已点亮"][this.step] : tip.text;
+    if (!done && tip.target) this._pointer(ctx, w, h, tip.target);
     ctx.save(); ctx.textBaseline = "middle"; ctx.textAlign = "left";
     const shade = ctx.createLinearGradient(0, h * 0.66, 0, h); shade.addColorStop(0, "rgba(2,5,14,0)"); shade.addColorStop(1, "rgba(2,5,14,0.82)"); ctx.fillStyle = shade; ctx.fillRect(0, h * 0.66, w, h * 0.34);
-    ctx.font = `700 ${17 * k}px ${FONT}`; const caps = keys.map(t => Math.max(34 * k, ctx.measureText(t).width + 20 * k));
-    ctx.font = `700 ${25 * k}px ${FONT}`; const textW = ctx.measureText(step.text).width, gap = keys.length ? 20 * k : 0;
-    let x = (w - caps.reduce((a, b) => a + b + 7 * k, 0) - gap - textW) / 2;
-    ctx.globalAlpha = done ? 0.45 : 1;
-    ctx.font = `700 ${17 * k}px ${FONT}`;
-    keys.forEach((t, i) => { ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(x, cy - 17 * k, caps[i], 34 * k, 6 * k); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(t, x + caps[i] / 2, cy + 1); x += caps[i] + 7 * k; });
-    ctx.textAlign = "left"; ctx.font = `700 ${25 * k}px ${FONT}`; ctx.fillStyle = "#fff"; ctx.fillText(step.text, x + gap, cy + 1);
-    ctx.globalAlpha = 1;
-    // 做了几次
-    const n = step.need, size = 26 * k; for (let i = 0; i < n && n > 1; i++) { ctx.fillStyle = i < this.count ? CYAN : "rgba(255,255,255,0.22)"; ctx.fillRect(w / 2 - n * size / 2 + i * size + 3, cy + 34 * k, size - 6, 3 * k); }
-    if (step.id === "parry" && this.missed > 1) { ctx.textAlign = "center"; ctx.font = `600 ${15 * k}px ${FONT}`; ctx.fillStyle = GOLD; ctx.fillText("圈变成金色的那一刻按右键", w / 2, cy + 58 * k); }
-    ctx.textAlign = "right"; ctx.font = `600 ${13 * k}px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.fillText(`${this.step + 1} / ${STEPS.length}    回车  跳过教学`, w - 26 * k, h - 26 * k);
+    let k = Math.max(1, h / 900);
+    ctx.font = `750 17px ${FONT}`;
+    const caps = keys.map(t => Math.max(34, ctx.measureText(t).width + 19));
+    ctx.font = `800 25px ${FONT}`;
+    const gap = keys.length ? 18 : 0;
+    const width = caps.reduce((a, b) => a + b, 0) + Math.max(0, caps.length - 1) * 6 + gap + ctx.measureText(text).width;
+    k = Math.min(k, (w - 60) / width);
+    ctx.save(); ctx.translate(w / 2, cy); ctx.scale(k, k);
+    let x = -width / 2;
+    ctx.font = `750 17px ${FONT}`;
+    ctx.textAlign = "center";
+    keys.forEach((t, i) => {
+      const cap = caps[i];
+      ctx.save(); ctx.translate(x + cap / 2, 0); ctx.transform(1, 0, -0.14, 1, 0, 0);
+      ctx.fillStyle = "#11172cf0"; ctx.fillRect(-cap / 2, -16, cap, 32);
+      ctx.lineWidth = 1.4; ctx.strokeStyle = "#e4edf9"; ctx.strokeRect(-cap / 2, -16, cap, 32);
+      ctx.restore();
+      ctx.fillStyle = "#fff"; ctx.fillText(t, x + cap / 2, 1);
+      x += cap + 6;
+    });
+    ctx.textAlign = "left"; ctx.font = `800 25px ${FONT}`;
+    ctx.fillStyle = done ? "#76f7ce" : parryNow ? GOLD : "#fff9ef";
+    ctx.fillText(text, x + (keys.length ? gap - 6 : 0), 1);
+    // 命中数随动作填写，避免连续挥刀时把数字叠在主角身上。
+    if (step.need > 1) for (let i = 0; i < step.need; i++) {
+      ctx.fillStyle = i < this.count ? CYAN : "#ffffff59";
+      ctx.fillRect((i - step.need / 2) * 32 + 3, 31, 26, 4);
+    }
+    ctx.restore();
+    ctx.textAlign = "right"; ctx.font = `600 ${14 * k}px ${FONT}`; ctx.fillStyle = "#b0b8ca";
+    const skip = this.age > SKIP_GUARD ? "    回车  跳过教学" : "";
+    ctx.fillText(`${this.step + 1} / ${STEPS.length}${skip}`, w - 26 * k, h - 26 * k);
     ctx.restore();
   }
 }

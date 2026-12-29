@@ -283,6 +283,8 @@ function performBluntClub(game, p, st) {
 
   st.bluntCd = CHAINSAW_CONFIG.bluntCd / (p.atkSpeedMult || 1);
   st.bluntSwings++;
+  const lesson = game.world?.lesson, target = lesson?.attackTarget;
+  if (target && game._pointInAttack(target.x, target.y, target.r, p.x, p.y, aim, range, arc, false)) lesson.hitDummy();
   p.slashSwingTimer = 0.24;
 
   // Dull iron-gray blunt club swing arc (zero fiery saw teeth!)
@@ -346,6 +348,8 @@ function performSawTick(game, p, st) {
   const tipY = p.y + Math.sin(aim) * (len * 0.65);
 
   st.totalTicks++;
+  const lesson = game.world?.lesson, target = lesson?.attackTarget;
+  if (target && pointInSawCapsule(target.x, target.y, target.r, p.x, p.y, aim, len, halfW)) lesson.hitDummy();
 
   for (const br of (game.barrels || []).slice().reverse()) {
     if (!br || br.hp <= 0) continue;

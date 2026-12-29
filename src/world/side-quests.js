@@ -730,8 +730,8 @@ export class SideQuestSystem {
       <div class="sbsq-panel">
         <div class="sbsq-head">
           <div>
-            <div class="sbsq-title">${iconSvg("clash")}<span>裂渊城 · 十条支线委托（${doneCount} / ${SIDE_QUESTS.length}）</span></div>
-            <div class="sbsq-sub">涵盖找人、护送、清据点、追赃、解谜五类十种不重复目标 · 每完成 3 条永久 +6 最大生命</div>
+            <div class="sbsq-title">城里的委托 ${doneCount} / ${SIDE_QUESTS.length}</div>
+            <div class="sbsq-sub">一次追踪一条，每做完 3 条最大生命永久 +6</div>
           </div>
           <button type="button" class="sbsq-close" id="sbsq-close">关闭 [J / ESC]</button>
         </div>

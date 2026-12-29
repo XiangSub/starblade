@@ -1,0 +1,159 @@
+// 教学从新存档走到第一章巡逻。通过实际输入事件操作，不给教学改步数或填命中数。
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const port = process.env.PORT || "18463";
+const server = spawn(process.execPath, ["server.mjs"], {
+  cwd: new URL("../", import.meta.url), env: { ...process.env, PORT: port, NO_OPEN: "1" },
+});
+let browser;
+try {
+  await once(server.stdout, "data");
+  browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  page.setDefaultTimeout(8000);
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto(`http://127.0.0.1:${port}/?seed=1234`);
+  await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
+  const weapons = await page.locator("#weapon-picker button").evaluateAll(els => els.map(el => el.dataset.weapon));
+  assert.equal(weapons.length, 10);
+
+  for (const weapon of [...weapons, "chainsaw-dry"]) {
+    const equipped = weapon.split("-")[0];
+    if (weapon !== weapons[0]) await page.reload();
+    await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
+    await page.click("#btn-armory");
+    await page.click(`#weapon-picker [data-weapon="${equipped}"]`);
+    await page.click("#btn-armory-close");
+    await page.click("#btn-adventure");
+    await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active);
+    await page.keyboard.press("Escape");
+    const result = await page.evaluate(dry => {
+      const g = window.__STARBLADE__, w = g.world, l = w.lesson, p = g.player;
+      g._loop = () => {};
+      g.audio.muted = true;
+      const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code }));
+      const mouse = (type, button = 0, dir = 1) => g.canvas.dispatchEvent(new MouseEvent(type, {
+        bubbles: true, button, clientX: innerWidth / 2 + 450 * dir, clientY: innerHeight / 2,
+      }));
+      const tick = (n = 1) => {
+        for (let i = 0; i < n; i++) {
+          g._stepPlaying(1 / 60);
+          if (l.active && g.enemies.length) throw Error("教学区刷出了敌人");
+        }
+      };
+      const until = (test, frames, note) => {
+        while (!test() && frames-- > 0) tick();
+        if (!test()) throw Error(`${g.weapon.id} ${note} step=${l.stepId} count=${l.count} x=${p.x} y=${p.y}`);
+      };
+      const walk = (code, test) => {
+        key(code, true);
+        until(test, 160, code);
+        key(code, false);
+        tick(16);
+      };
+      const aim = dir => { mouse("mousemove", 0, dir); tick(12); };
+      const attack = dir => {
+        aim(dir);
+        mouse("mousedown", 0, dir);
+        tick(5);
+        mouse("mouseup", 0, dir);
+        tick(35);
+      };
+      const dash = code => {
+        key(code, true);
+        key("Space", true); tick(); key("Space", false);
+        tick(6); key(code, false);
+        tick(22);
+      };
+      g._render();
+      walk("KeyD", () => p.x >= 590);
+      until(() => l.stepId === "slash", 80, "没到光圈");
+      if (g.weapon.id !== "bow") walk("KeyD", () => p.x > l.dummy.x - 98);
+      if (w.save.shrine) throw Error("练习中就绑定了存档点");
+      g._render();
+      if (g.weapon.chargePrimary) {
+        attack(-1);
+        if (l.count) throw Error("向反方向攻击也算命中");
+      }
+      if (dry) {
+        aim(-1); mouse("mousedown", 0, -1);
+        until(() => p.chainsawState.outOfFuel, 450, "链锯没有耗尽燃料");
+        mouse("mouseup", 0, -1); tick(40);
+        if (l.count) throw Error("背向木人空转也算命中");
+      }
+      if (g.weapon.id === "bow") {
+        const switchArrow = () => { key("KeyT", true); key("KeyT", false); };
+        switchArrow();
+        attack(1);
+        if (p.bowState.last.arrowType !== "scatter" || l.count !== 1) throw Error("散射没有按一次松弦记一次命中");
+        switchArrow(); switchArrow();
+        attack(1); tick(26);
+        if (p.bowState.last.arrowType !== "return" || l.count !== 2) throw Error("回箭重复计分或漏计");
+        switchArrow();
+      }
+      for (let i = 0; i < 5 && l.stepId === "slash" && l.wait <= 0; i++) attack(1);
+      until(() => l.stepId === "dash", 80, "打不动木人");
+      dash("KeyD"); dash("KeyA");
+      until(() => l.stepId === "parry", 90, "冲刺不计数");
+      if (g.weapon.id === "katana") {
+        walk("KeyA", () => p.x < 470);
+        tick(160); g._render();
+        if (l.count || l.arm || !l._instruction().target) throw Error("远离木人时还在出拳或丢失了方向");
+      }
+      if (p.x < l.dummy.x - 130) walk("KeyD", () => p.x > l.dummy.x - 110);
+      if (p.x > l.dummy.x + 130) walk("KeyA", () => p.x < l.dummy.x + 110);
+      for (let i = 1; i <= 2; i++) {
+        until(() => l.arm > 0.86, 190, "木人不出拳");
+        g._render();
+        mouse("mousedown", 2); tick(2); mouse("mouseup", 2);
+        until(() => l.count === i, 23, "弹反没计数");
+        if (p.parryCd !== 0) throw Error("弹反成功没有刷新冷却");
+      }
+      until(() => l.stepId === "save", 80, "没有进入存档教学");
+      g._render();
+      walk("KeyA", () => p.x <= 624);
+      until(() => !l.active, 100, "没完成教学");
+      if (w.save.ch1Step !== 1) throw Error("教学已经点亮了雨港存档点，主线却又让玩家点一次");
+      g._syncHud(); g._render();
+      // 直接跟随第一个巡逻目标，使用方向键和鼠标实打，确认首杀计入主线。
+      if (g.weapon.id === "katana") {
+        const foe = w.story.spot, left = w.story.left;
+        for (let i = 0; i < 360 && foe.hp > 0; i++) {
+          const dx = foe.x - p.x, dy = foe.y - p.y, distance = Math.hypot(dx, dy);
+          for (const [code, held] of [["KeyD", dx > 30], ["KeyA", dx < -30], ["KeyW", dy < -30], ["KeyS", dy > 30]]) {
+            const moving = held && distance > 65;
+            if (g.keys.has(code) !== moving) key(code, moving);
+          }
+          const opts = { bubbles: true, button: 0, clientX: innerWidth / 2 + (foe.x - g.camX) * g.camScale,
+            clientY: innerHeight / 2 + (foe.y - g.camY) * g.camScale };
+          g.canvas.dispatchEvent(new MouseEvent("mousemove", opts));
+          if (distance < 100 && !g.lmbDown) g.canvas.dispatchEvent(new MouseEvent("mousedown", opts));
+          tick();
+        }
+        mouse("mouseup");
+        if (w.story.left >= left || g.stats.kills < 1) throw Error("首次巡逻战未推进");
+      }
+      const saved = JSON.parse(localStorage.getItem("starblade_adventure_v1"));
+      return { weapon: g.weapon.id, lesson: saved.lesson, checkpoint: saved.shrine,
+        patrols: w.story.left, enemies: g.enemies.length, mode: g.mode, errors: g.frameErrorCount || 0 };
+    }, weapon === "chainsaw-dry");
+    assert.equal(result.weapon, equipped);
+    assert.equal(result.lesson, "done");
+    assert.equal(result.checkpoint, "harbor");
+    assert.ok(result.patrols > 0 && result.enemies > 0, `巡逻任务没有目标：${JSON.stringify(result)}`);
+    assert.equal(result.mode, "playing");
+    assert.equal(result.errors, 0);
+    console.log(weapon, "教学通过，雨港巡逻剩余", result.patrols);
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server.kill();
+}

@@ -100,7 +100,7 @@ let browser;
       for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 20) { cover++; hash = Math.imul(hash ^ (d[k] + d[k + 1] * 3 + d[k + 2] * 7 + d[k + 3]), 16777619) >>> 0; }
       return { kind, hash: String(hash), cover };
     });
-    const chartUsesGuide = w._chart.toString().includes("drawGuideMarker") && w._drawMap.toString().includes("GUIDE_LEGEND");
+    const chartUsesGuide = w._chart.toString().includes("drawGuideMarker") && (await (await fetch("/src/world/map-screen.js")).text()).includes("GUIDE_LEGEND");
     const screenUsesGuide = w.screen.toString().includes("guide.drawScreen") && !w.screen.toString().includes("story.drawScreen") && !w.screen.toString().includes("sideQuests.drawScreen");
     const streetCardGone = !w.streetEvents.drawScreen.toString().includes("街头事件 ·");
     const tutorial = await import("/src/tutorial.js");

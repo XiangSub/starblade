@@ -102,8 +102,8 @@ export function collectDynamicLights(game, transientLights = []) {
       kind: "explosion",
       x: r.x,
       y: r.y,
-      radius: Math.max(170, (r.maxR || 120) * 1.45),
-      intensity: 0.82 * f,
+      radius: Math.min(200, (r.maxR || 120) * 1.1), // 圈一多，整块地面就被染成一种颜色
+      intensity: 0.42 * f,
       color: col,
       rgb: hexToRgb(col),
       castShadow: f > 0.35 && (r.maxR || 0) >= 95,

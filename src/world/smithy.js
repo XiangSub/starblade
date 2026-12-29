@@ -3,7 +3,7 @@ import { iconSvg } from "../icons.js";
 import { FOLK } from "./city-data.js";
 import { CITY_SECRETS } from "./city-mechanics.js";
 import { WEAPON_TREES } from "./move-tree.js";
-import { folkPortrait } from "./folk.js";
+import { keeperPoster } from "./keeper-art.js";
 
 export const FORGE_UPGRADES = [
   {
@@ -269,14 +269,14 @@ export class BladesmithForge {
       <div class="sbsm-panel">
         <div class="sbsm-head">
           <div class="sbsm-head-left">
-            <img class="sbsm-av" src="${folkPortrait("bladesmith", FOLK.bladesmith)}" alt="老铁" draggable="false">
+            <img class="sbsm-av" src="${keeperPoster("bladesmith")}" alt="老铁" draggable="false">
             <div>
-              <div class="sbsm-title">${iconSvg("heavy")}<span>老铁的修刀铺 · 永久星刃锻造（${totalForgeLv}/${maxForgeLv}）</span></div>
-              <div class="sbsm-sub">所有锻造、招式、能力与最大生命上限均永久留存档案，冒险模式绝不出现随机三选一</div>
+              <div class="sbsm-title">老铁的修刀铺</div>
+              <div class="sbsm-sub">锻好的本事永久有效，倒下也不会丢 · 已锻 ${totalForgeLv} / ${maxForgeLv}</div>
             </div>
           </div>
           <div class="sbsm-right">
-            <span class="sbsm-shards">✦ ${shards} 星尘</span>
+            <span class="sbsm-shards">持有星尘 ✦ ${shards}</span>
             <button type="button" class="sbsm-close" id="sbsm-close">离开 [ESC]</button>
           </div>
         </div>

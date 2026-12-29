@@ -146,9 +146,22 @@ try {
       step(0.25);
     }
 
+    // 6. 回归保护：太刀居合闪光过期后再出刀，绝不能被收械系统强行改成真·居合必暴
+    g.selectWeapon("katana");
+    p.x = 740; p.y = 1715; p.vx = 0; p.vy = 0; p.aimAngle = 0; p.slashCd = 0; p.slashSwingTimer = 0;
+    g.enemies = [];
+    p.sheathe.phase = "stowed";
+    p.sheathe.stow = 1;
+    p.sheathe.firstDrawReady = true;
+    p.sheathe.firstDrawCd = 0;
+    p.sheathe.firstDrawGrace = 0;
+    p.iaijutsu = { idle: 1.2, ready: true, flashTimer: 0, lastDraw: null };
+    g._trySlash();
+    const lateKatanaDraw = p.iaijutsu?.lastDraw || null;
+
     return {
       startPhase, afterRDrawStart, afterRDrawDone, afterRSheatheStart, afterRSheatheDone,
-      afterAutoSheathe, midSheathe, afterCancelSlash, perWeapon,
+      afterAutoSheathe, midSheathe, afterCancelSlash, perWeapon, lateKatanaDraw,
     };
   });
 
@@ -177,6 +190,9 @@ try {
       assert.equal(info.extra, true, `${id} 初拔专属特性未生效`);
     }
   }
+
+  assert.equal(report.lateKatanaDraw?.isJust, false, "太刀居合闪光过期后不应判定为真·居合");
+  assert.equal(Boolean(report.lateKatanaDraw?.forceCrit), false, "太刀居合闪光过期后不应强行必暴");
 
   console.log(JSON.stringify(report, null, 2));
   console.log("十把兵器收械/拔刃/R键切换/初拔首击检查全部通过");

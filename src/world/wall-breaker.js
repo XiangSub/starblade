@@ -4,6 +4,7 @@ import { glow, FONT } from "./city.js";
 import { isReady } from "./pacing.js";
 
 const TAU = Math.PI * 2;
+const WALL_NEAR = 185; // 离裂墙这么近才提示怎么砸
 
 // 全城 5 处带清晰裂纹标记的封锁墙（未击碎前物理阻挡通行，蓄力末击击碎后永久打通新路！）
 export const BREAKABLE_WALLS = [
@@ -47,6 +48,7 @@ export class WallBreaker {
         const p = d.player;
         g.audio?.playWallSlam?.();
         g.vfx?.addShake?.(9);
+        if (!this.nearWall(p)) return; // 平时打怪也会走到这里，圈和字只在真的能砸墙时出
         g.vfx?.addRing?.(p.x + Math.cos(d.attack.aim) * 44, p.y + Math.sin(d.attack.aim) * 44, 145, "#ffd166", 7, 0.32);
         g.vfx?.spawnSparks?.(p.x + Math.cos(d.attack.aim) * 44, p.y + Math.sin(d.attack.aim) * 44, 22, "#ffd166", d.attack.aim, 1.4, 140, 380);
         g.vfx?.addText?.(p.x, p.y - 46, "破墙重击!", "#ffd166", 20, -48, 0.78);
@@ -212,6 +214,14 @@ export class WallBreaker {
     this._tickCommon(dt);
   }
 
+  // 旁边有没有还没砸开的裂墙
+  nearWall(p) {
+    if (!this.adv.active) return !!this.game.sandbox;
+    if (this.adv.map.id !== "city") return false;
+    const broken = this.adv.save.brokenWalls || [];
+    return BREAKABLE_WALLS.some(bw => { const [x, y] = wallCenter(bw); return !broken.includes(bw.id) && Math.hypot(p.x - x, p.y - y) < WALL_NEAR; });
+  }
+
   updateSandbox(dt) {
     this._tickCommon(dt);
     const sw = this.sandboxWall;
@@ -238,7 +248,7 @@ export class WallBreaker {
         }
       } else {
         // Keep distant masonry subdued until the player can use the side tools.
-        if (!isReady(this.game, "sideTools") || Math.hypot(this.game.player.x - cx, this.game.player.y - cy) >= 185) continue;
+        if (!isReady(this.game, "sideTools") || Math.hypot(this.game.player.x - cx, this.game.player.y - cy) >= WALL_NEAR) continue;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         ctx.globalAlpha = 0.24 + Math.sin(t * 4.5 + cx) * 0.08;
@@ -259,8 +269,8 @@ export class WallBreaker {
     const p = this.game.player;
     ctx.save();
 
-    // 1. Charge aura ring around hero when charging a Heavy Finisher!
-    if (this.charge > 0.15) {
+    // 1. 蓄力圈：只在裂墙旁边画，不然整场战斗主角身上都套着一个黄圈
+    if (this.charge > 0.15 && this.nearWall(p)) {
       const ready = this.charge >= 0.42;
       const r = 34 - this.charge * 10;
       ctx.strokeStyle = ready ? "#ffd166" : "rgba(255, 209, 102, 0.65)";

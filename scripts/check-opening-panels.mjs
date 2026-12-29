@@ -37,6 +37,8 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__.world?.guide?.introActive);
   await page.waitForTimeout(350);
   await capture("opening");
+  const stuck = await page.evaluate(() => { const g = window.__STARBLADE__; g.vfx.addRing(g.player.x, g.player.y, 60, "#38f2ff", 4, 0.3); for (let i = 0; i < 90; i++) g._stepPlaying(1 / 120); return { rings: g.vfx.rings.length, intro: g.world.guide.introActive }; });
+  assert.deepEqual(stuck, { rings: 0, intro: true }, "开场对白时，特效定在主角身上不消失");
   const labels = await page.evaluate(() => {
     const g = window.__STARBLADE__, w = g.world;
     const words = [], fill = g.ctx.fillText;

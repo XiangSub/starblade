@@ -1,11 +1,11 @@
 // V0054: Skybridge Market Shop — Permanent Adventure Upgrades & Supplies (NO random 3-choice roguelike cards!)
-import { remapKey } from "../settings.js";
+import { remapKey, keyLabel, settingsStore } from "../settings.js";
 // Uses vector icons from icons.js; persists purchases in adventure.save.bought so they carry across deaths & reloads.
 
 import { iconSvg } from "../icons.js";
-import { CITY_W, CITY_H, FOLK } from "./city-data.js";
+import { CITY_W, CITY_H } from "./city-data.js";
 import { ACTIVE_ITEMS } from "./active-items.js";
-import { folkPortrait } from "./folk.js";
+import { keeperPoster } from "./keeper-art.js";
 
 export const SHOP_STOCK = [
   {
@@ -15,7 +15,7 @@ export const SHOP_STOCK = [
     color: "#5ef2c2",
     max: 3,
     costs: [60, 95, 135],
-    desc: "冒险模式永久最大生命 +25，并立刻回满当前生命。",
+    desc: "最大生命永久 +25，买下就回满。",
     apply(adv, game) {
       game.player.maxHp += 25;
       game.player.hp = game.player.maxHp;
@@ -28,7 +28,7 @@ export const SHOP_STOCK = [
     color: "#38f2ff",
     max: 3,
     costs: [75, 115, 160],
-    desc: "冒险模式永久武器伤害 +12%，对首领同样生效。",
+    desc: "武器伤害永久 +12%，打首领也算。",
     apply(adv, game) {
       game.player.dmgMult *= 1.12;
     },
@@ -40,7 +40,7 @@ export const SHOP_STOCK = [
     color: "#c084fc",
     max: 1,
     costs: [110],
-    desc: "冒险模式永久冲刺次数上限 +1，过桥追击更自如。",
+    desc: "冲刺永久多一次，过桥和追人都更从容。",
     apply(adv, game) {
       game.player.maxDashes += 1;
       game.player.dashes = game.player.maxDashes;
@@ -53,7 +53,7 @@ export const SHOP_STOCK = [
     color: "#f5c451",
     max: 1,
     costs: [120],
-    desc: "冒险模式永久弹反判定窗口 +25%、暴击率 +8%。",
+    desc: "弹反更容易成功，暴击率永久 +8%。",
     apply(adv, game) {
       game.player.parryWindowMult = (game.player.parryWindowMult || 1) * 1.25;
       game.player.critChance = (game.player.critChance || 0.1) + 0.08;
@@ -66,7 +66,7 @@ export const SHOP_STOCK = [
     color: "#ffb347",
     max: 1,
     costs: [45],
-    desc: "立刻驱散裂渊城全部迷雾，按 M 大地图直接显露全部钥匙、存档点与城门！",
+    desc: "整张城区地图立刻全亮，钥匙、存档点和城门都标出来。",
     apply(adv) {
       for (let cy = 0; cy < Math.ceil(CITY_H / 100); cy++) {
         for (let cx = 0; cx < Math.ceil(CITY_W / 100); cx++) {
@@ -84,7 +84,7 @@ export const SHOP_STOCK = [
     max: 999,
     repeatable: true,
     costs: [25],
-    desc: "立刻回满生命值并将星核能量充满至 100%（可重复购买）。",
+    desc: "生命和星核能量立刻回满，随时能买。",
     apply(adv, game) {
       game.player.hp = game.player.maxHp;
       game.player.energy = 100;
@@ -251,7 +251,7 @@ export class MarketShop {
       p.id = "sbmkt-prompt";
       p.type = "button";
       p.className = "sbmkt-prompt";
-      p.innerHTML = `${iconSvg("blade")}<span>天桥集市商店 · 老陈（按 [G] 或点击进入）</span>`;
+      p.innerHTML = `${iconSvg("blade")}<span></span>`;
       p.addEventListener("click", () => this.toggle(true));
       document.body.appendChild(p);
       this.promptEl = p;
@@ -267,9 +267,9 @@ export class MarketShop {
         <div class="sbmkt-modal">
           <div class="sbmkt-head">
             <div class="sbmkt-head-left">
-              <img class="sbmkt-av" src="${folkPortrait("shopkeeper", FOLK.shopkeeper)}" alt="老陈" draggable="false">
+              <img class="sbmkt-av" src="${keeperPoster("shopkeeper")}" alt="老陈" draggable="false">
               <div>
-                <small>永久装备与补给铺</small>
+                <small>买下的装备永久有效，倒下也不会丢</small>
                 <h3>老陈的集市商铺</h3>
               </div>
             </div>
@@ -279,10 +279,10 @@ export class MarketShop {
             </div>
           </div>
           <div class="sbmkt-tabs">
-            <button type="button" class="sbmkt-tab on" data-sbmkt-tab="gear">永久装备（6件）</button>
-            <button type="button" class="sbmkt-tab" data-sbmkt-tab="items">主动道具 · 8种（按 C）</button>
-            <button type="button" class="sbmkt-tab" data-sbmkt-tab="tree">兵器招式树 · 60招</button>
-            <button type="button" class="sbmkt-tab" data-sbmkt-tab="wardrobe">装备外观 · 4部位</button>
+            <button type="button" class="sbmkt-tab on" data-sbmkt-tab="gear">永久装备</button>
+            <button type="button" class="sbmkt-tab" data-sbmkt-tab="items">道具（按 C 用）</button>
+            <button type="button" class="sbmkt-tab" data-sbmkt-tab="tree">兵器招式</button>
+            <button type="button" class="sbmkt-tab" data-sbmkt-tab="wardrobe">装备外观</button>
           </div>
           <div id="sbmkt-grid" class="sbmkt-grid"></div>
         </div>
@@ -343,6 +343,11 @@ export class MarketShop {
   setProximity(isNear) {
     this.nearKeeper = !!isNear && this.adv.active && this.game.mode === "playing" && !this.adv.mapOpen;
     this.promptEl?.classList.toggle("show", this.nearKeeper && !this.open);
+    if (this.nearKeeper && this.promptEl) {
+      const key = keyLabel(settingsStore.data.keybinds.interact);
+      const text = `天桥集市商店 · 老陈　[${key}] 或点击进入`;
+      if (this.promptEl.textContent !== text) this.promptEl.querySelector("span").textContent = text;
+    }
     if (!this.nearKeeper && this.open) this.toggle(false);
   }
 

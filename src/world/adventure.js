@@ -37,7 +37,9 @@ import { TrialGateSystem, TRIAL_GATE_POS } from "./trial-gate.js";
 import { drawDrop } from "./drop-art.js";
 import { drawShapeCue } from "../a11y-shapes.js";
 import { settingsStore, remapKey } from "../settings.js";
-import { GuideSystem, drawGuideMarker, GUIDE_LEGEND, isRiskyGate } from "./guide.js";
+import { GuideSystem, drawGuideMarker, isRiskyGate } from "./guide.js";
+import { drawMapScreen } from "./map-screen.js";
+import { drawFallen, drawZoneBanner } from "./announce.js";
 import { Ending } from "./ending.js";
 import { FirstLesson } from "./first-lesson.js";
 import { TEMPLE_DUELS } from "../portraits.js";
@@ -108,19 +110,23 @@ export class Adventure {
       game.events.on("title", () => {
         if (this.active) this._persist();
         this.score.leave(); this.mapOpen = false; this.guide?.clearIntroUi?.(); this.ending.hide(); this.lesson.hide(); this.shop.setProximity(false); this.shop.toggle(false); this.dialogue.setProximity(null); this.dialogue.close(); this.sideQuests.toggleBoard(false); this.smithy.toggle(false); this.trialGate.setProximity(null); this.trialGate.toggle(false);
-        const h = document.getElementById("hud"); if (h) h.style.visibility = "";
+        const h = document.getElementById("hud"); if (h) h.style.visibility = ""; document.body.classList.remove("fallen");
         const b = document.getElementById("stage-banner"); if (b) b.style.visibility = "";
       }),
       game.events.on("start", d => {
         if (d.kind !== "adventure") {
           if (this.seen?.size) this._persist();
           this.score.leave(); this.mapOpen = false; this.guide?.clearIntroUi?.(); this.ending.hide(); this.lesson.hide(); this.shop.setProximity(false); this.shop.toggle(false); this.dialogue.setProximity(null); this.dialogue.close(); this.sideQuests.toggleBoard(false); this.smithy.toggle(false); this.trialGate.setProximity(null); this.trialGate.toggle(false);
-          const h = document.getElementById("hud"); if (h) h.style.visibility = "";
+          const h = document.getElementById("hud"); if (h) h.style.visibility = ""; document.body.classList.remove("fallen");
           const b = document.getElementById("stage-banner"); if (b) b.style.visibility = "";
         }
       }),
       game.events.on("before:step", d => { if (this.active && (this.isModalOpen() || this.down > 0 || this.travel)) d.dt *= (this.isModalOpen() || this.travel) ? 0 : 0.25; }),
-      game.events.on("step", d => { if (this.active) this.update(d.realDt, d.dt); }),
+      game.events.on("step", d => {
+        if (!this.active) return;
+        if (this.isModalOpen()) game.vfx.update(d.realDt, d.realDt); // 说话、逛店时时间停住，已经放出来的特效照常放完，不定在半空
+        this.update(d.realDt, d.dt);
+      }),
       game.events.on("kill", d => { if (this.active) this._onKill(d.enemy); }),
       game.events.on("before:hit", d => { if (this.active) this._guard(d); }),
       game.events.on("before:hurt", d => { if (this.active) d.damage *= 1 + (this.tier - 1) * 0.52; }),
@@ -442,10 +448,11 @@ export class Adventure {
     this._hop(dt); map.play?.update?.(this, dt); this.grapple.update(dt); this.abyssFall.update(dt, this.isModalOpen() ? 0 : realDt); this.wallBreaker.update(dt); this.magnetHand.update(dt); this.stealth.update(dt); this.items.update(dt); this.phases.update(dt); if (!this.lesson.active) { this.streetEvents.update(dt); this.story.update(); this.sideQuests.update(dt); } this._land(dt);
 
     // 存档点：回满血，但倒下的敌人也会重新站起来（同时重置城市液氮冷却罐）
-    for (const s of map.shrines) if (near(s, 62) && (this.save.shrine !== s.id || p.hp < p.maxHp) && this.down <= 0) {
+    for (const s of map.shrines) if (this.lesson.shrineAvailable(s) && near(s, 62) && (this.save.shrine !== s.id || p.hp < p.maxHp) && this.down <= 0) {
       if (!Array.isArray(this.save.visitedShrines)) this.save.visitedShrines = [];
       if (!this.save.visitedShrines.includes(s.id)) this.save.visitedShrines.push(s.id);
       p.hp = p.maxHp; this.save.shrine = s.id; this._persist(); g.audio.playPickup(true); g.vfx.addRing(s.x, s.y, 130, "#5ef2c2", 6, 0.5); g.vfx.addText(s.x, s.y - 40, "已记住这里", "#8effdc", 20, -46, 1);
+      this.lesson.onBound(s);
       for (const r of this.respawns) r.wait = 0;
       map.play?.resetCryoTanks?.();
     }
@@ -644,7 +651,7 @@ export class Adventure {
     const g = this.game, t = g.time, v = this.view, map = this.map; v.look(g.camX, g.camY, g.viewW / g.camScale, g.viewH / g.camScale); v.below(ctx, t); this.abyssFall.drawBelow(ctx, t);
     if (!this.lesson.active) { map.play?.below?.(this, ctx, t); this.grapple.drawBelow(ctx, t); this.wallBreaker.drawBelow(ctx, t); this.magnetHand.drawBelow(ctx, t); this.stealth.drawBelow(ctx, t); this.items.drawBelow(ctx, t); this.phases.drawBelow(ctx, t); this.streetEvents.drawBelow(ctx, t); } if (!this.lesson.active) { this.guide.drawBelow(ctx, t); this.sideQuests.drawBelow(ctx, t); } this.lesson.drawBelow(ctx, t);
     if (!this.lesson.active) for (const k of map.gates) if (v.sees(k.x, k.y, 120)) this._drawGate(ctx, k, t);
-    for (const s of map.shrines) if (v.sees(s.x, s.y, 90)) this._drawShrine(ctx, s, t);
+    for (const s of map.shrines) if (this.lesson.shrineAvailable(s) && v.sees(s.x, s.y, 90)) this._drawShrine(ctx, s, t);
     for (const o of map.pads || []) if (v.sees(o.x, o.y, 60)) this._drawPad(ctx, o, t);
     if (map.task) map.task.at.forEach((o, i) => { if (v.sees(o.x, o.y, 100)) this._drawTask(ctx, o, (this.save.tasks[map.id] || []).includes(i), t); });
     for (const s of this.strikes) { if (!v.sees(s.x, s.y, s.r)) continue; const k = 1 - s.left / s.delay; ctx.save(); /* 预警不跟地图颜色走，永远是红底白边，哪张图上都看得清 */ ctx.fillStyle = `rgba(255,40,50,${0.16 + k * 0.14})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); ctx.fillStyle = "rgba(255,40,50,0.34)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * k, 0, TAU); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(120,0,12,0.75)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = k > 0.75 ? "#ffffff" : "#ffd9d9"; ctx.stroke(); drawShapeCue(ctx, s.x, s.y, Math.min(18, Math.max(10, s.r * 0.26)), "danger", "#ff5b6e", 1.8); ctx.restore(); }
@@ -799,22 +806,10 @@ export class Adventure {
       this.guide.drawScreen(ctx, w, h);
       this._arrow(ctx, w, h);
     }
-    const z = map.info(this.zone); if (!this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {
+    const z = map.info(this.zone); if (!this.lesson.active && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {
       const a = Math.max(0, Math.min(1, Math.min(this.card, 3 - this.card) * 2));
       const zt = getZoneThreat(this, this.zone, this.tier), dom = getDominanceState(getPlayerPowerRank(this), zt.rank), ph = this.phases.phase;
-      const cy = h * 0.108;
-      ctx.font = `600 14px ${FONT}`;
-      const hintW = this.entryHint ? Math.ceil(ctx.measureText(this.entryHint).width) + 48 : 0;
-      const panelW = this.entryHint ? Math.min(w - 80, Math.max(360, hintW)) : 300, panelH = this.entryHint ? 114 : 90;
-      ctx.globalAlpha = a;
-      ctx.fillStyle = "rgba(6,10,22,0.66)";
-      ctx.strokeStyle = rgba(z.neon[0], 0.42);
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.roundRect(w / 2 - panelW / 2, cy - 26, panelW, panelH, 12); ctx.fill(); ctx.stroke();
-      ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(4,6,14,0.88)"; ctx.font = `900 36px ${FONT}`; ctx.fillStyle = "#fff"; this.game.vfx.drawName(ctx, z.name, w / 2, cy, ctx.fillStyle); ctx.font = "700 13px system-ui"; ctx.letterSpacing = "6px"; ctx.fillStyle = z.neon[0]; this.game.vfx.drawName(ctx, z.en, w / 2 + 3, cy + 28, ctx.fillStyle); ctx.letterSpacing = "0px"; ctx.fillRect(w / 2 - 86 * a, cy + 41, 172 * a, 2);
-      const sub = `${zt.label} · ${dom.text}`; ctx.font = `800 13.5px ${FONT}`; ctx.lineWidth = 4; ctx.fillStyle = ph.id === "first" ? dom.color : ph.color; this.game.vfx.drawName(ctx, sub, w / 2, cy + 56, ctx.fillStyle);
-      if (this.entryHint) { ctx.font = `600 13.5px ${FONT}`; ctx.lineWidth = 4; ctx.fillStyle = "#e6eefb"; this.game.vfx.drawName(ctx, this.entryHint, w / 2, cy + 78, ctx.fillStyle); }
-      ctx.globalAlpha = 1;
+      drawZoneBanner(ctx, w, h, { name: z.name, note: `${zt.label} · ${dom.text}`, tone: ph.id === "first" ? dom.color : ph.color, hint: this.entryHint }, a);
     }
     if (!this.fighting && !g.duelIntro?.active && !this.isModalOpen() && this.down <= 0) {
       if (this.talkAt >= 0) {
@@ -830,7 +825,8 @@ export class Adventure {
     const hudEl = document.getElementById("hud");
     if (hudEl && this.game.mode === "playing") hudEl.style.visibility = this.mapOpen ? "hidden" : "";
     const banEl = document.getElementById("stage-banner");
-    if (banEl) banEl.style.visibility = (this.mapOpen || this.down > 0) ? "hidden" : "";
+    if (banEl) banEl.style.visibility = this.mapOpen ? "hidden" : "";
+    document.body.classList.toggle("fallen", this.down > 0);
     if (this._showControls()) drawControls(ctx, w, h, Math.min(1, this.wakeHint));
     if (this.reviveFlash > 0) {
       ctx.save();
@@ -840,30 +836,8 @@ export class Adventure {
       ctx.restore();
     }
     if (this.down > 0) {
-      const prog = Math.max(0, Math.min(1, 1 - this.down / FALL_DURATION));
-      const shrine = map.shrines.find(s => s.id === this.save.shrine);
-      const destLabel = shrine ? `${shrine.label}存档点` : "起始安全点";
-      ctx.fillStyle = `rgba(4,7,16,${Math.max(0.78, Math.min(0.88, 0.76 + prog * 0.14))})`;
-      ctx.fillRect(0, 0, w, h);
-      const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.14, w / 2, h / 2, h * 0.72);
-      vg.addColorStop(0, "rgba(255,55,80,0.06)"); vg.addColorStop(1, "rgba(255,35,65,0.34)");
-      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-      const cw = Math.min(540, w - 64), ch = 196, cx0 = (w - cw) / 2, cy0 = (h - ch) / 2;
-      ctx.fillStyle = "rgba(8,13,26,0.96)";
-      ctx.strokeStyle = "rgba(255,90,120,0.58)";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 16); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#ff5a78";
-      ctx.fillRect(cx0 + 28, cy0, cw - 56, 2.5);
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#ff8a9a"; ctx.font = `900 42px ${FONT}`; ctx.fillText("倒下了", w / 2, cy0 + 52);
-      ctx.fillStyle = "#dce6f5"; ctx.font = `600 15.5px ${FONT}`;
-      ctx.fillText(`正在返回「${destLabel}」重整站起 · 物品、钥匙与永久成长全数保留`, w / 2, cy0 + 96);
-      const pw = Math.min(340, cw - 80), px = (w - pw) / 2, py = cy0 + 126;
-      ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.beginPath(); ctx.roundRect(px, py, pw, 8, 99); ctx.fill();
-      ctx.fillStyle = "#5ef2c2"; ctx.beginPath(); ctx.roundRect(px, py, pw * prog, 8, 99); ctx.fill();
-      ctx.fillStyle = "#8effdc"; ctx.font = `700 13px ${FONT}`;
-      ctx.fillText(`重整倒计时 ${Math.max(0.1, this.down).toFixed(1)} 秒 · 按 [空格] 可立刻起身`, w / 2, py + 30);
+      const shrine = map.shrines.find(o => o.id === this.save.shrine);
+      drawFallen(ctx, w, h, { place: shrine ? `「${shrine.label}」存档点` : "入口", progress: Math.max(0, Math.min(1, 1 - this.down / FALL_DURATION)) });
     }
     if (this.travel) { ctx.globalAlpha = Math.min(1, this.travel.t < 0.35 ? this.travel.t / 0.3 : (0.8 - this.travel.t) / 0.3); ctx.fillStyle = "#04050c"; ctx.fillRect(0, 0, w, h); }
     if (this.guide.introActive) this.guide.drawIntro(ctx, w, h);
@@ -871,7 +845,7 @@ export class Adventure {
   }
 
   _arrow(ctx, w, h) {
-    const o = this.waypoint, g = this.game; if (!o || this.down > 0) return; const dx = (o.x - g.camX) * g.camScale, dy = (o.y - g.camY) * g.camScale, d = Math.hypot(o.x - g.player.x, o.y - g.player.y); if (d < (o.label ? 90 : 260)) return;
+    const o = this.waypoint, g = this.game; if (!o || this.down > 0 || this.fighting) return; const dx = (o.x - g.camX) * g.camScale, dy = (o.y - g.camY) * g.camScale, d = Math.hypot(o.x - g.player.x, o.y - g.player.y); if (d < (o.label ? 90 : 260)) return;
     const k = Math.min((w / 2 - 90) / Math.abs(dx || 1), (h / 2 - 110) / Math.abs(dy || 1), 1), x = w / 2 + dx * k, raise = h / 2 + dy * k;
     // The on-site gold marker already identifies a visible target. Keep routing
     // arrows for off-screen destinations and intermediate bridge waypoints.
@@ -899,7 +873,7 @@ export class Adventure {
   }
 
   _chart(ctx, x, y, s, big) {
-    const map = this.map, W = map.W, H = map.H;
+    const map = this.map, W = map.W, H = map.H, z = big ? Math.max(1, this.game.viewH / 1080) : 1; // 大屏上图标跟着放大
     const known = o => this.seen.has(Math.floor(o.y / CELL) * 40 + Math.floor(o.x / CELL));
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, W * s, H * s); ctx.clip(); ctx.translate(x, y);
     if (big) this._chartBase(ctx, s, true);
@@ -917,17 +891,17 @@ export class Adventure {
       const { image } = this.minimapBase;
       ctx.drawImage(image, 0, 0, image.width / dpr, image.height / dpr);
     }
-    for (const o of map.shrines) if (known(o)) drawGuideMarker(ctx, o.x * s, o.y * s, "shrine", big ? 6.5 : 3.2, "#5ef2c2");
+    for (const o of map.shrines) if (known(o)) drawGuideMarker(ctx, o.x * s, o.y * s, "shrine", (big ? 6.5 : 3.2) * z, "#5ef2c2");
     // 标出已开启的门（白环）与未开的门（灰红锁环+横杠）
     for (const k of map.gates) if (known(k) && !(k.hidden && !this._hiddenUnlocked(k))) {
       const open = this._open(k);
-      drawGuideMarker(ctx, k.x * s, k.y * s, "gate", big ? 7 : 3.4, open ? "#b58cff" : "#ff6b81", { locked: !open });
+      drawGuideMarker(ctx, k.x * s, k.y * s, "gate", (big ? 7 : 3.4) * z, open ? "#b58cff" : "#ff6b81", { locked: !open });
     }
     // 集市商店、雨港修刀铺与试炼门标记
     if (map === city) {
       for (const [npc, kind, col] of [[FOLK.shopkeeper, "shop", "#ffb347"], [FOLK.bladesmith, "shop", "#ff7a2e"], [this.trialGate.inStreet && TRIAL_GATE_POS, "optional", "#c084fc"]]) {
         if (!npc || !known(npc)) continue;
-        drawGuideMarker(ctx, npc.x * s, npc.y * s, kind, big ? 6.5 : 3.2, col);
+        drawGuideMarker(ctx, npc.x * s, npc.y * s, kind, (big ? 6.5 : 3.2) * z, col);
       }
     }
     // 已发现的隐藏秘宝（裂渊城金星标记）
@@ -939,17 +913,17 @@ export class Adventure {
         ctx.beginPath(); ctx.arc(sec.x * s, sec.y * s, 4, 0, TAU); ctx.fill();
       }
     }
-    for (const o of this._tasks()) drawGuideMarker(ctx, o.x * s, o.y * s, "main", big ? 7 : 3.4, "#f5c451");
-    if (map !== city || this.save.met) for (const k of map.lords) if (!this._has(k.id) && !this._tasks().length) { const fallen = this.droppedKey(k.id), at = fallen || k; drawGuideMarker(ctx, at.x * s, at.y * s, fallen ? "main" : "danger", big ? 7 : 3.4, fallen ? "#f5c451" : "#ff5a48"); }
-    if (map === city && !this.save.met) drawGuideMarker(ctx, FOLK.luo.x * s, FOLK.luo.y * s, "optional", big ? 7 : 3.4, "#ffb347");
+    for (const o of this._tasks()) drawGuideMarker(ctx, o.x * s, o.y * s, "main", (big ? 7 : 3.4) * z, "#f5c451");
+    if (map !== city || this.save.met) for (const k of map.lords) if (!this._has(k.id) && !this._tasks().length) { const fallen = this.droppedKey(k.id), at = fallen || k; drawGuideMarker(ctx, at.x * s, at.y * s, fallen ? "main" : "danger", (big ? 7 : 3.4) * z, fallen ? "#f5c451" : "#ff5a48"); }
+    if (map === city && !this.save.met) drawGuideMarker(ctx, FOLK.luo.x * s, FOLK.luo.y * s, "optional", (big ? 7 : 3.4) * z, "#ffb347");
     // 当前激活支线目标脉冲青圈
     const sqWp = this.sideQuests?.waypoint;
     if (sqWp && map === city) {
       const pulse = 1 + Math.sin(this.game.time * 5.5) * 0.22;
-      drawGuideMarker(ctx, sqWp.x * s, sqWp.y * s, "optional", big ? 7 : 3.4, "#38f2ff");
+      drawGuideMarker(ctx, sqWp.x * s, sqWp.y * s, "optional", (big ? 7 : 3.4) * z, "#38f2ff");
       ctx.strokeStyle = sqWp.color || "#38f2ff";
       ctx.lineWidth = big ? 2.4 : 1.5;
-      ctx.beginPath(); ctx.arc(sqWp.x * s, sqWp.y * s, (big ? 11 : 5.5) * pulse, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(sqWp.x * s, sqWp.y * s, ((big ? 11 : 5.5) * z) * pulse, 0, TAU); ctx.stroke();
     }
     // 当前激活目标脉冲金圈（大地图与小地图均高亮标出！）
     const tgt = this.target;
@@ -957,81 +931,15 @@ export class Adventure {
       const pulse = 1 + Math.sin(this.game.time * 6) * 0.25;
       ctx.strokeStyle = "#f5c451";
       ctx.lineWidth = big ? 2.6 : 1.6;
-      ctx.beginPath(); ctx.arc(tgt.x * s, tgt.y * s, (big ? 13 : 6.5) * pulse, 0, TAU); ctx.stroke();
-      drawGuideMarker(ctx, tgt.x * s, tgt.y * s, "main", big ? 8 : 4, "#f5c451");
+      ctx.beginPath(); ctx.arc(tgt.x * s, tgt.y * s, ((big ? 13 : 6.5) * z) * pulse, 0, TAU); ctx.stroke();
+      drawGuideMarker(ctx, tgt.x * s, tgt.y * s, "main", (big ? 8 : 4) * z, "#f5c451");
     }
-    const p = this.game.player; ctx.translate(p.x * s, p.y * s); ctx.rotate(p.aimAngle); ctx.fillStyle = "#fff"; ctx.scale(big ? 1.6 : 1, big ? 1.6 : 1); ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, -5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill(); ctx.restore();
+    const p = this.game.player; ctx.translate(p.x * s, p.y * s); ctx.rotate(p.aimAngle); ctx.fillStyle = "#fff"; ctx.scale((big ? 1.6 : 1) * z, (big ? 1.6 : 1) * z); ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-5, -5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill(); ctx.restore();
   }
 
   _drawMap(ctx, w, h) {
-    const map = this.map;
-    // 完全不透明深夜底幕（1.0 不透明，彻底杜绝底层世界文字透出）
-    ctx.fillStyle = "#050915";
-    ctx.fillRect(0, 0, w, h);
-    const s = Math.min((w - 430) / map.W, (h - 110) / map.H), x = 40, y = (h - map.H * s) / 2;
-    // 地图面板统一赛博边框
-    ctx.fillStyle = "#080e1d";
-    ctx.strokeStyle = "rgba(56,242,255,0.46)";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.roundRect(x - 10, y - 10, map.W * s + 20, map.H * s + 20, 12); ctx.fill(); ctx.stroke();
-    this._chart(ctx, x, y, s, true);
-    ctx.textAlign = "center";
-    for (const [name, zx, zy] of map.labels || []) {
-      const zKey = map === city ? map.area(zx, zy) : null;
-      const zInfo = zKey ? CITY_ZONE_TIERS[zKey] : null;
-      const lx0 = x + zx * s, ly0 = y + zy * s - 46 * s;
-      ctx.font = `800 ${Math.round(74 * s)}px ${FONT}`;
-      ctx.lineWidth = 5; ctx.strokeStyle = "#050817"; ctx.strokeText(name, lx0, ly0);
-      ctx.fillStyle = "#ffffff"; ctx.fillText(name, lx0, ly0);
-      if (zInfo) {
-        const badge = `${zInfo.rank} 级`;
-        const by = y + zy * s + 22 * s;
-        ctx.font = `800 ${Math.max(12, Math.round(36 * s))}px ${FONT}`;
-        const bw = ctx.measureText(badge).width + 14;
-        ctx.fillStyle = "rgba(6,10,22,0.92)";
-        ctx.strokeStyle = zInfo.color;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.roundRect(lx0 - bw / 2, by - 10, bw, 20, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = zInfo.color === "#ff5a78" ? "#ff9bb0" : zInfo.color;
-        ctx.fillText(badge, lx0, by + 1);
-      }
-    }
-    const totalCells = Math.ceil(map.W / CELL) * Math.ceil(map.H / CELL);
-    const pct = Math.min(100, Math.round((this.seen.size / Math.max(1, totalCells)) * 100));
-    const lx = x + map.W * s + 36, panelW = Math.min(340, w - lx - 24);
-    ctx.fillStyle = "rgba(9,15,30,0.94)";
-    ctx.strokeStyle = "rgba(56,242,255,0.32)";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.roundRect(lx - 16, y - 10, panelW + 24, map.H * s + 20, 12); ctx.fill(); ctx.stroke();
-
-    ctx.textAlign = "left"; ctx.fillStyle = "#fff"; ctx.font = `900 28px ${FONT}`; ctx.fillText(`${map.name}`, lx, y + 18);
-    const secStr = map === city ? ` · 秘宝 ${(this.save.secrets || []).length}/${CITY_SECRETS.length} · 支线 ${(this.save.sideQuests?.completed || []).length}/${SIDE_QUESTS.length}` : "";
-    ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = this.phases.phase.color; ctx.fillText(`已探索 ${pct}%${secStr}`, lx, y + 44, panelW - 10);
-    ctx.font = `700 16px ${FONT}`; ctx.fillStyle = "#f5c451"; ctx.fillText(`目标：${this.goal}`, lx, y + 72, panelW - 10);
-    // 世界地图图例（去掉战斗专用“可弹反”，补上“当前位置（白色箭头）”）
-    const unseen = regions.filter(r => !this._has(r.id) && !this.save.been.includes(r.id)).length;
-    const mapLegend = GUIDE_LEGEND.filter(e => e.kind !== "parry").map(e => [e.color, e.label, e.kind]);
-    mapLegend.unshift(["#ffffff", "当前位置（白色箭头）", "player"]);
-    const lines = [
-      ...mapLegend,
-      ["", ""],
-      ...city.lords.map(k => [this._has(k.id) ? "#5ef2c2" : "#64748b", `${k.name}${this._has(k.id) ? " · 已拿到" : " · 未取得"}`, "gate"]),
-      ["", ""],
-      ...regions.filter(r => this._has(r.id) || this.save.been.includes(r.id)).map(r => [this._has(r.id) ? "#5ef2c2" : "#f5c451", `${r.name}${this._has(r.id) ? " · 封印已到手" : " · 探索中"}`, "shrine"]),
-      ...(unseen ? [["#8fa0ba", `城外还有 ${unseen} 处没去过`, "shrine"]] : []),
-    ];
-    const gap = Math.min(21, (map.H * s - 166) / Math.max(1, lines.length));
-    lines.forEach(([c, label, kind], i) => {
-      if (!c) return;
-      const ly = y + 110 + i * gap;
-      if (kind === "player") {
-        ctx.save(); ctx.translate(lx + 8, ly); ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -4.5); ctx.lineTo(-4, 4.5); ctx.closePath(); ctx.fill(); ctx.restore();
-      } else {
-        drawGuideMarker(ctx, lx + 8, ly, kind, 5.5, c, { locked: false });
-      }
-      ctx.fillStyle = "#dce6f5"; ctx.font = `600 ${Math.max(11, Math.min(13.5, gap - 3))}px ${FONT}`; ctx.fillText(label, lx + 24, ly + 1, panelW - 30);
-    });
-    ctx.fillStyle = "#94a3b8"; ctx.font = `700 13px ${FONT}`; ctx.fillText("按 M 或 ESC 关闭大地图", lx, y + map.H * s - 6);
+    const cells = Math.ceil(this.map.W / CELL) * Math.ceil(this.map.H / CELL), seen = Math.min(100, Math.round(this.seen.size / Math.max(1, cells) * 100));
+    const found = this.map === city ? ` · 秘宝 ${(this.save.secrets || []).length}/${CITY_SECRETS.length} · 支线 ${(this.save.sideQuests?.completed || []).length}/${SIDE_QUESTS.length}` : "";
+    drawMapScreen(ctx, w, h, this, regions, `已探索 ${seen}%${found}`);
   }
 }

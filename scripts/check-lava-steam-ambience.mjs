@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { lavaSteamProfile, nearestLavaDist, nearestSteamDist } from "../src/lava-steam-ambience.js";
+import { LAVA } from "../src/world/city-data.js";
+import { FORGE_VENTS } from "../src/world/city-mechanics.js";
 
 // 1. 纯距离声场曲线验证
 const near = lavaSteamProfile(35, 60, { steamSurge: 0.9 });
@@ -17,10 +19,12 @@ assert.equal(far.bubbleGain, 0, "远处(560px)近距气泡层应衰减至 0");
 assert.ok(far.rumbleGain > 0.45 && far.rumbleCutoffHz < near.rumbleCutoffHz, "远处必须保留低沉宽域轰鸣且高频更暗");
 assert.ok(near.steamGain > far.steamGain, "蒸汽嘶鸣必须随距离衰减");
 
-const lavaCheck = nearestLavaDist(2742, 340);
-assert.ok(lavaCheck.dist < 10, `站在熔岩槽旁距离应 <10px，实际 ${lavaCheck.dist}`);
-const steamCheck = nearestSteamDist(2775, 445);
-assert.equal(steamCheck.dist, 0, "站在蒸汽口中心距离应为 0");
+const [lx, ly, lw, lh] = LAVA[0];
+const lavaCheck = nearestLavaDist(lx + lw * 0.5, ly + lh * 0.5);
+assert.equal(lavaCheck.dist, 0, `站在熔岩槽中心距离应为 0，实际 ${lavaCheck.dist}`);
+const v0 = FORGE_VENTS[0];
+const steamCheck = nearestSteamDist(v0.x, v0.y);
+assert.equal(steamCheck.dist, 0, `站在蒸汽口中心距离应为 0，实际 ${steamCheck.dist}`);
 console.log(`[PASS] 纯声场距离曲线通过：near(bubble=${near.bubbleGain},rate=${near.bubbleRateHz}/s) -> far(bubble=${far.bubbleGain},rumble=${far.rumbleGain},lp=${far.rumbleCutoffHz}Hz)`);
 
 // 2. 浏览器 Web Audio 气泡合成与守炉距离联动验证

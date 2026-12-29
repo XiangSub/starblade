@@ -193,6 +193,7 @@ app.whenReady().then(async () => {
       const g = window.__STARBLADE__, w = g.world, ab = w.abyssFall;
       const { walkable } = await import("/src/world/city.js");
       ab.falls.length = 0;
+      g.enemies = []; // 上一步留在桥上的首领会打人，这里只测坠落
       // 4. Player dashing straight off the Skybridge north rim takes fall damage & returns cleanly to safe edge!
       g.hitstop = 0;
       g.slowMoTimer = 0;

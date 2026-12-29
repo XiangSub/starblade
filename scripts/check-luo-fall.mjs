@@ -35,6 +35,25 @@ try {
       check(w.save.met && w.talkAt === -1, "Luo option " + option);
       check(JSON.parse(localStorage.getItem("starblade_adventure_v1")).met, "meeting not saved");
     }
+    // 拿雨钥匙之后再问一次，不能跳过商店直接让人去熔炉。按键跟随重绑。
+    const { settingsStore } = await import("/src/settings.js");
+    settingsStore.setKeybind("map", "KeyG");
+    const oldKeys = w.save.keys;
+    w.save.keys = ["harbor"];
+    w.dialogue.openNpc("luo");
+    const line = () => document.getElementById("sbdlg-text").textContent;
+    check(line().includes("老陈"), "阿洛没有指向商店");
+    w.dialogue.pickOption(0);
+    check(line().includes("按 G 打开大地图"), "阿洛仍在提示默认地图键");
+    w.dialogue.close();
+    w.shop.setProximity(true);
+    check(document.getElementById("sbmkt-prompt").textContent.includes("[M]"), "商店交互提示没换键");
+    w.shop.setProximity(false);
+    w.trialGate.setProximity("gate");
+    check(document.getElementById("sbtg-prompt").textContent.includes("[M]"), "试炼门交互提示没换键");
+    w.trialGate.setProximity(null);
+    settingsStore.resetKeybinds();
+    w.save.keys = oldKeys;
     w.save.met = false;
     step(120);
     const prior = w.talkAt;

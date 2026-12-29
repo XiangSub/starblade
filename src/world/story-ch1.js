@@ -1,9 +1,7 @@
 // V0064 主线第一章（共 10 步）：从雨港醒来 → 结识天桥集市机修师阿洛 → 整装过桥 → 重启熔炉总闸 → 夺取火钥匙，每一步均有清晰路标与指引！
 import { SHRINES, KEYS, FOLK } from "./city-data.js";
 import { FORGE_SWITCH } from "./city-mechanics.js";
-import { glow, FONT } from "./city.js";
 
-const TAU = Math.PI * 2;
 const LORD_STEPS = { harbor: 3, market: 7, forge: 10 }; // 城里的首领各在第几步打
 const SHORTEST_STEP = 2.5; // 两步之间至少隔这么久，让人看清下一步是什么
 
@@ -128,15 +126,13 @@ export class StoryChapter1 {
   update() {
     if (!this.isActive || this.adv.down > 0) return;
     const s = this._ensureSave();
-    const p = this.game.player;
     const cur = this.current;
     if (!cur) return;
-    const dist = Math.hypot(p.x - cur.x, p.y - cur.y);
 
     // Check exact completion condition for each of the 10 Chapter 1 steps (with graceful catch-up for later progress!)
     const hasShrine = id => s.shrine === id || (s.visitedShrines || []).includes(id);
     const ok =
-      (cur.step === 1 && (hasShrine("harbor") || dist < 86 || s.met)) ||
+      (cur.step === 1 && (hasShrine("harbor") || s.met)) ||
       (cur.step === 2 && (!this.left || (s.keys || []).includes("harbor") || s.met)) ||
       (cur.step === 3 && ((s.keys || []).includes("harbor") || s.forgeSwitch)) ||
       (cur.step === 4 && s.met) ||
@@ -149,72 +145,7 @@ export class StoryChapter1 {
 
     const time = this.game.time;
     if (this._stepAt === undefined || time < this._stepAt) this._stepAt = time; // 刚进游戏或重新开局，重新计时
-    if (ok && time - this._stepAt >= SHORTEST_STEP) { this._stepAt = time; this._advance(); }
-  }
-
-  drawBelow(ctx, t) {
-    if (!this.isActive || this.adv.fighting) return; // 首领已经在打了，不用再标它原来站的地方
-    const cur = this.spot, v = this.adv.view;
-    if (!cur || !v.sees(cur.x, cur.y, 200)) return;
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.55 + Math.sin(t * 4.5) * 0.18;
-    ctx.drawImage(glow("#f5c451"), cur.x - 68, cur.y - 68, 136, 136);
-    ctx.restore();
-
-    ctx.save();
-    // Pulsing golden waypoint beacon ring on the street
-    const k = (t * 0.8) % 1;
-    ctx.strokeStyle = "#f5c451";
-    ctx.lineWidth = 3;
-    ctx.globalAlpha = 1 - k;
-    ctx.beginPath(); ctx.arc(cur.x, cur.y, 24 + k * 42, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = 1;
-    // Rotating golden diamond waypoint icon
-    ctx.translate(cur.x, cur.y - 44 + Math.sin(t * 4) * 5);
-    ctx.fillStyle = "#f5c451";
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(0, -11); ctx.lineTo(9, 0); ctx.lineTo(0, 11); ctx.lineTo(-9, 0);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
-  }
-
-  drawScreen(ctx) {
-    if (!this.isActive || this.adv.mapOpen || this.adv.shop?.open || this.adv.down > 0) return;
-    const cur = this.current, p = this.game.player;
-    const distM = Math.max(0, Math.round(Math.hypot(cur.x - p.x, cur.y - p.y) / 10));
-    const x = 22, y = 128, bw = 304, bh = 62;
-    ctx.save();
-    ctx.fillStyle = "rgba(8, 12, 26, 0.9)";
-    ctx.strokeStyle = "#f5c451";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 11); ctx.fill(); ctx.stroke();
-
-    // Left gold indicator bar
-    ctx.fillStyle = "#f5c451";
-    ctx.fillRect(x + 1, y + 8, 4, bh - 16);
-
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    ctx.font = `800 10.5px ${FONT}`;
-    ctx.fillStyle = "#f5c451";
-    ctx.fillText(`主线第一章 · 第 ${cur.step} / ${CHAPTER_1_STEPS.length} 步`, x + 14, y + 16);
-
-    ctx.textAlign = "right";
-    ctx.font = `800 11px ${FONT}`;
-    ctx.fillStyle = "#8df7ff";
-    ctx.fillText(distM > 0 ? `距离 ${distM} 米` : "就在眼前", x + bw - 12, y + 16);
-
-    ctx.textAlign = "left";
-    ctx.font = `900 13.5px ${FONT}`;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(cur.title, x + 14, y + 34, bw - 26);
-
-    ctx.font = `600 11px ${FONT}`;
-    ctx.fillStyle = "#cbd5e1";
-    ctx.fillText(cur.hint, x + 14, y + 51, bw - 24);
-    ctx.restore();
+    // 教学最后一步已经引导玩家完成绑定，退出教学时直接显示巡逻目标。
+    if (ok && (cur.step === 1 || time - this._stepAt >= SHORTEST_STEP)) { this._stepAt = time; this._advance(); }
   }
 }

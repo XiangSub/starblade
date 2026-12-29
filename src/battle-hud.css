@@ -37,3 +37,18 @@ body.hud-minimal .hud .boss-fill{background:#ff3155;box-shadow:none}
 body.hud-minimal .sbact-hud,body.hud-minimal .sbact-hud:hover{left:calc(30px + min(380px,30vw) + 26px);bottom:20px;padding:0;gap:8px;border:0;background:none;box-shadow:none;transform:none;text-shadow:0 1px 5px #000}
 body.hud-minimal .sbact-hud .sbact-ic{width:28px;height:28px;border:0;background:none}
 body.hud-minimal .sbact-hud .sbact-key{min-width:20px;height:20px;border-color:rgba(255,255,255,.6);background:none;color:#fff}
+
+/* 拿到钥匙、首领现身、过关：斜切大横幅，和走进新区域时的地名同一个样子 */
+#stage-banner{top:11%;padding:min(1.7vh,26px) 7vw min(1.7vh,26px) 3.4vw;border:0;border-radius:0;text-align:left;background:linear-gradient(105deg,transparent 0 2.2vh,#f42145 2.2vh calc(2.2vh + 8px),rgba(9,12,23,.94) calc(2.2vh + 8px) 70%,rgba(9,12,23,0))}
+#stage-banner .sb-sub{font-size:clamp(14px,1.7vh,26px);letter-spacing:.06em;color:#ffcf5c}
+#stage-banner .sb-sub:empty,#stage-banner .sb-desc:empty{display:none}
+#stage-banner .sb-title{margin:.1em 0 .12em;font-size:clamp(32px,4.8vh,72px);font-weight:900;letter-spacing:-.01em;line-height:1.15;color:#fff9f0;text-shadow:none;transform:skewX(-9deg);transform-origin:left bottom}
+#stage-banner .sb-desc{max-width:34em;margin:0;font-size:clamp(14px,1.75vh,26px);font-weight:600;color:#dce1ef}
+
+/* 右边的小提示：没有框，左边一道斜杠，颜色由提示自己带 */
+.toast-item{padding:min(1.2vh,18px) 26px min(1.2vh,18px) 30px;border:0!important;border-radius:0;box-shadow:none;backdrop-filter:none;background:linear-gradient(105deg,transparent 0 10px,#f42145 10px 14px,rgba(9,12,23,.92) 14px 72%,rgba(9,12,23,.5))}
+.toast-item strong{font-size:clamp(14px,1.6vh,24px);transform:skewX(-7deg);transform-origin:left bottom}
+.toast-item span{margin-top:3px;font-size:clamp(12.5px,1.4vh,21px);color:#dce1ef}
+
+/* 倒下时整屏只讲倒下这件事 */
+body.fallen .hud,body.fallen .sbact-hud,body.fallen #stage-banner,body.fallen .toast-stack,body.fallen.low-hp-alert::after{visibility:hidden!important}

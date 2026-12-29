@@ -184,7 +184,6 @@ function drawBow(game, ctx, isBloom) {
   const ux = Math.cos(aim), uy = Math.sin(aim);
   const px = -uy, py = ux;
   const arrowType = st.arrowType || "ice";
-  const typeName = BOW_ARROW_TYPE_NAMES[arrowType] || "冰箭";
   const typeCol = BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc";
   const col = ev.perfect ? "#fff3b0" : typeCol;
   const reach = 150 + ev.ratio * 390;
@@ -207,11 +206,7 @@ function drawBow(game, ctx, isBloom) {
   ctx.beginPath(); ctx.arc(p.x, p.y, 34, 0, TAU); ctx.stroke();
   ctx.strokeStyle = col; ctx.lineWidth = isBloom ? 6 : 3.0;
   ctx.beginPath(); ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * ev.ratio); ctx.stroke();
-  if (!isBloom) {
-    ctx.font = "900 12px -apple-system, sans-serif"; ctx.textAlign = "center";
-    ctx.fillStyle = ev.perfect ? "#fff3b0" : "#bae6fd";
-    ctx.fillText(`${typeName} · ${ev.perfect ? "完美箭!" : ev.ratio >= 1 ? "弦满" : `蓄弦 ${Math.round(ev.ratio * 100)}%`}`, p.x, p.y - 48);
-  }
+  // 圈走满、变成金色就是完美箭，不用再在头顶写百分比
   ctx.restore();
 }
 

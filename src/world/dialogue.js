@@ -12,6 +12,15 @@ export function getStoryStage(save) {
 }
 
 
+function luoDirections(save) {
+  if (!save.keys.includes("harbor")) return "雨港码头的刽子手还守着雨钥匙。先回雨港清掉巡逻，再去码头找他。";
+  if (!save.shopVisited && !Object.keys(save.bought || {}).length && !save.keys.includes("market"))
+    return "往西南走几步就能找到老陈。先打开商店看看，不买东西也能接着走。";
+  if (!save.keys.includes("market")) return "去灯笼主街点亮存档点，清掉巡逻。千面商人倒下后，记得捡起灯钥匙。";
+  if (!save.forgeSwitch) return "往北过吊桥，点亮熔炉区的存档点，清完巡逻再去拉下总闸。";
+  return "总闸已经拉下。去打倒熔心监工，捡起火钥匙和电磁抓钩。";
+}
+
 export const NPC_SCRIPTS = {
   luo: {
     greetings: {
@@ -23,11 +32,13 @@ export const NPC_SCRIPTS = {
     choices: [
       {
         label: "问清楚下一步该去哪",
-        reply: (stage) => stage === "early"
-          ? "先去西南边找老陈补给，扫清灯笼主街拿下灯钥匙，再向北过吊桥去熔炉区拉下总闸。按 M 随时看大地图，脉冲金圈指着你的主线目标。"
-          : stage === "after_forge"
-            ? "去冰封水厂用电磁抓钩飞过断桥拿冰钥匙，再从各区城门探索地铁环线、空中花园与风暴飞艇收集封印！"
-            : "左上角主线卡与大地图都会给你标出最近的目标，先打哪个首领都由你定。",
+        reply: (stage, _, adv) => {
+          if (stage === "finale") return "城里的灯都亮了。看看大地图，去那些你还没走过的地方吧。";
+          if (stage === "after_forge") return adv.save.keys.includes("ice")
+            ? "四把钥匙集齐了。跟着金色标记出城收集封印，集齐八道就能去王座。"
+            : "去冰封水厂，用电磁抓钩飞过断桥，拿到冰钥匙。";
+          return luoDirections(adv.save) + "按 M 打开大地图，金色标记就是主线目标。";
+        },
       },
       {
         label: "打听裂渊城隐藏的近路与秘宝",
@@ -376,7 +387,8 @@ export class DialogueSystem {
     this.selectedOption = -1;
     this.open = true;
     const stage = getStoryStage(this.adv.save);
-    this.currentText = sc.greetings[stage] || sc.greetings.early;
+    this.currentText = id === "luo" && stage === "key_hunt"
+      ? luoDirections(this.adv.save) : sc.greetings[stage] || sc.greetings.early;
     this.adv.save.talkedNpc = this.adv.save.talkedNpc || [];
     if (!this.adv.save.talkedNpc.includes(id)) {
       this.adv.save.talkedNpc.push(id);
@@ -443,7 +455,7 @@ export class DialogueSystem {
               <button type="button" class="sbdlg-close" id="sbdlg-close">离开 [ESC]</button>
             </div>
           </div>
-          <p class="sbdlg-text" id="sbdlg-text">${this.currentText}</p>
+          <p class="sbdlg-text" id="sbdlg-text"></p>
           <div class="sbdlg-opts">
             ${id === "bladesmith" ? `
               <button type="button" class="sbdlg-opt" id="sbdlg-open-smithy" style="border-color:#ffd166;background:rgba(255,122,46,.16)">
@@ -468,6 +480,10 @@ export class DialogueSystem {
         </div>
       </div>
     `;
+    const keys = settingsStore.data.keybinds;
+    this.overlay.querySelector("#sbdlg-text").textContent = this.currentText.replace(
+      /按(住?) ([MG])(?= )/g, (_, hold, code) => `按${hold} ${keyLabel(code === "M" ? keys.map : keys.interact)}`
+    );
     this.overlay.querySelector("#sbdlg-quests").textContent =
       `支线委托 [${keyLabel(settingsStore.data.keybinds.journal)}]`;
     this.overlay.querySelector("#sbdlg-close")?.addEventListener("click", () => this.close());

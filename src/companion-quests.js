@@ -440,7 +440,7 @@ export class CompanionQuestMode {
       if (e.form2) {
         actions += `<button type="button" class="cq-btn ghost" data-cq-toggle="${q.id}">${e.useForm2 !== false ? "切换为第一形态" : "切换为第二形态"}</button>`;
       } else {
-        actions += `<span class="cq-step" style="padding:3px 6px;font-size:9px">完成五步解锁第二形态「${q.form2Name}」</span>`;
+        actions += `<span class="cq-step">完成五步解锁第二形态「${q.form2Name}」</span>`;
       }
       return `<article class="cq-card ${e.done ? "done" : ""} ${equipped ? "active" : ""}" data-cq-drone="${q.id}" style="--qc:${q.color}">
         <div class="cq-chead">

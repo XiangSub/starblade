@@ -34,8 +34,10 @@ try {
     }
     for (const [i, at] of [[0, 3], [1, 7], [2, 10]]) {
       Object.assign(w.save, { ch1Step: at - 1, forgeSwitch: false, keys: KEYS.slice(0, i).map(k => k.id) }); w.populate(); const key = KEYS[i], lord = g.enemies.find(e => e.isLord && e.key?.id === key.id), [x, y] = w.map.street(key.x - 260, key.y - 160);
+      const marks = () => { let n = 0; const pen = new Proxy({}, { get: (_, key) => key === "stroke" || key === "fill" ? () => n++ : () => {}, set: () => true }); w.guide.drawBelow(pen, 0); return n; };
+      stand(...w.map.street(key.x, key.y + 60)); g.camX = p.x; g.camY = p.y; w.view.look(g.camX, g.camY, g.viewW / g.camScale, g.viewH / g.camScale); const calm = marks(); lord.alert = true; const fighting = marks(), distance = w.guide.buildObjective().distance; lord.alert = false;
       const before = w.guide.buildObjective().target; Object.assign(lord, { x, y, hp: 1 }); g.damageEnemy(lord, 1e5, true, 0, 0, false); const drop = w.drops.find(d => d.id === key.id), to = w.guide.buildObjective(); stand(key.x, key.y - 400); step(2);
-      out.keys.push({ at, home: [key.x, key.y], before: [before.x, before.y], drop: [drop.x, drop.y], target: [to.target.x, to.target.y], how: to.how }); w.drops.length = 0;
+      out.keys.push({ at, calm, fighting, distance, home: [key.x, key.y], before: [before.x, before.y], drop: [drop.x, drop.y], target: [to.target.x, to.target.y], how: to.how }); w.drops.length = 0;
     }
     Object.assign(w.save, { ch1Done: true, ch1Step: 10, keys: ["harbor", "market", "forge"] }); w.drops.push({ ...KEYS[3], x: 700, y: 900 }); out.late = w.guide.buildObjective().target;
     // 城外的封印也一样
@@ -48,7 +50,7 @@ try {
   });
   assert.ok(r.barrels[0] > 0 && r.barrels[1] === 0 && r.barrels[2] === r.barrels[0], `教学时木人旁边的油桶：平时、教学中、学完 = ${r.barrels}`);
   for (const c of r.clears) { assert.ok(c.alive > 0, `第 ${c.step} 步那个区没有怪`); assert.ok(c.left <= c.alive, `第 ${c.step} 步要清 ${c.left} 个，可是只有 ${c.alive} 个，得干等`); assert.ok(c.after < c.left || c.left === 0, `第 ${c.step} 步打倒了不算数`); assert.ok(c.done, `第 ${c.step} 步全打完了还不算完成`); }
-  for (const k of r.keys) { assert.deepEqual(k.before, k.home, `第 ${k.at} 步打之前应指着首领的地盘`); assert.deepEqual(k.target, k.drop, `第 ${k.at} 步钥匙掉在 ${k.drop}，指引却指着 ${k.target}`); assert.match(k.how, /捡/); }
+  for (const k of r.keys) { assert.ok(k.calm > 0, `第 ${k.at} 步还没打就看不到路标`); assert.deepEqual([k.fighting, k.distance], [0, null], `第 ${k.at} 步正打着首领，还标着它原来站的地方`); assert.deepEqual(k.before, k.home, `第 ${k.at} 步打之前应指着首领的地盘`); assert.deepEqual(k.target, k.drop, `第 ${k.at} 步钥匙掉在 ${k.drop}，指引却指着 ${k.target}`); assert.match(k.how, /捡/); }
   for (const s of r.seals) { assert.ok(s.drop, `${s.id} 的首领倒下没掉封印`); assert.notDeepEqual(s.drop, s.home); assert.deepEqual(s.target, s.drop, `${s.id} 的封印掉在 ${s.drop}，指引却指着 ${s.target}`); assert.match(s.how, /捡/); }
   assert.deepEqual([r.late.x, r.late.y], [700, 900], "第二章的钥匙掉在别处时指错了");
   assert.deepEqual(errors, []);

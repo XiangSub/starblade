@@ -1,5 +1,5 @@
 // V0070 裂渊试炼门与 1.0 怀旧终端：将十关、无尽、狂潮、Boss Rush、每日与每周挑战统一收进试炼门，并独立保留 1.0 六关规则与纯几何矢量画风！
-import { remapKey } from "../settings.js";
+import { remapKey, keyLabel, settingsStore } from "../settings.js";
 import { iconSvg } from "../icons.js";
 import { gate, nameplate } from "./landmark-art.js";
 
@@ -62,10 +62,10 @@ export const TRIAL_MODES = [
   {
     id: "campaign",
     title: "十关经典战役",
-    tag: "10 关 · 三选一构筑",
+    tag: "10 关 · 三选一",
     icon: "blade",
     color: "#38f2ff",
-    desc: "经典 10 关线性闯关、20 种试炼强化与 6 种双流派传奇共鸣，挑战三大终极首领。",
+    desc: "一关一关往下打，每关挑一项强化，最后迎战三位首领。",
     launch(game) {
       game.setWorld(null);
       game.startRun(false, false, "campaign");
@@ -74,10 +74,10 @@ export const TRIAL_MODES = [
   {
     id: "endless",
     title: "无尽深渊",
-    tag: "无限波次 · 保留强化",
+    tag: "打不完的波次",
     icon: "nova",
     color: "#ffd166",
-    desc: "跳过常规前十关直接踏入无尽深渊，每波递增精英与双子/巨像首领，冲击极限层数。",
+    desc: "跳过前十关直接进深渊，一波比一波狠，看你能撑到第几层。",
     launch(game) {
       game.setWorld(null);
       game.startRun(false, false, "campaign");
@@ -87,10 +87,10 @@ export const TRIAL_MODES = [
   {
     id: "horde",
     title: "永动狂潮",
-    tag: "无尽连杀 · 永不停歇",
+    tag: "敌人不停地来",
     icon: "rapid",
     color: "#ff5a78",
-    desc: "零间隔持续刷怪与威胁升阶，在密不透风的霓虹弹雨中刷新最高连杀与生存纪录。",
+    desc: "没有停顿，边打边选强化，拼连杀和存活时间。",
     launch(game) {
       game.setWorld(null);
       if (window.__STARBLADE_HORDE__?.start) window.__STARBLADE_HORDE__.start();
@@ -100,10 +100,10 @@ export const TRIAL_MODES = [
   {
     id: "boss_rush",
     title: "首领连战",
-    tag: "6 场首领连战 · 速通",
+    tag: "6 场首领战",
     icon: "clash",
     color: "#ff9f43",
-    desc: "连续迎战六位强化首领，记录每回合分段耗时，考验极致弹反与破防终结。",
+    desc: "六位首领一个接一个，记下每一场的用时。",
     launch(game) {
       game.setWorld(null);
       if (window.__STARBLADE_BOSSRUSH__?.start) window.__STARBLADE_BOSSRUSH__.start();
@@ -112,11 +112,11 @@ export const TRIAL_MODES = [
   },
   {
     id: "daily",
-    title: "每日试炼 90 秒",
-    tag: "同日同种子 · 冲分赛",
+    title: "每日试炼",
+    tag: "每天换一场",
     icon: "sprint",
     color: "#5ef2c2",
-    desc: "固定武器与当日同种子竞技场，90 秒内极限刷分并刷新本地最高纪录。",
+    desc: "兵器和场地当天固定，90 秒内打出最高分。",
     launch(game) {
       game.setWorld(null);
       game.startRun(false, true, "campaign");
@@ -125,10 +125,10 @@ export const TRIAL_MODES = [
   {
     id: "weekly",
     title: "每周挑战",
-    tag: "每周词缀 · 榜单冲刺",
+    tag: "每周换规则",
     icon: "lightning",
     color: "#c084fc",
-    desc: "每周轮换专属词缀与固定种子，争夺本周榜首。",
+    desc: "每周一套特别规则，刷新自己的本周最好成绩。",
     launch(game) {
       game.setWorld(null);
       if (window.__STARBLADE_WEEKLY__?.start) window.__STARBLADE_WEEKLY__.start();
@@ -136,6 +136,11 @@ export const TRIAL_MODES = [
     },
   },
 ];
+
+const RETRO_CARD = {
+  id: "retro", title: "1.0 怀旧终端", tag: "6 关 · 线条画风", color: "#ffd166",
+  desc: "最早那一版：六关，主角和敌人都是几何线条。",
+};
 
 const GATE_CSS = `
 .sbtg-prompt{
@@ -153,59 +158,6 @@ const GATE_CSS = `
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
 }
 .sbtg-overlay.open{display:flex}
-.sbtg-panel{
-  width:min(1020px,95vw);max-height:90vh;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;
-  background:linear-gradient(155deg,rgba(12,18,36,.98),rgba(6,10,20,.99));
-  border:1.5px solid rgba(56,242,255,.42);box-shadow:0 26px 76px rgba(0,0,0,.92),0 0 36px rgba(56,242,255,.14);
-  color:#f5f7ff;
-}
-.sbtg-head{
-  display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;
-  border-bottom:1px solid rgba(56,242,255,.2);background:linear-gradient(90deg,rgba(56,242,255,.09),rgba(192,132,252,.07));
-}
-.sbtg-title{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:900;color:#fff}
-.sbtg-title .ic{width:20px;height:20px;color:#38f2ff;filter:none}
-.sbtg-sub{font-size:12px;color:#cbd5e1;margin-top:2px;font-weight:600}
-.sbtg-close{
-  border:1px solid rgba(148,163,184,.34);background:rgba(255,255,255,.06);color:#e2e8f0;
-  border-radius:9px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;
-}
-.sbtg-close:hover{border-color:#ff5a78;color:#ff5a78}
-.sbtg-grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 20px 12px;
-}
-.sbtg-card{
-  display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:12px;
-  background:rgba(255,255,255,.04);border:1px solid rgba(120,180,255,.18);
-  transition:border-color .15s,background .15s;
-}
-.sbtg-card:hover{border-color:rgba(56,242,255,.5);background:rgba(56,242,255,.07)}
-.sbtg-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.sbtg-name{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:900}
-.sbtg-name .ic{width:16px;height:16px;flex:none;filter:none}
-.sbtg-tag{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:#e2e8f0}
-.sbtg-desc{font-size:11.5px;line-height:1.42;color:#cbd5e1;margin:0}
-.sbtg-launch{
-  align-self:flex-start;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.09);color:#fff;
-  border-radius:8px;padding:5px 12px;font-size:12px;font-weight:900;cursor:pointer;
-}
-.sbtg-retro{
-  margin:0 20px 16px;padding:13px 16px;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:16px;
-  background:linear-gradient(135deg,rgba(12,24,38,.96),rgba(28,18,10,.92));
-  border:1.5px solid rgba(255,209,102,.65);box-shadow:inset 0 0 28px rgba(56,242,255,.12);
-}
-.sbtg-retro-left{display:flex;align-items:center;gap:14px;min-width:0}
-.sbtg-crt{
-  width:58px;height:52px;flex:none;border-radius:10px;background:#050914;border:1.5px solid #38f2ff;
-  display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(56,242,255,.28);
-}
-.sbtg-retro-kicker{font:900 10.5px/1 ui-monospace,monospace;letter-spacing:1.4px;color:#38f2ff;margin-bottom:4px}
-.sbtg-retro-title{font-size:16px;font-weight:900;color:#ffd166}
-.sbtg-retro-desc{font-size:12px;color:#dbeafe;margin-top:3px;line-height:1.4}
-.sbtg-retro-btn{
-  flex:none;border:1.5px solid #ffd166;background:linear-gradient(135deg,rgba(255,209,102,.28),rgba(56,242,255,.18));
-  color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:900;cursor:pointer;
-}
 `;
 
 export function drawRetro10Floor(ctx, W, H, time) {
@@ -361,6 +313,7 @@ export class TrialGateSystem {
       p.id = "sbtg-prompt";
       p.type = "button";
       p.className = "sbtg-prompt";
+      p.innerHTML = `${iconSvg("nova")}<span></span>`;
       p.addEventListener("click", () => {
         this.toggle(true);
       });
@@ -388,6 +341,11 @@ export class TrialGateSystem {
         e.preventDefault();
         e.stopImmediatePropagation();
         this.toggle(false);
+        return;
+      }
+      if (this.open && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
+        e.preventDefault();
+        this._moveFocus(e.code === "ArrowRight" ? 1 : -1);
         return;
       }
       if (!this.adv?.active || this.game.mode !== "playing") return;
@@ -421,7 +379,11 @@ export class TrialGateSystem {
     this.nearKind = valid ? kind : null;
     if (this.promptEl) {
       this.promptEl.classList.toggle("show", !!this.nearKind && !this.open);
-      if (this.nearKind) this.promptEl.innerHTML = `${iconSvg("nova")}<span>打开试炼门，挑一种玩法 · 按 [G] 或点击</span>`;
+      if (this.nearKind) {
+        const key = keyLabel(settingsStore.data.keybinds.interact);
+        const text = `可选 · 裂渊试炼门　[${key}] 或点击进入`;
+        if (this.promptEl.textContent !== text) this.promptEl.querySelector("span").textContent = text;
+      }
     }
   }
 
@@ -483,7 +445,7 @@ export class TrialGateSystem {
     if (g.enemies?.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - p.x, e.y - p.y) < 420)) return;
     const { x, y, label } = TRIAL_GATE_POS;
     if (!v.sees(x, y, 140) || Math.hypot(p.x - x, p.y - y) >= 185) return;
-    nameplate(ctx, g, label + (this.nearKind ? " [G]" : ""), x, y - 56, "#d8b4fe", y + 40);
+    nameplate(ctx, g, label + (this.nearKind ? ` [${keyLabel(settingsStore.data.keybinds.interact)}]` : ""), x, y - 56, "#d8b4fe", y + 40);
   }
 
   render() {
@@ -492,41 +454,24 @@ export class TrialGateSystem {
       <div class="sbtg-panel">
         <div class="sbtg-head">
           <div>
-            <div class="sbtg-title">${iconSvg("nova")}<span>裂渊试炼门 · 六大可选挑战与 1.0 怀旧终端</span></div>
-            <div class="sbtg-sub">主线冒险请留在「裂渊城」自由探索；以下为独立平衡的可选肉鸽与竞速试炼玩法</div>
+            <div class="sbtg-title">裂渊试炼门</div>
+            <div class="sbtg-sub">挑一种打法练手，打完会回到${this.adv?.active ? "裂渊城" : "标题"}</div>
           </div>
           <button type="button" class="sbtg-close" id="sbtg-close">关闭 [ESC]</button>
         </div>
         <div class="sbtg-grid">
-          ${TRIAL_MODES.map(m => `
-            <div class="sbtg-card" style="border-color:${m.color}44">
-              <div>
-                <div class="sbtg-top">
-                  <span class="sbtg-name" style="color:${m.color}">${iconSvg(m.icon)}<span>${m.title}</span></span>
-                  <span class="sbtg-tag" style="color:${m.color}">${m.tag}</span>
-                </div>
-                <p class="sbtg-desc" style="margin-top:6px">${m.desc}</p>
-              </div>
-              <button type="button" class="sbtg-launch" style="border-color:${m.color}88;background:${m.color}22" data-trial-mode="${m.id}">进入${/^[A-Za-z]/.test(m.title) ? " " : ""}${m.title}</button>
-            </div>
+          ${[...TRIAL_MODES, RETRO_CARD].map(m => `
+            <button type="button" class="sbtg-card" style="--mode:${m.color}" ${m === RETRO_CARD ? 'id="sbtg-retro-launch"' : `data-trial-mode="${m.id}"`}>
+              <img class="sbtg-art" src="assets/portraits/duel-trial_${m.id}.png" alt="" draggable="false">
+              <span class="sbtg-text">
+                <strong>${m.title}</strong>
+                <small>${m.tag}</small>
+                <span class="sbtg-desc">${m.desc}</span>
+              </span>
+            </button>
           `).join("")}
         </div>
-        <div class="sbtg-retro">
-          <div class="sbtg-retro-left">
-            <div class="sbtg-crt">
-              <svg viewBox="0 0 60 50" width="44" height="38" aria-hidden="true">
-                <polygon points="44,25 16,11 22,25 16,39" fill="none" stroke="#38f2ff" stroke-width="2.6"/>
-                <polygon points="44,25 32,20 32,30" fill="#ffd166"/>
-              </svg>
-            </div>
-            <div>
-              <div class="sbtg-retro-kicker">怀旧终端 1.0 · 典藏</div>
-              <div class="sbtg-retro-title">1.0 怀旧终端（原版 6 关规则 · 纯几何矢量画风）</div>
-              <div class="sbtg-retro-desc">完整保留星刃裂渊 1.0 的六关节奏与纯霓虹几何矢量画面——极简星刃三角战机、几何多边形敌阵与经典第 6 关星渊巨像！</div>
-            </div>
-          </div>
-          <button type="button" class="sbtg-retro-btn" id="sbtg-retro-launch">启动 1.0 怀旧终端</button>
-        </div>
+        <div class="sbtg-keys"><kbd>←</kbd><kbd>→</kbd>选择 <kbd>回车</kbd>开打 <kbd>ESC</kbd>关闭</div>
       </div>
     `;
     this.overlay.querySelector("#sbtg-close")?.addEventListener("click", () => this.toggle(false));
@@ -534,5 +479,12 @@ export class TrialGateSystem {
     this.overlay.querySelectorAll("[data-trial-mode]").forEach(btn => {
       btn.addEventListener("click", () => this.launchMode(btn.dataset.trialMode));
     });
+  }
+
+  // 左右键在海报之间移动；一开始不选中，免得在街上按惯了空格直接开打
+  _moveFocus(step) {
+    const cards = [...this.overlay.querySelectorAll(".sbtg-card")], at = cards.indexOf(document.activeElement);
+    const next = at < 0 ? (step > 0 ? 0 : cards.length - 1) : (at + step + cards.length) % cards.length;
+    cards[next].focus();
   }
 }

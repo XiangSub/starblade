@@ -354,6 +354,11 @@ export class WeaponSheatheMode {
   _applyMeleeFirstDraw(p, weapon, attack, st) {
     const g = this.game;
     const wid = weapon.id || "katana";
+    // 太刀居合已就绪但闪光窗口已过：交给 katana.js 按普通居合结算，绝不强行恢复 flashTimer 变成必暴
+    if (wid === "katana" && p.iaijutsu?.ready && !(p.iaijutsu.flashTimer > 0)) {
+      st.firstDrawGrace = 0;
+      return;
+    }
     const spec = getSheatheSpec(wid);
     st.firstDrawReady = false;
     st.firstDrawGrace = 0;
@@ -366,7 +371,7 @@ export class WeaponSheatheMode {
     const ux = Math.cos(aim), uy = Math.sin(aim);
 
     if (wid === "katana") {
-      // 如果 katana.js 居合尚未就绪（例如按 R 刚收刀或短停拔刀），由通用初拔补足拔刀斩加成；若居合已就绪则交由居合触发真·居合，避免双倍叠加失衡
+      // 如果 katana.js 居合尚未就绪（例如按 R 刚收刀或短停拔刀），由通用初拔补足拔刀斩加成；若居合闪光仍在窗口内则交由居合触发真·居合，避免双倍叠加失衡
       if (!p.iaijutsu?.ready) {
         attack.rangeMult *= 1.45;
         attack.damageMult *= 1.35;
@@ -377,9 +382,9 @@ export class WeaponSheatheMode {
         g.vfx?.addShake?.(8, ux, uy);
         g.audio?.playExecute?.();
         g.vfx?.addText?.(p.x, p.y - 58, `拔刀 · ${spec.firstDrawName}!`, "#7ff2ff", 20, -46, 0.78);
-      } else {
-        // 居合已就绪：延长一瞬间闪光，保证真·居合必暴拉满爽感
-        p.iaijutsu.flashTimer = Math.max(p.iaijutsu.flashTimer || 0, 0.22);
+      } else if (p.iaijutsu.flashTimer > 0) {
+        // 仅在居合闪光仍亮时小幅补足窗口，确保掐准时机的真·居合稳定命中
+        p.iaijutsu.flashTimer = Math.max(p.iaijutsu.flashTimer, 0.22);
       }
     } else if (wid === "daggers") {
       attack.damageMult *= 1.30;

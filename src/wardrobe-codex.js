@@ -45,6 +45,24 @@ const ARENA_PRESETS = [
   { id: "musou_20",     name: "20 怪无双割草", desc: "20 名混编机械军团 + 精英词缀，推荐裂渊重镰或相位回旋刃体验割草快感！", layout: "twin_pillars", elites: true, fullEnergy: true, entries: [{ type: "rusher", n: 8 }, { type: "shooter", n: 4 }, { type: "bomber", n: 4 }, { type: "assassin", n: 2 }, { type: "summoner", n: 2 }] },
 ];
 
+const PREVIEW_SIZE = 176, PREVIEW_PX = 528; // 换装预览按 176 排版，按 528 像素画，高分屏不糊
+const BESTIARY_PX = 320;
+
+// 敌人画在画布正中，四周留白很大；裁到只剩本体，图鉴里才看得清
+function cropToArt(canvas) {
+  const { width, height } = canvas, alpha = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+  let left = width, top = height, right = 0, bottom = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (alpha[(y * width + x) * 4 + 3] < 24) continue;
+    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
+  if (right < left) return canvas;
+  const side = Math.max(right - left, bottom - top) + 1, out = document.createElement("canvas");
+  out.width = out.height = side;
+  out.getContext("2d").drawImage(canvas, (side - right - left) / 2, (side - bottom - top) / 2);
+  return out;
+}
+
 const SCOPED_CSS = `
 .sbx-dock-btn{
   position:fixed;left:20px;bottom:18px;z-index:26;
@@ -87,7 +105,7 @@ const SCOPED_CSS = `
 }
 @media (min-width: 2100px){
   #title-overlay .title-hero, #title-overlay .title-left{zoom:1.18}
-  .sbx-modal,.fd-modal,.show-modal,.craft-modal,.fish-modal,.sh-modal,.sbsm-panel,.sbtg-panel,.meta-modal,.icr-modal,.cq-modal,.dt-modal,.mk-modal,.bsq-modal,.dcr-modal,.lg-modal,.gl-modal,.bw-modal,.dw-modal,.jr-modal,.exp-modal,.sbsq-panel,.upgrade-modal,.modal-box{zoom:1.18}
+  .modal-box{zoom:1.18}
 }
 .sbx-import-ask:empty{display:none}
 .sbx-import-ask{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;border-left:3px solid #f5c451;background:rgba(245,196,81,.08)}
@@ -356,7 +374,7 @@ export class WardrobeCodexUI {
     host.innerHTML = `
       <div class="sbx-wardrobe-layout">
         <div class="sbx-preview-box">
-          <canvas id="sbx-preview-canvas" class="sbx-preview-canvas" width="176" height="176"></canvas>
+          <canvas id="sbx-preview-canvas" class="sbx-preview-canvas" width="${PREVIEW_PX}" height="${PREVIEW_PX}"></canvas>
           <div style="margin-top:6px;font-weight:900;font-size:13px;color:${active.accentHex}">${active.name}</div>
           <div style="font-size:11px;color:#f5c451;margin-top:2px">持有星尘：✦ ${shards}</div>
           <div class="sbx-preview-weapons">
@@ -981,8 +999,8 @@ export class WardrobeCodexUI {
     `;
     for (const b of BESTIARY) {
       const img = host.querySelector(`img[data-model="${b.key}"]`);
-      const model = renderUnitImage({ type: b.key, color: b.color, r: 36 }, 0.87, 142);
-      if (model && img) img.src = model.toDataURL();
+      const model = renderUnitImage({ type: b.key, color: b.color, r: 36 }, 0.87, 142, BESTIARY_PX);
+      if (model && img) img.src = cropToArt(model).toDataURL();
     }
     host.querySelector("#sbx-test-rumble")?.addEventListener("click", () => this.gamepad?.rumble(260, 0.75, 0.9));
     host.querySelector("#sbx-toggle-tel")?.addEventListener("click", () => {
@@ -1016,7 +1034,8 @@ export class WardrobeCodexUI {
       const pCanvas = document.getElementById("sbx-preview-canvas");
       if (pCanvas) {
         const ctx = pCanvas.getContext("2d");
-        const W = pCanvas.width, H = pCanvas.height;
+        const W = PREVIEW_SIZE, H = PREVIEW_SIZE;
+        ctx.setTransform(PREVIEW_PX / PREVIEW_SIZE, 0, 0, PREVIEW_PX / PREVIEW_SIZE, 0, 0);
         this.previewAngle += 0.024;
         ctx.fillStyle = "#0a1022";
         ctx.fillRect(0, 0, W, H);
