@@ -160,48 +160,56 @@ export function ensureChainsawHooks(game) {
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    // 1. Roaring serrated saw-teeth cutting zone (Dual route renders twin flanking blades; Overload glows cyan plasma!)
+    // 1. 聚焦在真实链锯导板前端的高速灼热切割焰弧（不再用大圆角矩形挡住精致链锯实体）
     if (st.sawing && !st.outOfFuel) {
       const bladeAngles = isDual ? [aim - 0.30, aim + 0.30] : [aim];
       for (let bi = 0; bi < bladeAngles.length; bi++) {
         ctx.save();
         ctx.rotate(bladeAngles[bi]);
+        const startX = isDual ? 34 : 52;
+        const tipX = len + 8;
 
-        const grad = ctx.createLinearGradient(14, 0, len + 12, 0);
+        // 高速切削气浪锥
+        const grad = ctx.createLinearGradient(startX, 0, tipX, 0);
         if (overloading) {
-          grad.addColorStop(0, "rgba(56, 242, 255, 0.12)");
-          grad.addColorStop(0.55, "rgba(56, 242, 255, 0.34)");
-          grad.addColorStop(1, "rgba(224, 250, 255, 0.50)");
+          grad.addColorStop(0, "rgba(56, 242, 255, 0.05)");
+          grad.addColorStop(0.6, "rgba(56, 242, 255, 0.28)");
+          grad.addColorStop(1, "rgba(224, 250, 255, 0.52)");
         } else {
-          grad.addColorStop(0, "rgba(255, 59, 92, 0.08)");
-          grad.addColorStop(0.55, heat > 0.6 ? "rgba(255, 209, 102, 0.30)" : "rgba(255, 90, 54, 0.24)");
-          grad.addColorStop(1, "rgba(255, 240, 180, 0.42)");
+          grad.addColorStop(0, "rgba(255, 59, 92, 0.04)");
+          grad.addColorStop(0.6, heat > 0.55 ? "rgba(255, 209, 102, 0.28)" : "rgba(255, 90, 54, 0.22)");
+          grad.addColorStop(1, "rgba(255, 244, 198, 0.48)");
         }
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.roundRect(14, -15 - heat * 7, len - 6, 30 + heat * 14, 14);
+        ctx.moveTo(startX, -8 - heat * 4);
+        ctx.quadraticCurveTo(tipX + 6, 0, startX, 8 + heat * 4);
+        ctx.closePath();
         ctx.fill();
 
+        // 高速齿链切割辉线（紧贴锯链前端与侧刃外沿）
         ctx.strokeStyle = isDual ? (bi === 0 ? "#ff9f1c" : "#ff3b5c") : col;
-        ctx.globalAlpha = isBloom ? 0.85 : 0.94;
-        ctx.lineWidth = isBloom ? 7 + heat * 5 : 3 + heat * 1.8;
+        ctx.globalAlpha = isBloom ? 0.8 : 0.9;
+        ctx.lineWidth = isBloom ? 6 + heat * 4 : 2.2 + heat * 1.4;
+        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.roundRect(16, -11, len - 12, 22, 10);
+        ctx.moveTo(startX + 4, -9 - heat * 2);
+        ctx.quadraticCurveTo(tipX + 4, 0, startX + 4, 9 + heat * 2);
         ctx.stroke();
 
+        // 沿切刃甩出的几道高速锐光屑
         if (!isBloom) {
-          const teeth = 10;
-          ctx.fillStyle = overloading ? "#e0faff" : "#fff8dc";
-          for (let k = 0; k < teeth; k++) {
-            const prog = ((k / teeth) + st.chainPhase) % 1;
-            const tx = 20 + prog * (len - 24);
+          ctx.strokeStyle = overloading ? "#e0faff" : "#fff8dc";
+          ctx.lineWidth = 1.6;
+          for (let k = 0; k < 4; k++) {
+            const prog = ((k / 4) + st.chainPhase) % 1;
+            const sx = startX + 6 + prog * (tipX - startX - 10);
             const side = k % 2 === 0 ? -1 : 1;
+            const sy = side * (9 + heat * 3);
             ctx.beginPath();
-            ctx.moveTo(tx, side * 10);
-            ctx.lineTo(tx + 5, side * (16 + heat * 4));
-            ctx.lineTo(tx + 9, side * 10);
-            ctx.closePath();
-            ctx.fill();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - 9, sy + side * 4.5);
+            ctx.stroke();
           }
         }
         ctx.restore();

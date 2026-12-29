@@ -1,6 +1,7 @@
 // V0219 咆哮链锯擦弹反击：擦弹蓄能后掷出链锯回旋两圈（总转角 4π），切割沿途敌人并清弹，接住时瞬间加满油！
 import { hitGuard } from "../finisher.js";
 import { releaseRiposte } from "../riposte.js";
+import { WEAPON_ART } from "../world/hero-weapons.js";
 
 export const CHAINSAW_COUNTER_CONFIG = Object.freeze({
   loops: 2,
@@ -356,24 +357,12 @@ export function drawChainsawCounter(ctx, isBloom, p, st) {
       ctx.fill();
     }
 
-    // Industrial chainsaw chassis spinning at core
-    ctx.fillStyle = "#1e293b";
-    ctx.strokeStyle = "#f97316";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(-28, -9, 56, 18, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#ff3b5c";
-    ctx.beginPath();
-    ctx.roundRect(-14, -7, 20, 14, 3);
-    ctx.fill();
-
-    ctx.fillStyle = "#ffd166";
-    ctx.beginPath();
-    ctx.arc(18, 0, 5, 0, Math.PI * 2);
-    ctx.fill();
+    // 旋转中的真实高精工业链锯实体
+    ctx.save();
+    ctx.scale(1.04, 1.04);
+    ctx.translate(-12, 0);
+    WEAPON_ART.chainsaw(ctx, bm.spinAngle * 0.25, bm.loopIndex === 2 ? "#ffd166" : "#ff3b5c", { rev: 1 });
+    ctx.restore();
   }
   ctx.restore();
 }

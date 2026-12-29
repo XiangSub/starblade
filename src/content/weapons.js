@@ -1,4 +1,5 @@
 // Shared Weapon Mastery Hooks (V0013–V0017) — zero edits to game.js!
+import { WEAPON_ART } from "../world/hero-weapons.js";
 function getPinState(p) {
   if (!p.shadowPin) p.shadowPin = { proj: null, pinned: null, timer: 0, lastWarp: null };
   return p.shadowPin;
@@ -266,16 +267,10 @@ function ensureWeaponMasteryHooks(game) {
           }
         }
         ctx.rotate(lt.angle);
-        ctx.strokeStyle = lt.state === "flying" ? "#f5c451" : "#38bdf8";
-        ctx.lineWidth = isBloom ? 11 : 4.5;
-        ctx.beginPath();
-        ctx.moveTo(-48, 0); ctx.lineTo(42, 0);
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.moveTo(52, 0); ctx.lineTo(28, -9); ctx.lineTo(34, 0); ctx.lineTo(28, 9);
-        ctx.closePath();
-        ctx.fill();
+        ctx.scale(1.06, 1.06);
+        ctx.translate(-26, 0);
+        if (isBloom) ctx.globalAlpha *= 0.65;
+        WEAPON_ART.lance(ctx, game.time || 0, lt.state === "flying" ? "#f5c451" : "#38bdf8");
         ctx.restore();
       }
     }

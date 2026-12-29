@@ -1,6 +1,7 @@
 // V0215 熔锻战锤精通三路线运行时逻辑（地震级联余震 / 回旋投锤 / 炎狱霜铁雷锻三符文附魔）
 import { hitGuard } from "../finisher.js";
 import { hammerRouteStore, HAMMER_RUNES } from "./hammer-routes.js";
+import { WEAPON_ART } from "../world/hero-weapons.js";
 
 export const HAMMER_MASTERY_CONFIG = Object.freeze({
   quakeRadiusMult: 1.30,
@@ -329,21 +330,10 @@ export function drawHammerMastery(game, st, ctx, isBloom) {
     ctx.stroke();
 
     ctx.rotate(th.spin);
-    ctx.globalAlpha = 1;
-    // Spinning warhammer haft + massive molten anvil head
-    ctx.strokeStyle = "#d97706";
-    ctx.lineWidth = isBloom ? 7 : 4.5;
-    ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(18, 0); ctx.stroke();
-    ctx.fillStyle = isBloom ? "#ffd166" : "#ff6b35";
-    ctx.strokeStyle = "#fff8dc";
-    ctx.lineWidth = isBloom ? 4 : 2.2;
-    ctx.beginPath();
-    ctx.roundRect(6, -18, 22, 36, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#fff8dc";
-    ctx.beginPath(); ctx.arc(17, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = isBloom ? 0.65 : 1;
+    ctx.scale(1.08, 1.08);
+    ctx.translate(-8, 0);
+    WEAPON_ART.hammer(ctx, now, th.returning ? "#ffd166" : "#ff6b35");
     ctx.restore();
   }
 }

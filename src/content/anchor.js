@@ -1,5 +1,6 @@
 // V0111 霜鲸锚基础：三段链锚「抡、甩、砸」，链条放得越长伤害越高；V0115 三条精通路线（重锤/渔网/摆荡）。
 import { anchorRouteStore } from "./anchor-routes.js";
+import { WEAPON_ART } from "../world/hero-weapons.js";
 const TAU = Math.PI * 2;
 const ANCHOR_STEPS = ["抡", "甩", "砸"];
 
@@ -327,12 +328,12 @@ function ensureAnchorHooks(game) {
           ctx.restore();
         }
       }
-      // 锚与旋转链
+      // 下锚旋转实体（直接复用高精锻造霜鲸锚）
       ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.6)" : "#7dd3fc"; ctx.lineWidth = isBloom ? 6 : 2.6;
       ctx.beginPath(); ctx.moveTo(pl.x, pl.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-      ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle * 2.5);
-      ctx.fillStyle = isBloom ? "#7dd3fc" : "#dbeafe"; ctx.strokeStyle = "#0b1322"; ctx.lineWidth = isBloom ? 4 : 2;
-      ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(8, -4); ctx.lineTo(20, -9); ctx.lineTo(14, 7); ctx.lineTo(0, 17); ctx.lineTo(-14, 7); ctx.lineTo(-20, -9); ctx.lineTo(-8, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle * 2.5); ctx.scale(0.88, 0.88); ctx.translate(-22, 0);
+      if (isBloom) ctx.globalAlpha *= 0.55;
+      WEAPON_ART.anchor(ctx, game.time || 0, "#7dd3fc");
       ctx.restore();
       if (!isBloom) {
         const left = Math.max(0, pl.t);
@@ -357,34 +358,21 @@ function ensureAnchorHooks(game) {
       }
       ctx.restore();
     }
-    const a = p.aimAngle || 0;
-    const reach = 52 + (st.chainLen || 1) * 22 + (st.stretch || 0) * 16;
-    const hx = p.x + Math.cos(a) * reach, hy = p.y + Math.sin(a) * reach;
-    ctx.save();
-    // 链条
-    ctx.lineCap = "round";
-    ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.5)" : "rgba(56,189,248,0.85)";
-    ctx.lineWidth = isBloom ? 5 : 2.2;
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(hx, hy); ctx.stroke();
-    const links = Math.max(2, Math.floor(reach / 18));
-    for (let i = 1; i < links; i++) {
-      const lx = p.x + Math.cos(a) * (i * reach / links), ly = p.y + Math.sin(a) * (i * reach / links);
-      ctx.strokeStyle = isBloom ? "rgba(224,242,254,0.45)" : "#c7ebff";
-      ctx.lineWidth = isBloom ? 3 : 1.3;
-      ctx.beginPath(); ctx.ellipse(lx, ly, 5.2, 3.1, a, 0, TAU); ctx.stroke();
+    // 仅在蓄链拉伸出招时补一道冰晶延伸链光（日常持握由主角手部高精霜鲸锚唯一绘制，彻底消除重复简陋叠层）
+    const stretch = st.stretch || 0;
+    if (stretch > 0.15 && !st.plant) {
+      const a = p.aimAngle || 0;
+      const reach = 56 + (st.chainLen || 1) * 20 + stretch * 18;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.5)" : "rgba(125,211,252,0.55)";
+      ctx.lineWidth = isBloom ? 5 : 2.2;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * 32, p.y + Math.sin(a) * 32); ctx.lineTo(p.x + Math.cos(a) * reach, p.y + Math.sin(a) * reach); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     }
-    // 锚头
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
-    ctx.beginPath();
-    ctx.moveTo(0, -14); ctx.lineTo(6, -3); ctx.lineTo(16, -7); ctx.lineTo(11, 5); ctx.lineTo(0, 13); ctx.lineTo(-11, 5); ctx.lineTo(-16, -7); ctx.lineTo(-6, -3); ctx.closePath();
-    ctx.fillStyle = isBloom ? "#7dd3fc" : "#dbeafe";
-    ctx.fill();
-    ctx.strokeStyle = isBloom ? "rgba(56,189,248,0.9)" : "#0b1322";
-    ctx.lineWidth = isBloom ? 4 : 2;
-    ctx.stroke();
-    if (!isBloom) { ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, TAU); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(-1, -1, 1.3, 0, TAU); ctx.fill(); }
-    ctx.restore();
-    // 链长槽：3 段（抡/甩/砸）+ 蓄链拉伸
+    // 链长槽：3 段（抡/甩/砸）
     if (!isBloom) {
       const mem = Math.min(2, (st.chainLen || 1) - 1 > 1.1 ? 2 : (st.chainLen || 1) - 1 > 0.55 ? 1 : 0);
       for (let i = 0; i < 3; i++) {
@@ -393,7 +381,6 @@ function ensureAnchorHooks(game) {
         ctx.fillRect(x, y, w, 4);
       }
     }
-    ctx.restore();
   });
 }
 

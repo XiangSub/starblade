@@ -3,6 +3,7 @@ import { concealed, drawTrait } from "../content/elite-traits.js";
 import { drawHit, ink } from "../combat-art.js";
 import { drawPatrol, isPatrol } from "../content/patrol-art.js";
 import { drawRonin } from "../world/ronin.js";
+import { drawChakramWheel } from "../world/hero-weapons.js";
 import { unit } from "../registry.js";
 import { drawRetro10Player, drawRetro10Enemy } from "../world/trial-gate.js";
 
@@ -333,21 +334,7 @@ export const renderEntityMethods = {
       }
       if (b.isChakram) {
         ctx.rotate(b.spin || 0);
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = isBloom ? 9 : 4.5;
-        ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.stroke();
-        for (let k = 0; k < 4; k++) {
-          const a = (k * Math.PI) / 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * (b.r - 4), Math.sin(a) * (b.r - 4));
-          ctx.lineTo(Math.cos(a + 0.35) * (b.r + 9), Math.sin(a + 0.35) * (b.r + 9));
-          ctx.stroke();
-        }
-        if (!isBloom) {
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(0, 0, b.r * 0.62, 0, Math.PI * 2); ctx.stroke();
-        }
+        drawChakramWheel(ctx, b.r, b.color, isBloom);
       } else if (b.isWave) {
         // Piercing crescent sword wave!
         ctx.strokeStyle = b.color;

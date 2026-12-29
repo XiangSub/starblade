@@ -202,21 +202,11 @@ function drawBow(game, ctx, isBloom) {
   ctx.lineTo(p.x + ux * reach + px * 8, p.y + uy * reach + py * 8);
   ctx.lineTo(p.x + ux * reach - px * 8, p.y + uy * reach - py * 8);
   ctx.closePath(); ctx.fill();
-  // 蓄力环
-  ctx.strokeStyle = "rgba(125,211,252,0.28)"; ctx.lineWidth = isBloom ? 4 : 2;
+  // 蓄力环（真实手持反曲寒晶弓与拉弦由主角骨架直接呈现，不再在身前叠加第二把简陋弧线弓）
+  ctx.strokeStyle = "rgba(125,211,252,0.24)"; ctx.lineWidth = isBloom ? 4 : 1.8;
   ctx.beginPath(); ctx.arc(p.x, p.y, 34, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = isBloom ? 6 : 3.2;
+  ctx.strokeStyle = col; ctx.lineWidth = isBloom ? 6 : 3.0;
   ctx.beginPath(); ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * ev.ratio); ctx.stroke();
-  // 弓臂与弦
-  ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.6)" : "#bae6fd"; ctx.lineWidth = isBloom ? 5 : 3;
-  ctx.beginPath(); ctx.arc(p.x + ux * 12, p.y + uy * 12, 30, aim - 0.95, aim + 0.95); ctx.stroke();
-  const sx = p.x - ux * (8 + 10 * (1 - ev.ratio)), sy = p.y - uy * (8 + 10 * (1 - ev.ratio));
-  ctx.strokeStyle = isBloom ? "rgba(224,242,254,0.5)" : "#e0f2fe"; ctx.lineWidth = isBloom ? 3 : 1.5;
-  ctx.beginPath();
-  ctx.moveTo(p.x + ux * 12 + Math.cos(aim - 0.95) * 30, p.y + uy * 12 + Math.sin(aim - 0.95) * 30);
-  ctx.lineTo(sx, sy);
-  ctx.lineTo(p.x + ux * 12 + Math.cos(aim + 0.95) * 30, p.y + uy * 12 + Math.sin(aim + 0.95) * 30);
-  ctx.stroke();
   if (!isBloom) {
     ctx.font = "900 12px -apple-system, sans-serif"; ctx.textAlign = "center";
     ctx.fillStyle = ev.perfect ? "#fff3b0" : "#bae6fd";
