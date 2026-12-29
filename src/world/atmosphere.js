@@ -53,31 +53,31 @@ function buildOverlay(w, h, timeId) {
   cv.width = Math.max(2, Math.round(w)); cv.height = Math.max(2, Math.round(h));
   const c = cv.getContext("2d");
   if (timeId === "day") {
-    // 白天：清透冷白提亮 + 斜向柔和天光
+    // 白天：极克制冷白薄光，绝不抬高暗底街面与西北楼顶明度
     const q = c.createLinearGradient(0, 0, w, h);
-    q.addColorStop(0, "rgba(205,235,255,0.13)");
-    q.addColorStop(0.5, "rgba(255,246,224,0.045)");
-    q.addColorStop(1, "rgba(120,170,230,0.06)");
+    q.addColorStop(0, "rgba(185,220,248,0.03)");
+    q.addColorStop(0.5, "rgba(220,235,248,0.015)");
+    q.addColorStop(1, "rgba(96,144,205,0.025)");
     c.fillStyle = q; c.fillRect(0, 0, w, h);
     c.save(); c.globalCompositeOperation = "lighter";
     const beam = c.createLinearGradient(w * 0.1, 0, w * 0.52, h);
-    beam.addColorStop(0, "rgba(220,245,255,0.13)"); beam.addColorStop(1, "rgba(220,245,255,0)");
+    beam.addColorStop(0, "rgba(195,228,250,0.022)"); beam.addColorStop(1, "rgba(195,228,250,0)");
     c.fillStyle = beam; c.beginPath(); c.moveTo(w * 0.04, 0); c.lineTo(w * 0.38, 0); c.lineTo(w * 0.78, h); c.lineTo(w * 0.34, h); c.closePath(); c.fill();
     c.restore();
   } else if (timeId === "dusk") {
-    // 黄昏：暖橙粉斜阳 + 紫色暮霭
+    // 黄昏：克制暗琥珀暮色余晖（低蓝纯暖色温，overlay 染暖而不发白抬高暗底与西北屋顶明度）
     const q = c.createLinearGradient(0, 0, w * 0.9, h);
-    q.addColorStop(0, "rgba(255,150,80,0.36)");
-    q.addColorStop(0.45, "rgba(255,108,112,0.14)");
-    q.addColorStop(1, "rgba(84,46,104,0.04)");
+    q.addColorStop(0, "rgba(218,108,18,0.16)");
+    q.addColorStop(0.5, "rgba(182,76,22,0.11)");
+    q.addColorStop(1, "rgba(116,46,20,0.07)");
     c.fillStyle = q; c.fillRect(0, 0, w, h);
     c.save(); c.globalCompositeOperation = "screen";
-    const sun = c.createRadialGradient(w * 0.16, h * 0.12, 10, w * 0.16, h * 0.12, w * 0.44);
-    sun.addColorStop(0, "rgba(255,196,120,0.42)"); sun.addColorStop(0.5, "rgba(255,124,96,0.14)"); sun.addColorStop(1, "rgba(255,120,180,0)");
+    const sun = c.createRadialGradient(w * 0.16, h * 0.12, 10, w * 0.16, h * 0.12, w * 0.38);
+    sun.addColorStop(0, "rgba(228,136,42,0.085)"); sun.addColorStop(0.5, "rgba(196,84,26,0.03)"); sun.addColorStop(1, "rgba(180,68,24,0)");
     c.fillStyle = sun; c.fillRect(0, 0, w, h);
     c.restore();
     const v = c.createLinearGradient(0, h * 0.72, 0, h);
-    v.addColorStop(0, "rgba(60,30,90,0)"); v.addColorStop(1, "rgba(40,20,70,0.22)");
+    v.addColorStop(0, "rgba(48,22,18,0)"); v.addColorStop(1, "rgba(56,22,18,0.14)");
     c.fillStyle = v; c.fillRect(0, h * 0.72, w, h * 0.28);
   } else {
     // 夜晚：靛蓝暗角 + 月光冷雾，中心保持可视
@@ -88,7 +88,7 @@ function buildOverlay(w, h, timeId) {
     c.fillStyle = r; c.fillRect(0, 0, w, h);
     c.save(); c.globalCompositeOperation = "lighter";
     const moon = c.createRadialGradient(w * 0.84, h * 0.12, 4, w * 0.84, h * 0.12, w * 0.28);
-    moon.addColorStop(0, "rgba(170,205,255,0.16)"); moon.addColorStop(0.5, "rgba(110,150,255,0.06)"); moon.addColorStop(1, "rgba(80,110,255,0)");
+    moon.addColorStop(0, "rgba(170,205,255,0.055)"); moon.addColorStop(0.5, "rgba(110,150,255,0.02)"); moon.addColorStop(1, "rgba(80,110,255,0)");
     c.fillStyle = moon; c.fillRect(0, 0, w, h);
     // 固定星点，避免闪烁干扰操作
     for (let i = 0; i < 34; i++) {

@@ -1,7 +1,7 @@
 // V0079 关键预警屏幕边缘提示：屏幕外的敌人前摇、首领冲锋/激光与危险弹幕在屏幕边缘用形状+颜色提示方向。
 import { drawShapeCue } from "./a11y-shapes.js";
 
-const DANGER_STATES = new Set(["windup", "cast", "chargeWindup", "slamWindup", "snipe_aim", "aim", "summon_windup", "telegraph", "arming"]);
+const DANGER_STATES = new Set(["windup", "cast", "chargeWindup", "slamWindup", "laserWindup", "fanWindup", "broadsideWindup", "carpetBomb", "snipe_aim", "aim", "summon_windup", "telegraph", "arming"]);
 export const EDGE_EDGES = Object.freeze(["left", "right", "top", "bottom"]);
 
 export function collectEdgeAlerts(game, opts = {}) {
@@ -11,20 +11,37 @@ export function collectEdgeAlerts(game, opts = {}) {
   const cx = opts.camX ?? game.camX ?? 0, cy = opts.camY ?? game.camY ?? 0, sc = opts.scale ?? game.camScale ?? 1;
   const halfW = w / 2, halfH = h / 2, insetX = Math.min(46, w * 0.07), insetY = Math.min(46, h * 0.08);
   const alerts = [];
+  const world = game.world;
+  const compact = game.settings?.data?.minimalHud !== false;
+  const mapWidth = Math.min(230, w * 0.18);
+  const mapHeight = world?.map?.W ? mapWidth * world.map.H / world.map.W : 0;
+  const mapTop = h - mapHeight - (compact ? 28 : 132);
+  const bossBar = game.enemies?.some(e => e?.isBoss && e.hp > 0 && e.alert !== false);
   const add = (src, kind, shape, color, extra = {}) => {
     const sx = (src.x - cx) * sc, sy = (src.y - cy) * sc;
     const onX = Math.abs(sx) <= halfW - 8, onY = Math.abs(sy) <= halfH - 8;
     if (onX && onY) return; // 屏幕内不画边缘提示
-    const len = Math.hypot(sx, sy) || 1, ux = sx / len, uy = sy / len;
-    const tx = Math.abs(ux) > 1e-6 ? (halfW - insetX) / Math.abs(ux) : Infinity;
-    const ty = Math.abs(uy) > 1e-6 ? (halfH - insetY) / Math.abs(uy) : Infinity;
+    // Use the first edge hit by the ray. Comparing its components with
+    // width/height separately misclassifies diagonal shots on widescreen.
+    const tx = sx ? (halfW - insetX) / Math.abs(sx) : Infinity;
+    const ty = sy ? (halfH - insetY) / Math.abs(sy) : Infinity;
     const t = Math.min(tx, ty);
-    let x = halfW + ux * t, y = halfH + uy * t;
-    // 避开右下角小地图区域（防止红色距离三角盖到小地图边框上）
-    if (game.world?.active && x > w - 275 && y > h - 320 && y < h - 105) {
-      y = Math.max(insetY + 24, h - 332);
+    const edge = tx <= ty ? (sx < 0 ? "left" : "right") : (sy < 0 ? "top" : "bottom");
+    const len = Math.hypot(sx, sy), ux = sx / len, uy = sy / len;
+    let x = halfW + sx * t, y = halfH + sy * t;
+    // Move the marker along its own edge to clear the minimap and health.
+    // A top warning stays under the objective or boss bar, never over text.
+    if (world?.active && mapHeight && x > w - mapWidth - 62 && y > mapTop - 36) {
+      if (edge === "right") y = Math.max(insetY, mapTop - 36);
+      if (edge === "bottom") x = w - mapWidth - 62;
     }
-    const edge = Math.abs(ux) * halfW >= Math.abs(uy) * halfH ? (ux < 0 ? "left" : "right") : (uy < 0 ? "top" : "bottom");
+    if (compact && x < 110 + Math.min(380, w * 0.3) && y > h - 110) {
+      if (edge === "left") y = h - 110;
+      if (edge === "bottom") x = Math.min(w - insetX, 110 + Math.min(380, w * 0.3));
+    }
+    if ((world?.active && x < 415) || (bossBar && Math.abs(x - halfW) < Math.min(280, w * 0.21) + 40)) {
+      y = Math.max(y, compact ? 100 : 154);
+    }
     const px = game.player?.x ?? cx, py = game.player?.y ?? cy;
     alerts.push({
       kind, shape, color, x: +x.toFixed(1), y: +y.toFixed(1), edge, ux: +ux.toFixed(3), uy: +uy.toFixed(3),
@@ -36,23 +53,25 @@ export function collectEdgeAlerts(game, opts = {}) {
     const parry = e.state === "chargeWindup" || (e.type === "duelist" && e.state === "windup");
     add(e, e.isBoss ? "boss" : "danger", parry ? "parry" : "danger", parry ? "#f5c451" : (e.isBoss ? "#ff5a78" : "#ff5b6e"), { source: e.type });
   }
-  let bullets = 0;
   for (const b of game.bullets || []) {
-    if (b.friendly || bullets >= 4) continue;
-    const before = alerts.length;
+    if (b.friendly) continue;
+    // Once a shot is leaving the viewport it no longer threatens the player.
+    const dx = (b.x - cx) * sc, dy = (b.y - cy) * sc;
+    if ((Math.abs(dx) > halfW && dx * b.vx > 0) || (Math.abs(dy) > halfH && dy * b.vy > 0)) continue;
     add(b, "bullet", "danger", "#ff6a5a");
-    if (alerts.length > before) bullets++;
   }
   for (const s of game.world?.strikes || []) {
     if (!s || (s.left ?? 1) > 1.1) continue;
     add({ x: s.x, y: s.y }, "strike", "danger", "#ff466b");
   }
   // 同一方向同类型只留最近一个，总共最多 6 个，避免边缘堆叠
-  alerts.sort((a, b) => a.distance - b.distance);
+  if (alerts.length < 2) return alerts;
+  // Give parry timing priority over a generic projectile on the same line.
+  alerts.sort((a, b) => (b.shape === "parry") - (a.shape === "parry") || a.distance - b.distance);
   const seen = new Set(), out = [];
   for (const a of alerts) {
     const k = `${a.edge}:${a.shape}:${a.kind}`;
-    if (seen.has(k)) continue;
+    if (seen.has(k) || out.some(o => Math.abs(o.x - a.x) < 58 && Math.abs(o.y - a.y) < 66)) continue;
     seen.add(k); out.push(a);
     if (out.length >= 6) break;
   }
@@ -60,7 +79,10 @@ export function collectEdgeAlerts(game, opts = {}) {
 }
 
 export function drawEdgeAlerts(ctx, w, h, game, time = 0) {
-  const alerts = collectEdgeAlerts(game, { w, h });
+  // Read once on the game canvas. Offscreen previews have their own viewport.
+  const live = game?.ctx === ctx && game.viewW === w && game.viewH === h;
+  const alerts = live && game._edgeAlerts || collectEdgeAlerts(game, { w, h });
+  if (live) game._edgeAlerts = null;
   if (!alerts.length) return alerts;
   ctx.save();
   for (let i = 0; i < alerts.length; i++) {
@@ -68,40 +90,39 @@ export function drawEdgeAlerts(ctx, w, h, game, time = 0) {
     const pulse = 0.62 + 0.38 * Math.sin(time * 8.5 + i * 1.9);
     const col = a.color || "#ff5b6e";
     ctx.save();
-    // 屏幕边缘警示条
-    const barW = 5 + pulse * 4;
-    ctx.globalAlpha = 0.35 + pulse * 0.4;
+    // A slim rail and a detached chevron leave the shape readable at 720p.
+    const { x, y, ux, uy } = a;
+    const thickness = 2 + pulse * 2;
+    ctx.globalAlpha = 0.5 + pulse * 0.4;
     ctx.fillStyle = col;
-    if (a.edge === "left") ctx.fillRect(0, a.y - 46, barW, 92);
-    else if (a.edge === "right") ctx.fillRect(w - barW, a.y - 46, barW, 92);
-    else if (a.edge === "top") ctx.fillRect(a.x - 46, 0, 92, barW);
-    else ctx.fillRect(a.x - 46, h - barW, 92, barW);
-    // 方向箭头（指向危险方向）
-    ctx.globalAlpha = 0.55 + pulse * 0.4;
-    ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineCap = "round";
-    const x = Math.max(18, Math.min(w - 18, a.x)), y = Math.max(18, Math.min(h - 18, a.y));
-    const ang = Math.atan2(a.uy, a.ux);
+    if (a.edge === "left" || a.edge === "right") {
+      ctx.fillRect(a.edge === "left" ? 0 : w - thickness, y - 26, thickness, 52);
+    } else {
+      ctx.fillRect(x - 26, a.edge === "top" ? 0 : h - thickness, 52, thickness);
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = "round";
+    const tipX = x + ux * 26, tipY = y + uy * 26;
     ctx.beginPath();
-    ctx.moveTo(x - Math.cos(ang) * 16, y - Math.sin(ang) * 16);
-    ctx.lineTo(x + Math.cos(ang) * 8, y + Math.sin(ang) * 8);
+    ctx.moveTo(tipX - ux * 6 - uy * 7, tipY - uy * 6 + ux * 7);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(tipX - ux * 6 + uy * 7, tipY - uy * 6 - ux * 7);
     ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + Math.cos(ang) * 14, y + Math.sin(ang) * 14);
-    ctx.lineTo(x + Math.cos(ang + 2.45) * 15, y + Math.sin(ang + 2.45) * 15);
-    ctx.moveTo(x + Math.cos(ang) * 14, y + Math.sin(ang) * 14);
-    ctx.lineTo(x + Math.cos(ang - 2.45) * 15, y + Math.sin(ang - 2.45) * 15);
-    ctx.stroke();
-    // 形状编码：危险三角 / 可弹反菱形
-    ctx.globalAlpha = 0.9;
-    drawShapeCue(ctx, x, y, 14, a.shape === "parry" ? "parry" : "danger", col, 2.2);
-    // 距离文字
-    ctx.font = '800 11px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(4,7,14,0.82)";
-    const label = `${Math.max(1, Math.round(a.distance / 10))} 米`;
-    const ly = a.edge === "top" ? y + 28 : y - 28;
-    ctx.fillRect(x - 21, ly - 8, 42, 16);
-    ctx.fillStyle = "#fff"; ctx.fillText(label, x, ly);
+    drawShapeCue(ctx, x, y, 13, a.shape, col, 2.2);
+    if (a.kind !== "bullet") {
+      ctx.font = '700 12px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = `${Math.max(1, Math.round(a.distance / 10))} 米`;
+      const ly = a.edge === "top" ? y + 26 : y - 26;
+      ctx.strokeStyle = "#070916";
+      ctx.lineWidth = 3;
+      ctx.strokeText(label, x, ly);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(label, x, ly);
+    }
     ctx.restore();
   }
   ctx.restore();

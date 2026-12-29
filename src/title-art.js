@@ -366,3 +366,37 @@ export function drawPilot(c, hero) {
   edge("M181 517L160 492L268 381", "#fbe1ce", 3);
   c.restore();
 }
+
+// Square crop shared by the portrait build and player-designed armor.
+// Mirror the title pose so the hero looks toward the opponent on the right.
+export function pilotPortrait(hero, size = 512) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext("2d");
+  const light = hero.skin.id === "kage_cyan" ? hero.character.accent : hero.skin.accentHex;
+  c.scale(size / 860, size / 860);
+  c.fillStyle = "#11162c";
+  c.fillRect(0, 0, 860, 860);
+  c.fillStyle = light;
+  c.globalAlpha = 0.72;
+  c.save();
+  c.translate(0, 400);
+  c.rotate(-0.31);
+  c.fillRect(-140, -55, 1200, 300);
+  c.fillRect(-140, -92, 1200, 13);
+  c.fillRect(-140, 280, 1200, 34);
+  c.restore();
+  c.globalAlpha = 0.32;
+  c.fillStyle = INK;
+  c.beginPath();
+  for (let y = 0; y < 860; y += 26) for (let x = y % 52 ? 13 : 0; x < 860; x += 26) {
+    c.moveTo(x + 4, y);
+    c.arc(x, y, 4, 0, Math.PI * 2);
+  }
+  c.fill();
+  c.globalAlpha = 1;
+  c.translate(816, 28);
+  c.scale(-1, 1);
+  drawPilot(c, hero);
+  return canvas;
+}

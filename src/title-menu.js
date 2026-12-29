@@ -13,7 +13,7 @@ function clearPoster(id) {
 
 let paintedKey;
 export function paintLoadout(hero) {
-  const key = [hero.character.id, hero.weapon.id, hero.skin.id, hero.skin.accentHex].join("|");
+  const key = hero.portraitId;
   if (key === paintedKey) return;
   paintedKey = key;
   const pilot = clearPoster("pilot-poster");

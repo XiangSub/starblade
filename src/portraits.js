@@ -1,18 +1,37 @@
 // V0090 立绘与头像统一解析：角色 × 兵器 × 涂装 -> 独立英雄图；16 首领 / 对决对手 / 竞技场首领各有独立肖像。
-// 图片统一放在 assets/portraits，由 scripts/build-portraits.mjs 用场上的角色本人生成；新增或改画角色、兵器、涂装、首领后重跑一次。
+// 图片统一放在 assets/portraits，由 scripts/build-portraits.mjs 用标题立绘与对手模型生成；新增或改画角色、兵器、涂装、首领后重跑一次。
 import { CHARACTERS, getCharacter, characterStore } from "./characters.js";
 import { SKINS, getSkin, skinStore } from "./skins.js";
 import { WEAPONS, getWeapon } from "./weapons.js";
+import { pilotPortrait } from "./title-art.js";
 import { lords } from "./content/lords.js";
 
 export const PORTRAIT_DIR = "assets/portraits";
 
+// A custom paint job has no static file. Keep the current palette only,
+// including the finish, so repeated HUD updates never redraw the portrait.
+const customPortraits = new Map();
+let customPalette;
 export function heroPortraitId(charId, weaponId, skinId) {
-  const safeSkin = skinId === "custom_diy" ? "kage_cyan" : skinId;
-  return `hero-${charId}-${weaponId}-${safeSkin}`;
+  const custom = skinId === "custom_diy" ? skinStore.data.custom : null;
+  const suffix = custom ? `-${custom.accentHex}-${custom.finish}` : "";
+  return `hero-${charId}-${weaponId}-${skinId}${suffix}`;
 }
 export function heroPortraitPath(charId, weaponId, skinId) {
-  return `${PORTRAIT_DIR}/${heroPortraitId(charId, weaponId, skinId)}.png`;
+  if (skinId !== "custom_diy") return `${PORTRAIT_DIR}/${heroPortraitId(charId, weaponId, skinId)}.png`;
+  const { accentHex, finish } = skinStore.data.custom;
+  const palette = accentHex + finish;
+  if (customPalette !== palette) {
+    customPalette = palette;
+    customPortraits.clear();
+  }
+  const character = getCharacter(charId), weapon = getWeapon(weaponId);
+  const key = character.id + "/" + weapon.id;
+  if (!customPortraits.has(key)) {
+    const canvas = pilotPortrait({ character, weapon, skin: getSkin(skinId) });
+    customPortraits.set(key, canvas.toDataURL("image/png"));
+  }
+  return customPortraits.get(key);
 }
 
 // 当前出战配置（标题页 / HUD / 星刃中枢 / 对决入场共用同一解析）

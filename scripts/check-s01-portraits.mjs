@@ -230,6 +230,72 @@ try {
   assert.deepEqual(roster.broken, [], "有对决肖像无法加载");
   assert.deepEqual(roster.lordPaths, roster.roster.lords.map(id => `assets/portraits/lord-${id}.png`), "首领肖像解析不是一对一");
 
+  // 自定义涂装不能用默认青色冒充。同色换材质也要重画，且整套 UI 共用一张。
+  await page.evaluate(() => window.__STARBLADE__.returnToTitle());
+  const custom = await page.evaluate(async () => {
+    const { skinStore } = await import("/src/skins.js");
+    const { heroIdentity } = await import("/src/portraits.js");
+    const g = window.__STARBLADE__;
+    const sources = new Set();
+    for (const [color, finish] of [["#ea4935", "obsidian"], ["#ea4935", "titanium"], ["#53fc77", "titanium"]]) {
+      skinStore.setCustomSkin(color, finish);
+      const src = heroIdentity(g).portrait;
+      sources.add(src);
+      for (const id of ["title-hero-img", "armory-hero-img", "hero-avatar-img", "sbx-hero-img"]) {
+        const img = document.getElementById(id);
+        await img.decode();
+        if (!src.startsWith("data:image/png") || img.src !== src || img.naturalWidth !== 512) return { mismatch: id };
+      }
+    }
+    return { distinct: sources.size };
+  });
+  assert.deepEqual(custom, { distinct: 3 });
+  await page.click("#btn-armory");
+  assert.equal(await page.locator("#char-picker .active img").evaluate(im =>
+    im.src === document.getElementById("title-hero-img").src), true);
+  await page.click("#btn-armory-close");
+
+  // 入场被菜单盖住不算见过首领。下次正式登场应展示双方，跳过不会吞掉新场次。
+  const blocked = await page.evaluate(async () => {
+    const { getDuelOpponent } = await import("/src/portraits.js");
+    const di = window.__STARBLADE__.duelIntro;
+    di.showBoss(getDuelOpponent("boss", "twins"));
+    return di.active || di.hasMet("twins");
+  });
+  assert.equal(blocked, false);
+  await page.click("#btn-armory");
+  await page.click("#btn-sandbox");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(async () => {
+    const { getDuelOpponent } = await import("/src/portraits.js");
+    const g = window.__STARBLADE__, di = g.duelIntro;
+    di.showFor("temple", "temple_gate");
+    di.skip();
+    di.showBoss(getDuelOpponent("boss", "twins"), { duration: 10000 });
+    await Promise.all([di.heroImg.decode(), di.foeImg.decode()]);
+  });
+  await page.waitForTimeout(250);
+  assert.ok(await page.evaluate(() => {
+    const di = window.__STARBLADE__.duelIntro;
+    return di.active && di.hasMet("twins") && di.foeImg.src.endsWith("boss-twins.png") &&
+      di.heroImg.src === document.getElementById("title-hero-img").src;
+  }));
+  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
+    await page.setViewportSize({ width, height });
+    const fit = await page.evaluate(() => [...document.querySelectorAll(".duel-side")].every(side => {
+      const plate = side.querySelector(".duel-plate").getBoundingClientRect();
+      const pic = side.querySelector("img").getBoundingClientRect();
+      const bounds = side.getBoundingClientRect();
+      return pic.width <= bounds.width && pic.top >= 0 && pic.bottom <= innerHeight &&
+        plate.top > pic.top + pic.height * 0.7 && plate.bottom <= innerHeight &&
+        plate.left >= bounds.left && plate.right <= bounds.right;
+    }));
+    assert.ok(fit, `${width}×${height} 对决入场裁掉人物或名牌`);
+  }
+  await page.keyboard.press("KeyD");
+  await page.waitForSelector("#duel-intro", { state: "hidden" });
+  assert.equal(await page.evaluate(() => document.body.classList.contains("duel-intro-on")), false);
+
   assert.deepEqual(errors, [], "Console errors: " + errors.join(" | "));
   console.log(JSON.stringify({
     manifest: { heroes: heroIds.length, lords: lordIds.length, arenaBosses: arenaIds.length, duelists: duelFiles.length, allUnique: true },

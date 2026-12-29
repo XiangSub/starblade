@@ -56,23 +56,24 @@ const models = {
   lord_harbor(q) {
     const { plate, facet, neon, line, at, jewel, attack, pulse, light, edge } = q;
     mantle(q, 2);
-    // 加粗高对比度防雨装甲斗篷与亮边肩甲（避免在深蓝雨港街面与主角重叠糊成一团！）
-    plate("M-25 -7L-16 -36L-4 -46L13 -40L22 -20L18 -8L12 -22L1 -26L-10 -20L-13 -6Z");
-    facet("M-23 -10L-15 -34L-4 -44L10 -38L-4 -35L-9 -25Z", edge);
+    // 高反差冷钢雨披 + 绯红内衬肩甲与护颈，在暗钢蓝雨港街面上清晰压住主角并拉开剪影层次
+    plate("M-26 -7L-17 -37L-4 -47L14 -41L23 -20L19 -7L12 -22L1 -26L-10 -20L-14 -6Z", "#263b57");
+    facet("M-24 -10L-15 -35L-4 -45L11 -39L-3 -35L-9 -24Z", "#9fc4e8");
+    plate("M-18 -6L-12 10L0 14L13 10L18 -6L9 -2L0 2L-9 -2Z", "#8c1d38");
     neon("M-18 -13L-11 -28L3 -33L16 -26L1 -27L-9 -22Z");
     // 猩红高反差战地半面甲与双道炽亮激光眼缝
     plate("M-11 -20L2 -26L14 -20L9 -6L2 -2L-8 -7Z", dark);
-    facet("M-8 -13L2 -10L10 -14L6 -5L2 -3Z", "#991b3a");
+    facet("M-8 -13L2 -10L10 -14L6 -5L2 -3Z", "#cf2a4d");
     neon("M-9 -19L12 -20L7 -15L-4 -14Z", light);
-    line("M-6 -12L1 -8M2 -13L6 -10M-16 8L-7 22M14 8L8 22", "#ff5a78", 2.0);
+    line("M-6 -12L1 -8M2 -13L6 -10M-16 8L-7 22M14 8L8 22", "#ff4d6d", 2.1);
     at(-20, -3, pulse * 0.12, () => {
       line("M0 0Q-26 18 -14 31", gold, 2.2);
       jewel(-14, 31, 4.4);
     });
     at(14, 5, -0.9 + attack * 0.76, () => {
       plate("M-16 -3H28V3H-16Z", dark);
-      plate("M18 -18L42 -13L49 12L33 24L16 14L24 5L24 -6Z");
-      facet("M23 -15L40 -11L45 10L35 4Z", edge);
+      plate("M18 -18L42 -13L49 12L33 24L16 14L24 5L24 -6Z", "#284366");
+      facet("M23 -15L40 -11L45 10L35 4Z", "#c8ebff");
       neon("M40 -13L49 12L33 24L16 14L33 17L44 10Z");
       jewel(31, 1, 4.4);
     });
@@ -80,14 +81,14 @@ const models = {
   lord_market(q) {
     // 千面商人：多层赛博黑市戏法大衣 + 宽肩锦甲 + 悬浮光丝金面具阵 + 双折扇光刃
     const { wheel, pair, at, t, plate, neon, facet, line, jewel, edge, attack, pulse } = q;
-    mantle(q, 1.85);
-    wheel(6, t * 0.44, () => at(0, -40 + attack * 6, Math.PI, () => {
-      line("M0 12L0 26", gold, 1.4);
-      plate("M-10 -12L0 -6L10 -12L9 5L0 13L-9 5Z", "#26162e");
-      facet("M-8 -9L0 -4L8 -9L6 3L0 10L-6 3Z", "#f5d79c");
-      facet("M0 -4L8 -9L6 3L0 10Z", "#c93c69");
-      line("M-6 -2L-2 1M2 1L6 -2M-3 5H3", dark, 2.2);
-      jewel(0, -5, 1.8, "#ff5fa2");
+    mantle(q, 1.68);
+    wheel(6, t * 0.44, () => at(0, -36 + attack * 4, Math.PI, () => {
+      line("M0 10L0 21", gold, 1.4);
+      plate("M-9 -10L0 -5L9 -10L8 4L0 11L-8 4Z", "#26162e");
+      facet("M-7 -8L0 -3L7 -8L5 2L0 8L-5 2Z", "#f5d79c");
+      facet("M0 -3L7 -8L5 2L0 8Z", "#c93c69");
+      line("M-5 -2L-2 1M2 1L5 -2M-3 4H3", dark, 2.0);
+      jewel(0, -4, 1.6, "#ff5fa2");
     }));
     pair(() => {
       // 宽大华丽戏袍肩甲与垂摆
@@ -226,10 +227,10 @@ const models = {
   lord_garden(q) {
     // 百花司：暗夜赛博荆棘女皇（深青黑曜锯齿花铠 + 发光兰蕊核心 + 粗墨花冠面甲，告别粉白纸莲）
     const { wheel, at, plate, facet, neon, jewel, line, edge, t, pulse, wind } = q;
-    wheel(8, t * 0.18, i => at(0, -10, 0.16 + pulse * 0.06, () => {
-      plate("M0 6L-13 -14L-11 -32L0 -45L11 -32L13 -14Z", i % 2 ? "#162d36" : "#2d1832");
-      facet("M0 -42L8 -30L9 -14L0 -4Z", i % 2 ? "#28585c" : "#5e2554");
-      neon("M0 -37L3 -26L0 -15L-3 -26Z", i % 2 ? "#5ef2c2" : "#ff6cb4");
+    wheel(8, t * 0.18, i => at(0, -7, 0.16 + pulse * 0.06, () => {
+      plate("M0 5L-11 -12L-10 -27L0 -37L10 -27L11 -12Z", i % 2 ? "#162d36" : "#2d1832");
+      facet("M0 -34L7 -25L8 -12L0 -4Z", i % 2 ? "#28585c" : "#5e2554");
+      neon("M0 -30L3 -22L0 -13L-3 -22Z", i % 2 ? "#5ef2c2" : "#ff6cb4");
     }));
     // 暗甲裙摆与荆棘护肩
     plate("M-18 -8L-24 22L-8 34L0 26L8 34L24 22L18 -8Z", "#11222c");

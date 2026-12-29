@@ -83,6 +83,7 @@
 /* The selector and extras share one scroll area. Difficulty is always within reach. */
 #armory-overlay { padding: 0; background: #080b18; backdrop-filter: none; }
 #armory-overlay .armory-modal {
+  zoom: 1;
   width: 100%; height: 100%; max-height: none;
   border: 0; border-radius: 0; background: #090d1a; box-shadow: none;
 }
@@ -212,3 +213,151 @@
   #title-overlay:is(.ice-has-title, .dynasty-has-mask, :has(.title-progress:not(.hidden))) .title-menu { margin-top: 3vh; }
   #title-overlay:is(.ice-has-title, .dynasty-has-mask, :has(.title-progress:not(.hidden))) #title-hero-badge { margin-top: 2vh; }
 }
+
+/* The pause and settings menus use the same slanted accents as the title. */
+:is(#pause-overlay, #settings-overlay) {
+  --signal: #f42145;
+  --line: #c5d3ed38;
+  --copy: max(13px, 1.62vh);
+  --small: max(12px, 1.45vh);
+  padding: 0;
+  backdrop-filter: none;
+}
+:is(#pause-overlay, #settings-overlay) .modal-box {
+  zoom: 1; box-shadow: none; border-radius: 0; border: none;
+  background: transparent; padding: 0;
+}
+:is(#pause-overlay, #settings-overlay) .modal-head-bar {
+  background: none; align-items: center;
+  padding: 0 0 2.1vh; margin: 0 0 2.5vh; border-color: var(--line);
+}
+:is(#pause-overlay, #settings-overlay) .up-kicker { display: none; }
+:is(#pause-overlay, #settings-overlay) .up-title {
+  margin: 0; color: #fff9f0; font-size: max(26px,4.4vh);
+  font-weight: 900; transform: skew(-10deg); text-shadow: .036em .036em #be1336;
+  border-left: .22em solid var(--signal); padding-left: .44em; letter-spacing: .05em;
+}
+:is(#pause-overlay, #settings-overlay) :is(button, select, kbd) {
+  background: transparent; border: 1px solid var(--line);
+  color: #e3e8f2; border-radius: 0; box-shadow: none; font-size: var(--copy);
+}
+:is(#pause-overlay, #settings-overlay) button:hover {
+  border-color: #fff; background: #ffffff0c; color: white;
+}
+:is(#pause-overlay, #settings-overlay) :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+:is(#pause-overlay, #settings-overlay) .btn-primary {
+  background: var(--signal); font-size: max(16px,2vh); font-weight: 850;
+  color: white; padding: 1.35vh 3.3vw; border: none;
+  clip-path: polygon(1.1em 0,100% 0,calc(100% - 1.1em) 100%,0 100%);
+}
+:is(#pause-overlay, #settings-overlay) .btn-primary:is(:focus-visible,:hover) {
+  background: #ff3856; text-decoration: underline; text-underline-offset: .18em;
+}
+:is(#pause-overlay, #settings-overlay) input[type=checkbox] {
+  background: none; box-shadow: none; border-radius: 2px; border-color: #8491ac;
+}
+:is(#pause-overlay, #settings-overlay) input[type=checkbox]:checked {
+  background: var(--signal); border-color: var(--signal);
+}
+:is(#pause-overlay, #settings-overlay) input[type=checkbox]:checked::after { border-color: #fff; }
+
+#pause-overlay {
+  justify-content: flex-start;
+  padding-left: 7vw;
+  background: linear-gradient(107deg,#070a16 0%,#0a0e1dfc 40%,#090e1fef 45%,#f42145 45% 45.45%,#090e1f70 45.45% 45.85%,#ee1b3b96 45.85% 46%,#070a16a3 46% 100%);
+}
+#pause-overlay .pause-box {
+  width: min(30vw,54vh); max-height: 94vh; padding: 1vh .6vw; overflow-y: auto;
+  scrollbar-width: thin;
+}
+#pause-overlay #pause-hint { font-size: var(--copy); color: #bec6d8; line-height: 1.6; }
+#pause-overlay #pause-hint:empty { display: none; }
+#pause-overlay #pause-build {
+  font-size: max(15px,2vh); font-weight: 750; color: white; margin: 1vh 0 3vh; line-height: 1.55;
+}
+#pause-overlay .pause-toggles {
+  padding: 2.2vh 0; gap: 1.6vh; background: none; border: solid var(--line); border-width: 1px 0; border-radius: 0;
+}
+#pause-overlay .soft-effects { font-size: var(--copy); font-weight: 500; gap: 1.4vh; }
+#pause-overlay .modal-actions { margin-top: 3.8vh; gap: 1.4vh; }
+#pause-overlay .modal-actions-row { gap: 1.2vh; }
+#pause-overlay .modal-actions-row button, #pause-overlay #btn-home-pause { padding: 1.1vh .8vw; }
+#pause-overlay #btn-home-pause { border: none; color: #c2c9db; }
+#pause-overlay .pause-seed { font-size: var(--small); line-height: 1.5; color: #a7b1c7; }
+#pause-overlay kbd { border-color: #ffffff88; font-size: .72em; }
+#settings-overlay { background: linear-gradient(112deg,#101626 0% 5%,#d31c3e 5% 5.3%,#090c17 5.3% 94%,#e51a40 94% 95%,#111629 95%); }
+#settings-overlay .settings-box { width: min(80vw,150vh); max-height: 96vh; }
+#settings-overlay .settings-body {
+  min-height: 0;
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr);
+  grid-template-rows: auto auto 1fr; align-items: start;
+  gap: 1.7vh 4.5vw; padding: .7vh .55vw 1vh;
+  scrollbar-color: #72798e transparent;
+}
+#settings-overlay .settings-grid { grid-area: 1/1/3/2; margin: 0; gap: 1.42vh; }
+#settings-overlay .settings-grid::before {
+  content: "画面与操作"; font-weight: 850; letter-spacing: .12em;
+  font-size: max(15px,1.9vh); color: #fff9ef; margin-bottom: .7vh;
+}
+#settings-overlay .settings-audio { grid-area: 3/1; border: 0; padding: 0; margin: 0; }
+#settings-overlay .settings-controls { grid-area: 1/2; border: 0; padding: 0; margin: 0; }
+#settings-overlay .settings-keys-head { grid-area: 2/2; align-self: end; margin: 0; font-size: var(--copy); color: white; }
+#settings-overlay .settings-keybinds { grid-area: 3/2; gap: .65vh 1.4vw; }
+#settings-overlay .armory-section-title { font-size: max(15px,1.9vh); color: #fff9ef; margin-bottom: 1.2vh; }
+#settings-overlay .armory-section-title::after { display: none; }
+#settings-overlay :is(.setting-row, .setting-check, .audio-row, .soft-effects) {
+  font-size: var(--copy); color: #dce1ef; font-weight: 550;
+}
+#settings-overlay select { background: #141a2b; min-width: 0; padding: .42em .6em; max-width: 75%; }
+#settings-overlay .audio-sliders { gap: 1.5vh 1.3vw; margin-bottom: 2vh; }
+#settings-overlay .audio-row span { width: 2.4em; }
+#settings-overlay .audio-row output { width: 2em; }
+#settings-overlay output { font-size: var(--small); color: #eceefa; }
+#settings-overlay input[type=range] { min-width: 0; height: 4px; background: #53576b; border: none; }
+#settings-overlay input[type=range]::-webkit-slider-thumb {
+  width: max(12px,1.5vh); height: max(12px,1.5vh); border-radius: 0; border: 0;
+  transform: skew(-12deg); background: var(--signal); box-shadow: none;
+}
+#settings-overlay .audio-a11y-note {
+  padding: 0; border: none; background: none; font-size: var(--small); line-height: 1.6; color: #939fb9;
+}
+#settings-overlay :is(.ctrl, .keybind-row) {
+  padding: .45vh .45vw; color: #d8deec; font-size: var(--small);
+  background: #ffffff05; border: none; border-radius: 0; min-width: 0;
+}
+#settings-overlay .ctrl { flex-wrap: wrap; gap: .4em; }
+#settings-overlay :is(kbd, .keybind-row button, #btn-settings-reset-keys) {
+  font-size: var(--small); padding: .27em .7em; overflow-wrap: anywhere; white-space: normal;
+}
+#settings-overlay .keybind-row button { min-width: 3.8em; }
+#settings-overlay .keybind-row button.capturing { color: #fff; background: #ce1538; animation: none; }
+#settings-overlay .settings-foot { padding: 2vh 0 0; margin-top: 2vh; align-items: flex-end; border-color: var(--line); background: none; }
+@media (max-aspect-ratio: 7/5), (max-width: 1000px) {
+  #settings-overlay .settings-keys-head { align-self: stretch; }
+  #settings-overlay .settings-body { display: flex; flex-direction: column; align-items: stretch; }
+  #pause-overlay { background: #070a16ed; justify-content: center; padding: 0; }
+  #pause-overlay .pause-box { width: min(480px,90vw); }
+}
+
+/* A new run replaces the single backup slot. Keep cancel prominent. */
+#start-over-overlay { background: #060817c9; backdrop-filter: blur(4px); }
+#start-over-overlay .modal-box {
+  width: min(84vw, max(470px, 54vh)); padding: 3.4vh 2.2vw;
+  border: 0; border-top: 3px solid #f42145; border-radius: 0;
+  background: linear-gradient(120deg, #171c30, #0e1221);
+}
+#start-over-overlay .up-kicker { color: #ff687b; font-size: max(12px,1.4vh); letter-spacing: .22em; }
+#start-over-title {
+  color: #fff9f0; font-size: max(24px,3.2vh); font-weight: 900;
+  margin-top: 1vh; transform: skew(-9deg);
+}
+#start-over-detail { color: #d7dceb; font-size: max(14px,1.7vh); line-height: 1.75; }
+#start-over-overlay .modal-actions { gap: 1vw; margin-top: 3vh; }
+#start-over-overlay button {
+  box-shadow: none; border-radius: 0; padding: 1.25vh 1vw;
+  font-size: max(14px,1.75vh); font-weight: 800; color: white;
+}
+#btn-start-over-no { background: #df163b; border: 1px solid #df163b; }
+#btn-start-over-yes { background: transparent; border: 1px solid #cbd6ed70; }
+#start-over-overlay button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#start-over-overlay button:hover { border-color: #fff; }

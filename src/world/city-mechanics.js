@@ -21,7 +21,7 @@ export const FORGE_PRESSES = [
 ];
 
 export const FORGE_VENTS = [
-  { x: 2775, y: 445, r: 54, phase: 0.4, period: 5.2 },
+  { x: 2710, y: 428, r: 54, phase: 0.4, period: 5.2 },
   { x: 2875, y: 745, r: 54, phase: 2.1, period: 5.2 },
   { x: 3120, y: 462, r: 54, phase: 3.4, period: 5.2 },
   { x: 2960, y: 785, r: 54, phase: 1.2, period: 5.2 },
@@ -41,7 +41,7 @@ export const WATER_BASIN = { x: 255, y: 535, w: 365, h: 138 };
 export const CRYO_TANKS_INIT = [
   { id: "ct1", x: 345, y: 315, r: 22 },
   { id: "ct2", x: 545, y: 325, r: 22 },
-  { id: "ct3", x: 565, y: 565, r: 22 },
+  { id: "ct3", x: 665, y: 476, r: 22 },
   { id: "ct4", x: 775, y: 525, r: 22 },
   { id: "ct5", x: 985, y: 555, r: 22 },
 ];
@@ -87,7 +87,7 @@ export const CITY_SECRETS = [
   { id: "sec_i_alley_1", kind: "alley", zone: "ice",    name: "冰川岔角藏匣",   x: 268,  y: 268,  clueAngle: -2.35,   reward: "hp",    color: "#5ef2c2" },
   // === 裂渊中枢 (2) ===
   { id: "sec_c_alley_1", kind: "alley", zone: "core",   name: "北悬台星渊匣",   x: 1775, y: 298,  clueAngle: -Math.PI / 2, reward: "speed", color: "#ffd166" },
-  { id: "sec_c_alley_2", kind: "alley", zone: "core",   name: "王座边缘秘匣",   x: 1995, y: 765,  clueAngle: 0.78,    reward: "dmg",   color: "#38f2ff" },
+  { id: "sec_c_alley_2", kind: "alley", zone: "core",   name: "王座边缘秘匣",   x: 1930, y: 818,  clueAngle: 0.78,    reward: "dmg",   color: "#38f2ff" },
 ];
 
 const SECRET_REWARD_META = {
@@ -231,9 +231,9 @@ export function createCityMechanics() {
       const g = w.game;
       g.audio?.playShieldBreak?.();
       g.vfx?.addShake?.(11);
-      g.vfx?.addRing?.(tank.x, tank.y, 178, "#9be8ff", 9, 0.42);
-      g.vfx?.addRing?.(tank.x, tank.y, 115, "#ffffff", 5, 0.3);
-      g.vfx?.spawnSparks?.(tank.x, tank.y, 28, "#9be8ff", null, TAU, 130, 380);
+      g.vfx?.addRing?.(tank.x, tank.y, 168, "#28a8e0", 4.5, 0.34);
+      g.vfx?.addRing?.(tank.x, tank.y, 96, "#52cdf5", 2.6, 0.24);
+      g.vfx?.spawnSparks?.(tank.x, tank.y, 14, "#38bdf8", null, TAU, 110, 300);
       g.vfx?.addText?.(tank.x, tank.y - 34, "液氮爆裂 · 冰冻!", "#9be8ff", 21, -46, 0.9);
       this.cryoPatches.push({ x: tank.x, y: tank.y, r: 120, life: 6.5 });
 
@@ -278,8 +278,8 @@ export function createCityMechanics() {
       w._persist();
       g.audio?.playBossRoar?.();
       g.vfx?.addShake?.(14);
-      g.vfx?.addRing?.(FORGE_SWITCH.x, FORGE_SWITCH.y, 220, "#ff7a2e", 9, 0.5);
-      g.vfx?.spawnSparks?.(FORGE_SWITCH.x, FORGE_SWITCH.y, 26, "#ffd166", null, TAU, 120, 360);
+      g.vfx?.addRing?.(FORGE_SWITCH.x, FORGE_SWITCH.y, 200, "#e66a24", 5, 0.42);
+      g.vfx?.spawnSparks?.(FORGE_SWITCH.x, FORGE_SWITCH.y, 16, "#f0a040", null, TAU, 110, 300);
 
       // Pull Master Switch -> Awaken Forge Area Boss immediately!
       const lord = g.enemies.find(e => e.squad === "forge" && e.isLord && e.hp > 0);
@@ -430,7 +430,7 @@ export function createCityMechanics() {
           if (moveHeld && Math.hypot(dx, dy) > 40) {
             p.__iceSlideX = (p.__iceSlideX || 0) * 0.55 + dx * 0.45;
             p.__iceSlideY = (p.__iceSlideY || 0) * 0.55 + dy * 0.45;
-            if (fxRandom() < 0.32) g.vfx?.spawnSparks?.(p.x, p.y + 8, 1, "#d8f6ff", null, TAU, 25, 70);
+            if (fxRandom() < 0.32) g.vfx?.spawnSparks?.(p.x, p.y + 8, 1, "#58c4f0", null, TAU, 25, 70);
           } else {
             const slideX = (p.__iceSlideX || 0) * Math.exp(-2.1 * dt);
             const slideY = (p.__iceSlideY || 0) * Math.exp(-2.1 * dt);
@@ -493,17 +493,17 @@ export function createCityMechanics() {
       const activeMachinery = !w._has("forge") || this.forgePowerOn;
 
       ctx.save();
-      // 1. Industrial Conveyor Belts with animated scrolling steel chevrons (slate charcoal bed + restrained amber trim)
+      // 1. Industrial Conveyor Belts with calm dark-iron track & subtle bronze chevrons
       for (const b of FORGE_BELTS) {
         if (!v.sees(b.x + b.w * 0.5, b.y + b.h * 0.5, 260)) continue;
-        ctx.fillStyle = "#15121a";
+        ctx.fillStyle = "#161217";
         ctx.fillRect(b.x, b.y, b.w, b.h);
-        ctx.strokeStyle = "#050817";
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#060812";
+        ctx.lineWidth = 3.2;
         ctx.strokeRect(b.x, b.y, b.w, b.h);
-        ctx.strokeStyle = "rgba(255, 148, 64, 0.72)";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = "rgba(196, 114, 58, 0.44)";
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
 
         ctx.save();
         ctx.beginPath();
@@ -511,8 +511,8 @@ export function createCityMechanics() {
         ctx.clip();
         const dir = Math.sign(b.vx || 1);
         const shift = activeMachinery ? ((t * b.vx * 0.55) % 34 + 34) % 34 : 0;
-        ctx.strokeStyle = "rgba(255, 174, 82, 0.38)";
-        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = "rgba(218, 134, 68, 0.28)";
+        ctx.lineWidth = 2.0;
         for (let x = b.x - 34 + shift; x < b.x + b.w + 34; x += 34) {
           ctx.beginPath();
           ctx.moveTo(x - dir * 10, b.y + 8);
@@ -523,41 +523,49 @@ export function createCityMechanics() {
         ctx.restore();
       }
 
-      // 2. Stamping Press Floor Hazard Pads (diagonal yellow-black industrial stripes + recessed steel anvil)
+      // 2. Stamping Press Floor Hazard Pads (muted dark-iron when idle, bright warning ONLY when telegraphing!)
       for (const pr of FORGE_PRESSES) {
         if (!v.sees(pr.x, pr.y, 140)) continue;
         const st = activeMachinery ? pressState(this.t, pr) : { mode: "up", z: 185, warn: 0 };
         const x0 = pr.x - pr.w * 0.5, y0 = pr.y - pr.h * 0.5;
-        // Diagonal warning hazard border
         ctx.save();
         ctx.beginPath(); ctx.rect(x0, y0, pr.w, pr.h); ctx.clip();
-        ctx.fillStyle = "#181414";
+        ctx.fillStyle = "#161214";
         ctx.fillRect(x0, y0, pr.w, pr.h);
-        ctx.strokeStyle = st.warn > 0 ? "#ffd166" : "rgba(255,168,54,0.58)";
-        ctx.lineWidth = 7;
-        for (let sx = -pr.h; sx < pr.w + pr.h; sx += 20) {
+        ctx.strokeStyle = st.warn > 0 ? "#ffb84d" : "rgba(176,104,44,0.32)";
+        ctx.lineWidth = 6;
+        for (let sx = -pr.h; sx < pr.w + pr.h; sx += 22) {
           ctx.beginPath(); ctx.moveTo(x0 + sx, y0); ctx.lineTo(x0 + sx - pr.h, y0 + pr.h); ctx.stroke();
         }
-        // Inner dark steel anvil plate
-        ctx.fillStyle = st.warn > 0 ? `rgba(180, 28, 22, ${(0.55 + st.warn * 0.35).toFixed(2)})` : "#241e20";
-        ctx.fillRect(x0 + 10, y0 + 10, pr.w - 20, pr.h - 20);
-        ctx.strokeStyle = st.warn > 0 ? "#ffffff" : "#64585c";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x0 + 10, y0 + 10, pr.w - 20, pr.h - 20);
+        ctx.fillStyle = st.warn > 0 ? `rgba(168, 34, 24, ${(0.48 + st.warn * 0.34).toFixed(2)})` : "#1f191c";
+        ctx.fillRect(x0 + 9, y0 + 9, pr.w - 18, pr.h - 18);
+        ctx.strokeStyle = st.warn > 0 ? "#ffe0a6" : "#443a3e";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(x0 + 9, y0 + 9, pr.w - 18, pr.h - 18);
         ctx.restore();
-        ctx.strokeStyle = st.warn > 0 ? "#ffd166" : "#ff7a2e";
-        ctx.lineWidth = st.warn > 0 ? 3.5 : 2.2;
+        ctx.strokeStyle = st.warn > 0 ? "#ffb84d" : "rgba(186,96,46,0.52)";
+        ctx.lineWidth = st.warn > 0 ? 2.6 : 1.5;
         ctx.strokeRect(x0, y0, pr.w, pr.h);
         if (st.warn > 0) {
           const inset = (1 - st.warn) * 32;
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "rgba(255,232,188,0.88)";
+          ctx.lineWidth = 2.0;
           ctx.strokeRect(x0 + inset, y0 + inset * 0.8, pr.w - inset * 2, pr.h - inset * 1.6);
         }
       }
 
-      // 2.5. V0282 Dual-Layer Differential-Flow Lava Surface (fast deep magma + slower basalt crusts + glowing cracks!)
-      window.__STARBLADE_LAVA_SURFACE__?.drawCityFloor?.(ctx, w, t);
+      // 2.5. Restrained molten ember shimmer inside Forge trenches (replaces blinding white-hot overlay)
+      for (const [lx, ly, lw, lh] of LAVA) {
+        if (!v.sees(lx + lw * 0.5, ly + lh * 0.5, Math.max(lw, lh) * 0.6 + 60)) continue;
+        const up = lw < lh;
+        const span = up ? lh : lw;
+        ctx.fillStyle = "rgba(210, 92, 34, 0.42)";
+        const step = 42, shift = ((t * 22) % step + step) % step;
+        for (let k = shift; k < span - 14; k += step) {
+          if (up) ctx.fillRect(lx + 2.5, ly + k, Math.max(2, lw - 5), 11);
+          else ctx.fillRect(lx + k, ly + 2.5, 11, Math.max(2, lh - 5));
+        }
+      }
 
       // 3. Steam Vent Floor Grates
       for (const sv of FORGE_VENTS) {
@@ -569,11 +577,11 @@ export function createCityMechanics() {
       // 4. Forge Master Breaker Console
       if (v.sees(FORGE_SWITCH.x, FORGE_SWITCH.y, 140)) {
         const pulled = !!w.save.forgeSwitch;
-        const col = pulled ? "#5ef2c2" : "#ff7a2e";
+        const col = pulled ? "#4ad9aa" : "#ff7e36";
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.65 + Math.sin(t * 5) * 0.2;
-        ctx.drawImage(glow(col), FORGE_SWITCH.x - 76, FORGE_SWITCH.y - 76, 152, 152);
+        ctx.globalAlpha = 0.18 + Math.sin(t * 4) * 0.06;
+        ctx.drawImage(glow(col), FORGE_SWITCH.x - 54, FORGE_SWITCH.y - 54, 108, 108);
         ctx.restore();
         breaker(ctx, FORGE_SWITCH.x, FORGE_SWITCH.y, pulled);
       }
@@ -589,76 +597,65 @@ export function createCityMechanics() {
       const activeMachinery = !w._has("forge") || this.forgePowerOn;
 
       ctx.save();
-      // 1. 3D Extruded Overhead Hydraulic Stamping Rams with Corner Guide Pillars!
+      // 1. Grounded Oblique Hydraulic Stamping Rams (tight z-range & dark warm cast-iron housing)
       for (const pr of FORGE_PRESSES) {
         if (!v.sees(pr.x, pr.y, 200)) continue;
         const st = activeMachinery ? pressState(this.t, pr) : { mode: "up", z: 185, warn: 0 };
-        const x0 = pr.x - pr.w * 0.48, y0 = pr.y - pr.h * 0.48;
-        const x1 = pr.x + pr.w * 0.48, y1 = pr.y + pr.h * 0.48;
+        const zVis = (st.z / 185) * 92;
+        const x0 = pr.x - pr.w * 0.46, y0 = pr.y - pr.h * 0.46;
+        const x1 = pr.x + pr.w * 0.46, y1 = pr.y + pr.h * 0.46;
 
-        // 4 vertical steel guide rails anchoring the press cage directly to the floor pad!
-        ctx.strokeStyle = "#5b5158";
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#2b2224";
+        ctx.lineWidth = 2.6;
         for (const [cx, cy] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
-          const topRail = v.point(cx, cy, 245);
+          const topRail = v.point(cx, cy, 134);
           ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(topRail[0], topRail[1]); ctx.stroke();
         }
 
-        // Keep the floor warning and the player visible underneath a raised press.
         ctx.save();
         const p = w.game.player;
         if (Math.abs(p.x - pr.x) < pr.w / 2 + 32 && Math.abs(p.y - pr.y) < pr.h / 2 + 52)
           ctx.globalAlpha *= st.mode === "down" ? 0.65 : 0.35;
-        // Dark piston shadow on floor shrinks/darkens as ram drops
-        ctx.fillStyle = `rgba(0,0,0,${(0.24 + (1 - st.z / 185) * 0.5).toFixed(2)})`;
+        ctx.fillStyle = `rgba(0,0,0,${(0.24 + (1 - st.z / 185) * 0.48).toFixed(2)})`;
         ctx.fillRect(x0 + 4, y0 + 4, pr.w - 8, pr.h - 8);
 
-        // Compute 4 bottom corners (z) & 4 top corners (z + 56) of the heavy hydraulic ram block
-        const b00 = v.point(x0, y0, st.z), b10 = v.point(x1, y0, st.z), b11 = v.point(x1, y1, st.z), b01 = v.point(x0, y1, st.z);
-        const t00 = v.point(x0, y0, st.z + 56), t10 = v.point(x1, y0, st.z + 56), t11 = v.point(x1, y1, st.z + 56), t01 = v.point(x0, y1, st.z + 56);
+        const b00 = v.point(x0, y0, zVis), b10 = v.point(x1, y0, zVis), b11 = v.point(x1, y1, zVis), b01 = v.point(x0, y1, zVis);
+        const t00 = v.point(x0, y0, zVis + 36), t10 = v.point(x1, y0, zVis + 36), t11 = v.point(x1, y1, zVis + 36), t01 = v.point(x0, y1, zVis + 36);
         const quad = (p1, p2, p3, p4, fill) => {
           ctx.fillStyle = fill;
           ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.lineTo(p4[0], p4[1]); ctx.closePath(); ctx.fill();
         };
-        // Extruded 3D side faces (always connect top head down to bottom ram face!)
-        quad(b00, b10, t10, t00, "#241d22");
-        quad(b01, b11, t11, t01, "#33282c");
-        quad(b00, b01, t01, t00, "#2b2226");
-        quad(b10, b11, t11, t10, "#3b2e30");
+        quad(b00, b10, t10, t00, "#191315");
+        quad(b01, b11, t11, t01, "#271d1d");
+        quad(b00, b01, t01, t00, "#1f1719");
+        quad(b10, b11, t11, t10, "#2d2120");
+        ctx.strokeStyle = "#08060a"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(b01[0], b01[1]); ctx.lineTo(b11[0], b11[1]); ctx.lineTo(t11[0], t11[1]); ctx.lineTo(t01[0], t01[1]); ctx.closePath(); ctx.stroke();
 
-        // Top armored ram cap with glowing hydraulic core!
         const tw = t11[0] - t00[0], th = t11[1] - t00[1];
         ramCap(ctx, t00[0], t00[1], tw, th, st);
         ctx.restore();
       }
 
-      // 2. Cel-Shaded Comic-Noir High-Pressure Steam Plumes (dark-inked puffs, zero flat raw circles)
+      // 2. Soft Warm Smoky Foundry Steam Wisps (zero hard-outlined blue barrel circles)
       for (const sv of FORGE_VENTS) {
         if (!v.sees(sv.x, sv.y, 160)) continue;
         const pwr = ventActive(this.t, sv);
         if (pwr <= 0.05) continue;
-        for (let k = 0; k < 5; k++) {
-          const rise = ((t * 1.7 + k / 5) % 1);
-          const pt = v.point(sv.x + Math.sin(t * 4.5 + k * 1.5) * 12, sv.y + Math.cos(t * 3.8 + k) * 9, 14 + rise * 130);
-          const rad = (15 + rise * 30) * pt[2] * (0.55 + pwr * 0.45);
-          const al = pwr * (1 - rise) * 0.68;
+        for (let k = 0; k < 4; k++) {
+          const rise = ((t * 1.4 + k / 4) % 1);
+          const wx = sv.x + Math.sin(t * 3.2 + k * 1.7) * 10;
+          const wy = sv.y - rise * 48 + Math.cos(t * 2.8 + k) * 5;
+          const rad = (14 + rise * 24) * (0.6 + pwr * 0.4);
+          const al = pwr * (1 - rise) * 0.28;
           ctx.save();
           ctx.globalAlpha = al;
-          ctx.translate(pt[0], pt[1]);
-          ctx.beginPath();
-          ctx.arc(0, 0, rad, 0, TAU);
-          ctx.arc(-rad * 0.55, rad * 0.16, rad * 0.62, 0, TAU);
-          ctx.arc(rad * 0.52, rad * 0.12, rad * 0.58, 0, TAU);
-          ctx.fillStyle = "#c8def0";
-          ctx.fill();
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = "#050817";
-          ctx.stroke();
-          // Cool cel-shadow crescent on lower puff half
-          ctx.fillStyle = "rgba(44, 66, 94, 0.55)";
-          ctx.beginPath();
-          ctx.arc(0, rad * 0.25, rad * 0.72, 0.15, Math.PI - 0.15);
-          ctx.fill();
+          const q = ctx.createRadialGradient(wx, wy, rad * 0.15, wx, wy, rad);
+          q.addColorStop(0, "rgba(122, 98, 86, 0.85)");
+          q.addColorStop(0.55, "rgba(78, 62, 56, 0.45)");
+          q.addColorStop(1, "rgba(48, 36, 34, 0)");
+          ctx.fillStyle = q;
+          ctx.beginPath(); ctx.ellipse(wx, wy, rad * 1.1, rad * 0.72, 0, 0, TAU); ctx.fill();
           ctx.restore();
         }
       }
@@ -678,28 +675,27 @@ export function createCityMechanics() {
       if (!v.sees(700, 680, 920)) return;
       ctx.save();
 
-      // 1. Nocturnal Steel-Teal Ice Sheets with bold dark-ink fracture lines & restrained specular streaks
+      // 1. Nocturnal Steel-Teal Ice Sheets with thin dark edges & subtle sheen
       for (const s of ICE_SHEETS) {
         if (!v.sees(s.x + s.w * 0.5, s.y + s.h * 0.5, 340)) continue;
         const grad = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h);
-        grad.addColorStop(0, "rgba(22, 54, 84, 0.72)");
-        grad.addColorStop(0.5, "rgba(16, 40, 66, 0.64)");
-        grad.addColorStop(1, "rgba(32, 74, 110, 0.72)");
+        grad.addColorStop(0, "rgba(18, 42, 66, 0.66)");
+        grad.addColorStop(0.5, "rgba(14, 34, 54, 0.58)");
+        grad.addColorStop(1, "rgba(24, 56, 84, 0.66)");
         ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 14); ctx.fill();
-        ctx.strokeStyle = "#050817";
-        ctx.lineWidth = 4.6;
+        ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 12); ctx.fill();
+        ctx.strokeStyle = "#060b16";
+        ctx.lineWidth = 2.2;
         ctx.stroke();
-        ctx.strokeStyle = "rgba(125, 211, 252, 0.52)";
-        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = "rgba(116, 188, 224, 0.34)";
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Restrained crystalline specular streaks + dark-ink ice fissures
         ctx.save();
-        ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 14); ctx.clip();
-        ctx.strokeStyle = "rgba(186,236,255,0.11)";
-        ctx.lineWidth = 10;
-        for (let sx = -s.h; sx < s.w + s.h; sx += 84) {
+        ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 12); ctx.clip();
+        ctx.strokeStyle = "rgba(150,214,242,0.08)";
+        ctx.lineWidth = 8;
+        for (let sx = -s.h; sx < s.w + s.h; sx += 92) {
           ctx.beginPath(); ctx.moveTo(s.x + sx, s.y); ctx.lineTo(s.x + sx - s.h * 0.6, s.y + s.h); ctx.stroke();
         }
         ctx.restore();
@@ -707,65 +703,70 @@ export function createCityMechanics() {
 
       // Temporary frost patches from shattered Cryo Tanks
       for (const c of this.cryoPatches) {
-        ctx.fillStyle = `rgba(155, 232, 255, ${(0.28 * Math.min(1, c.life / 2)).toFixed(2)})`;
+        ctx.fillStyle = `rgba(64, 152, 198, ${(0.16 * Math.min(1, c.life / 2)).toFixed(2)})`;
         ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, TAU); ctx.fill();
-        ctx.strokeStyle = "rgba(220, 248, 255, 0.55)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(116, 196, 232, 0.30)";
+        ctx.lineWidth = 1.2;
         ctx.stroke();
       }
 
-      // 2. Dynamic Coolant Water Basin (shows recessed pool frame + animated rising water level!)
+      // 2. Dynamic Coolant Water Basin (visually cleared past West Garden gate x=240 + darkened water V <= 26%)
       if (v.sees(WATER_BASIN.x + WATER_BASIN.w * 0.5, WATER_BASIN.y + WATER_BASIN.h * 0.5, 280)) {
         const wb = WATER_BASIN, wl = waterLevel(this.t);
-        ctx.fillStyle = "#172c3f";
-        ctx.fillRect(wb.x, wb.y, wb.w, wb.h);
-        ctx.strokeStyle = "#5aa9ff";
-        ctx.lineWidth = 2.4;
-        ctx.strokeRect(wb.x, wb.y, wb.w, wb.h);
+        const bx = wb.x + 54, bw = wb.w - 54, by = wb.y, bh = wb.h;
+        ctx.fillStyle = "#162230";
+        ctx.fillRect(bx - 4, by - 4, bw + 8, bh + 8);
+        ctx.strokeStyle = "#060b14";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(bx - 4, by - 4, bw + 8, bh + 8);
+        ctx.fillStyle = "#0a1420";
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = "#060c16";
+        ctx.fillRect(bx, by, bw, 12);
         if (wl > 0.02) {
-          ctx.fillStyle = `rgba(42, 168, 226, ${(0.25 + wl * 0.45).toFixed(2)})`;
-          ctx.fillRect(wb.x + 2, wb.y + 2, wb.w - 4, wb.h - 4);
-          ctx.strokeStyle = `rgba(215, 248, 255, ${(0.35 + wl * 0.45).toFixed(2)})`;
-          ctx.lineWidth = 2;
-          for (let wy = wb.y + 22; wy < wb.y + wb.h - 10; wy += 28) {
+          ctx.fillStyle = `rgba(16, 62, 92, ${(0.20 + wl * 0.26).toFixed(2)})`;
+          ctx.fillRect(bx + 2, by + 8, bw - 4, bh - 10);
+          ctx.strokeStyle = `rgba(116, 178, 212, ${(0.12 + wl * 0.16).toFixed(2)})`;
+          ctx.lineWidth = 1.2;
+          for (let wy = by + 24; wy < by + bh - 10; wy += 28) {
             ctx.beginPath();
-            for (let wx = wb.x + 12; wx < wb.x + wb.w - 12; wx += 36) {
+            for (let wx = bx + 12; wx < bx + bw - 12; wx += 36) {
               const s = Math.sin(t * 2.8 + wx * 0.05 + wy) * 5;
               ctx.moveTo(wx, wy + s); ctx.quadraticCurveTo(wx + 12, wy - 6 + s, wx + 24, wy + s);
             }
             ctx.stroke();
           }
         }
+        ctx.strokeStyle = "rgba(54, 92, 124, 0.38)";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(bx, by, bw, bh);
       }
 
       // 3. Broken Frozen Bridge Chasm + East Temporary Detour Catwalk + Grapple Anchor!
       if (v.sees(ICE_BRIDGE_GAP.anchor.x, ICE_BRIDGE_GAP.anchor.y, 260)) {
         const g = ICE_BRIDGE_GAP;
-        // Chasm fracture across west 122px of the Ice bridge
-        ctx.fillStyle = "#080f22";
+        ctx.fillStyle = "#080e1c";
         ctx.fillRect(g.x, g.y, g.w, g.h);
-        ctx.strokeStyle = "#9be8ff";
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(125,204,238,0.58)";
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + 40, g.y + 7); ctx.lineTo(g.x + 84, g.y - 4); ctx.lineTo(g.x + g.w, g.y + 3);
         ctx.moveTo(g.x, g.y + g.h); ctx.lineTo(g.x + 44, g.y + g.h - 6); ctx.lineTo(g.x + 90, g.y + g.h + 4); ctx.lineTo(g.x + g.w, g.y + g.h - 2);
         ctx.stroke();
-        // East temporary steel grating detour catwalk (x: 738..784)
-        ctx.fillStyle = "#3a4d62";
+        ctx.fillStyle = "#263648";
         ctx.fillRect(g.x + g.w, g.y - 4, 46, g.h + 8);
-        ctx.strokeStyle = "#f5c451";
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "rgba(198,158,76,0.62)";
+        ctx.lineWidth = 1.8;
         ctx.strokeRect(g.x + g.w, g.y - 4, 46, g.h + 8);
-        ctx.strokeStyle = "rgba(255,255,255,0.28)";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "rgba(160,196,225,0.22)";
+        ctx.lineWidth = 1.2;
         for (let gy = g.y + 4; gy < g.y + g.h; gy += 10) {
           ctx.beginPath(); ctx.moveTo(g.x + g.w + 4, gy); ctx.lineTo(g.x + g.w + 42, gy); ctx.stroke();
         }
-        // Grapple anchor pads on both sides
         for (const pad of [g.southPad, g.northPad]) {
-          ctx.strokeStyle = w.save.grapple ? "#38f2ff" : "rgba(155,232,255,0.45)";
-          ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.arc(pad.x, pad.y, 18, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = w.save.grapple ? "#38d9f5" : "rgba(126,198,228,0.36)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.ellipse(pad.x, pad.y, 17, 11, 0, 0, TAU); ctx.stroke();
         }
       }
       ctx.restore();
@@ -776,40 +777,34 @@ export function createCityMechanics() {
       if (!v.sees(700, 680, 920)) return;
       ctx.save();
 
-      // 1. 3D Destructible Liquid-Nitrogen Cryo Coolant Tanks!
+      // 1. Oblique 3D Pressurized Cryo Coolant Canisters (unified with Ice silos, zero flat top-down white badges)
       for (const tank of this.cryoTanks) {
         if (!tank.alive || !v.sees(tank.x, tank.y, 120)) continue;
-        const top = v.point(tank.x, tank.y, 52);
-        ctx.fillStyle = "rgba(0,0,0,0.48)";
-        ctx.beginPath(); ctx.arc(tank.x, tank.y + 4, tank.r + 3, 0, TAU); ctx.fill();
-        // Extruded tank body
-        ctx.strokeStyle = "#2b4d68";
-        ctx.lineWidth = tank.r * 1.9;
-        ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(tank.x, tank.y); ctx.lineTo(top[0], top[1]); ctx.stroke();
-        // Glowing cryo glass dome top
-        const rTop = tank.r * top[2];
-        coolant(ctx, top[0], top[1], rTop);
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.22 + Math.sin(t * 4 + tank.x) * 0.08;
-        ctx.drawImage(glow("#7be4ff"), top[0] - 46, top[1] - 46, 92, 92);
-        ctx.restore();
+        ctx.fillStyle = "rgba(3,6,14,0.62)";
+        ctx.beginPath(); ctx.ellipse(tank.x, tank.y + 4, tank.r + 3, (tank.r + 3) * 0.54, 0, 0, TAU); ctx.fill();
+        coolant(ctx, tank.x, tank.y, tank.r);
+        if (tank.hitFlash > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.28;
+          ctx.drawImage(glow("#4ea8d4"), tank.x - 36, tank.y - 46, 72, 72);
+          ctx.restore();
+        }
       }
 
       // 2. Overhead Grapple Crane Hook over Broken Ice Bridge
       if (v.sees(ICE_BRIDGE_GAP.anchor.x, ICE_BRIDGE_GAP.anchor.y, 240)) {
         const anc = ICE_BRIDGE_GAP.anchor;
         const top = v.point(anc.x, anc.y, 130);
-        ctx.strokeStyle = "#f5c451";
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(top[0], top[1], 14, 0, TAU); ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(top[0], top[1], 5, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#d8b058";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(top[0], top[1], 13, 0, TAU); ctx.stroke();
+        ctx.fillStyle = "#e6f6ff";
+        ctx.beginPath(); ctx.arc(top[0], top[1], 4, 0, TAU); ctx.fill();
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.65;
-        ctx.drawImage(glow(w.save.grapple ? "#38f2ff" : "#f5c451"), top[0] - 48, top[1] - 48, 96, 96);
+        ctx.globalAlpha = 0.22;
+        ctx.drawImage(glow(w.save.grapple ? "#38d9f5" : "#c89e48"), top[0] - 36, top[1] - 36, 72, 72);
         ctx.restore();
         const label = w.save.grapple ? "断桥抓钩点 · 按 G / 中键飞渡" : "断桥（可走右侧临时栈桥 · 熔炉首领掉抓钩）";
         if (Math.hypot(w.game.player.x - top[0], w.game.player.y - top[1]) < BRIDGE_HINT_RANGE)
@@ -874,12 +869,12 @@ export function createCityMechanics() {
       if (unlocked || w.boss) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.72 + Math.sin(t * 4) * 0.15;
-        ctx.drawImage(glow("#f5c451"), -130, -130, 260, 260);
+        ctx.globalAlpha = 0.26 + Math.sin(t * 3.4) * 0.08;
+        ctx.drawImage(glow("#c89e48"), -110, -110, 220, 220);
         ctx.restore();
       }
-      ctx.strokeStyle = allKeys ? "#f5c451" : "#b58cff";
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = allKeys ? "rgba(220,178,84,0.72)" : "rgba(148,112,224,0.52)";
+      ctx.lineWidth = 2.6;
       ctx.setLineDash([12, 10]);
       ctx.beginPath(); ctx.arc(0, 0, 74, t * -0.5, t * -0.5 + TAU); ctx.stroke();
       ctx.setLineDash([]);
@@ -893,45 +888,43 @@ export function createCityMechanics() {
       const seals = w.save.seals || [];
 
       ctx.save();
-      // 1. 4 Floating Abyssal Monolith Spires hovering beyond the circular Throne rim!
+      // 1. 4 Faceted Dark-Obsidian Abyssal Monolith Shards beyond the Throne rim (sharp angular rock, zero round sausages)
       for (let i = 0; i < 4; i++) {
-        const a = i * (Math.PI * 0.5) + Math.PI * 0.25 + Math.sin(t * 0.35 + i) * 0.04;
+        const a = i * (Math.PI * 0.5) + Math.PI * 0.25 + Math.sin(t * 0.35 + i) * 0.03;
         const mx = THRONE.x + Math.cos(a) * 415, my = THRONE.y + Math.sin(a) * 415;
-        const bob = Math.sin(t * 1.6 + i * 1.4) * 26;
-        const bot = v.point(mx, my, -60 + bob), top = v.point(mx, my, 130 + bob);
-        ctx.strokeStyle = "#2b244a";
-        ctx.lineWidth = 22 * top[2];
-        ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(bot[0], bot[1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
-        ctx.strokeStyle = "#b58cff";
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(bot[0], bot[1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.55;
-        ctx.drawImage(glow("#b58cff"), top[0] - 54, top[1] - 54, 108, 108);
-        ctx.restore();
+        const bob = Math.sin(t * 1.4 + i * 1.4) * 14;
+        const bot = v.point(mx, my, -50 + bob), top = v.point(mx, my, 96 + bob);
+        const wShard = 13 * top[2];
+        ctx.fillStyle = "#120f20";
+        ctx.beginPath();
+        ctx.moveTo(top[0], top[1] - 14); ctx.lineTo(top[0] + wShard, top[1] + 6);
+        ctx.lineTo(bot[0] + wShard * 0.65, bot[1]); ctx.lineTo(bot[0], bot[1] + 10);
+        ctx.lineTo(bot[0] - wShard * 0.65, bot[1]); ctx.lineTo(top[0] - wShard, top[1] + 6);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#1d1832";
+        ctx.beginPath();
+        ctx.moveTo(top[0], top[1] - 14); ctx.lineTo(top[0] + wShard, top[1] + 6);
+        ctx.lineTo(bot[0] + wShard * 0.65, bot[1]); ctx.lineTo(bot[0], bot[1] + 10);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(116,92,174,0.28)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(top[0], top[1] - 14); ctx.lineTo(bot[0], bot[1] + 10); ctx.stroke();
       }
 
-      // 2. 4 Extruded 3D Key Pedestal Pylons on the Throne Rim!
+      // 2. 4 Grounded Oblique 3D Obsidian Key Obelisks on the Throne Rim
       for (const py of this._corePylons()) {
         const lit = keys.includes(py.id);
-        const top = v.point(py.px, py.py, lit ? 104 : 68);
-        ctx.fillStyle = "rgba(0,0,0,0.5)";
-        ctx.beginPath(); ctx.arc(py.px, py.py + 4, 22, 0, TAU); ctx.fill();
-        ctx.strokeStyle = lit ? "#2c2848" : "#1a1829";
-        ctx.lineWidth = 26;
-        ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(py.px, py.py); ctx.lineTo(top[0], top[1]); ctx.stroke();
-        pylon(ctx, top[0], top[1], lit ? py.color : "#7d89a4");
+        ctx.fillStyle = "rgba(3,5,12,0.62)";
+        ctx.beginPath(); ctx.ellipse(py.px, py.py + 5, 25, 13, 0, 0, TAU); ctx.fill();
+        pylon(ctx, py.px, py.py, lit ? py.color : null);
         if (lit) {
           ctx.save();
           ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = 0.78;
-          ctx.drawImage(glow(py.color), top[0] - 62, top[1] - 62, 124, 124);
+          ctx.globalAlpha = 0.22;
+          ctx.drawImage(glow(py.color), py.px - 44, py.py - 84, 88, 88);
           ctx.restore();
         }
-        if (!w.boss) nameplate(ctx, w.game, `${py.name} · ${lit ? "已点亮" : "未取得"}`, top[0], top[1] - 34, lit ? "#ffffff" : "#a9b6cc", py.py + 40);
+        if (!w.boss) nameplate(ctx, w.game, `${py.name} · ${lit ? "已点亮" : "未取得"}`, py.px, py.py - 76, lit ? "#ffffff" : "#9aa8be", py.py + 28);
       }
 
       // 3. Central Throne Gate Status Pill (when not yet fighting Boss)
@@ -965,7 +958,7 @@ export function createCityMechanics() {
       if (this._sgHitLock > 0) this._sgHitLock = Math.max(0, this._sgHitLock - dt);
     },
 
-    _drawShortcutsBelow(w, ctx, t) {
+    _drawShortcutsBelow(w, ctx) {
       const v = w.view;
       const opened = w.save.shortcuts || [];
       ctx.save();
@@ -974,27 +967,19 @@ export function createCityMechanics() {
         if (!v.sees(mx, sg.y, 160)) continue;
         const isOpen = opened.includes(sg.id);
         const latchY = sg.inside === "north" ? sg.y - 36 : sg.y + 36;
-        // Floor track groove & bright latch lever pad on inside side
+        // 五城区统一暗钢滑轨与斜俯视椭圆拉闩（去粉红/黄大光圈）
         ctx.fillStyle = "rgba(10, 14, 24, 0.88)";
         ctx.fillRect(sg.x1 - 2, sg.y - 9, sg.x2 - sg.x1 + 4, 18);
-        ctx.strokeStyle = isOpen ? "#5ef2c2" : "#ff6b81";
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = isOpen ? "#4ad9aa" : "#3a4c66";
+        ctx.lineWidth = 1.5;
         ctx.strokeRect(sg.x1 - 2, sg.y - 9, sg.x2 - sg.x1 + 4, 18);
-        // Glowing inside-only latch pad
-        ctx.fillStyle = isOpen ? "rgba(94,242,194,0.5)" : "rgba(255,209,102,0.58)";
-        ctx.beginPath(); ctx.arc(mx, latchY, 17, 0, TAU); ctx.fill();
-        ctx.strokeStyle = isOpen ? "#5ef2c2" : "#ffd166";
-        ctx.lineWidth = 3.2;
+        ctx.fillStyle = isOpen ? "rgba(74,217,170,0.35)" : "rgba(28,42,60,0.78)";
+        ctx.beginPath(); ctx.ellipse(mx, latchY, 15, 9, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = isOpen ? "#4ad9aa" : rgba(sg.color || "#38d9f5", 0.48);
+        ctx.lineWidth = 1.8;
         ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(mx, latchY, 5.5, 0, TAU); ctx.fill();
-        if (!isOpen) {
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = 0.78 + Math.sin(t * 5) * 0.18;
-          ctx.drawImage(glow("#ffd166"), mx - 48, latchY - 48, 96, 96);
-          ctx.restore();
-        }
+        ctx.fillStyle = isOpen ? "#8effdc" : rgba(sg.color || "#8fd9f2", 0.85);
+        ctx.beginPath(); ctx.arc(mx, latchY, 3.5, 0, TAU); ctx.fill();
       }
       ctx.restore();
     },
@@ -1009,44 +994,34 @@ export function createCityMechanics() {
         const isOpen = opened.includes(sg.id);
         const prog = this.shortcutAnim[sg.id] ?? (isOpen ? 1 : 0);
         const fullW = sg.x2 - sg.x1;
-        const barW = fullW * (1 - prog * 0.84); // slides retracted into left wall when opened!
+        const barW = fullW * (1 - prog * 0.84);
 
-        // 3D Heavy Wall-to-Wall Iron Security Gate with dark-ink casings & restrained steel bars
-        const fenceH = 34;
+        // 五城区统一 64 单位人高暗钢防爆铁门（无粉红大光晕）
+        const fenceH = 64;
         const bL = v.point(sg.x1, sg.y + 6, 0), tL = v.point(sg.x1, sg.y + 6 - fenceH, 24);
         const bR = v.point(sg.x1 + barW, sg.y + 6, 0), tR = v.point(sg.x1 + barW, sg.y + 6 - fenceH, 24);
-        ctx.fillStyle = isOpen ? "rgba(16, 36, 44, 0.72)" : "rgba(18, 12, 24, 0.88)";
+        ctx.fillStyle = isOpen ? "rgba(16, 36, 44, 0.72)" : "rgba(14, 18, 28, 0.88)";
         ctx.beginPath();
         ctx.moveTo(bL[0], bL[1]); ctx.lineTo(bR[0], bR[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(tL[0], tL[1]);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#050817"; ctx.lineWidth = 3.2; ctx.stroke();
+        ctx.strokeStyle = "#050817"; ctx.lineWidth = 3.0; ctx.stroke();
 
-        // Bold wall-to-wall vertical dark-inked steel bars
         const bars = Math.max(4, Math.round(barW / 10));
         for (let k = 0; k <= bars; k++) {
           const bx = sg.x1 + (barW * k) / bars;
           const p0 = v.point(bx, sg.y + 6, 0), p1 = v.point(bx, sg.y + 6 - fenceH - 4, 24);
-          ctx.strokeStyle = "#050817"; ctx.lineWidth = 5.2;
+          ctx.strokeStyle = "#050817"; ctx.lineWidth = 5.0;
           ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
-          ctx.strokeStyle = isOpen ? "#3c7a78" : "#4b556e"; ctx.lineWidth = 2.4;
+          ctx.strokeStyle = isOpen ? "#3c7a78" : "#44526a"; ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
         }
-        // Horizontal dark-inked iron crossbeams with restrained hazard trim
-        for (const [dy, hz, lw] of [[6, 0, 3.4], [6 - fenceH * 0.5, 12, 2.8], [6 - fenceH, 24, 4.0]]) {
+        for (const [dy, hz, lw] of [[6, 0, 3.2], [6 - fenceH * 0.5, 12, 2.6], [6 - fenceH, 24, 3.8]]) {
           const hL = v.point(sg.x1, sg.y + dy, hz), hR = v.point(sg.x1 + barW, sg.y + dy, hz);
-          ctx.strokeStyle = "#050817"; ctx.lineWidth = lw + 2.6;
+          ctx.strokeStyle = "#050817"; ctx.lineWidth = lw + 2.4;
           ctx.beginPath(); ctx.moveTo(hL[0], hL[1]); ctx.lineTo(hR[0], hR[1]); ctx.stroke();
-          ctx.strokeStyle = isOpen ? "#5ef2c2" : (hz === 24 ? "#e0a24a" : "#b84562");
+          ctx.strokeStyle = isOpen ? "#4ad9aa" : (hz === 24 ? "#3a506b" : "#283950");
           ctx.lineWidth = lw * 0.72;
           ctx.beginPath(); ctx.moveTo(hL[0], hL[1]); ctx.lineTo(hR[0], hR[1]); ctx.stroke();
-        }
-        if (!isOpen) {
-          const midGlow = v.point(mx, sg.y - 10, 14);
-          ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = 0.58;
-          ctx.drawImage(glow("#ff5a78"), midGlow[0] - 58, midGlow[1] - 58, 116, 116);
-          ctx.restore();
         }
 
         // Contextual pill prompt placed cleanly ABOVE the iron gate & hero so bars remain 100% visible!
@@ -1091,9 +1066,9 @@ export function createCityMechanics() {
       for (const sec of CITY_SECRETS) {
         if (!v.sees(sec.x, sec.y, 190)) continue;
         const done = found.includes(sec.id);
+        const near = Math.hypot(w.game.player.x - sec.x, w.game.player.y - sec.y) < 165;
         if (sec.kind === "wall") {
-          // Scattered rubble, cracked masonry slab & leaking golden energy rays on ground layer (never clips over high building roofs!)
-          ctx.fillStyle = done ? "rgba(65,75,95,0.45)" : "rgba(38,32,42,0.88)";
+          ctx.fillStyle = done ? "rgba(56,66,82,0.42)" : "rgba(32,28,38,0.88)";
           for (const [dx, dy, rw, rh] of [[-12, 10, 9, 6], [8, 14, 10, 6], [-4, -14, 8, 5], [14, -8, 7, 5]]) {
             ctx.fillRect(sec.x + dx, sec.y + dy, rw, rh);
           }
@@ -1102,80 +1077,61 @@ export function createCityMechanics() {
             const w0 = 26, h0 = 36;
             const b0 = v.point(wx - w0 * 0.5, wy + 8, 0), b1 = v.point(wx + w0 * 0.5, wy + 8, 0);
             const t0 = v.point(wx - w0 * 0.5, wy + 8 - h0, 26), t1 = v.point(wx + w0 * 0.5, wy + 8 - h0, 26);
-            ctx.fillStyle = "#2b2533";
+            ctx.fillStyle = "#22202d";
             ctx.beginPath(); ctx.moveTo(b0[0], b0[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(t1[0], t1[1]); ctx.lineTo(t0[0], t0[1]); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = "#6c627a";
-            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = "#4e5268";
+            ctx.lineWidth = 1.8;
             ctx.stroke();
             const mx = (b0[0] + b1[0] + t0[0] + t1[0]) * 0.25;
             const my = (b0[1] + b1[1] + t0[1] + t1[1]) * 0.25;
-            ctx.strokeStyle = "#ffd166";
-            ctx.lineWidth = 3.2;
+            ctx.strokeStyle = near ? sec.color : "rgba(104,132,162,0.48)";
+            ctx.lineWidth = near ? 2.2 : 1.7;
             ctx.beginPath();
             ctx.moveTo(mx - 7, my - 14); ctx.lineTo(mx + 2, my - 4); ctx.lineTo(mx - 4, my + 4); ctx.lineTo(mx + 6, my + 14);
             ctx.moveTo(mx + 2, my - 4); ctx.lineTo(mx + 10, my - 8);
             ctx.stroke();
-            ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            ctx.globalAlpha = 0.55 + Math.sin(t * 4.5 + sec.x) * 0.2;
-            ctx.drawImage(glow("#ffd166"), mx - 48, my - 48, 96, 96);
-            ctx.restore();
+            if (near) {
+              ctx.strokeStyle = "rgba(225,244,255,0.55)";
+              ctx.lineWidth = 1.0;
+              ctx.stroke();
+            }
           } else {
-            ctx.fillStyle = "rgba(94,242,194,0.22)";
-            ctx.beginPath(); ctx.arc(wx, wy, 10, 0, TAU); ctx.fill();
+            ctx.fillStyle = "rgba(74,217,170,0.22)";
+            ctx.beginPath(); ctx.ellipse(wx, wy, 10, 6, 0, 0, TAU); ctx.fill();
           }
         } else if (sec.kind === "roof") {
-          // Glowing fire-escape ladder & vault chevron pad on walkable sidewalk pointing to the roof!
           const ang = Math.atan2(sec.ry - sec.y, sec.rx - sec.x);
           ctx.save();
           ctx.translate(sec.x, sec.y);
-          ctx.fillStyle = done ? "rgba(18,32,34,0.6)" : "rgba(12,24,42,0.85)";
-          ctx.strokeStyle = done ? "rgba(94,242,194,0.4)" : "#ffd166";
-          ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.arc(0, 0, 20, 0, TAU); ctx.fill(); ctx.stroke();
-          // Animated vault chevrons pointing straight toward the rooftop chest
-          ctx.rotate(ang);
-          ctx.strokeStyle = done ? "#5ef2c2" : "#38f2ff";
-          ctx.lineWidth = 3;
-          ctx.lineCap = "round";
-          for (let i = 0; i < 3; i++) {
-            const k = (t * 1.4 + i / 3) % 1;
-            ctx.globalAlpha = done ? 0.35 : Math.sin(k * Math.PI);
-            ctx.beginPath();
-            ctx.moveTo(-10 + k * 24, -8); ctx.lineTo(-2 + k * 24, 0); ctx.lineTo(-10 + k * 24, 8);
-            ctx.stroke();
+          // 全城统一斜俯视椭圆暗钢踏板（远离低调，走近才亮主色引导，严守每屏 <=3 亮源）
+          ctx.fillStyle = done ? "rgba(18,32,34,0.5)" : "rgba(16,24,38,0.82)";
+          ctx.strokeStyle = done ? "rgba(74,217,170,0.3)" : (near ? sec.color : "rgba(72,102,130,0.45)");
+          ctx.lineWidth = near ? 1.8 : 1.2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 17, 10, 0, 0, TAU); ctx.fill(); ctx.stroke();
+          if (!done && near) {
+            ctx.rotate(ang);
+            ctx.strokeStyle = sec.color; ctx.lineWidth = 2; ctx.lineCap = "round";
+            for (let i = 0; i < 2; i++) {
+              const k = (t * 1.3 + i / 2) % 1;
+              ctx.globalAlpha = Math.sin(k * Math.PI) * 0.78;
+              ctx.beginPath(); ctx.moveTo(-6 + k * 14, -5); ctx.lineTo(0 + k * 14, 0); ctx.lineTo(-6 + k * 14, 5); ctx.stroke();
+            }
           }
           ctx.restore();
-          if (!done) {
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            ctx.globalAlpha = 0.55 + Math.sin(t * 4 + sec.y) * 0.16;
-            ctx.drawImage(glow("#38f2ff"), sec.x - 48, sec.y - 48, 96, 96);
-            ctx.restore();
-          }
         } else {
-          // Alley secret: glowing painted neon chevron clue decals leading into the alcove!
           const a = sec.clueAngle ?? 0;
-          if (!done) {
+          if (!done && near) {
             ctx.save();
             ctx.translate(sec.x, sec.y);
             ctx.rotate(a);
             ctx.strokeStyle = sec.color;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 1.8;
             ctx.lineCap = "round";
             for (let i = 0; i < 3; i++) {
               const ox = -54 + i * 14;
-              ctx.globalAlpha = 0.35 + ((Math.sin(t * 5 - i * 1.1) + 1) * 0.32);
+              ctx.globalAlpha = 0.28 + ((Math.sin(t * 5 - i * 1.1) + 1) * 0.18);
               ctx.beginPath(); ctx.moveTo(ox - 6, -8); ctx.lineTo(ox + 4, 0); ctx.lineTo(ox - 6, 8); ctx.stroke();
             }
-            ctx.restore();
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            ctx.globalAlpha = 0.62 + Math.sin(t * 4.2 + sec.x) * 0.18;
-            ctx.drawImage(glow(sec.color), sec.x - 50, sec.y - 50, 100, 100);
             ctx.restore();
           }
         }
@@ -1190,53 +1146,58 @@ export function createCityMechanics() {
       for (const sec of CITY_SECRETS) {
         if (!v.sees(sec.x, sec.y, 240)) continue;
         const done = found.includes(sec.id);
+        const near = Math.hypot(p.x - sec.x, p.y - sec.y) < 165;
 
         if (sec.kind === "wall") {
-          continue; // Drawn on ground layer in _drawSecretsBelow so tall roofs never get clipped over by ground wall cracks
+          continue;
         } else if (sec.kind === "roof") {
-          // Glowing dashed climb tether from sidewalk pad -> rooftop chest!
           const top = v.point(sec.rx, sec.ry, sec.rz);
           const pad = v.point(sec.x, sec.y, 4);
-          if (!done) {
-            ctx.strokeStyle = "rgba(255,209,102,0.58)";
-            ctx.lineWidth = 2.4;
+          if (!done && near) {
+            ctx.strokeStyle = rgba(sec.color || "#38d9f5", 0.45);
+            ctx.lineWidth = 1.6;
             ctx.setLineDash([7, 6]);
             ctx.beginPath(); ctx.moveTo(pad[0], pad[1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
             ctx.setLineDash([]);
           }
-          // 3D Ornate Golden Rooftop Treasure Chest perched right on top of the building roof!
           const cw = 28 * top[2], ch = 20 * top[2];
           ctx.fillStyle = "rgba(0,0,0,0.48)";
           ctx.fillRect(top[0] - cw * 0.52, top[1] - ch * 0.42 + 4, cw * 1.04, ch * 0.96);
-          ctx.fillStyle = done ? "#263638" : "#4b2814";
-          ctx.strokeStyle = done ? "#5ef2c2" : "#ffd166";
-          ctx.lineWidth = 2.6;
+          ctx.fillStyle = done ? "#223236" : "#1d2738";
+          ctx.strokeStyle = done ? "#4ad9aa" : (near ? sec.color : "#3c506b");
+          ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.roundRect(top[0] - cw * 0.5, top[1] - ch * 0.5, cw, ch, 4); ctx.fill(); ctx.stroke();
-          // Chest gold band & glowing gemstone lock
-          ctx.fillStyle = done ? "#5ef2c2" : "#ffe066";
-          ctx.fillRect(top[0] - cw * 0.5, top[1] - 2, cw, 4);
-          ctx.fillStyle = done ? "#0b141a" : "#38f2ff";
-          ctx.beginPath(); ctx.arc(top[0], top[1], 4 * top[2], 0, TAU); ctx.fill();
-          if (!done) {
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            ctx.globalAlpha = 0.72 + Math.sin(t * 4.6 + sec.rx) * 0.2;
-            ctx.drawImage(glow("#ffd166"), top[0] - 58, top[1] - 58, 116, 116);
-            ctx.restore();
-          }
+          ctx.fillStyle = done ? "#4ad9aa" : "#324660";
+          ctx.fillRect(top[0] - cw * 0.5, top[1] - 2, cw, 3.5);
+          ctx.fillStyle = done ? "#0b141a" : sec.color;
+          ctx.beginPath(); ctx.arc(top[0], top[1], 2.6 * top[2], 0, TAU); ctx.fill();
         } else {
-          // Alley Relic Coffer (3D glowing chest on ground + floating glint diamond)
-          const cw = 26, ch = 18;
-          ctx.fillStyle = done ? "#1c2a30" : "#1f1938";
-          ctx.strokeStyle = done ? "#5ef2c2" : sec.color;
-          ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.roundRect(sec.x - cw * 0.5, sec.y - ch * 0.5 - 4, cw, ch, 4); ctx.fill(); ctx.stroke();
-          if (!done) {
-            const bob = Math.sin(t * 4.5 + sec.x) * 4;
-            ctx.fillStyle = "#ffffff";
+          // Oblique 3D Dark-Steel Relic Footlocker (grounded shadow + front elevation + sloped lid + metal clasp)
+          const cw = 30, ch = 15, lidH = 9;
+          ctx.fillStyle = "rgba(3,5,12,0.58)";
+          ctx.beginPath(); ctx.ellipse(sec.x, sec.y + 5, cw * 0.58, 7, 0, 0, TAU); ctx.fill();
+          // Front wall
+          ctx.fillStyle = done ? "#17242a" : "#192032";
+          ctx.strokeStyle = "#060a14"; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.roundRect(sec.x - cw * 0.5, sec.y - 6, cw, ch, [1, 1, 3, 3]); ctx.fill(); ctx.stroke();
+          // Angled oblique lid
+          ctx.fillStyle = done ? "#203238" : "#273147";
+          ctx.beginPath();
+          ctx.moveTo(sec.x - cw * 0.46, sec.y - 6 - lidH); ctx.lineTo(sec.x + cw * 0.46, sec.y - 6 - lidH);
+          ctx.lineTo(sec.x + cw * 0.52, sec.y - 5); ctx.lineTo(sec.x - cw * 0.52, sec.y - 5);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Vertical iron straps & central lock clasp
+          ctx.fillStyle = "#101624";
+          ctx.fillRect(sec.x - cw * 0.34, sec.y - 6 - lidH + 1, 3, ch + lidH - 2);
+          ctx.fillRect(sec.x + cw * 0.34 - 3, sec.y - 6 - lidH + 1, 3, ch + lidH - 2);
+          ctx.fillStyle = done ? "#3b8a78" : (near ? sec.color : "#5a6b84");
+          ctx.fillRect(sec.x - 3, sec.y - 8, 6, 5);
+          if (!done && near) {
+            const bob = Math.sin(t * 4.2 + sec.x) * 3.5;
+            ctx.fillStyle = sec.color;
             ctx.beginPath();
-            ctx.moveTo(sec.x, sec.y - 24 + bob); ctx.lineTo(sec.x + 6, sec.y - 17 + bob);
-            ctx.lineTo(sec.x, sec.y - 10 + bob); ctx.lineTo(sec.x - 6, sec.y - 17 + bob);
+            ctx.moveTo(sec.x, sec.y - 28 + bob); ctx.lineTo(sec.x + 5, sec.y - 22 + bob);
+            ctx.lineTo(sec.x, sec.y - 16 + bob); ctx.lineTo(sec.x - 5, sec.y - 22 + bob);
             ctx.closePath(); ctx.fill();
           }
         }

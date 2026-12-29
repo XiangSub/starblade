@@ -76,26 +76,29 @@ const ui = {
     $("sandbox-bar").classList.toggle("hidden", !isSandbox);
   },
   showPause(open) {
-    if (open) $("pause-hint").textContent = game.trial
-      ? "红圈收拢时冲刺，借落雷击杀敌人。坚持 90 秒可获得 4500 分。"
-      : "擦弹后 1.5 秒内用左键反击。重击、撞墙和弹反可削韧，破防后靠近按 X。";
     if (open) {
-      const story = game.world, goal = story?.guide?.objective?.title;
-      const pauseTitle = document.querySelector("#pause-overlay .up-title");
-      if (pauseTitle) pauseTitle.textContent = story && !story.fighting ? "探索暂停" : "战斗暂停";
-      const resumeBtn = $("btn-resume");
-      if (resumeBtn) resumeBtn.innerHTML = `${story && !story.fighting ? "继续探索" : "继续战斗"} <kbd>ESC</kbd>`;
-      const restartBtn = $("btn-restart-pause");
-      if (restartBtn) {
-        restartBtn.textContent = story ? "回到存档点" : "重新开局";
-        restartBtn.classList.toggle("btn-warn", !story);
-      }
-      $("btn-home-pause")?.classList.toggle("btn-warn-ghost", !story);
-      $("pause-seed").textContent = story ? "进度已自动保存，随时可以离开" : `离开或重开将放弃当前试炼进度 · 局内种子 · ${game.seed}`;
+      const story = game.world, lesson = story?.lesson, learning = lesson?.active;
+      const exploring = story && !story.fighting;
+      const goal = story?.guide?.objective?.title;
+      const finishKey = keyLabel(settingsStore.data.keybinds.finisher);
+      const hint = learning ? "练习时街上没有敌人。返回游戏后，按回车可跳过教学。"
+        : game.trial ? "红圈收拢时冲刺，借落雷击杀敌人。坚持 90 秒可获得 4500 分。"
+        : exploring ? "" : `擦弹后 1.5 秒内用左键反击。破防后靠近按 ${finishKey} 终结。`;
+      setText($("pause-hint"), hint);
+      setText(document.querySelector("#pause-overlay .up-title"), learning ? "教学暂停" : exploring ? "探索暂停" : "战斗暂停");
+      $("btn-resume").innerHTML = `${learning ? "继续练习" : exploring ? "继续探索" : "继续战斗"} <kbd>ESC</kbd>`;
+      const restart = $("btn-restart-pause");
+      restart.textContent = learning ? "重新练习" : story ? "回到存档点" : "重新开局";
+      restart.classList.toggle("btn-warn", !story);
+      $("btn-home-pause").classList.toggle("btn-warn-ghost", !story);
+      $("pause-seed").textContent = learning ? "离开后，下次进入将从头练习。"
+        : story ? "进度已自动保存，随时可以离开" : `离开或重开将放弃当前试炼进度 · 局内种子 · ${game.seed}`;
       const build = game.player.relics.map(r => r.name + (r.rank > 1 ? " ×" + r.rank : ""));
-      $("pause-build").textContent = goal ? `当前目标：${goal}` : build.length ? build.join("  /  ") : "连续击杀间隔不超过 2 秒，每 3 杀补一次冲刺。";
+      $("pause-build").textContent = learning ? `雨港训练 · 第 ${lesson.step + 1} 步`
+        : goal ? `当前目标：${goal}` : build.length ? build.join("  /  ") : "连续击杀间隔不超过 2 秒，每 3 杀补一次冲刺。";
     }
     $("pause-overlay").classList.toggle("hidden", !open);
+    if (open) $("btn-resume").focus({ preventScroll: true });
   },
   showBanner(sub, title, desc) {
     $("sb-sub").textContent = sub;
@@ -485,39 +488,51 @@ const setOverlay = $("settings-overlay");
 function applySettings() {
   const d = settingsStore.data;
   document.body.classList.toggle("hud-minimal", d.minimalHud !== false);
-  game.vfx.setQuality(d.quality);
+  if (game.vfx.quality !== d.quality) {
+    game.vfx.setQuality(d.quality);
+    game.resize();
+  }
   game.vfx.shakeEnabled = d.shake !== false;
   game.vfx.flashEnabled = d.flash !== false;
-  game.resize();
   // V0079 音乐 / 音效 / 界面 / 播报四条独立音量 + 单声道
   const audio = audioSettingsFrom(d);
   game.audio.setChannelVolumes?.({ music: audio.music, sfx: audio.sfx, ui: audio.ui, announce: audio.announce });
-  game.audio.setMono?.(audio.mono);
+  if (game.audio.mono !== audio.mono) game.audio.setMono?.(audio.mono);
   window.__STARBLADE_AIM_ASSIST__?.syncFromSettings?.();
 }
 let capturingKeyAction = null;
 function renderKeybinds() {
   const host = $("settings-keybinds");
-  if (!host) return;
-  host.replaceChildren();
-  for (const a of KEY_ACTIONS) {
-    const row = document.createElement("div");
-    row.className = "keybind-row";
-    const label = document.createElement("span");
-    label.textContent = a.label;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.dataset.action = a.id;
-    btn.textContent = capturingKeyAction === a.id ? "按新键…" : keyLabel(settingsStore.data.keybinds[a.id]);
-    if (capturingKeyAction === a.id) btn.classList.add("capturing");
-    btn.addEventListener("click", () => {
-      capturingKeyAction = a.id;
-      renderKeybinds();
-      btn.focus();
-    });
-    row.append(label, btn);
-    host.appendChild(row);
+  const bindings = settingsStore.data.keybinds;
+  const key = action => keyLabel(bindings[action]);
+  for (const { id, label } of KEY_ACTIONS) {
+    let btn = host.querySelector(`[data-action="${id}"]`);
+    if (!btn) {
+      const row = document.createElement("div");
+      row.className = "keybind-row";
+      const name = document.createElement("span");
+      name.textContent = label;
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.action = id;
+      btn.addEventListener("click", () => {
+        capturingKeyAction = id;
+        renderKeybinds();
+        btn.focus();
+      });
+      row.append(name, btn);
+      host.appendChild(row);
+    }
+    const listening = capturingKeyAction === id;
+    btn.classList.toggle("capturing", listening);
+    setText(btn, listening ? "按新键…" : key(id));
+    btn.setAttribute("aria-label", label + " " + btn.textContent);
   }
+  const instructions = [
+    ["up", "left", "down", "right"].map(key).join(" "), "左键", "右键 / " + key("parry"),
+    key("dash"), key("burst") + " / " + key("finisher"), "F / " + key("map") + " / " + key("pause"),
+  ];
+  setOverlay.querySelectorAll(".controls-grid kbd").forEach((el, i) => setText(el, instructions[i]));
 }
 function syncSettingsUi() {
   const d = settingsStore.data;
@@ -525,11 +540,10 @@ function syncSettingsUi() {
   const mh = $("set-minimal-hud"); if (mh) mh.checked = d.minimalHud !== false;
   const sh = $("set-shake"); if (sh) sh.checked = d.shake !== false;
   const fl = $("set-flash"); if (fl) fl.checked = d.flash !== false;
-  const busIds = { music: "set-vol-music", sfx: "set-vol-sfx", ui: "set-vol-ui", announce: "set-vol-announce" };
   for (const b of AUDIO_BUSES) {
-    const inp = $(busIds[b.id]), out = $(busIds[b.id] + "-val"), v = d[b.key] ?? 80;
+    const inp = $("set-vol-" + b.id), out = $("set-vol-" + b.id + "-val"), v = d[b.key] ?? 80;
     if (inp) inp.value = String(v);
-    if (out) out.textContent = String(v);
+    if (out) setText(out, v);
   }
   const mono = $("set-mono"); if (mono) mono.checked = !!d.mono;
   const aim = $("set-aim-assist"); if (aim) aim.checked = d.aimAssist !== false;
@@ -539,66 +553,79 @@ function syncSettingsUi() {
   const aimOut = $("set-aim-strength-val"); if (aimOut) aimOut.textContent = `${aimVal}%`;
   renderKeybinds();
 }
-function openSettings() { syncSettingsUi(); setOverlay?.classList.remove("hidden"); }
-function closeSettings() { capturingKeyAction = null; setOverlay?.classList.add("hidden"); }
-$("set-quality")?.addEventListener("change", e => { settingsStore.update({ quality: e.target.value }); applySettings(); });
-$("set-minimal-hud")?.addEventListener("change", e => { settingsStore.update({ minimalHud: e.target.checked }); applySettings(); });
-$("set-shake")?.addEventListener("change", e => { settingsStore.update({ shake: e.target.checked }); applySettings(); });
-$("set-flash")?.addEventListener("change", e => { settingsStore.update({ flash: e.target.checked }); applySettings(); });
-const audioSliderKeys = { music: "musicVolume", sfx: "sfxVolume", ui: "uiVolume", announce: "announceVolume" };
-for (const [bus, key] of Object.entries(audioSliderKeys)) {
-  const inp = $(`set-vol-${bus}`);
-  inp?.addEventListener("input", e => {
-    const v = Number(e.target.value);
-    settingsStore.update({ [key]: v });
-    applySettings();
-    const out = $(`set-vol-${bus}-val`); if (out) out.textContent = String(v);
-  });
-  inp?.addEventListener("change", () => { game.audio.playUi?.("confirm"); });
+let settingsOpener;
+function openSettings(event) {
+  settingsOpener = event.currentTarget;
+  syncSettingsUi();
+  setOverlay.classList.remove("hidden");
+  setOverlay.querySelector(".settings-body").scrollTop = 0;
+  $("set-quality").focus({ preventScroll: true });
 }
-$("set-mono")?.addEventListener("change", e => {
-  settingsStore.update({ mono: e.target.checked });
-  applySettings();
-  game.audio.playUi?.("confirm");
-});
-$("set-aim-assist")?.addEventListener("change", e => {
-  settingsStore.update({ aimAssist: e.target.checked });
-  applySettings();
-  game.audio.playUi?.("confirm");
-});
-$("set-aim-strength")?.addEventListener("input", e => {
-  const pct = Number(e.target.value);
-  const strength = Math.max(0, Math.min(1, pct / 100));
-  settingsStore.update({ aimAssistStrength: strength });
-  const out = $("set-aim-strength-val"); if (out) out.textContent = `${Math.round(strength * 100)}%`;
-  applySettings();
-});
-$("set-aim-strength")?.addEventListener("change", () => { game.audio.playUi?.("confirm"); });
+function closeSettings() {
+  capturingKeyAction = null;
+  setOverlay.classList.add("hidden");
+  settingsOpener?.focus({ preventScroll: true });
+}
+$("set-quality").addEventListener("change", e => settingsStore.update({ quality: e.target.value }));
+$("set-minimal-hud").addEventListener("change", e => settingsStore.update({ minimalHud: e.target.checked }));
+$("set-shake").addEventListener("change", e => settingsStore.update({ shake: e.target.checked }));
+$("set-flash").addEventListener("change", e => settingsStore.update({ flash: e.target.checked }));
+for (const { id, key } of AUDIO_BUSES) {
+  const inp = $("set-vol-" + id);
+  inp.addEventListener("input", () => settingsStore.update({ [key]: Number(inp.value) }));
+  inp.addEventListener("change", () => game.audio.playUi?.("confirm"));
+}
+for (const [id, key] of [["set-mono", "mono"], ["set-aim-assist", "aimAssist"]]) {
+  $(id).addEventListener("change", e => {
+    settingsStore.update({ [key]: e.target.checked });
+    game.audio.playUi?.("confirm");
+  });
+}
+$("set-aim-strength").addEventListener("input", e => settingsStore.update({ aimAssistStrength: Number(e.target.value) / 100 }));
+$("set-aim-strength").addEventListener("change", () => game.audio.playUi?.("confirm"));
 // 所有界面按钮点击走独立 UI 音量总线
 document.addEventListener("click", e => {
   const btn = e.target?.closest?.("button");
   if (btn && !btn.disabled) game.audio.playUi?.("click");
 }, true);
-$("btn-settings-reset-keys")?.addEventListener("click", () => { settingsStore.resetKeybinds(); syncSettingsUi(); });
+$("btn-settings-reset-keys")?.addEventListener("click", () => { capturingKeyAction = null; settingsStore.resetKeybinds(); });
 $("btn-settings-close")?.addEventListener("click", closeSettings);
 $("btn-settings-x")?.addEventListener("click", closeSettings);
 $("btn-pause-x")?.addEventListener("click", () => game.togglePause());
 $("title-hero-badge")?.addEventListener("click", () => $("btn-armory")?.click());
 $("btn-settings")?.addEventListener("click", openSettings);
 $("btn-settings-pause")?.addEventListener("click", openSettings);
+// A modal owns keyboard input until it closes. Keep native select, range,
+// checkbox and button behavior while preventing gameplay shortcuts behind it.
+function cycleDialogFocus(e, dialog) {
+  const controls = [...dialog.querySelectorAll("button:enabled, input:enabled, select:enabled")]
+    .filter(el => el.getClientRects().length);
+  const first = controls[0], last = controls.at(-1);
+  if (!dialog.contains(e.target) || e.target === (e.shiftKey ? first : last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first)?.focus();
+  }
+}
 window.addEventListener("keydown", e => {
-  if (capturingKeyAction) {
-    e.preventDefault(); e.stopImmediatePropagation();
-    const action = capturingKeyAction;
-    capturingKeyAction = null;
-    if (e.code !== "Escape") settingsStore.setKeybind(action, e.code);
-    renderKeybinds();
+  if (!setOverlay.classList.contains("hidden")) {
+    e.stopImmediatePropagation();
+    if (capturingKeyAction) {
+      e.preventDefault();
+      if (e.repeat) return;
+      const action = capturingKeyAction;
+      capturingKeyAction = null;
+      if (e.code !== "Escape") settingsStore.setKeybind(action, e.code);
+      renderKeybinds();
+    } else if (e.code === "Escape") {
+      e.preventDefault();
+      if (!e.repeat) closeSettings();
+    } else if (e.code === "Tab") cycleDialogFocus(e, setOverlay);
     return;
   }
-  if (!setOverlay?.classList.contains("hidden") && e.code === "Escape") {
-    e.preventDefault(); e.stopImmediatePropagation();
-    closeSettings();
-  }
+  if (game.mode !== "paused" || $("pause-overlay").classList.contains("hidden")) return;
+  if (e.code === "Escape" || e.code === settingsStore.data.keybinds.pause) return;
+  if (e.code === "Tab") cycleDialogFocus(e, $("pause-overlay"));
+  if (["Tab", "Space", "Enter", "NumpadEnter"].includes(e.code)) e.stopImmediatePropagation();
 }, true);
 settingsStore.listeners.add(() => { syncSettingsUi(); applySettings(); });
 applySettings();

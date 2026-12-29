@@ -629,36 +629,162 @@ body.hud-minimal .vital-card{box-shadow:0 10px 26px rgba(0,0,0,.45)}
 .sbx-hero-badge strong{display:block;font-size:12px;font-weight:900;color:#fff;white-space:nowrap}
 .sbx-hero-badge small{display:block;font-size:10px;font-weight:700;color:#8df7ff;white-space:nowrap}
 
-/* V0090 对决入场画面：双方立绘 + 名牌 + VS，点击/按键跳过且不拦输入 */
-#duel-intro{position:fixed;inset:0;z-index:44;pointer-events:none;opacity:0;transition:opacity .22s ease;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
-#duel-intro.show{opacity:1}
-/* 柔和压暗背景，避免后方街景/标语与中央 VS 卡片抢戏 */
-.duel-veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,7,16,.90),rgba(4,7,16,.58) 36%,rgba(4,7,16,.58) 64%,rgba(4,7,16,.90))}
-.duel-side{position:absolute;top:0;bottom:0;width:clamp(250px,27vw,520px);opacity:0;transition:transform .34s cubic-bezier(.16,1,.3,1),opacity .2s}
-.duel-left{left:0;transform:translateX(-60px)}
-.duel-right{right:0;transform:translateX(60px);text-align:right}
-#duel-intro.show .duel-left,#duel-intro.show .duel-right{transform:none;opacity:1}
-.duel-side{background:linear-gradient(160deg,#121a36,#0a0f22)}
-.duel-left{clip-path:polygon(0 0,100% 0,78% 100%,0 100%)}
-.duel-right{clip-path:polygon(0 0,100% 0,100% 100%,22% 100%)}
-.duel-portrait{position:absolute;top:0;height:74%;width:auto;max-width:none;aspect-ratio:1;object-fit:cover}
-.duel-left .duel-portrait{left:46%;transform:translateX(-50%)}
-.duel-right .duel-portrait{left:54%;transform:translateX(-50%)}
-/* 斜边上的一道亮线 */
-.duel-side::after{content:"";position:absolute;inset:0;background:#38f2ff;clip-path:polygon(calc(100% - 5px) 0,100% 0,78% 100%,calc(78% - 5px) 100%)}
-.duel-right::after{background:#ff5a78;clip-path:polygon(0 0,5px 0,calc(22% + 5px) 100%,22% 100%)}
-.duel-plate{position:absolute;bottom:0;left:0;right:0;z-index:1;padding:190px 28% 40px clamp(20px,2.4vw,40px);background:linear-gradient(0deg,rgba(8,12,26,.98) 48%,rgba(14,20,40,0))}
-.duel-right .duel-plate{padding:190px clamp(20px,2.4vw,40px) 40px 28%}
-.duel-role{display:inline-block;padding:2px 8px;border-radius:4px;background:rgba(245,196,81,.16);border:1px solid rgba(245,196,81,.48);font-size:12px;font-weight:800;color:#f5c451;letter-spacing:.08em}
-.duel-plate strong{display:block;margin-top:8px;font-size:clamp(20px,1.8vw,32px);font-weight:900;color:#fff;line-height:1.15;text-shadow:0 3px 0 #050812}
-.duel-plate small{display:block;margin-top:6px;font-size:13.5px;font-weight:600;color:#c4d3ea;line-height:1.45}
-.duel-center{position:absolute;left:50%;top:14%;transform:translateX(-50%);text-align:center;white-space:nowrap;padding:12px 28px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(6,10,24,.92),rgba(16,22,44,.86));border:1.5px solid rgba(56,242,255,.45);box-shadow:0 16px 42px rgba(0,0,0,.78),0 0 28px rgba(56,242,255,.18)}
-.duel-venue{font-size:13px;font-weight:800;color:#f5c451;letter-spacing:.12em;text-shadow:0 2px 0 #050812}
-.duel-vs{font-size:clamp(46px,5vw,78px);font-weight:900;font-style:italic;background:linear-gradient(180deg,#ffffff 20%,#7dd3fc 65%,#f5c451 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #050812);line-height:1;margin-top:4px}
-.duel-sub{display:none}
-.duel-skip{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:6px 16px;border-radius:999px;background:rgba(7,11,20,.85);font-size:13px;font-weight:600;color:#c4d3ea}
-@media (max-width:900px){
-  .duel-side{width:34vw}.duel-plate strong{font-size:18px}.duel-plate small{font-size:12px}
+/* 对决过场沿用标题页斜切与绯红色。两侧留出交战区，角色图始终按正方形取景。 */
+#duel-intro {
+  --slash: #f42145;
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+#duel-intro.show { opacity: 1; }
+.duel-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#060917ed, transparent 40%, transparent 66%, #060917b3),
+    linear-gradient(90deg, #050813cc, #06091644 40% 60%, #050813cc);
+}
+.duel-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(36vw, 66vh);
+  background: #11162c;
+  isolation: isolate;
+  transform: translateX(var(--slide));
+  transition: transform .18s ease-in;
+}
+.duel-left {
+  --slide: -100%;
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 83% 100%, 0 100%);
+}
+.duel-right {
+  --slide: 100%;
+  right: 0;
+  text-align: right;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 17% 100%);
+}
+#duel-intro.show .duel-side {
+  transform: none;
+  transition: transform .32s cubic-bezier(.18,.86,.24,1);
+}
+.duel-portrait {
+  position: absolute;
+  width: 96%;
+  height: auto;
+  aspect-ratio: 1;
+  mask-image: linear-gradient(transparent, #000 7% 76%, transparent 99%);
+  top: 44%;
+  transform: translateY(-50%);
+}
+.duel-left .duel-portrait { left: -3%; }
+.duel-right .duel-portrait { right: -3%; }
+.duel-side::before, .duel-side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.duel-side::before {
+  background:
+    linear-gradient(#0b0f20 0%, #11162c 9%, transparent 23%, transparent 52%, #090c1bf5 78%, #080a15 100%),
+    linear-gradient(165deg,transparent 68%, #f42145 68% 71%, transparent 71%);
+}
+.duel-side::after {
+  background: var(--slash);
+  clip-path: polygon(98% 0,100% 0,83% 100%,81% 100%);
+}
+.duel-right::after { transform: scaleX(-1); }
+.duel-plate {
+  position: absolute;
+  z-index: 2;
+  bottom: 10%;
+  left: 3vw;
+  right: 6.5vw;
+}
+.duel-right .duel-plate { left: 6.5vw; right: 3vw; }
+.duel-role, .duel-venue {
+  font-size: max(12px,1.6vh);
+  color: #ffeef0;
+  letter-spacing: .14em;
+  font-weight: 800;
+}
+.duel-role {
+  display: inline-block;
+  padding: .4vh 1.5em;
+  background: #d4163b;
+  clip-path: polygon(.6em 0,100% 0,calc(100% - .6em) 100%,0 100%);
+}
+.duel-plate strong {
+  display: block;
+  margin-top: 1.5vh;
+  font-size: min(4.65vh,2.5vw);
+  font-weight: 950;
+  transform: skewX(-9deg);
+  color: #fff9f0;
+  text-shadow: .035em .035em #b5193d;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.duel-plate small {
+  display: block;
+  margin-top: 1.35vh;
+  font-size: max(12px,1.85vh);
+  line-height: 1.45;
+  letter-spacing: .07em;
+  color: #ccd2e0;
+}
+.duel-center {
+  position: absolute;
+  top: 9%;
+  left: 37%;
+  right: 37%;
+  text-align: center;
+}
+.duel-venue { line-height: 1.5; text-wrap: balance; }
+.duel-vs {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  margin: 1.6vh auto 0;
+  padding-right: .1em;
+  color: #fff9ef;
+  font: 1000 min(12vh,7vw)/1 Arial,sans-serif;
+  letter-spacing: -.09em;
+  transform: skew(-14deg);
+  text-shadow: .045em .045em #bc1336;
+  -webkit-text-stroke: .025em;
+}
+.duel-vs::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -50%;
+  background: var(--slash);
+  clip-path: polygon(0 75%,100% 22%,81% 50%,29% 64%,85% 56%,7% 81%,28% 68%);
+}
+.duel-skip {
+  position: absolute;
+  left: 34%;
+  right: 34%;
+  bottom: 5%;
+  text-align: center;
+  font-size: max(12px,1.6vh);
+  letter-spacing: .09em;
+  color: #e3e0e7;
+  text-shadow: 0 1px 4px #000;
+}
+@starting-style {
+  #duel-intro.show { opacity: 0; }
+  #duel-intro.show .duel-side { transform: translateX(var(--slide)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #duel-intro, #duel-intro .duel-side, #duel-intro.show .duel-side { transition: none; }
 }
 
 /* V0079 分轨音量滑杆与无障碍说明 */

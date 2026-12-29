@@ -1,6 +1,7 @@
 // V0096 HUD 界面同步、方向威胁提示、三选一草稿与结算汇总（从 src/game.js 拆分）
 import { duelPortraitPath, getDuelOpponent } from "../portraits.js";
 import { unit } from "../registry.js";
+import { collectEdgeAlerts } from "../edge-alerts.js";
 import { STAGES } from "../enemies.js";
 import { rollUpgrades, checkNewSynergies, applyTrialUpgrade, isTrialMode } from "../upgrades.js";
 import { STYLE_TIERS } from "./player.js";
@@ -215,29 +216,25 @@ export const hudSyncMethods = {
 
   // V0078：扫描屏幕外的危险前摇/弹幕，按左右与距离播放方向提示（带冷却，避免刷屏）
   _updateDirectionalThreats() {
-    if (this.mode !== "playing" || !this.audio?.playDirectionalDanger) return;
-    const now = this.time, vw = this.viewW || 1280, vh = this.viewH || 720, cx = this.camX, cy = this.camY, sc = this.camScale || 1;
-    this._threatCooldown ||= new Map();
-    const dangerStates = new Set(["windup", "cast", "chargeWindup", "slamWindup", "snipe_aim", "aim", "summon_windup", "telegraph", "arming"]);
-    for (const e of this.enemies) {
-      if (!e || e.hp <= 0 || !dangerStates.has(e.state)) continue;
-      const sx = (e.x - cx) * sc, sy = (e.y - cy) * sc;
-      if (Math.abs(sx) <= vw * 0.5 + 18 && Math.abs(sy) <= vh * 0.5 + 18) continue;
-      const key = `w:${e.type}:${Math.round(e.x / 90)}:${Math.round(e.y / 90)}`;
-      if ((this._threatCooldown.get(key) || 0) > now) continue;
-      this._threatCooldown.set(key, now + 1.15);
-      if (this._threatCooldown.size > 80) this._threatCooldown.clear();
-      this.audio.playDirectionalDanger(e.isBoss ? "boss" : "warning", e.x, e.y, { source: e.type, boss: !!e.isBoss });
+    if (this.mode !== "playing") return;
+    // The render pass consumes these same cues, including overlap suppression.
+    const alerts = this._edgeAlerts = collectEdgeAlerts(this);
+    if (!this.audio?.playDirectionalDanger) return;
+    // A new run resets game time to zero, so old deadlines must not survive.
+    if (this._threatPlayer !== this.player) {
+      this._threatPlayer = this.player;
+      this._threatCooldown = new Map();
     }
-    let bulletPos = null;
-    for (const b of this.bullets) {
-      if (b.friendly) continue;
-      const sx = (b.x - cx) * sc, sy = (b.y - cy) * sc;
-      if (Math.abs(sx) > vw * 0.5 + 12 || Math.abs(sy) > vh * 0.5 + 12) { bulletPos = b; break; }
-    }
-    if (bulletPos && (this._threatCooldown.get("bullet") || 0) <= now) {
-      this._threatCooldown.set("bullet", now + 0.9);
-      this.audio.playDirectionalDanger("bullet", bulletPos.x, bulletPos.y, { source: "bullet" });
+    const now = this.time, cooldown = this._threatCooldown;
+    for (const a of alerts) {
+      const bullet = a.kind === "bullet";
+      const key = bullet ? "bullet" : `${a.source || a.kind}:${Math.round(a.srcX / 90)}:${Math.round(a.srcY / 90)}`;
+      if ((cooldown.get(key) || 0) > now) continue;
+      if (cooldown.size >= 80) cooldown.delete(cooldown.keys().next().value);
+      cooldown.set(key, now + (bullet ? 0.9 : 1.15));
+      const boss = a.kind === "boss";
+      this.audio.playDirectionalDanger(bullet ? "bullet" : boss ? "boss" : "warning",
+        a.srcX, a.srcY, { source: a.source || a.kind, boss });
     }
   },
 };

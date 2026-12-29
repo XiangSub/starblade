@@ -16,6 +16,67 @@ try {
   page.on("pageerror", e => errors.push(e.message));
   const read = () => page.evaluate(() => ({ button: document.querySelector("#btn-restart-pause").textContent, note: document.querySelector("#pause-seed").textContent, info: document.querySelector("#pause-build").textContent }));
   await page.goto(`http://127.0.0.1:${port}/`);
+  // 新存档，教学中暂停。两层菜单打开时，游戏快捷键不能越过设置页。
+  await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
+  await page.click("#btn-adventure");
+  await page.waitForFunction(() => window.__STARBLADE__.world?.lesson.active);
+  await page.evaluate(() => window.__STARBLADE__.world.guide.skipIntro());
+  await page.keyboard.press("KeyP");
+  assert.equal((await read()).button, "重新练习");
+  assert.match((await read()).info, /雨港训练/);
+  await page.click("#btn-settings-pause");
+  const mode = () => page.evaluate(() => window.__STARBLADE__.mode);
+  await page.keyboard.press("KeyP");
+  assert.equal(await mode(), "paused", "设置页按 P 导致游戏在后台继续");
+  await page.click('[data-action="pause"]');
+  await page.keyboard.press("KeyI");
+  assert.ok(await page.locator('[data-action="pause"]:focus').count());
+  assert.match(await page.locator(".settings-controls kbd").last().textContent(), /I$/);
+  await page.keyboard.press("KeyI");
+  assert.equal(await mode(), "paused", "自定义暂停键穿透设置页");
+  await page.click('[data-action="up"]');
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#settings-overlay"), true, "取消改键时设置也关掉了");
+  await page.evaluate(() => {
+    const g = window.__STARBLADE__;
+    window.settingsWork = { resize: 0, routing: 0 };
+    for (const [target, name, key] of [[g, "resize", "resize"], [g.audio, "_applyOutputRouting", "routing"]]) {
+      const original = target[name];
+      target[name] = function(...args) { window.settingsWork[key]++; return original.apply(this, args); };
+    }
+  });
+  await page.focus("#set-vol-music");
+  const before = Number(await page.inputValue("#set-vol-music"));
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(Number(await page.inputValue("#set-vol-music")), before - 1, "方向键不能调节音量");
+  assert.deepEqual(await page.evaluate(() => window.settingsWork), { resize: 0, routing: 0 });
+  await page.focus("#set-mono");
+  await page.keyboard.press("Space");
+  assert.ok(await page.isChecked("#set-mono"));
+  await page.keyboard.press("Space");
+  await page.focus("#btn-settings-close");
+  await page.keyboard.press("Tab");
+  assert.ok(await page.locator("#btn-settings-x:focus").count(), "焦点掉到下层");
+  await page.click("#btn-settings-reset-keys");
+  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
+    await page.setViewportSize({ width, height });
+    const clipped = await page.evaluate(() => {
+      const nodes = document.querySelectorAll("#settings-overlay :is(button,input,select),#pause-overlay :is(button,input)");
+      return [...nodes].filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.width && (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight);
+      }).map(el => el.id || el.dataset.action);
+    });
+    assert.deepEqual(clipped, [], `${width}x${height} 控件超出屏幕`);
+  }
+  await page.keyboard.press("Escape");
+  assert.equal(await mode(), "paused");
+  assert.ok(await page.locator("#btn-settings-pause:focus").count());
+  await page.keyboard.press("Escape");
+  assert.equal(await mode(), "playing");
+  await page.evaluate(() => window.__STARBLADE__.returnToTitle());
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   await page.evaluate(() => localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true, met: true, ch1Done: true, keys: ["harbor", "market"], seals: ["metro"], been: ["city", "metro"], shrine: "market" })));
   await page.reload();
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);

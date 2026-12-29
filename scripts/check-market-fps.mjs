@@ -45,6 +45,9 @@ try {
         g.lmbDown = true;
       }
       for (let i = 0; i < 30; i++) await frame();
+      let attacks = 0, hits = 0, peakVisible = 0;
+      const offSlash = g.events.on("slash", () => attacks++);
+      const offHit = g.events.on("hit", () => hits++);
       const start = await frame(), times = [];
       let last = start;
       while (last - start < (soak && combat ? 15000 : 3500)) {
@@ -52,6 +55,11 @@ try {
         g.keys.clear();
         g.keys.add((last - start) % 2000 < 1000 ? "KeyD" : "KeyA");
         if (combat) {
+          if (n % 15 === 0) {
+            const halfW = g.viewW / (2 * g.camScale), halfH = g.viewH / (2 * g.camScale);
+            const visible = g.enemies.filter(e => e.hp > 0 && Math.abs(e.x - g.camX) <= halfW && Math.abs(e.y - g.camY) <= halfH);
+            peakVisible = Math.max(peakVisible, visible.length);
+          }
           g.mouseX = 960 + 200 * Math.cos(n * 0.1);
           g.mouseY = 540 + 200 * Math.sin(n * 0.1);
           if (n % 60 === 5) g.buffers.dash = 0.14;
@@ -60,10 +68,11 @@ try {
         times.push(now - last);
         last = now;
       }
+      offSlash(); offHit();
       times.sort((a, b) => a - b);
       samples.push({ combat, fps: +(times.length * 1000 / (last - start)).toFixed(1),
         p95ms: +times[Math.floor(times.length * 0.95)].toFixed(1), slow: times.filter(ms => ms > 25).length,
-        scale: g.dpr, mode: g.mode, frameErrors: g.frameErrorCount || 0 });
+        attacks, hits, peakVisible, scale: g.dpr, mode: g.mode, frameErrors: g.frameErrorCount || 0 });
     }
     return samples;
   }, soak);
@@ -72,6 +81,10 @@ try {
   for (const sample of result) {
     assert.equal(sample.mode, "playing");
     assert.equal(sample.frameErrors, 0);
+    if (sample.combat) {
+      assert.ok(sample.attacks >= 2 && sample.hits > 0, "No sustained attacks or hits during the measured fight");
+      assert.ok(sample.peakVisible >= 6, "Crowd left the screen before measurements began");
+    }
     if (soak) assert.ok(sample.p95ms <= 17, "Frequent missed frames in sustained run");
     assert.ok(sample.fps >= 59, "Below 60 Hz frame budget");
   }

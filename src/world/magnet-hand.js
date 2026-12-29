@@ -367,43 +367,42 @@ export class MagnetHand {
       const unlocked = doneLocks.includes(lk.id);
       const focus = !unlocked && (this.pulledCrate?.id === lk.crateId ||
         (isReady(this.game, "sideTools") && Math.hypot(this.game.player.x - lk.x, this.game.player.y - lk.y) < 200));
-      const col = unlocked ? "#497b70" : focus ? "#c084fc" : "#605674";
+      const col = unlocked ? "#3a6258" : focus ? "#c084fc" : "#2e374d";
       // Only link the crate while the socket is relevant.
       if (focus) {
         const cr = this.crates.find(c => c.id === lk.crateId);
         if (cr && !cr.snapped) {
-          ctx.strokeStyle = "rgba(192, 132, 252, 0.45)";
-          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "rgba(192, 132, 252, 0.38)";
+          ctx.lineWidth = 2.0;
           ctx.setLineDash([8, 8]);
           ctx.beginPath(); ctx.moveTo(lk.x, lk.y); ctx.lineTo(cr.x, cr.y); ctx.stroke();
           ctx.setLineDash([]);
         }
       }
-      // Hexagonal magnetic lock socket pad
+      // Hexagonal recessed iron floor socket (quiet dark steel when far, illuminates in violet only when usable nearby)
       ctx.save();
       ctx.translate(lk.x, lk.y);
-      ctx.scale(1, 0.65);
-      ctx.fillStyle = unlocked ? "rgba(18, 48, 42, 0.82)" : "rgba(32, 16, 48, 0.88)";
+      ctx.scale(1, 0.62);
+      ctx.fillStyle = unlocked ? "rgba(16, 36, 34, 0.72)" : focus ? "rgba(28, 16, 44, 0.85)" : "rgba(14, 19, 32, 0.78)";
       ctx.strokeStyle = col;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = focus ? 2.4 : 1.5;
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = i * (TAU / 6) + Math.PI / 6;
-        const px = Math.cos(a) * 28, py = Math.sin(a) * 28;
+        const px = Math.cos(a) * 26, py = Math.sin(a) * 26;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Rotating inner magnet coil ring
       ctx.rotate(focus ? t * 1.8 : -0.4);
-      ctx.strokeStyle = focus ? "#e2b8ff" : col;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU * 0.72); ctx.stroke();
+      ctx.strokeStyle = focus ? "#d8a8ff" : "rgba(62,76,104,0.45)";
+      ctx.lineWidth = focus ? 2.2 : 1.3;
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU * 0.72); ctx.stroke();
       ctx.restore();
       if (!focus) continue;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.26 + Math.sin(t * 5 + lk.x) * 0.08;
-      ctx.drawImage(glow(col), lk.x - 56, lk.y - 56, 112, 112);
+      ctx.globalAlpha = 0.22 + Math.sin(t * 4.5 + lk.x) * 0.06;
+      ctx.drawImage(glow(col), lk.x - 46, lk.y - 46, 92, 92);
       ctx.restore();
     }
     // A magnetic crate is a ground object. Draw the body before actors and
@@ -430,21 +429,32 @@ export class MagnetHand {
     const tL = pt(x0, y1 - h, zBase + 22), tR = pt(x1, y1 - h, zBase + 22);
     const topBL = pt(x0, y0 - h, zBase + 22), topBR = pt(x1, y0 - h, zBase + 22);
 
-    // Front steel face
-    ctx.fillStyle = c.snapped ? "#1e423e" : "#272d44";
+    // Front dark-steel industrial face (quiet matte iron when idle; lights up coil & indicator only when focus/usable)
+    ctx.fillStyle = c.snapped ? "#193432" : "#182030";
     ctx.beginPath(); ctx.moveTo(bL[0], bL[1]); ctx.lineTo(bR[0], bR[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(tL[0], tL[1]); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = c.snapped ? "#527f7b" : focus ? "#94a3b8" : "#434b60";
-    ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = c.snapped ? "#3b6662" : focus ? "#6c7c98" : "#070b14";
+    ctx.lineWidth = 1.5; ctx.stroke();
 
-    // 顶面：钢板包边、四角铆钉，中间一枚磁环表示能被吸走
-    const accent = c.snapped ? "#539a8c" : focus ? "#c084fc" : "#8873a5", at = (u, v2) => [tL[0] + (tR[0] - tL[0]) * u + (topBL[0] - tL[0]) * v2, tL[1] + (tR[1] - tL[1]) * u + (topBL[1] - tL[1]) * v2];
+    // 顶面：暗钢板包边与凹槽磁环（平时压暗融入街景，走近可用时才亮紫环）
+    const accent = c.snapped ? "#468a7c" : focus ? "#c084fc" : "#2f3a52", at = (u, v2) => [tL[0] + (tR[0] - tL[0]) * u + (topBL[0] - tL[0]) * v2, tL[1] + (tR[1] - tL[1]) * u + (topBL[1] - tL[1]) * v2];
     const face = (inset, fill) => { ctx.fillStyle = fill; ctx.beginPath(); for (const [u, v2] of [[inset, inset], [1 - inset, inset], [1 - inset, 1 - inset], [inset, 1 - inset]]) ctx.lineTo(...at(u, v2)); ctx.closePath(); ctx.fill(); };
-    face(0, "#0b101c"); face(0.05, focus ? "#7a879c" : "#525d71"); face(0.17, c.snapped ? "#2b5e54" : focus ? "#46526a" : "#323b4f");
-    ctx.fillStyle = focus ? "#dfe8f5" : "#73829a"; for (const [u, v2] of [[0.11, 0.11], [0.89, 0.11], [0.11, 0.89], [0.89, 0.89]]) { const q = at(u, v2); ctx.beginPath(); ctx.arc(q[0], q[1], 1.7, 0, Math.PI * 2); ctx.fill(); }
-    const mid = at(0.5, 0.5); ctx.lineWidth = 6; ctx.strokeStyle = "#0b101c"; ctx.beginPath(); ctx.arc(mid[0], mid[1], 8.5, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 3.2; ctx.strokeStyle = accent; ctx.stroke();
-    // 正面：一条警示斜纹
+    face(0, "#070b14"); face(0.05, focus ? "#3a4862" : "#252f42"); face(0.16, c.snapped ? "#1d3e3a" : focus ? "#283348" : "#1c2434");
+    ctx.fillStyle = focus ? "#9eb2cc" : "#3a4860"; for (const [u, v2] of [[0.11, 0.11], [0.89, 0.11], [0.11, 0.89], [0.89, 0.89]]) { const q = at(u, v2); ctx.beginPath(); ctx.arc(q[0], q[1], 1.4, 0, Math.PI * 2); ctx.fill(); }
+    const mid = at(0.5, 0.5);
+    ctx.save(); ctx.translate(mid[0], mid[1]); ctx.scale(1, 0.68);
+    ctx.lineWidth = 3.6; ctx.strokeStyle = "#080c16"; ctx.beginPath(); ctx.arc(0, 0, 8.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = focus ? 2.4 : 1.4; ctx.strokeStyle = accent; ctx.stroke();
+    ctx.restore();
+    // 正面：平时是低调暗铁加强筋，走近可用时才亮出克制警示条
     ctx.save(); ctx.beginPath(); ctx.moveTo(bL[0], bL[1]); ctx.lineTo(bR[0], bR[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(tL[0], tL[1]); ctx.closePath(); ctx.clip();
-    const bandY = (bL[1] + tL[1]) / 2; ctx.fillStyle = "#11182a"; ctx.fillRect(tL[0] - 4, bandY - 5, tR[0] - tL[0] + 8, 10); ctx.fillStyle = focus ? "#f5c451" : "#9f8359"; for (let i = -1; i < 7; i++) { const sx = tL[0] + i * 10; ctx.beginPath(); ctx.moveTo(sx, bandY + 5); ctx.lineTo(sx + 5, bandY + 5); ctx.lineTo(sx + 11, bandY - 5); ctx.lineTo(sx + 6, bandY - 5); ctx.fill(); }
+    const bandY = (bL[1] + tL[1]) / 2;
+    ctx.fillStyle = "#101624"; ctx.fillRect(tL[0] - 4, bandY - 4, tR[0] - tL[0] + 8, 8);
+    if (focus) {
+      ctx.fillStyle = "rgba(218, 174, 78, 0.72)";
+      for (let i = -1; i < 7; i++) { const sx = tL[0] + i * 10; ctx.beginPath(); ctx.moveTo(sx, bandY + 4); ctx.lineTo(sx + 4.5, bandY + 4); ctx.lineTo(sx + 9.5, bandY - 4); ctx.lineTo(sx + 5, bandY - 4); ctx.fill(); }
+    } else {
+      ctx.fillStyle = "#263146"; ctx.fillRect(tL[0] + 4, bandY - 1.5, tR[0] - tL[0] - 8, 3);
+    }
     ctx.restore();
 
     if (c.lifted > 0.05) {

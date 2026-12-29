@@ -23,11 +23,23 @@ export function paintUnit(g, e, time, bloom, model, colors, boss = false) {
     return drawHit(g, e, c => paintUnit(c, { ...e, hitFlash: 0 }, time, false, model, colors, boss));
   }
   const r = boss ? 36 : 18;
-  const scale = e.r / r;
+  // 按 docs/ART_DIRECTION.md §1 仅放大绘制比例，不改碰撞半径 e.r：
+  // 普通怪高 50–75、精英 85–95、首领 130–170（基准主角连帽 72）。
+  const raw = e.r / r;
+  let scale;
+  if (boss) {
+    scale = raw <= 1.40 ? Math.max(1.58, raw * 1.24) : 1.40 * 1.24 + (raw - 1.40) * 0.25;
+    if (e.type === "boss" || e.type === "carrier") scale = Math.min(scale, 1.44);
+    else if (e.type === "lord_market" || e.type === "lord_garden") scale = Math.min(scale, 1.56);
+  } else if (e.elite) {
+    scale = 1.74 - Math.min(0.14, Math.max(0, (raw - 1.05) * 0.14));
+  } else {
+    scale = 1.16 + Math.min(0.18, Math.max(0, (raw - 0.85) * 0.24));
+  }
   const wind = charging.has(e.state), dash = e.state === "lunge";
   const phase = e.enraged ? 3 : e.phase || 1;
   const pulse = Math.sin(time * (wind ? 24 : 4.5) + e.x * 0.025);
-  const accent = e.staggerTimer > 0 ? gold : e.chillTimer > 0 ? "#a8ebff" : colors.trim;
+  const accent = e.staggerTimer > 0 ? gold : e.chillTimer > 0 ? "#46c4f0" : colors.trim;
   const light = wind ? pearl : colors.glow;
   const face = Math.cos(e.angle) < 0 ? -1 : 1;
   g.save();

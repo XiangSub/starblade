@@ -1,4 +1,4 @@
-// 生成全部头像：直接用游戏里的角色本人来画，所以标题页、左上角、首领血条、对决画面永远和场上长得一样。
+// 生成全部头像：主角复用标题页立绘，敌方复用场上模型。
 // 改了角色、首领、兵器或涂装的画法之后重新跑一次：
 //   NODE_PATH=/tmp/starblade-qa/node_modules node scripts/build-portraits.mjs   （ONLY=lord 只做首领，ONLY=street 只做街头对手，OUT=目录 先试看）
 import crypto from "node:crypto";
@@ -27,7 +27,7 @@ const BOSS_UNITS = { astra: ["boss"], carrier: ["carrier"], twins: ["twin_a", "t
 
 // ---------- 以下函数在游戏页面里运行 ----------
 async function setUpStudio(duelUnits, bossUnits) {
-  const [{ createEnemy }, { drawRonin }, chars, skins, weapons, roster, { lords }] = await Promise.all(["/src/enemies.js", "/src/world/ronin.js", "/src/characters.js", "/src/skins.js", "/src/weapons.js", "/src/portraits.js", "/src/content/lords.js"].map(file => import(file)));
+  const [{ createEnemy }, { pilotPortrait }, chars, skins, weapons, roster, { lords }] = await Promise.all(["/src/enemies.js", "/src/title-art.js", "/src/characters.js", "/src/skins.js", "/src/weapons.js", "/src/portraits.js", "/src/content/lords.js"].map(file => import(file)));
   const g = window.__STARBLADE__;
   g._loop = () => {}; g.time = 1.2;
 
@@ -41,9 +41,6 @@ async function setUpStudio(duelUnits, bossUnits) {
   }
 
   const ZOOM = 5, SIDE = 1400;
-  // 主角固定以头、斗笠和上半身取景，确保斗笠右檐与握刀前臂在 VS 对决框内完整不裁切
-  const HERO_FRAME = { left: -37, top: -56, size: 78 };
-
   // 先画到大画布上量出角色的实际范围，再按上半身取景，不同体型都能站满画面
   function cutOut(draw) {
     const side = SIDE, zoom = ZOOM, sheet = Object.assign(document.createElement("canvas"), { width: side, height: side }), c = sheet.getContext("2d", { willReadFrequently: true });
@@ -53,14 +50,6 @@ async function setUpStudio(duelUnits, bossUnits) {
     const span = list => { const first = list.findIndex(n => n > 5), last = list.findLastIndex(n => n > 5); return [first, last]; };
     const [top, bottom] = span(rows), [left, right] = span(columns);
     return { sheet, top, bottom, left, right };
-  }
-
-  function shootHero(size, accent, seed, draw) {
-    const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size }), c = canvas.getContext("2d"), scale = size / HERO_FRAME.size;
-    backdrop(c, size, accent, seed);
-    c.save();
-    c.drawImage(cutOut(draw).sheet, (-SIDE / 2 / ZOOM - HERO_FRAME.left) * scale, (-SIDE / 2 / ZOOM - HERO_FRAME.top) * scale, SIDE / ZOOM * scale, SIDE / ZOOM * scale); c.restore();
-    return canvas.toDataURL("image/png").split(",")[1];
   }
 
   function shoot(size, accent, seed, actors, portion) {
@@ -80,10 +69,6 @@ async function setUpStudio(duelUnits, bossUnits) {
     Object.assign(e, { angle: 0, state: "idle", isBoss: false, veil: 1, hitFlash: 0, alert: true, look });
     try { g.enemies = [e]; g.world = null; g._drawEnemies(c, false); } finally { Object.assign(g, keep); }
   };
-  const hero = c => {
-    const p = g.player ||= g._makePlayer(); Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, aimAngle: -0.75, hitFlash: 0, invuln: 0, parryActive: 0, dashTimer: 0, slashSwingTimer: 0, maxDashes: 0, energy: 0 });
-    drawRonin(c, g, false);
-  };
   const seedOf = text => [...text].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
 
   window.studio = {
@@ -96,15 +81,12 @@ async function setUpStudio(duelUnits, bossUnits) {
     paintFoe: (item, size) => shoot(size, item.accent, seedOf(item.id), item.units.map(foe), 0.86),
     paintHero(id, size) {
       const [, charId, weaponId, skinId] = id.split("-");
-      chars.characterStore.data = { ...chars.characterStore.data, active: charId };
-      skins.skinStore.data = { ...skins.skinStore.data, activeSkinId: skinId, active: skinId, selected: skinId };
-      const getActive = skins.skinStore.getActive, getCharacter = chars.characterStore.getActive;
-      skins.skinStore.getActive = () => skins.getSkin(skinId); chars.characterStore.getActive = () => chars.getCharacter(charId);
-      g.weapon = weapons.getWeapon(weaponId);
-      if (g.player) g.player.bladeSide = 1;
-      const bgAccent = (skinId === "kage_cyan" && chars.getCharacter(charId)?.accent) ? chars.getCharacter(charId).accent : (skins.getSkin(skinId).accentHex || g.weapon.color);
-      try { return shootHero(size, bgAccent, seedOf(id), hero); }
-      finally { skins.skinStore.getActive = getActive; chars.characterStore.getActive = getCharacter; }
+      const hero = {
+        character: chars.getCharacter(charId),
+        skin: skins.getSkin(skinId),
+        weapon: weapons.getWeapon(weaponId),
+      };
+      return pilotPortrait(hero, size).toDataURL("image/png").split(",")[1];
     },
   };
 }

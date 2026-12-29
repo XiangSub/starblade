@@ -189,12 +189,13 @@ export class StealthSystem {
     const p = this.game.player;
     if (this.stealthAlpha <= 0.08 && !this.dropBeacons.length) return;
     ctx.save();
-    // Keep the stealth indicator at foot level, away from the blade and face.
+    // Keep the stealth indicator quiet when patrolling nearby; brighten only when a backstab target is locked in range.
     if (this.stealthAlpha > 0.08) {
+      const canStab = !!this.backstabTarget;
       const r = 34 + Math.sin(t * 5) * 1.5;
-      ctx.globalAlpha = this.stealthAlpha * 0.78;
-      ctx.strokeStyle = "#bf9ce7";
-      ctx.lineWidth = 1.8;
+      ctx.globalAlpha = this.stealthAlpha * (canStab ? 0.68 : 0.24);
+      ctx.strokeStyle = canStab ? "#c8a6f0" : "#5e6f94";
+      ctx.lineWidth = canStab ? 1.7 : 1.2;
       ctx.beginPath();
       for (let i = 0; i < 4; i++) {
         const a = i * TAU / 4 + 0.25;

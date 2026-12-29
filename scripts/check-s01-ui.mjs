@@ -50,7 +50,17 @@ try {
   const hudDefault = await page.evaluate(() => {
     const disp = s => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : "missing"; };
     const g = window.__STARBLADE__;
+    // 观察真正送上画布的任务文字。仅检查任务数据不能发现图层被隐藏或画了两遍。
+    const objective = g.world.guide.buildObjective();
+    const labels = [];
+    const drawText = g.ctx.fillText;
+    g.ctx.fillText = function (text, x, y, ...args) {
+      if (text === objective.title) labels.push({ x, y });
+      return drawText.call(this, text, x, y, ...args);
+    };
+    try { g._render(); } finally { delete g.ctx.fillText; }
     return {
+      labels,
       bodyMinimal: document.body.classList.contains("hud-minimal"),
       settingMinimal: g.settings.data.minimalHud,
       visible: { vital: disp(".vital-card"), stage: disp(".stage-pill"), hud: disp("#hud") },
@@ -63,7 +73,10 @@ try {
   assert.equal(hudDefault.bodyMinimal, true, "默认未启用紧凑战斗界面");
   assert.equal(hudDefault.settingMinimal, true, "默认设置里 minimalHud 不为 true");
   assert.notEqual(hudDefault.visible.vital, "none", "血量/能量卡被隐藏");
-  assert.notEqual(hudDefault.visible.stage, "none", "目标条被隐藏");
+  assert.equal(hudDefault.visible.stage, "none", "冒险中的顶部目标条与画布重复");
+  assert.equal(hudDefault.labels.length, 1, "主目标应在场景中绘制一次");
+  const [{ x, y }] = hudDefault.labels;
+  assert.ok(x >= 0 && x < 180 && y >= 0 && y < 120, "主目标没有画在左上角");
   assert.notEqual(hudDefault.visible.hud, "none", "HUD 整体被隐藏");
   for (const [k, v] of Object.entries(hudDefault.hidden)) assert.equal(v, "none", `紧凑模式下 ${k} 未收起（display=${v}）`);
   assert.equal(hudDefault.quality, "high", "默认画质不是高");

@@ -167,6 +167,22 @@ try {
     g._threatCooldown = new Map();
     g._updateDirectionalThreats();
     const bulletThreat = a.threatLog.at(-1) ? { ...a.threatLog.at(-1) } : null;
+    // 飞离视野的弹幕不响，首领的激光蓄力要带方位。上一局的冷却不带到下一局。
+    const threat = () => {
+      a.threatLog.length = 0;
+      g._updateDirectionalThreats();
+      return a.threatLog.map(t => [t.kind, t.side]);
+    };
+    g.time += 2;
+    g.bullets[0].vx = -100;
+    out.away = threat();
+    g.enemies = [{ ...fakeR, type: "boss", state: "laserWindup", isBoss: true }];
+    out.laser = threat();
+    out.repeat = threat();
+    g.player = g._makePlayer();
+    g.time = 0;
+    out.fresh = threat();
+    g.player = p;
     g.bullets = savedBullets; g.enemies = saved;
     // 直接警告/射击也带方向
     a.threatLog.length = 0;
@@ -194,6 +210,10 @@ try {
   assert.ok(live.leftThreat && live.leftThreat.side === "left" && live.leftThreat.pan < -0.5 && live.leftThreat.offscreen === true, `屏外左侧危险方向错误：${JSON.stringify(live.leftThreat)}`);
   assert.ok(live.leftThreat.panner < -0.5, "屏外左侧危险未设置左声像");
   assert.ok(live.rightThreat && live.rightThreat.side === "right" && live.rightThreat.pan > 0.5 && live.rightThreat.panner > 0.5, `屏外右侧危险方向错误：${JSON.stringify(live.rightThreat)}`);
+  assert.deepEqual(live.away, [], "子弹已经飞远仍然响警报");
+  assert.deepEqual(live.laser, [["boss", "right"]]);
+  assert.deepEqual(live.repeat, []);
+  assert.deepEqual(live.fresh, live.laser, "新一局沿用了上一局的冷却");
   assert.equal(live.cooldown.before, live.cooldown.after, "屏幕外危险提示没有冷却，重复刷屏");
   assert.ok(live.bulletThreat && live.bulletThreat.kind === "bullet" && live.bulletThreat.side === "left" && live.bulletThreat.offscreen, `屏外弹幕方向提示缺失：${JSON.stringify(live.bulletThreat)}`);
   assert.deepEqual(live.direct.map(t => t.kind), ["warning", "bullet"]);

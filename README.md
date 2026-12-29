@@ -2,73 +2,105 @@
 
 <a href="https://ensis.pages.dev/"><img src="docs/github/cover.jpg" alt="星刃裂渊 STARBLADE：斗笠剑客握刀的特写，身后是绯红的斜切天空" width="100%"></a>
 
-### [▶ 立即游玩](https://ensis.pages.dev/play/)　·　[⬇ 下载安装包](https://github.com/XiangSub/starblade/releases/latest)　·　[官网](https://ensis.pages.dev/)
+### [▶ 浏览器立即游玩](https://ensis.pages.dev/play/)　·　[⬇ 下载 Windows / Mac 桌面版](https://ensis.pages.dev/)　·　[📦 Releases](https://github.com/XiangSub/starblade/releases)
+
+**雨夜霓虹俯视角高速动作游戏 · 免费试玩 · 键鼠 / 手柄通用**  
+<sub>原生 JavaScript + Canvas 2D 零依赖构建 · 3 名角色 · 10 把兵器 · 裂渊城五区 + 15 张城外地图 · 19 位首领</sub>
 
 </div>
 
-雨一直下，城中央裂开一道光。提一把刀进城，集齐四把钥匙与八道封印，斩掉吞下最后光芒的星渊巨像。
+雨一直下，城中央裂开一道光。提一把刀走进裂渊城，集齐四把钥匙与八道封印，斩掉吞下最后光芒的星渊巨像。打开网页就能玩，也提供 Windows 和 Mac 桌面端。
 
-键鼠操作的俯视角动作游戏，免费测试版。打开网页就能玩，也有 Windows 和 Mac 版。
+---
+
+## 30 秒看懂怎么玩（实机演示）
+
+### ① 基础战斗：走位、三段连斩与无敌冲刺
+<img src="docs/github/demo-combat.gif" alt="基础战斗实机演示：雨港下城 WASD 走位、左键三段连斩、空格无敌冲刺绕背收割" width="100%">
+
+`WASD` 走位贴近，`鼠标左键` 打出三段连斩（按住可蓄力重击），看准敌方起手按 `空格` 无敌冲刺绕到身后反手收割。
+
+### ② 战斗爽点：弹反劈弹、滚轮瞬切兵器与星核爆发
+<img src="docs/github/demo-parry-weapons.gif" alt="进阶战斗实机演示：右键弹反劈回子弹、滚轮切换裂渊重镰与裂星重拳、按 Q 释放星核爆发清场" width="100%">
+
+子弹飞到身前按 `右键` 或 `E` **完美弹反**劈回敌阵并瞬刷冷却；战斗中滚动 `鼠标滚轮` 即时切换不同兵器打连携；能量蓄满按 `Q` 释放**星核爆发**清场。
+
+### ③ 探索与首领战：逛裂渊城、大地图导航与区域首领对决
+<img src="docs/github/demo-world-boss.gif" alt="探索与首领战实机演示：漫步天桥集市、按 M 打开大地图、进入空中花园闯关、迎战雨夜刽子手" width="100%">
+
+在裂渊城五个城区自由穿行、找住民对话买装备，按 `M` 随时打开大地图查看城门与存档点，走出城门挑战 15 张独立机关地图与区域首领。
+
+---
+
+## 实机画面
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/github/shot-slash.jpg" alt="一刀劈出金色弧光，首领破防"></td>
-    <td width="50%"><img src="docs/github/shot-boss.jpg" alt="雨港码头上与雨夜刽子手对峙"></td>
+    <td width="50%"><img src="docs/github/shot-slash.jpg" alt="雨港霓虹雨夜街头三段斩击与火花"></td>
+    <td width="50%"><img src="docs/github/shot-boss.jpg" alt="在雨港街头与区域首领雨夜刽子手交锋"></td>
   </tr>
 </table>
 
-<sub>截图来自正在制作的下一版，画面与现在能下载到的版本会有不同。</sub>
+---
 
-## 三个人，十把兵器
+## 三名角色，十把兵器
 
 <img src="docs/github/characters.jpg" alt="星刃行者、绯红剑鬼、霜月影" width="100%">
 
 <img src="docs/github/weapons.jpg" alt="十把兵器：太刀、影刃、重镰、星矛、回旋刃、重拳、船锚、弓、战锤、链锯" width="100%">
 
-每把兵器的拿法和打法都不同，战斗中滚一下滚轮就能换。
+每把兵器的握姿、招式与节奏都不同——居合太刀、瞬步影刃、横扫重镰、贯穿星矛、多环回旋刃、爆气重拳等，战斗中滚一下滚轮即可无缝切换。
 
-## 一座城，城外十二张地图
+---
 
-<img src="docs/github/shot-market.jpg" alt="天桥集市，商店老板和住民站在霓虹灯下" width="100%">
+## 一座裂渊城，十五张城外地图
 
-集市上老陈卖装备，阿岚泡茶，大虎烤串。走出城门，路就不太平了：每张地图有自己的地形、机关和首领。
+<img src="docs/github/shot-market.jpg" alt="天桥集市：霓虹招牌与湿润路面反光下，住民与商贩驻守街区" width="100%">
 
-## 操作
+- **裂渊城五城区**：雨港下城、天桥集市（找老陈买装备、阿岚泡茶、大虎烤串）、熔炉区、冰封水厂、裂渊中枢王座。
+- **城外 12 张封印地图 + 3 张隐藏秘境**：地铁环线、沉船墓场、空中花园、废弃游乐园、古寺竹林、监狱高塔、钟楼齿轮城、倒影街、雷电塔林、巨兽背上的城、蜂巢书库、风暴飞艇，以及隐藏在暗门里的倒悬钟井、墨影回廊与纸灯渡。每张图都有独立地形、专属机关与首领。
+- **可选玩法**：城内「裂渊试炼门」收录十关战役、无尽深渊、永动狂潮、首领连战与每日/每周挑战，随时进出不丢冒险进度。
+
+---
+
+## 操作速查
 
 | 按键 | 动作 |
 | --- | --- |
 | `W` `A` `S` `D` | 移动 |
-| 鼠标左键 | 出刀，按住蓄力 |
-| 鼠标右键或 `E` | 弹反 |
-| 空格 | 冲刺躲开 |
-| 滚轮 | 换兵器 |
-| `Q` / `X` | 星核爆发 / 终结破防的敌人 |
-| `G` / `M` | 对话和开门 / 看地图 |
+| `鼠标左键` | 出刀连斩，按住蓄力重击 |
+| `鼠标右键` / `E` | 弹反（贴脸劈回子弹并刷新冷却） |
+| `空格` | 无敌冲刺闪避 |
+| `鼠标滚轮` / `V` | 即时切换兵器 |
+| `Q` / `X` | 星核爆发 / 破防处决终结技 |
+| `G` / `M` / `C` | 对话与开门 / 大地图 / 主动道具 |
 
-按键可以在设置里改，也支持手柄。
+全部键位可在设置里自定义，同时支持手柄游玩。
 
-## 下载安装
+---
 
-| 系统 | 文件 |
-| --- | --- |
-| Windows 10 或更新（64 位） | [STARBLADE-Setup-4.5.1-win-x64.exe](https://github.com/XiangSub/starblade/releases/download/v4.5.1/STARBLADE-Setup-4.5.1-win-x64.exe) |
-| Mac（M1 或更新） | [STARBLADE-4.5.1-mac-arm64.zip](https://github.com/XiangSub/starblade/releases/download/v4.5.1/STARBLADE-4.5.1-mac-arm64.zip) |
+## 游玩与下载
 
-- **Windows** 弹出「Windows 已保护你的电脑」时，点「更多信息」，再点「仍要运行」。
-- **Mac** 第一次打开会被拦下。去「系统设置」的「隐私与安全性」，找到 STARBLADE，点「仍要打开」。
+- **网页直玩（免安装）**：直接打开 [ensis.pages.dev/play/](https://ensis.pages.dev/play/)
+- **Windows / Mac 桌面版**：前往 [官网下载页](https://ensis.pages.dev/) 或关注本仓库 [Releases](https://github.com/XiangSub/starblade/releases)
+- **首次打开系统提示说明**：因独立免费测试版未购买微软与苹果商用签名证书：
+  - **Windows** 弹出「Windows 已保护你的电脑」时，点「更多信息」→「仍要运行」。
+  - **Mac** 首次打开被拦截时，在「系统设置 → 隐私与安全性」底部点「仍要打开」。
 
-有这些提醒，是因为安装包没有购买微软和苹果的签名证书。装一次就好，以后有新内容，游戏会自己下载。
+---
 
-## 在自己电脑上运行源码
+## 在本地运行源码
 
-需要 [Node.js](https://nodejs.org/)，不用安装其他东西：
+仅需 [Node.js](https://nodejs.org/)，零第三方构建依赖，一秒启动：
 
 ```bash
 node server.mjs
 ```
 
-游戏用原生 JavaScript 和 Canvas 2D 写成，没有用游戏引擎。
+打开终端显示的本地地址即可游玩。游戏完全由原生 ES Modules、双通道 Canvas 2D 泛光渲染与 Web Audio 实时音频合成写成。
+
+---
 
 ## 素材来源
 
-图标来自 [game-icons.net](https://game-icons.net/)（Lorc、Willdabeast，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。音效合成参考 [ZzFX](https://github.com/KilledByAPixel/ZzFX)（MIT）。
+矢量图标来自 [game-icons.net](https://game-icons.net/)（Lorc、Willdabeast，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。音效合成参考 [ZzFX](https://github.com/KilledByAPixel/ZzFX)（MIT）。

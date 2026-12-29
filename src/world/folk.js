@@ -4,7 +4,7 @@ import { ink } from "../combat-art.js";
 import { TAU } from "./art-style.js";
 
 export const BLACK = "#050817", WHITE = "#f7f3e8", GOLD = "#ffcc75", STEEL = "#8ea2bf", STEEL_LIGHT = "#dce8f7";
-export const SCALE = 1.46; // 比主角（1.5）略小一点，主角站在人群里最显眼
+export const SCALE = 1.02; // 与主角（H=72，scale=1.08）保持一致（高 68–72），略收敛不抢主角焦点
 export const SKIN = { light: ["#f3cda6", "#c98f66"], tan: ["#dba274", "#a4683f"], pale: ["#f0d9c0", "#bf9a7c"] };
 
 export const circle = (g, x, y, r, fill, line = 0, stroke = BLACK) => {
@@ -100,7 +100,7 @@ const PEOPLE = {
 
   // 老陈：圆墨镜、八字胡、宽檐帽，背着一整包货，拨着算盘
   shopkeeper: {
-    wide: 1.14,
+    wide: 1.07,
     behind(g) {
       ink(g, "M-12 -22L-30 -18L-33 9L-14 15Z", "#7a4a2a", BLACK, 2.2); ink(g, "M-12 -22L-30 -18L-31 -9L-12 -12Z", "#a86c3e"); ink(g, "M-22 -20L-24 12", null, BLACK, 1.5);
       ink(g, "M-31 -19L-26 -29L-15 -30L-12 -22Z", "#35a7b8", BLACK, 1.8); ink(g, "M-27 -27L-16 -28", null, "#c8fbff", 1.4); ink(g, "M-13 -23L-10 -33L-5 -32L-7 -21Z", "#e9583f", BLACK, 1.6);
@@ -150,7 +150,7 @@ const PEOPLE = {
 
   // 大虎：头巾、围裙、粗胳膊，举着一根比脸还大的烤串
   skewer: {
-    wide: 1.16,
+    wide: 1.08,
     body(g, f) {
       legs(g, "#33262c", "#2a1a16", f.hat);
       jacket(g, f.coat, "#4a1812", "#b84e36");
@@ -202,7 +202,7 @@ const PEOPLE = {
 
   // 老铁：赛博雨夜修刀师——深灰防雨重装风衣、阻燃感应围裙、琥珀焊光目镜、机械义臂与高频热刃太刀
   bladesmith: {
-    wide: 1.12,
+    wide: 1.06,
     behind(g) {
       // 背负工业脉冲电弧锻锤（取代中世纪木柄战锤）
       at(g, -11, -5, -2.25, () => {

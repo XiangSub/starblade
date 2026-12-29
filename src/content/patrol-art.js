@@ -127,7 +127,7 @@ export function drawPatrol(g, e, time, bloom, size) {
   if (!model) return;
   const spec = SPECS[e.type];
   const charge = windups.has(e.state);
-  const light = e.chillTimer > 0 ? "#94efff" : (e.color || spec.trim);
+  const light = e.chillTimer > 0 ? "#46c4f0" : (e.color || spec.trim);
   g.save();
   if (e.type === "shooter" && e.state === "backstep") {
     const lift = Math.sin(Math.PI * (e.stateTimer || 0) / 0.36);

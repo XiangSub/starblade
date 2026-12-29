@@ -241,14 +241,14 @@ export class WallBreaker {
         if (!isReady(this.game, "sideTools") || Math.hypot(this.game.player.x - cx, this.game.player.y - cy) >= 185) continue;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.52 + Math.sin(t * 5 + cx) * 0.18;
-        ctx.drawImage(glow(bw.color), cx - 56, cy - 56, 112, 112);
+        ctx.globalAlpha = 0.24 + Math.sin(t * 4.5 + cx) * 0.08;
+        ctx.drawImage(glow(bw.color), cx - 44, cy - 44, 88, 88);
         ctx.restore();
-        ctx.strokeStyle = "rgba(255, 209, 102, 0.58)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255, 209, 102, 0.52)";
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(cx - 18, cy + 16); ctx.lineTo(cx - 4, cy + 6); ctx.lineTo(cx + 14, cy + 18);
-        ctx.moveTo(cx - 14, cy - 16); ctx.lineTo(cx + 2, cy - 6); ctx.lineTo(cx + 18, cy - 14);
+        ctx.moveTo(cx - 16, cy + 14); ctx.lineTo(cx - 4, cy + 6); ctx.lineTo(cx + 12, cy + 16);
+        ctx.moveTo(cx - 12, cy - 14); ctx.lineTo(cx + 2, cy - 6); ctx.lineTo(cx + 16, cy - 12);
         ctx.stroke();
       }
     }
@@ -299,29 +299,29 @@ export class WallBreaker {
         const tL = v.point(xA, yB - wallH, 26), tR = v.point(xB, yB - wallH, 26);
         const topBL = v.point(xA, yA - wallH, 26), topBR = v.point(xB, yA - wallH, 26);
 
-        // Masonry side/front face
-        ctx.fillStyle = flash ? "#6e5232" : "#2e2838";
+        // Masonry side/front face (quiet dark industrial masonry when idle; illuminates only when nearby/flashing)
+        ctx.fillStyle = flash ? "#5a432a" : "#181e2c";
         ctx.beginPath();
         ctx.moveTo(bL[0], bL[1]); ctx.lineTo(bR[0], bR[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(tL[0], tL[1]);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#7a708c";
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = nearby || flash ? "#58627a" : "#070b14";
+        ctx.lineWidth = 1.5;
         ctx.stroke();
 
         // Top concrete cap
-        ctx.fillStyle = flash ? "#8f6f42" : "#40384f";
+        ctx.fillStyle = flash ? "#725838" : "#222a3c";
         ctx.beginPath();
         ctx.moveTo(tL[0], tL[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(topBR[0], topBR[1]); ctx.lineTo(topBL[0], topBL[1]);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = nearby || flash ? bw.color : "#586076";
-        ctx.lineWidth = nearby || flash ? 1.8 : 1;
+        ctx.strokeStyle = nearby || flash ? bw.color : "#323d52";
+        ctx.lineWidth = nearby || flash ? 1.6 : 1.0;
         ctx.stroke();
         const fx = (bL[0] + bR[0] + tL[0] + tR[0]) * 0.25;
         const fy = (bL[1] + bR[1] + tL[1] + tR[1]) * 0.25;
         ctx.save();
         ctx.translate(fx, fy);
-        ctx.strokeStyle = flash ? "#fff3b5" : nearby ? bw.color : "#8e7961";
-        ctx.lineWidth = nearby || flash ? 2 : 1.2;
+        ctx.strokeStyle = flash ? "#fff3b5" : nearby ? bw.color : "rgba(86,104,130,0.42)";
+        ctx.lineWidth = nearby || flash ? 2.0 : 1.2;
         ctx.beginPath();
         ctx.moveTo(4, -16); ctx.lineTo(-4, -4); ctx.lineTo(3, -2); ctx.lineTo(-5, 16);
         ctx.moveTo(0, 5); ctx.lineTo(8, 1); ctx.lineTo(12, 5);

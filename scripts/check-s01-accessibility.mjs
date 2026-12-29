@@ -96,6 +96,24 @@ try {
   assert.ok(pure.drawn.danger.nonblank > 150 && pure.drawn.parry.nonblank > 150, "边缘预警未绘制到画布");
   assert.notEqual(pure.drawn.danger.hash, pure.drawn.parry.hash, "危险三角与可弹反菱形预警画面未区分");
 
+  const projection = await page.evaluate(async () => {
+    const { collectEdgeAlerts } = await import("/src/edge-alerts.js");
+    const foe = (x, y, state) => ({ x, y, hp: 10, state, isBoss: true });
+    const game = {
+      mode: "playing", viewW: 1920, viewH: 1080, camScale: 1,
+      world: { active: true, map: { W: 3600, H: 2400 } },
+      enemies: [foe(-1050, -810, "chargeWindup"), foe(1250, 615, "chargeWindup"),
+        foe(1150, -180, "laserWindup"), foe(-1250, 610, "broadsideWindup")],
+      bullets: [{ x: -1040, y: -820, vx: 50, vy: 60 }, { x: 1080, y: 0, vx: 300, vy: 0 }],
+    };
+    return collectEdgeAlerts(game);
+  });
+  assert.equal(projection.length, 4, "离场弹或重叠提示没有清掉");
+  assert.ok(projection.some(a => a.edge === "top" && a.shape === "parry" && a.y >= 90), "斜上方攻击的警示条画错边或挡住目标");
+  assert.ok(projection.some(a => a.edge === "right" && a.uy > 0 && a.y < 875), "预警压住小地图");
+  assert.ok(projection.some(a => a.edge === "right" && a.uy < 0), "屏外激光前摇未预警");
+  assert.ok(projection.some(a => a.edge === "left" && a.y < 980), "左下预警压住血条");
+
   // 2) 设置面板：四条滑杆 + 单声道开关 + 实时应用到 WebAudio 总线 + 持久化
   await page.click("#btn-settings");
   await page.waitForTimeout(200);
@@ -168,10 +186,12 @@ try {
     await new Promise(r => setTimeout(r, 500));
     if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish());
     a.muted = true;
+    // Import before installing the fixture. A simulation tick between the two
+    // would pull the test enemy back onto a walkable street inside the viewport.
+    const E = await import("/src/edge-alerts.js");
     const saved = g.enemies;
     const sc = g.camScale || 1, halfW = g.viewW / (2 * sc);
     g.enemies = [{ type: "rusher", hp: 10, maxHp: 10, state: "windup", x: g.camX - halfW - 100, y: g.camY, isBoss: false, r: 16, vx: 0, vy: 0 }];
-    const E = await import("/src/edge-alerts.js");
     const alerts = E.collectEdgeAlerts(g);
     // 离屏画布实际绘制检查
     const cv = document.createElement("canvas"); cv.width = 640; cv.height = 360; const c = cv.getContext("2d");

@@ -23,6 +23,52 @@ try {
   await page.goto(`http://127.0.0.1:${port}/`); await ready();
   assert.equal((await read()).shown, false, "没玩过的人看到了进度行");
 
+  // 还没拿钥匙或推进主线时，也能重看开场。确认框的 Tab 不会掉回主菜单。
+  await page.click("#btn-adventure");
+  await page.waitForFunction(() => window.__STARBLADE__.world?.lesson.active);
+  await page.evaluate(() => window.__STARBLADE__.world.guide.skipIntro());
+  await page.keyboard.press("KeyP");
+  await page.click("#btn-home-pause");
+  assert.match((await read()).text, /雨港训练.*从头开始/);
+  await page.click("#btn-start-over");
+  for (const key of ["Tab", "Shift+Tab", "Shift+Tab", "Tab"]) {
+    await page.keyboard.press(key);
+    assert.ok(await page.locator("#start-over-overlay button:focus").count());
+  }
+  await page.keyboard.press("Escape");
+  assert.ok(await page.locator("#btn-start-over:focus").count());
+  await page.click("#btn-adventure");
+  await page.waitForFunction(() => window.__STARBLADE__.world?.lesson.active);
+  await page.evaluate(() => {
+    const g = window.__STARBLADE__;
+    g.world.lesson.finish();
+    g.returnToTitle();
+  });
+  assert.match((await read()).text, /第一章 第 1 步.*从头开始/);
+  // 另一窗口写入新的备份后，原来的确认决定不应再生效。
+  await page.click("#btn-start-over");
+  await page.evaluate(k => localStorage.setItem(k, JSON.stringify({ ch1Step: 6 })), BACKUP);
+  await page.click("#btn-start-over-yes");
+  const changed = await read();
+  assert.equal(changed.backup.ch1Step, 6);
+  assert.equal(changed.save.lesson, "done");
+  assert.match(changed.text, /重新确认/);
+  // 对调时的第二次写入失败，原备份仍能恢复。当前进度不做多余的回写。
+  await page.evaluate(k => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === k) throw new DOMException("写入失败", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+    window.__restoreStorage = () => { Storage.prototype.setItem = original; };
+  }, SAVE);
+  await page.click("#btn-swap-save");
+  const denied = await read();
+  assert.deepEqual(denied.save, changed.save);
+  assert.deepEqual(denied.backup, changed.backup);
+  assert.match(denied.text, /进度没有变/);
+  await page.evaluate(key => { window.__restoreStorage(); localStorage.removeItem(key); }, BACKUP);
+
   // 真的玩一小会儿再回标题：进度行要跟着更新
   const old = { introSeen: true, met: true, ch1Done: true, keys: ["harbor", "market", "forge", "ice"], seals: ["metro", "wreck", "garden"], been: ["city"], shrine: "harbor", clock: 1920 };
   await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [SAVE, old]);
