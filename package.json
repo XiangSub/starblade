@@ -1,0 +1,85 @@
+{
+  "name": "starblade",
+  "productName": "STARBLADE",
+  "version": "4.5.1",
+  "description": "星刃裂渊 STARBLADE — PC 暗夜赛博 360° 动作闯关肉鸽",
+  "author": "STARBLADE Studio",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "web": "node server.mjs",
+    "desktop": "electron .",
+    "build:win": "node scripts/build-desktop.mjs --win nsis --x64 --publish never",
+    "build:win:offline": "node scripts/build-desktop.mjs --win nsis --x64 --publish never -c.extraMetadata.starbladeOffline=true",
+    "build:win:dir": "node scripts/build-desktop.mjs --win dir --x64",
+    "build:mac": "node scripts/build-desktop.mjs --mac zip --arm64 --publish never",
+    "release": "node scripts/release.mjs",
+    "publish:site": "./publish-cf.sh",
+    "test:updates": "node --test scripts/check-updates.cjs scripts/check-app-update.cjs scripts/check-update-notice.mjs",
+    "test:site": "node --test scripts/check-site-download.mjs scripts/check-site-build.mjs"
+  },
+  "build": {
+    "appId": "com.starblade.game",
+    "productName": "STARBLADE",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "style.css",
+      "src/**/*",
+      "assets/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "!assets/raw/**"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "packElevateHelper": false,
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "STARBLADE-Setup-${version}-win-${arch}.${ext}"
+    },
+    "mac": {
+      "identity": "-",
+      "hardenedRuntime": false,
+      "icon": "build/icon.png",
+      "category": "public.app-category.action-games",
+      "artifactName": "STARBLADE-${version}-mac-${arch}.${ext}",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "pngjs": "^7.0.0"
+  }
+}

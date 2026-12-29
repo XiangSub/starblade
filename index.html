@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' app:; script-src 'self' app:; style-src 'self' 'unsafe-inline' app:; img-src 'self' app: data:; media-src 'self' app: blob:;">
+<link rel="icon" type="image/png" href="assets/portraits/hero-kage-katana-kage_cyan.png">
+<title>星刃裂渊 STARBLADE — PC 暗夜赛博动作闯关</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="src/title-menu.css">
+<link rel="stylesheet" href="src/battle-hud.css">
+</head>
+<body>
+  <div id="game-root" class="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 顶部战斗 HUD（游玩时显现） -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="stage-pill">
+          <span class="stage-dot"></span>
+          <span id="hud-stage">第 1 / 10 关</span>
+          <span class="sep">·</span>
+          <span id="hud-wave">第 1/2 波</span>
+          <span class="sep">·</span>
+          <span id="hud-shards" class="shard-badge">✦ 0</span>
+        </div>
+        <div class="vital-card">
+          <div id="hero-avatar-frame" class="hero-avatar-frame">
+            <img id="hero-avatar-img" src="assets/portraits/hero-kage-katana-kage_cyan.png" alt="星刃行者" class="hero-avatar-img" draggable="false">
+          </div>
+          <div class="vital-bars">
+            <div class="hud-hero-line"><span id="hud-hero-name">星刃行者 · 苍穹零式</span></div>
+            <div class="bar-row">
+              <span class="bar-label">生命</span>
+              <div class="bar-track hp-track">
+                <div id="hp-lag" class="bar-lag"></div>
+                <div id="hp-fill" class="bar-fill hp-fill"></div>
+              </div>
+              <span id="hp-text" class="bar-val">100/100</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label gold">星核</span>
+              <div class="bar-track energy-track">
+                <div id="energy-fill" class="bar-fill energy-fill"></div>
+              </div>
+              <span id="energy-text" class="bar-val gold">0%</span>
+            </div>
+          </div>
+        </div>
+        <div id="contract" class="contract hidden"></div>
+        <div class="hud-status-row">
+          <span id="hud-shield-pill" class="status-pill hidden">盾 星盾就绪</span>
+          <span id="hud-revive-pill" class="status-pill gold hidden">✦ 复苏 ×1</span>
+        </div>
+        <div id="hud-synergies" class="synergy-strip"></div>
+        <div id="hud-relics" class="relic-strip"></div>
+      </div>
+
+      <div id="boss-hud" class="boss-hud hidden">
+        <div class="boss-hud-inner">
+          <div id="boss-portrait-frame" class="boss-portrait-frame">
+            <img src="assets/portraits/boss-astra.png" alt="星渊巨像" class="boss-portrait-img" draggable="false">
+          </div>
+          <div class="boss-main">
+            <div class="boss-head">
+              <span class="boss-tag">首领</span>
+              <span id="boss-name">星渊巨像</span>
+              <span id="boss-phase" class="boss-phase">第一阶段</span>
+            </div>
+            <div class="boss-bar">
+              <div id="boss-lag" class="boss-lag"></div>
+              <div id="boss-fill" class="boss-fill"></div>
+              <span class="boss-notch" style="left:30%"></span>
+              <span class="boss-notch" style="left:65%"></span>
+            </div>
+            <div id="boss-stagger" class="boss-stagger hidden">护盾击破 · 暴击易伤 2.5×</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="rank-panel">
+          <div id="style-grade" class="style-grade grade-D">D</div>
+          <div class="combo-box">
+            <div class="combo-num"><span id="combo-count">0</span><small>连击</small></div>
+            <div class="combo-track"><div id="combo-timer" class="combo-timer"></div></div>
+          </div>
+        </div>
+        <div class="score-row">
+          <span class="score-k">得分</span>
+          <span id="hud-score" class="score-v">000000</span>
+        </div>
+        <div id="streak" class="hidden"></div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" type="button" title="音效/配乐静音开关">音</button>
+          <button id="btn-fs" class="icon-btn" type="button" title="全屏切换 (F)">⛶</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="暂停 (ESC / P)">Ⅱ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部技能栏与键位提示 -->
+    <div id="skill-bar" class="skill-bar hidden">
+      <div class="skill-slot" id="slot-slash">
+        <div class="skill-ic" id="ic-slash"></div>
+        <span class="skill-key">左键</span>
+        <span class="skill-name">三段光刃</span>
+      </div>
+      <div class="skill-slot" id="slot-parry">
+        <div class="skill-ic" id="ic-parry"></div>
+        <div class="skill-cd" id="cd-parry"></div>
+        <span class="skill-key">右键</span>
+        <span class="skill-name">弹反劈弹</span>
+      </div>
+      <div class="skill-slot" id="slot-dash">
+        <div class="skill-ic" id="ic-dash"></div>
+        <div class="skill-cd" id="cd-dash"></div>
+        <span class="skill-key">空格</span>
+        <span class="skill-name">残影冲刺</span>
+        <span class="skill-charges" id="dash-charges">••</span>
+      </div>
+      <div class="skill-slot ult" id="slot-ult">
+        <div class="skill-ic" id="ic-ult"></div>
+        <div class="skill-cd" id="cd-ult"></div>
+        <span class="skill-key">Q</span>
+        <span class="skill-name">星核爆发</span>
+      </div>
+    </div>
+
+    <!-- 关卡过场横幅 -->
+    <div id="stage-banner" class="stage-banner hidden">
+      <div class="sb-sub" id="sb-sub">第 1 关</div>
+      <div class="sb-title" id="sb-title">霓虹裂隙</div>
+      <div class="sb-desc" id="sb-desc">斩碎第一波先锋机械群</div>
+    </div>
+
+    <!-- 标题界面 -->
+    <div id="title-overlay" class="overlay title-overlay">
+      <div class="title-content title-card">
+        <div class="title-kicker" aria-hidden="true">雨夜屋顶 · 裂渊城</div>
+        <h1 class="game-title">星刃裂渊<span>STARBLADE · ABYSSAL OVERDRIVE</span></h1>
+        <p class="game-tagline">雨夜动作闯关 · 拔刀，夺回裂渊城</p>
+        <nav class="title-menu" aria-label="主菜单">
+          <button id="btn-adventure" class="selected" type="button">进入裂渊城</button>
+          <button id="btn-trial-gate" type="button">裂渊试炼门</button>
+          <button id="btn-armory" type="button">星刃工坊</button>
+          <button id="btn-settings" type="button">设置</button>
+        </nav>
+        <div class="title-hero-badge" id="title-hero-badge" role="button" tabindex="0" aria-label="更换角色与兵器">
+          <img id="title-hero-img" src="assets/portraits/hero-kage-katana-kage_cyan.png" alt="星刃行者" draggable="false">
+          <div>
+            <strong id="title-hero-name">星刃行者 · 裂渊浪人</strong>
+            <span id="title-hero-sub">太刀 · 苍穹零式</span>
+          </div>
+          <em class="title-hero-edit">换装 ›</em>
+        </div>
+        <div id="title-progress" class="title-progress hidden">
+          <span id="title-progress-text"></span>
+          <button id="btn-start-over" type="button">从头开始</button>
+          <button id="btn-swap-save" type="button">换回之前的进度</button>
+        </div>
+        <div class="title-footline">
+          <span id="title-version">版本</span>
+          <button id="title-update" class="title-update hidden" type="button"></button>
+          <span class="menu-keys"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>回车</kbd> 确认</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 从头开始之前先问一句 -->
+    <div id="start-over-overlay" class="overlay hidden">
+      <div class="modal-box">
+        <div class="up-kicker">裂渊城</div>
+        <h2 class="up-title">从头开始？</h2>
+        <p id="start-over-detail" class="up-sub"></p>
+        <div class="modal-actions modal-actions-row">
+          <button id="btn-start-over-yes" class="btn-secondary" type="button">从头开始</button>
+          <button id="btn-start-over-no" class="btn-primary" type="button">先不要</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 裂渊试炼专用肉鸽三选一构筑（仅在裂渊试炼出现，数值独立平衡） -->
+    <div id="upgrade-overlay" class="overlay hidden">
+      <div class="upgrade-modal">
+        <div class="up-kicker">✦ 裂渊试炼 · 局内构筑</div>
+        <h2 class="up-title">选择一项星刃强化</h2>
+        <p class="up-sub">按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 选卡，或按 <kbd>R</kbd> 重随（仅本局试炼生效）</p>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+        <div class="draft-foot">
+          <button id="btn-reroll" class="btn-secondary" type="button">重随强化 <kbd>R</kbd>（剩余 1 次）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 星核工坊（永久养成科技树） -->
+    <div id="armory-overlay" class="overlay hidden">
+      <div class="meta-modal armory-modal">
+        <div class="meta-head">
+          <div>
+            <div class="up-kicker">出战配置与永久强化</div>
+            <h2 class="up-title">星刃工坊</h2>
+          </div>
+          <div class="meta-head-right">
+            <div class="meta-balance">
+              <span class="meta-bal-label">持有星尘结晶</span>
+              <strong id="armory-shards">✦ 0</strong>
+            </div>
+            <button id="btn-armory-x" class="modal-x-btn" type="button" title="关闭 (ESC)">✕</button>
+          </div>
+        </div>
+        <div class="meta-body">
+          <section class="loadout-stage" aria-label="角色和兵器">
+            <div class="pilot-side">
+              <canvas id="pilot-poster" width="960" height="790" aria-hidden="true"></canvas>
+              <div class="pilot-name">
+                <img id="armory-hero-img" alt="当前角色" draggable="false">
+                <div><strong id="armory-hero-name"></strong><span id="armory-hero-sub"></span></div>
+              </div>
+              <p id="char-desc"></p>
+            </div>
+            <div class="picker-stage">
+              <h3>选择角色</h3>
+              <div id="char-picker" aria-label="选择角色"></div>
+              <h3>选择兵器</h3>
+              <div id="weapon-picker" aria-label="选择兵器"></div>
+            </div>
+            <div class="relic-side">
+              <canvas id="relic-poster" width="880" height="760" aria-hidden="true"></canvas>
+              <div class="relic-name" aria-live="polite">
+                <strong id="weapon-name"></strong>
+                <span id="weapon-tag"></span>
+              </div>
+              <p id="weapon-desc"></p>
+            </div>
+          </section>
+          <div id="armory-extras">
+            <div class="armory-section">
+              <div class="armory-section-title">永久强化</div>
+            </div>
+            <div id="talent-grid" class="talent-grid"></div>
+            <div class="armory-section">
+              <div class="armory-section-title">更多玩法与档案</div>
+              <div class="armory-modes">
+                <button id="btn-start" class="btn-secondary" type="button">快速试炼 · 10 关</button>
+                <button id="btn-sandbox" class="btn-secondary" type="button">试刀靶场</button>
+                <button id="btn-weapon-dojo" class="btn-secondary" type="button">兵器道场</button>
+                <button id="btn-expedition" class="btn-secondary" type="button">远征模式 · 二十节点</button>
+                <button id="btn-stronghold" class="btn-secondary" type="button">据点建造</button>
+                <button id="btn-opening" class="btn-secondary" type="button">播放片头 (23s)</button>
+                <button id="btn-records" class="btn-secondary" type="button">成就图鉴</button>
+                <button id="btn-open-hub" class="btn-secondary" type="button">星刃超频中枢 · 涂装 / 伴侣机 / 电台</button>
+              </div>
+              <div class="title-btns legacy-title-btns">
+                <button id="btn-quit" class="btn-ghost hidden" type="button">退出</button>
+              </div>
+              <button type="button" id="btn-daily" class="daily-row">
+                <span class="daily-title">每日试炼 <b>90s</b></span>
+                <span id="daily-kit"></span>
+                <span id="daily-record"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="meta-foot">
+          <div class="loadout-row">
+            <span class="loadout-label">难度</span>
+            <div id="diff-picker" class="picker-pills"></div>
+          </div>
+          <button type="button" id="armory-more" class="btn-secondary" aria-controls="armory-extras">强化与玩法 ↓</button>
+          <button id="btn-armory-close" class="btn-primary" type="button">完成并返回</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- V0020 兵器道场：全兵器五步连招教学，记录最快用时 -->
+    <div id="weapon-dojo-overlay" class="overlay hidden">
+      <div class="meta-modal dojo-modal armory-modal">
+        <div class="meta-head">
+          <div>
+            <div class="up-kicker">五步连招教学</div>
+            <h2 class="up-title">兵器道场</h2>
+          </div>
+          <div class="meta-head-right">
+            <div class="meta-balance">
+              <span class="meta-bal-label">通关进度</span>
+              <strong id="dojo-summary">0 / 6 已通关</strong>
+            </div>
+            <button id="dojo-x" class="modal-x-btn" type="button" title="关闭道场 (ESC)">✕</button>
+          </div>
+        </div>
+        <div class="meta-body dojo-body">
+          <p class="meta-sub">选一把兵器，按顶部提示依次打出五步连招；只有做出当前提示的动作才进入下一步，做错不会过关。计时从第一步开始，每把兵器分别记录最快用时。</p>
+          <div id="dojo-grid" class="dojo-grid"></div>
+        </div>
+        <div class="meta-foot">
+          <button id="dojo-close" class="btn-secondary" type="button">关闭道场 (ESC)</button>
+        </div>
+      </div>
+    </div>
+    <div id="weapon-dojo-card" class="dojo-card hidden" aria-live="polite"></div>
+
+    <!-- 战绩与成就图鉴 -->
+    <div id="records-overlay" class="overlay hidden">
+      <div class="meta-modal armory-modal">
+        <div class="meta-head">
+          <div>
+            <div class="up-kicker">收藏与成就</div>
+            <h2 class="up-title">生涯战绩与 12 项成就</h2>
+          </div>
+          <div class="meta-head-right">
+            <div class="meta-balance">
+              <span class="meta-bal-label">已解锁成就</span>
+              <strong id="records-ach-count">0 / 12</strong>
+            </div>
+            <button id="btn-records-x" class="modal-x-btn" type="button" title="关闭图鉴 (ESC)">✕</button>
+          </div>
+        </div>
+        <div class="meta-body">
+          <div id="career-stats" class="career-stats"></div>
+          <div id="ach-grid" class="ach-grid"></div>
+        </div>
+        <div class="meta-foot">
+          <button id="btn-records-close" class="btn-secondary" type="button">关闭图鉴 (ESC)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 实时成就/共鸣 Toast -->
+    <div id="toast-stack" class="toast-stack"></div>
+
+    <!-- 暂停弹窗 -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="modal-box pause-box">
+        <div class="modal-head-bar">
+          <div>
+            <div class="up-kicker">星刃裂渊</div>
+            <h2 class="up-title">战斗暂停</h2>
+          </div>
+          <button id="btn-pause-x" class="modal-x-btn" type="button" title="继续战斗 (ESC)">✕</button>
+        </div>
+        <p id="pause-hint" class="up-sub"></p>
+        <div id="pause-build"></div>
+        <div class="pause-toggles">
+          <label class="soft-effects"><input type="checkbox" id="soft-effects"> 减弱动态（震屏 / 闪光 / 镜头推拉）</label>
+          <label class="soft-effects"><input type="checkbox" id="mute-audio"> 静音（关闭音效与配乐）</label>
+          <label class="soft-effects"><input type="checkbox" id="auto-clip"> 自动录制 15 秒精彩高光片段</label>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary" type="button">继续战斗 <kbd>ESC</kbd></button>
+          <div class="modal-actions-row">
+            <button id="btn-settings-pause" class="btn-secondary" type="button">设置</button>
+            <button id="btn-restart-pause" class="btn-secondary btn-warn" type="button">重新开局</button>
+          </div>
+          <button id="btn-home-pause" class="btn-ghost btn-warn-ghost" type="button">返回标题</button>
+        </div>
+        <div id="pause-seed" class="pause-seed"></div>
+      </div>
+    </div>
+
+    <!-- 设置面板（画质 / 震屏 / 闪光 / 紧凑 HUD / 键位） -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="modal-box settings-box">
+        <div class="modal-head-bar">
+          <div>
+            <div class="up-kicker">星刃裂渊</div>
+            <h2 class="up-title">设置</h2>
+          </div>
+          <button id="btn-settings-x" class="modal-x-btn" type="button" title="关闭 (ESC)">✕</button>
+        </div>
+        <div class="settings-body">
+          <div class="settings-grid">
+            <label class="setting-row">画质
+              <select id="set-quality">
+                <option value="high">高（原画质 + 泛光）</option>
+                <option value="medium">均衡（1.25× 细节 + 泛光）</option>
+                <option value="low">低（1× 细节、关闭泛光）</option>
+              </select>
+            </label>
+            <label class="setting-check"><input type="checkbox" id="set-minimal-hud"> 紧凑战斗界面（只留血量 / 能量 / 目标 / 小地图）</label>
+            <label class="setting-check"><input type="checkbox" id="set-shake"> 震屏反馈</label>
+            <label class="setting-check"><input type="checkbox" id="set-flash"> 闪光反馈</label>
+            <label class="setting-check"><input type="checkbox" id="set-aim-assist"> 出刀吸附（准星 15° 内有敌人时自动修正刀路）</label>
+            <label class="setting-row">吸附强度
+              <input type="range" id="set-aim-strength" min="0" max="100" step="5" value="75">
+              <output id="set-aim-strength-val">75%</output>
+            </label>
+          </div>
+          <div class="settings-audio">
+            <div class="armory-section-title">声音与无障碍</div>
+            <div class="audio-sliders">
+              <label class="audio-row"><span>音乐</span><input type="range" id="set-vol-music" min="0" max="100" step="1" value="80"><output id="set-vol-music-val">80</output></label>
+              <label class="audio-row"><span>音效</span><input type="range" id="set-vol-sfx" min="0" max="100" step="1" value="90"><output id="set-vol-sfx-val">90</output></label>
+              <label class="audio-row"><span>界面</span><input type="range" id="set-vol-ui" min="0" max="100" step="1" value="80"><output id="set-vol-ui-val">80</output></label>
+              <label class="audio-row"><span>播报</span><input type="range" id="set-vol-announce" min="0" max="100" step="1" value="85"><output id="set-vol-announce-val">85</output></label>
+            </div>
+            <label class="setting-check"><input type="checkbox" id="set-mono"> 单声道混音（左右耳相同，适合单耳耳机 / 助听设备）</label>
+            <div class="audio-a11y-note">关键预警默认在屏幕边缘用方向箭头与图标（危险三角 / 弹反菱形）提示，可调各轨音量。</div>
+          </div>
+          <div class="settings-controls">
+            <div class="armory-section-title">操作说明</div>
+            <div class="controls-grid">
+              <div class="ctrl"><kbd>W A S D</kbd><span>全向走位 / 掩体</span></div>
+              <div class="ctrl"><kbd>左键</kbd><span>兵器连招重劈</span></div>
+              <div class="ctrl"><kbd>右键</kbd><span>弹反劈弹破防</span></div>
+              <div class="ctrl"><kbd>空格</kbd><span>擦弹后左键反击</span></div>
+              <div class="ctrl"><kbd>Q / X 键</kbd><span>星核爆发 / 破防终结</span></div>
+              <div class="ctrl"><kbd>F / M / P</kbd><span>全屏 / 地图 / 暂停</span></div>
+            </div>
+          </div>
+          <div class="settings-keys-head">
+            <span>键位设置（点击动作后按新键）</span>
+            <button id="btn-settings-reset-keys" class="btn-ghost" type="button">恢复默认键位</button>
+          </div>
+          <div id="settings-keybinds" class="settings-keybinds"></div>
+        </div>
+        <div class="modal-actions settings-foot">
+          <button id="btn-settings-close" class="btn-primary" type="button">完成 (ESC)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结算弹窗（通关 / 战败） -->
+    <div id="end-overlay" class="overlay hidden">
+      <div class="modal-box end-box">
+        <div id="end-kicker" class="up-kicker">本局结束</div>
+        <h2 id="end-title" class="up-title">星渊已破</h2>
+        <p id="end-detail" class="up-sub"></p>
+        <div class="end-grade-wrap">
+          <div id="end-grade" class="end-grade">S</div>
+          <div class="end-stats" id="end-stats"></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-endless" class="btn-gold hidden" type="button">∞ 进入无尽深渊（保留全部强化）</button>
+          <button id="btn-retry" class="btn-primary" type="button">再来一局 (R)</button>
+          <button id="btn-end-armory" class="btn-secondary" type="button">去星刃工坊花星尘变强</button>
+          <button id="btn-end-home" class="btn-ghost" type="button">返回标题</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 靶场提示条 -->
+    <div id="sandbox-bar" class="sandbox-bar hidden">
+      <button id="btn-sb-parry" type="button">练弹反</button>
+      <button id="btn-sb-guard" type="button">练终结</button>
+      <button id="btn-sb-reset" type="button">重置场地</button>
+      <button id="btn-sb-spawn" type="button">+ 刷一批怪</button>
+      <button id="btn-sb-upgrade" type="button">✦ 抽强化</button>
+      <button id="btn-sb-exit" type="button">去正式闯关 →</button>
+    </div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

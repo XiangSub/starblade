@@ -1,0 +1,66 @@
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const port = process.env.PORT || "18610";
+const server = spawn(process.execPath, ["server.mjs"], {
+  cwd: new URL("../", import.meta.url), env: { ...process.env, PORT: port, NO_OPEN: "1" },
+});
+let browser;
+try {
+  await once(server.stdout, "data");
+  browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto("http://127.0.0.1:" + port + "/?seed=42");
+  await page.waitForFunction(() => window.__STARBLADE__);
+  await page.click("#btn-adventure");
+  await page.waitForFunction(() => window.__STARBLADE__.world?.map);
+  await page.evaluate(async () => {
+    const { FOLK } = await import("/src/world/city-data.js");
+    const g = window.__STARBLADE__, w = g.world, p = g.player, ab = w.abyssFall;
+    const check = (ok, why) => { if (!ok) throw Error(why); };
+    (w.guide.skipIntro(), w.lesson.finish()); w.skipAreaEntry(); g.enemies = []; g.bullets = [];
+    const step = count => { for (let i = 0; i < count; i++) g._stepPlaying(1 / 120); };
+    Object.assign(p, { x: FOLK.luo.x, y: FOLK.luo.y + 60, vx: 0, vy: 0 });
+    for (const option of [0,1,2]) {
+      w.save.met = false; w.talkAt = 1;
+      w.dialogue.openNpc("luo");
+      check(!w.save.met, "conversation advanced on opening");
+      w.dialogue.pickOption(option); w.dialogue.close();
+      check(w.save.met && w.talkAt === -1, "Luo option " + option);
+      check(JSON.parse(localStorage.getItem("starblade_adventure_v1")).met, "meeting not saved");
+    }
+    w.save.met = false;
+    step(120);
+    const prior = w.talkAt;
+    w.mapOpen = true; step(120); w.mapOpen = false;
+    check(prior > 0 && prior === w.talkAt, "map consumed a line");
+    step(1740);
+    check(w.save.met, "ambient conversation did not complete");
+
+    for (const knock of [false,true]) {
+      g.hitstop = 0; g.timeScale = 0.32; g.slowMoTimer = 2;
+      ab.reset(); g._clearInputs();
+      Object.assign(p, { x: 1680, y: 1654, safeX: 1680, safeY: 1654, hp: 100, maxHp: 100,
+        invuln: 0, hitFlash: knock ? 0.2 : 0, vx: 0, vy: knock ? -340 : 0, dashTimer: 0, dashes: 2 });
+      if (!knock) { g.keys.add("KeyW"); g.buffers.dash = 0.14; }
+      step(18); g.keys.clear();
+      const hp = p.hp;
+      // 掉一次扣 2%–8%：监狱那种窄路上难免掉几次，扣到 14% 时整段路会突然难好几倍
+      check(ab.playerFall && hp <= 98 && hp >= 92, "missing fall or wrong cost, knock=" + knock + " hp=" + hp);
+      step(70);
+      check(!ab.playerFall && hp === p.hp && w.map.walkable(p.x, p.y, p.r) &&
+        Math.hypot(p.x - 1680, p.y - 1654) < 55, "unsafe return");
+    }
+  });
+  assert.deepEqual(errors, []);
+  console.log("Luo branches, saved progress, map pause, slow-motion dash and knockback returns passed");
+} finally {
+  await browser?.close();
+  server.kill();
+}

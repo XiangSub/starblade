@@ -1,0 +1,21 @@
+// 量出每首曲子的循环点和响度，写回 assets/music/index.json。换了音频就重新跑一次。
+// NODE_PATH=/tmp/starblade-qa/node_modules node scripts/music-loops.mjs
+// 做法：在曲子前段和后段各找一处听起来最像的两秒，从后面那处跳回前面，接缝就听不出来。
+import { createRequire } from "node:module"; import fs from "node:fs"; import http from "node:http";
+const { chromium } = createRequire(import.meta.url)("playwright-core"), dir = new URL("../assets/music/", import.meta.url), index = JSON.parse(fs.readFileSync(new URL("index.json", dir), "utf8")), files = [...new Set(Object.values(index).flatMap(m => Object.values(m).map(s => s.file)))];
+const server = http.createServer((q, s) => { const f = new URL("." + decodeURIComponent(q.url), dir); if (q.url === "/") { s.setHeader("content-type", "text/html"); return s.end("ok"); } fs.existsSync(f) ? s.end(fs.readFileSync(f)) : (s.statusCode = 404, s.end()); }).listen(0, "127.0.0.1"); await new Promise(r => server.once("listening", r));
+const browser = await chromium.launch({ channel: "chrome", headless: true }), page = await browser.newPage(); await page.goto(`http://127.0.0.1:${server.address().port}/`);
+const bpms = Object.fromEntries(Object.values(index).flatMap(m => Object.values(m).map(s => [s.file, s.bpm]))), found = {}; for (const file of files) found[file] = await page.evaluate(async ([file, bpm]) => {
+  const ac = new OfflineAudioContext(2, 48000, 48000), buf = await ac.decodeAudioData(await (await fetch(file)).arrayBuffer()), n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(buf.numberOfChannels - 1), sr = buf.sampleRate, hop = 480, F = Math.floor(n / hop), B = 10;
+  // 十个频段的能量包络，每 10 毫秒一格
+  const mono = Float32Array.from(L, (v, i) => (v + R[i]) / 2), env = new Float32Array(F * B), lp = new Float32Array(B), coef = Array.from({ length: B }, (_, b) => 1 - Math.exp(-2 * Math.PI * 60 * 2 ** (b * 0.8) / sr)); let sq = 0; for (let i = 0; i < F * hop; i++) { let prev = 0; sq += mono[i] ** 2; for (let b = 0; b < B; b++) { lp[b] += (mono[i] - lp[b]) * coef[b]; env[Math.floor(i / hop) * B + b] += (lp[b] - prev) ** 2; prev = lp[b]; } } for (let i = 0; i < env.length; i++) env[i] = Math.log(env[i] + 1e-6);
+  const loud = f => { let s = 0; for (let b = 0; b < B; b++) s += Math.exp(env[f * B + b]); return s; }, peak = Math.max(...Array.from({ length: F }, (_, f) => loud(f))); let first = 0; while (loud(first) < peak * 0.01) first++; let last = F - 1; while (loud(last) < peak * 0.01) last--;
+  const W = 200, gap = (a, c, step) => { let s = 0; for (let f = 0; f < W; f += step) for (let b = 0; b < B; b++) s += (env[(a + f) * B + b] - env[(c + f) * B + b]) ** 2; return s * step; }; let best = [Infinity, 0, 0];
+  const four = 60 / bpm * 16 * sr / hop; // 循环长度只取四小节的整数倍，跳回去才不会错拍；速度允许有千分之六的误差
+  for (let a = first; a < first + (last - first) * 0.6; a += 2) for (let k = Math.ceil((last - first) * 0.36 / four); k * four < last - W - a; k++) for (let c = Math.round(a + k * four * 0.994); c <= a + k * four * 1.006 && c < last - W; c++) { const rate = step => (gap(a, c, step) / W / B + 0.12) * (1 - 0.5 * (c - a) / F); /* 接缝差不多时选长的，不容易听腻 */ if (rate(10) < best[0] * 1.15) { const t = rate(2); if (t < best[0]) best = [t, a, c]; } }
+  let [score, a, c] = best; score = Infinity; for (let x = c - 3; x <= c + 3; x++) { const s = gap(a, x, 1); if (s < score) { score = s; c = x; } } // 再按波形对齐到采样点
+  const A = a * hop, C = c * hop; let top = -Infinity, shift = 0; for (let d = -600; d <= 600; d += 2) { let s = 0; for (let i = 0; i < 9600; i += 3) s += mono[A + i] * mono[C + d + i]; if (s > top) { top = s; shift = d; } }
+  return { start: +(A / sr).toFixed(4), end: +((C + shift) / sr).toFixed(4), gain: +Math.min(3.2, 0.2 / Math.sqrt(sq / (F * hop)) ).toFixed(2), bars: +(((C + shift) - A) / sr / (240 / bpm)).toFixed(2), length: +buf.duration.toFixed(1), seam: +(score / W / B).toFixed(3) };
+}, [file, bpms[file]]);
+for (const m of Object.values(index)) for (const s of Object.values(m)) { const { start, end, gain } = found[s.file]; Object.assign(s, { start, end, gain }); } fs.writeFileSync(new URL("index.json", dir), JSON.stringify(index, null, 1) + "\n");
+for (const [file, r] of Object.entries(found)) console.log(file, `全长 ${r.length} 秒，循环 ${r.start}–${r.end}，${r.bars} 小节，接缝差 ${r.seam}，音量 ×${r.gain}`); await browser.close(); server.close();

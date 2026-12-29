@@ -1,0 +1,427 @@
+import { drawSpeech, objectiveFrame, FONT, GOLD, MINT, CYAN } from "./guide-panels.js";
+import { keyLabel, settingsStore } from "../settings.js";
+// V0088 任务与目标指引：开场四句话（可跳过）、唯一主目标卡（含去哪/怎么做/完成后）、
+// 第一章之后自动接第二章「四钥八封」与王座决战；支线与街头事件明确标为可选；路标/小地图/大地图/教学统一图标与说法。
+import { KEYS, THRONE, FOLK } from "./city-data.js";
+import { regions } from "./region.js";
+import { nextSealRoute, wantsMoreSeals } from "./seal-route.js";
+import { freeGoal, hiddenPlace } from "./free-goals.js";
+import { folkPortrait } from "./folk.js";
+import { unit } from "../registry.js";
+import { drawShapeCue } from "../a11y-shapes.js";
+import { heroIdentity } from "../portraits.js";
+
+export { nextSealRoute, isRiskyGate } from "./seal-route.js";
+
+export const INTRO_LINES = Object.freeze([
+  { who: "星刃行者", text: "我是从裂渊底下爬出来的最后一名浪人。\n刀还在手里，这座城就不能这么沉下去。" },
+  { who: "裂渊城", text: "四名暴走首领各守一把钥匙，城心的星渊巨像正在吞掉最后的光。" },
+  { who: "目标", text: "集齐四把钥匙，带回八道封印，王座之门就会打开。\n趁巨像还没彻底醒来，斩碎它的核心。" },
+  { who: "今天", text: "今天先去雨港点亮存档点，清掉巡逻，击败雨夜刽子手。\n拿到雨钥匙后，过桥找机修师阿洛。" },
+]);
+
+export const GUIDE_LEGEND = Object.freeze([
+  { kind: "main", color: "#f5c451", label: "主线目标（金色菱形）" },
+  { kind: "optional", color: "#38f2ff", label: "可选目标（青色圆圈）" },
+  { kind: "shrine", color: "#5ef2c2", label: "存档点（绿色方块）" },
+  { kind: "gate", color: "#b58cff", label: "区域入口 / 城门（紫色三角）" },
+  { kind: "shop", color: "#ffb347", label: "商店 / 修刀铺（琥珀六边）" },
+  { kind: "danger", color: "#ff5a48", label: "危险预警（红色三角 + !）" },
+  { kind: "parry", color: "#f5c451", label: "可弹反（金色菱形）" },
+  { kind: "ally", color: "#5ef2c2", label: "友方 / 住民（青色方块 + 十字）" },
+]);
+
+export function drawGuideMarker(ctx, x, y, kind, size = 8, color = null, opts = {}) {
+  const col = color || (GUIDE_LEGEND.find(e => e.kind === kind)?.color) || "#f5c451";
+  const c = ctx;
+  c.save();
+  c.translate(x, y);
+  if (kind === "main") {
+    const r = size * 1.15;
+    c.fillStyle = "rgba(4,7,14,0.72)"; c.strokeStyle = col; c.lineWidth = Math.max(1.4, size * 0.24);
+    c.beginPath(); c.moveTo(0, -r * 1.25); c.lineTo(r * 1.05, 0); c.lineTo(0, r * 1.25); c.lineTo(-r * 1.05, 0); c.closePath();
+    c.fill(); c.stroke();
+    c.fillStyle = col; c.beginPath(); c.moveTo(0, -r * 0.55); c.lineTo(r * 0.46, 0); c.lineTo(0, r * 0.55); c.lineTo(-r * 0.46, 0); c.closePath(); c.fill();
+    c.fillStyle = "#ffffff"; c.beginPath(); c.arc(0, 0, Math.max(1.2, r * 0.18), 0, Math.PI * 2); c.fill();
+  } else if (kind === "optional") {
+    c.strokeStyle = col; c.lineWidth = Math.max(1.4, size * 0.24);
+    c.fillStyle = "rgba(4,7,14,0.55)";
+    c.beginPath(); c.arc(0, 0, size, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = col; c.beginPath(); c.arc(0, 0, Math.max(1.4, size * 0.28), 0, Math.PI * 2); c.fill();
+  } else if (kind === "shrine") {
+    c.strokeStyle = col; c.lineWidth = Math.max(1.4, size * 0.22);
+    c.fillStyle = "rgba(4,7,14,0.55)";
+    c.beginPath(); c.rect(-size * 0.85, -size * 0.85, size * 1.7, size * 1.7); c.fill(); c.stroke();
+    c.fillStyle = col; c.beginPath(); c.rect(-size * 0.36, -size * 0.36, size * 0.72, size * 0.72); c.fill();
+  } else if (kind === "gate") {
+    c.strokeStyle = col; c.lineWidth = Math.max(1.4, size * 0.24);
+    c.fillStyle = "rgba(4,7,14,0.55)";
+    c.beginPath(); c.moveTo(0, -size * 1.05); c.lineTo(size * 0.95, size * 0.8); c.lineTo(-size * 0.95, size * 0.8); c.closePath(); c.fill(); c.stroke();
+    if (opts.locked) {
+      c.strokeStyle = "#ff6b81"; c.lineWidth = Math.max(1.6, size * 0.3);
+      c.beginPath(); c.moveTo(-size * 0.7, size * 0.35); c.lineTo(size * 0.7, size * 0.35); c.stroke();
+    } else {
+      c.fillStyle = col; c.beginPath(); c.arc(0, size * 0.2, Math.max(1.3, size * 0.24), 0, Math.PI * 2); c.fill();
+    }
+  } else if (kind === "shop") {
+    c.strokeStyle = col; c.lineWidth = Math.max(1.4, size * 0.22);
+    c.fillStyle = "rgba(4,7,14,0.55)";
+    c.beginPath();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const px = Math.cos(a) * size, py = Math.sin(a) * size; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = col; c.beginPath(); c.arc(0, 0, Math.max(1.4, size * 0.26), 0, Math.PI * 2); c.fill();
+  } else if (kind === "danger" || kind === "parry" || kind === "ally") {
+    drawShapeCue(c, 0, 0, size * 1.15, kind, col, Math.max(1.4, size * 0.24));
+  } else {
+    c.fillStyle = col; c.beginPath(); c.arc(0, 0, size * 0.7, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+}
+
+const CH1_OUTCOME = {
+  ch1_01: "倒下后从这里满血起身",
+  ch1_02: "打开通往码头首领的路",
+  ch1_03: "提升生命和刀伤，开启地铁环线",
+  ch1_04: "结识机修师阿洛，弄清四把钥匙与王座之门",
+  ch1_05: "可购买装备、主动道具和招式",
+  ch1_06: "点亮集市存档点，补给与复活点前移",
+  ch1_07: "拿到第二把钥匙，再往北就是熔炉区",
+  ch1_08: "点亮熔炉存档点，缩短重跑路线",
+  ch1_09: "唤醒熔心监工，开启熔炉决战",
+  ch1_10: "夺得火钥匙与永久能力「电磁抓钩」，解锁城外探索",
+};
+
+// Wrap by glyph, keeping closing punctuation with the preceding word.
+function wrapLines(ctx, text, width) {
+  const lines = [];
+  for (const paragraph of String(text || "").split("\n")) {
+    let line = "";
+    for (const ch of paragraph) {
+      if (line && ctx.measureText(line + ch).width > width && !"，。？！、；：）》」".includes(ch)) {
+        lines.push(line);
+        line = "";
+      }
+      line += ch;
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+const LINE_GUARD_SECONDS = 0.6; // 结局的对白刚换句时，收尾还在连点的键不算数
+const CARD_OPEN_SECONDS = 8, COMPACT_CARD_HEIGHT = 40, FIGHT_RANGE = 620;
+
+export class GuideSystem {
+  constructor(adventure) {
+    this.adv = adventure;
+    this.game = adventure.game;
+    this.introActive = false;
+    this.introIndex = 0;
+    this.introTimer = 0;
+    this.introDuration = 4.4;
+    this.lines = INTRO_LINES;
+    this.onLinesDone = () => {};
+    this.lineImages = new Map();
+    this.objective = null;
+  }
+
+  // ---------- 开场四句话（结局也用这套画面） ----------
+  maybeStartIntro() {
+    if (this.adv.save.introSeen) return;
+    this.playLines(INTRO_LINES, () => { this.adv.save.introSeen = true; this.adv._persist(); });
+  }
+  preload(lines) { for (const line of lines) this._linePortrait(line); }
+  playLines(lines, onDone) {
+    this.preload(lines);
+    this.lines = lines;
+    this.onLinesDone = onDone;
+    this.introActive = true;
+    document.body.classList.add("intro-on"); // 先收起道具框，别挡住对白
+    this.introIndex = 0;
+    this.introTimer = 0;
+  }
+  get isOpening() { return this.lines === INTRO_LINES; }
+  advanceIntro() {
+    if (!this.introActive || (!this.isOpening && this.introTimer < LINE_GUARD_SECONDS)) return;
+    if (this.introIndex >= this.lines.length - 1) { this.finishIntro(); return; }
+    this.introIndex++;
+    this.introTimer = 0;
+    this.game.audio?.playUpgradePick?.();
+  }
+  skipIntro() {
+    if (!this.introActive) return;
+    this.finishIntro();
+  }
+  finishIntro() {
+    this.clearIntroUi();
+    this.onLinesDone();
+  }
+  clearIntroUi() {
+    this.introActive = false;
+    document.body.classList.remove("intro-on");
+    this.introIndex = 0;
+    this.introTimer = 0;
+  }
+  // 住民说的话配住民的头像，其余配主角
+  _linePortrait(line) {
+    const src = line.folk ? folkPortrait(line.folk, FOLK[line.folk]) : heroIdentity(this.game).portrait;
+    if (!this.lineImages.has(src)) this.lineImages.set(src, Object.assign(new Image(), { src }));
+    const img = this.lineImages.get(src);
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }
+  update(realDt) {
+    if (!this.introActive) return;
+    const g = this.game, p = g.player, start = this.adv?.map?.start;
+    const movedAway = p && start && Math.hypot(p.x - start.x, p.y - start.y) > 200;
+    // 移动/攻击/冲刺/弹反/点击或瞬移离场都可跳过，不卡住老玩家与回归测试
+    if (this.isOpening && (movedAway || (g.keys && g.keys.size > 0) || g.lmbDown || (g.buffers && (g.buffers.slash > 0 || g.buffers.dash > 0 || g.buffers.parry > 0 || g.buffers.ult > 0)))) {
+      this.skipIntro();
+      return;
+    }
+    this.introTimer += realDt;
+    if (this.introTimer >= this.introDuration) this.advanceIntro();
+  }
+  drawIntro(ctx, w, h) {
+    if (!this.introActive) return;
+    const line = this.lines[this.introIndex];
+    const heroImg = this._linePortrait(line);
+    ctx.save();
+    if (!this.shade || this.shade.height !== h || this.shade.ctx !== ctx) {
+      const paint = ctx.createLinearGradient(0, 0, 0, h);
+      paint.addColorStop(0, "rgba(4,7,16,0.18)");
+      paint.addColorStop(0.55, "rgba(4,7,16,0.22)");
+      paint.addColorStop(1, "rgba(3,5,12,0.92)");
+      this.shade = { ctx, height: h, paint };
+    }
+    ctx.fillStyle = this.shade.paint; ctx.fillRect(0, 0, w, h);
+    const scale = Math.min(1.32, Math.max(1, h / 960));
+    const width = Math.min(880, (w - 70) / scale);
+    ctx.font = `600 19px ${FONT}`;
+    const lines = wrapLines(ctx, line.text, width - 218);
+    const height = 158 + Math.max(0, lines.length - 2) * 27;
+    ctx.translate((w - width * scale) / 2, h - (height + 40) * scale);
+    ctx.scale(scale, scale);
+    const hero = heroIdentity(this.game);
+    const speaking = !line.folk && line.who === INTRO_LINES[0].who;
+    drawSpeech(ctx, {
+      width, height, lines, image: heroImg, name: speaking ? hero.name : line.who,
+      accent: line.folk ? FOLK[line.folk].hat || GOLD : speaking ? CYAN : GOLD,
+      index: this.introIndex, count: this.lines.length, opening: this.isOpening,
+    });
+    ctx.restore();
+  }
+
+  // ---------- 唯一主目标卡 ----------
+  buildObjective() {
+    const adv = this.adv, g = this.game, p = g.player, map = adv.map, s = adv.save;
+    const cityMode = map === adv.city || map.id === "city";
+    const dist = t => t && Number.isFinite(t.x) && Number.isFinite(t.y) ? Math.round(Math.hypot(t.x - p.x, t.y - p.y) / 10) : null;
+    let obj;
+    if (cityMode) {
+      if (adv.story?.isActive) {
+        const cur = adv.story.current;
+        const zone = map.area(cur.x, cur.y);
+        const zoneName = map.info(zone)?.name || "裂渊城";
+        const spot = adv.story.spot, target = { x: spot.x, y: spot.y }, left = adv.story.left;
+        obj = {
+          kind: "main", phase: "chapter1",
+          tag: `主线 第一章 · 第 ${cur.step} / 10 步`,
+          title: cur.title,
+          where: `${zoneName}`,
+          how: left ? `${cur.hint}（还差 ${left} 个）` : cur.hint,
+          outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
+          reward: `+${cur.reward} 星尘`,
+          target, distance: dist(target),
+        };
+      } else if (!s.done && s.keys.length < 4) {
+        const key = KEYS.find(k => !s.keys.includes(k.id)) || KEYS[0];
+        const zone = map.area(key.x, key.y);
+        const zoneName = map.info(zone)?.name || "裂渊城";
+        const lordName = unit(key.lord)?.name || "区域首领";
+        const target = { x: key.x, y: key.y };
+        obj = {
+          kind: "main", phase: "chapter2_keys",
+          tag: "主线 第二章 · 四钥八封",
+          title: `夺取钥匙：${key.name}`,
+          where: `${zoneName}`,
+          how: `找到并击败镇守首领「${lordName}」，拾取掉落的「${key.name}」`,
+          outcome: `钥匙进度 ${s.keys.length}/4，解锁对应城门与通往城外的路`,
+          reward: "钥匙 +1",
+          target, distance: dist(target),
+        };
+      } else if (!s.done && s.seals.length < 8) {
+        const route = nextSealRoute(map.id, s.seals), next = route?.goal || regions[0], via = route?.via || next;
+        const gate = map.gates?.find(k => k.to === via.id) || null;
+        const target = gate ? { x: gate.x, y: gate.y } : null;
+        obj = {
+          kind: "main", phase: "chapter2_seals",
+          tag: `主线 第二章 · 四钥八封 · 封印 ${s.seals.length}/8`,
+          title: `带回封印：${next.name}`,
+          where: `城外 · ${next.name}`,
+          how: via.id !== next.id ? `先进${via.name}，再从那里的门去${next.name}` : gate ? "从裂渊城对应城门进入，完成地图目标并击败首领，带走封印" : "从相邻区域或城门进入，完成地图目标并击败首领，带走封印",
+          outcome: `封印进度 ${s.seals.length + 1}/8，集齐 8 道后王座之门开启`,
+          reward: "封印 +1",
+          target, distance: dist(target),
+        };
+      } else if (!s.done) {
+        const target = { x: THRONE.x, y: THRONE.y };
+        obj = {
+          kind: "main", phase: "chapter2_throne",
+          tag: "主线 第二章 · 王座决战",
+          title: "王座之门 · 星渊巨像",
+          where: "裂渊中枢 · 王座圆台",
+          how: "走上王座圆台迎战星渊巨像；它会叫来你击败过的首领投影",
+          outcome: "击败它，裂渊城安静下来，解锁自由探索与剩余收集",
+          reward: "主线完成",
+          target, distance: dist(target),
+        };
+      } else {
+        const goal = freeGoal(adv);
+        obj = { ...goal, distance: dist(goal.target) };
+      }
+    } else {
+      const total = map.task?.at?.length || 0;
+      const left = adv._tasks ? adv._tasks() : [];
+      if (map.hidden) {
+        if (total && left.length) {
+          const target = left[0];
+          obj = {
+            kind: "main", phase: "hidden_task",
+            tag: `隐藏区域 · ${map.name}`,
+            title: `${map.task.label}（剩余 ${left.length} 处）`,
+            where: map.name,
+            how: (map.info?.().hint) || map.hint || "跟着金色菱形标记，按本地图的独有玩法完成机关",
+            outcome: `完成「${map.task.label}」，揭开隐藏结局`,
+            reward: "隐藏结局", target, distance: dist(target),
+          };
+        } else {
+          const exit = map.gates?.find(k => k.to === "city" || adv._open(k)) || map.start;
+          const target = exit ? { x: exit.x, y: exit.y } : null;
+          obj = {
+            kind: "free", phase: "hidden_done",
+            tag: `隐藏区域 · ${map.name}`,
+            title: "隐藏结局已揭开",
+            where: "返回入口",
+            how: "隐藏玩法已完成，可从任意已开启入口返回裂渊城或相邻区域",
+            outcome: "隐藏见闻与地图记录永久保留",
+            reward: "隐藏见闻", target, distance: dist(target),
+          };
+        }
+      } else if (total && left.length) {
+        const target = left[0];
+        obj = {
+          kind: "main", phase: "map_task",
+          tag: `当前地图目标 · ${map.name}`,
+          title: `${map.task.label}（剩余 ${left.length} 处）`,
+          where: map.name,
+          how: map.hint || `跟着金色菱形标记前往并完成「${map.task.label}」`,
+          outcome: `完成后首领现身，击败夺取「${map.name}」封印`,
+          reward: "封印 ×1",
+          target, distance: dist(target),
+        };
+      } else if (!adv._has(map.id)) {
+        const lord = map.lords[0];
+        const lordName = unit(lord.lord)?.name || "区域首领";
+        const target = { x: lord.x, y: lord.y };
+        obj = {
+          kind: "main", phase: "map_lord",
+          tag: `当前地图目标 · ${map.name}`,
+          title: `击败首领：${lordName}`,
+          where: map.name,
+          how: "地图目标已完成，跟随金色菱形标记找到首领并击败它",
+          outcome: `拾取「${map.name}」封印带回裂渊城`,
+          reward: "封印 ×1",
+          target, distance: dist(target),
+        };
+      } else {
+        const stop = wantsMoreSeals(s) ? nextSealRoute(map.id, s.seals)?.via : null, onward = stop && stop.id !== "city" ? stop : null; // 下一站就在隔壁时直接过去，不用先回城
+        const hidden = s.done && !stop ? hiddenPlace(adv) : null; // 封印拿齐以后，城外只剩暗门可找
+        const gate = map.gates?.find(k => k.to === (onward?.id || "city")) || map.start;
+        const target = gate ? { x: gate.x, y: gate.y } : null;
+        obj = {
+          kind: "main", phase: "map_done",
+          tag: `当前地图目标 · ${map.name}`,
+          title: onward ? `封印已到手 · 前往${onward.name}` : "封印已到手 · 返回裂渊城",
+          where: onward ? onward.name : "回城城门",
+          how: onward ? `跟着箭头走到通往${onward.name}的门，不用先回城` : "封印已取得，从城门返回裂渊城或继续探索本图",
+          outcome: onward ? `进入${onward.name}，继续找下一道封印` : "回城后可前往下一个城外区域",
+          reward: "已获得封印",
+          target, distance: dist(target),
+          ...(hidden && { ...hidden, kind: "free", tag: `自由探索 · ${map.name}`, distance: dist(hidden.target) }),
+        };
+      }
+    }
+    // 可选内容只做一行说明，绝不抢主目标卡
+    const opt = [], keys = settingsStore.data.keybinds;
+    const journal = keyLabel(keys.journal), chart = keyLabel(keys.map);
+    if (cityMode) {
+      const sq = adv.sideQuests?.activeQuest;
+      if (sq) opt.push(`支线「${sq.title}」[${journal}]`);
+      if (adv.streetEvents?.active?.def?.name) opt.push(`街头事件「${adv.streetEvents.active.def.name}」`);
+    }
+    obj.optional = obj.kind === "free" ? `[${journal}] 全部委托 · [${chart}] 大地图` :
+      opt.length ? `可选：${opt.join(" · ")}` : `可选：[${journal}] 支线委托 · 街头事件 · 收集`;
+    obj.how = (obj.how || "").replaceAll("按 G", "按 " + keyLabel(keys.interact))
+      .replaceAll("按空格", "按" + keyLabel(keys.dash));
+    this.objective = obj;
+    return obj;
+  }
+
+  drawBelow(ctx, t) {
+    if (this.introActive) return;
+    const obj = this.buildObjective();
+    const target = obj?.target;
+    if (!target) return;
+    const adv = this.adv;
+    if (!adv.view.sees(target.x, target.y, 220) || adv.mapOpen) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + Math.sin(t * 4.5) * 0.18;
+    const glow = adv.map.colors ? adv.map.colors : null;
+    ctx.strokeStyle = "#f5c451"; ctx.lineWidth = 3; ctx.globalCompositeOperation = "source-over";
+    const k = (t * 0.8) % 1;
+    ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(target.x, target.y, 24 + k * 42, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    drawGuideMarker(ctx, target.x, target.y - 44 + Math.sin(t * 4) * 5, "main", 10);
+    ctx.restore();
+  }
+
+  // 目标刚换时展开讲清楚；平时和打架时只留一行，鼠标移上去再展开
+  _cardOpen(obj, x, y, width) {
+    const g = this.game, now = g.time, p = g.player;
+    const identity = obj.phase + "/" + obj.tag + "/" + obj.title;
+    if (this.cardTitle !== identity || now < this.cardSince) {
+      this.cardTitle = identity;
+      this.cardSince = now;
+      this.cardBottom = y + COMPACT_CARD_HEIGHT;
+    }
+    // Keep it open when the cursor moves down to read the instructions.
+    if (g.mouseX > x && g.mouseX < x + width && g.mouseY > y &&
+        g.mouseY < Math.max(y + COMPACT_CARD_HEIGHT, this.cardBottom || 0)) return true;
+    const fighting = g.enemies.some(e => (e.alert || !e.post) && Math.hypot(e.x - p.x, e.y - p.y) < FIGHT_RANGE);
+    return !fighting && now - this.cardSince < CARD_OPEN_SECONDS;
+  }
+
+  // 左上角一行字：去哪、还有多远。目标刚换时多说一句怎么做，几秒后收起。没有框
+  drawScreen(ctx, w, h) {
+    if (this.introActive) return;
+    const adv = this.adv;
+    if (adv.mapOpen || adv.shop?.open || adv.down > 0 || adv.dialogue?.open || adv.smithy?.open || adv.sideQuests?.boardOpen) return;
+    const obj = this.buildObjective();
+    if (!obj) return;
+    const x = 30, y = 26, width = Math.min(440, w * 0.36), open = this._cardOpen(obj, x, y, width), accent = obj.kind === "free" ? MINT : GOLD;
+    ctx.save();
+    ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 6;
+    drawGuideMarker(ctx, x + 7, y + 8, obj.kind === "free" ? "shrine" : "main", 6);
+    ctx.font = `800 17px ${FONT}`; ctx.fillStyle = "#ffffff"; ctx.fillText(obj.title, x + 24, y + 9, width - 90);
+    const titleW = Math.min(width - 90, ctx.measureText(obj.title).width);
+    if (obj.distance != null) { ctx.font = `700 13px ${FONT}`; ctx.fillStyle = accent; ctx.fillText(`${obj.distance} 米`, x + 36 + titleW, y + 9); }
+    this.cardBottom = y + 24;
+    if (open) {
+      ctx.font = `500 14px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.82)";
+      const lines = wrapLines(ctx, obj.how, width - 30).slice(0, 2);
+      lines.forEach((line, i) => ctx.fillText(line, x + 24, y + 34 + i * 20));
+      this.cardBottom = y + 34 + lines.length * 20;
+    }
+    ctx.restore();
+  }
+}

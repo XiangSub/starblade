@@ -1,0 +1,215 @@
+// V0048 装备与外观：斗笠、披风、刀鞘、护手四个部位，既实时改变浪人外形，又各带一条永久实用特性！
+import { iconSvg } from "../icons.js";
+
+export const GEAR_SLOTS = [
+  { id: "hat",      label: "斗笠", icon: "dodge" },
+  { id: "cloak",    label: "披风", icon: "sprint" },
+  { id: "scabbard", label: "刀鞘", icon: "blade" },
+  { id: "bracer",   label: "护手", icon: "parry" },
+];
+
+export const GEAR_CATALOG = {
+  hat: [
+    { id: "hat_straw",   name: "浪人竹笠", cost: 0,   color: "#d4b06a", swatch: "#d9b46c", accent: "#8df3ff", trait: "经典雨夜竹编斗笠（基础平衡）", style: "straw" },
+    { id: "hat_cyber",   name: "霓虹折光笠", cost: 65,  color: "#1c334d", swatch: "#296998", accent: "#38f2ff", trait: "暴击率 +5%", critBonus: 0.05, style: "cyber" },
+    { id: "hat_crimson", name: "赤鬼铁笠", cost: 85,  color: "#4a1724", swatch: "#a62a48", accent: "#ff5a78", trait: "斩击伤害 +6%", dmgMult: 1.06, style: "crimson" },
+    { id: "hat_gilded",  name: "星穹金笠", cost: 110, color: "#e8d294", swatch: "#f0cc6b", accent: "#ffd166", trait: "能量获取 +18%", energyMult: 1.18, style: "gilded" },
+  ],
+  cloak: [
+    { id: "cloak_indigo",  name: "雨港青披", cost: 0,   color: "#27506e", swatch: "#367ca8", mid: "#16314a", edge: "#0c1b2e", ribbon: "#38f2ff", trait: "雨港标配防雨披风（基础平衡）" },
+    { id: "cloak_phantom", name: "幽影夜帷", cost: 65,  color: "#381c59", swatch: "#6d3aa8", mid: "#211036", edge: "#110720", ribbon: "#c084fc", trait: "移动速度 +6%", speedMult: 1.06 },
+    { id: "cloak_ember",   name: "熔炉火氅", cost: 85,  color: "#7a2c16", swatch: "#cc5224", mid: "#4d1a0d", edge: "#240a05", ribbon: "#ffd166", trait: "最大生命 +18", hpBonus: 18 },
+    { id: "cloak_frost",   name: "霜海银羽", cost: 105, color: "#7cc8e8", swatch: "#84d2f2", mid: "#3f7fa6", edge: "#1b3f5c", ribbon: "#e8fbff", trait: "冲刺冷却 -14%", dashCdMult: 0.86 },
+  ],
+  scabbard: [
+    { id: "scab_wood",  name: "黑漆木鞘", cost: 0,   color: "#1b2234", swatch: "#475569", stripe: "#8df3ff", tassel: "#ff4d6a", trait: "传统漆木刀鞘（基础平衡）" },
+    { id: "scab_volt",  name: "雷纹导鞘", cost: 70,  color: "#15324a", swatch: "#2470a8", stripe: "#38f2ff", tassel: "#ffd166", trait: "斩击范围 +8%", rangeMult: 1.08 },
+    { id: "scab_blood", name: "绯红鬼鞘", cost: 90,  color: "#4d1222", swatch: "#b52645", stripe: "#ff3b6b", tassel: "#ff8a7a", trait: "击杀敌人回复 +4 生命", killHeal: 4 },
+    { id: "scab_star",  name: "星渊流光鞘", cost: 115, color: "#2d1b54", swatch: "#6941b8", stripe: "#ffd166", tassel: "#c084fc", trait: "末击重斩伤害 +10%", heavyBonus: 1.1 },
+  ],
+  bracer: [
+    { id: "brac_cloth",  name: "麻布缠手", cost: 0,   color: "#86a8cc", swatch: "#c2b08d", trim: "#d6c6a5", trait: "轻便护腕缠带（基础平衡）" },
+    { id: "brac_iron",   name: "重钢反震护手", cost: 70,  color: "#4a5568", swatch: "#7c8ba1", trim: "#ffd166", trait: "弹反窗口 +15%", parryMult: 1.15 },
+    { id: "brac_plasma", name: "超频磁感护手", cost: 90,  color: "#1d5b7a", swatch: "#2991b8", trim: "#5ef2c2", trait: "攻击速度 +7%", atkSpdMult: 1.07 },
+    { id: "brac_gold",   name: "星芒金甲护手", cost: 115, color: "#d4a644", swatch: "#e5b84b", trim: "#fff1c2", trait: "弹反额外回复 +10 能量", parryEnergy: 10 },
+  ],
+};
+
+export const DEFAULT_GEAR = {
+  hat: "hat_straw",
+  cloak: "cloak_indigo",
+  scabbard: "scab_wood",
+  bracer: "brac_cloth",
+};
+
+export function getGearDef(slot, id) {
+  const list = GEAR_CATALOG[slot] || [];
+  return list.find(x => x.id === id) || list[0];
+}
+
+export class GearSystem {
+  constructor(adventure) {
+    this.adv = adventure;
+    this.game = adventure.game;
+    this._applied = null;
+    this._bindHooks();
+    window.__STARBLADE_GEAR__ = this;
+  }
+
+  _ensureSave() {
+    const s = this.adv.save;
+    if (!s.gear || typeof s.gear !== "object") s.gear = { ...DEFAULT_GEAR };
+    for (const sl of GEAR_SLOTS) {
+      if (!s.gear[sl.id]) s.gear[sl.id] = DEFAULT_GEAR[sl.id];
+    }
+    if (!Array.isArray(s.gearOwned)) s.gearOwned = Object.values(DEFAULT_GEAR);
+    for (const defId of Object.values(DEFAULT_GEAR)) {
+      if (!s.gearOwned.includes(defId)) s.gearOwned.push(defId);
+    }
+    return s;
+  }
+
+  getEquipped() {
+    const s = this._ensureSave();
+    return {
+      hat: getGearDef("hat", s.gear.hat),
+      cloak: getGearDef("cloak", s.gear.cloak),
+      scabbard: getGearDef("scabbard", s.gear.scabbard),
+      bracer: getGearDef("bracer", s.gear.bracer),
+    };
+  }
+
+  isOwned(id) {
+    return this._ensureSave().gearOwned.includes(id);
+  }
+
+  buyOrEquip(slot, id) {
+    const def = getGearDef(slot, id);
+    if (!def || def.id !== id) return false;
+    const s = this._ensureSave();
+    if (!s.gearOwned.includes(id)) {
+      if ((this.game.meta?.data?.shards ?? 0) < def.cost) return false;
+      this.game.meta.data.shards -= def.cost;
+      this.game.meta.save();
+      this.game.ui?.syncMeta?.(this.game.meta);
+      s.gearOwned.push(id);
+      this.game.audio?.playSynergy?.();
+    } else {
+      this.game.audio?.playPickup?.(false);
+    }
+    s.gear[slot] = id;
+    this.adv._persist();
+    this.applyStats();
+    this.game.vfx?.addRing?.(this.game.player.x, this.game.player.y, 125, def.accent || def.trim || def.stripe || def.ribbon || "#ffd166", 6, 0.36);
+    this.game.ui?.showToast?.(`已装备：${def.name}`, def.trait, "#ffd166");
+    return true;
+  }
+
+  // Idempotently undo previous gear deltas and apply currently equipped gear traits!
+  applyStats() {
+    const p = this.game?.player;
+    if (!p) return;
+    const prev = this._applied;
+    if (prev && prev.player === p) {
+      if (prev.crit) p.critChance -= prev.crit;
+      if (prev.dmg) p.dmgMult /= prev.dmg;
+      if (prev.energy) p.energyGainMult /= prev.energy;
+      if (prev.speed) p.speedMult /= prev.speed;
+      if (prev.hp) { p.maxHp -= prev.hp; p.hp = Math.min(p.hp, p.maxHp); }
+      if (prev.dashCd) p.dashCdMult /= prev.dashCd;
+      if (prev.range) p.rangeMult /= prev.range;
+      if (prev.parry) p.parryWindowMult /= prev.parry;
+      if (prev.atkSpd) p.atkSpeedMult /= prev.atkSpd;
+    }
+
+    const eq = this.getEquipped();
+    const cur = {
+      player: p,
+      crit: eq.hat.critBonus || 0,
+      dmg: eq.hat.dmgMult || 1,
+      energy: eq.hat.energyMult || 1,
+      speed: eq.cloak.speedMult || 1,
+      hp: eq.cloak.hpBonus || 0,
+      dashCd: eq.cloak.dashCdMult || 1,
+      range: eq.scabbard.rangeMult || 1,
+      parry: eq.bracer.parryMult || 1,
+      atkSpd: eq.bracer.atkSpdMult || 1,
+    };
+    if (cur.crit) p.critChance = (p.critChance || 0.14) + cur.crit;
+    if (cur.dmg !== 1) p.dmgMult *= cur.dmg;
+    if (cur.energy !== 1) p.energyGainMult = (p.energyGainMult || 1) * cur.energy;
+    if (cur.speed !== 1) p.speedMult = (p.speedMult || 1) * cur.speed;
+    if (cur.hp) { p.maxHp += cur.hp; p.hp = Math.min(p.maxHp, p.hp + cur.hp); }
+    if (cur.dashCd !== 1) p.dashCdMult = (p.dashCdMult || 1) * cur.dashCd;
+    if (cur.range !== 1) p.rangeMult = (p.rangeMult || 1) * cur.range;
+    if (cur.parry !== 1) p.parryWindowMult = (p.parryWindowMult || 1) * cur.parry;
+    if (cur.atkSpd !== 1) p.atkSpeedMult = (p.atkSpeedMult || 1) * cur.atkSpd;
+    this._applied = cur;
+  }
+
+  _bindHooks() {
+    const g = this.game;
+    g.events.on("before:slash", d => {
+      if (!this.adv.active || !d?.attack?.isHeavy) return;
+      const eq = this.getEquipped();
+      if (eq.scabbard.heavyBonus) d.attack.damageMult *= eq.scabbard.heavyBonus;
+    });
+    g.events.on("kill", () => {
+      if (!this.adv.active) return;
+      const eq = this.getEquipped();
+      if (eq.scabbard.killHeal) g.player.hp = Math.min(g.player.maxHp, g.player.hp + eq.scabbard.killHeal);
+    });
+    g.events.on("parry", () => {
+      if (!this.adv.active) return;
+      const eq = this.getEquipped();
+      if (eq.bracer.parryEnergy) g.player.energy = Math.min(100, (g.player.energy || 0) + eq.bracer.parryEnergy);
+    });
+  }
+
+  renderShopPanel(container, onRefresh) {
+    const shards = this.game.meta?.data?.shards ?? 0;
+    const eq = this.getEquipped();
+    const activeTraits = GEAR_SLOTS.map(sl => `${sl.label}：${eq[sl.id].name}`).join(" · ");
+
+    const rows = GEAR_SLOTS.map(sl => {
+      const items = GEAR_CATALOG[sl.id];
+      const curId = eq[sl.id].id;
+      const cards = items.map(it => {
+        const owned = this.isOwned(it.id);
+        const equipped = curId === it.id;
+        const canBuy = owned || shards >= it.cost;
+        const swatch = it.swatch || it.color;
+        const accent = it.accent || it.ribbon || it.stripe || it.trim || "#38f2ff";
+        const btnTxt = equipped ? "穿戴中" : owned ? "换上" : `解锁 · ✦ ${it.cost}`;
+        return `
+          <div class="sbgr-card${equipped ? " on" : ""}">
+            <div class="sbgr-head">
+              <span class="sbgr-sw" style="background:${swatch};box-shadow:inset 0 0 0 2px rgba(4,7,16,.55),0 0 0 1.5px ${accent}"></span>
+              <span class="sbgr-name">${it.name}</span>
+            </div>
+            <div class="sbgr-trait">${it.trait}</div>
+            <button type="button" class="sbgr-btn${equipped ? " on" : owned ? " own" : ""}" data-gr-slot="${sl.id}" data-gr-id="${it.id}" ${equipped || !canBuy ? "disabled" : ""}>${btnTxt}</button>
+          </div>
+        `;
+      }).join("");
+      return `
+        <div class="sbgr-row">
+          <div class="sbgr-slot">${iconSvg(sl.icon)}<span>${sl.label}</span></div>
+          <div class="sbgr-list">${cards}</div>
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="sbgr-wrap">
+        <div class="sbgr-summary">当前外观搭配：<strong>${activeTraits}</strong></div>
+        ${rows}
+      </div>
+    `;
+    container.querySelectorAll("[data-gr-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (this.buyOrEquip(btn.dataset.grSlot, btn.dataset.grId)) onRefresh();
+      });
+    });
+  }
+}

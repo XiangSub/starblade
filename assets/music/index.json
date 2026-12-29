@@ -1,0 +1,301 @@
+{
+ "city": {
+  "explore": {
+   "file": "city-explore.m4a",
+   "bpm": 84,
+   "start": 15.59,
+   "end": 61.3112,
+   "gain": 1.49
+  },
+  "battle": {
+   "file": "city-battle.m4a",
+   "bpm": 132,
+   "start": 4.34,
+   "end": 55.191,
+   "gain": 2.04
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "metro": {
+  "explore": {
+   "file": "machine-explore.m4a",
+   "bpm": 84,
+   "start": 4,
+   "end": 26.9705,
+   "gain": 1.86
+  },
+  "battle": {
+   "file": "machine-battle.m4a",
+   "bpm": 132,
+   "start": 33.5,
+   "end": 55.3275,
+   "gain": 2.24
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "wreck": {
+  "explore": {
+   "file": "storm-explore.m4a",
+   "bpm": 84,
+   "start": 3.97,
+   "end": 26.8396,
+   "gain": 2.52
+  },
+  "battle": {
+   "file": "nature-battle.m4a",
+   "bpm": 132,
+   "start": 14.86,
+   "end": 36.6677,
+   "gain": 1.91
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "garden": {
+  "explore": {
+   "file": "nature-explore.m4a",
+   "bpm": 84,
+   "start": 6.76,
+   "end": 40.89,
+   "gain": 1.55
+  },
+  "battle": {
+   "file": "storm-battle.m4a",
+   "bpm": 132,
+   "start": 31.32,
+   "end": 53.2004,
+   "gain": 2.2
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "park": {
+  "explore": {
+   "file": "machine-explore.m4a",
+   "bpm": 84,
+   "start": 4,
+   "end": 26.9705,
+   "gain": 1.86
+  },
+  "battle": {
+   "file": "city-battle.m4a",
+   "bpm": 132,
+   "start": 4.34,
+   "end": 55.191,
+   "gain": 2.04
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "temple": {
+  "explore": {
+   "file": "nature-explore.m4a",
+   "bpm": 84,
+   "start": 6.76,
+   "end": 40.89,
+   "gain": 1.55
+  },
+  "battle": {
+   "file": "nature-battle.m4a",
+   "bpm": 132,
+   "start": 14.86,
+   "end": 36.6677,
+   "gain": 1.91
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "prison": {
+  "explore": {
+   "file": "city-explore.m4a",
+   "bpm": 84,
+   "start": 15.59,
+   "end": 61.3112,
+   "gain": 1.49
+  },
+  "battle": {
+   "file": "machine-battle.m4a",
+   "bpm": 132,
+   "start": 33.5,
+   "end": 55.3275,
+   "gain": 2.24
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "clock": {
+  "explore": {
+   "file": "machine-explore.m4a",
+   "bpm": 84,
+   "start": 4,
+   "end": 26.9705,
+   "gain": 1.86
+  },
+  "battle": {
+   "file": "storm-battle.m4a",
+   "bpm": 132,
+   "start": 31.32,
+   "end": 53.2004,
+   "gain": 2.2
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "mirror": {
+  "explore": {
+   "file": "city-explore.m4a",
+   "bpm": 84,
+   "start": 15.59,
+   "end": 61.3112,
+   "gain": 1.49
+  },
+  "battle": {
+   "file": "storm-battle.m4a",
+   "bpm": 132,
+   "start": 31.32,
+   "end": 53.2004,
+   "gain": 2.2
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "power": {
+  "explore": {
+   "file": "storm-explore.m4a",
+   "bpm": 84,
+   "start": 3.97,
+   "end": 26.8396,
+   "gain": 2.52
+  },
+  "battle": {
+   "file": "machine-battle.m4a",
+   "bpm": 132,
+   "start": 33.5,
+   "end": 55.3275,
+   "gain": 2.24
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "beast": {
+  "explore": {
+   "file": "nature-explore.m4a",
+   "bpm": 84,
+   "start": 6.76,
+   "end": 40.89,
+   "gain": 1.55
+  },
+  "battle": {
+   "file": "city-battle.m4a",
+   "bpm": 132,
+   "start": 4.34,
+   "end": 55.191,
+   "gain": 2.04
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "library": {
+  "explore": {
+   "file": "machine-explore.m4a",
+   "bpm": 84,
+   "start": 4,
+   "end": 26.9705,
+   "gain": 1.86
+  },
+  "battle": {
+   "file": "nature-battle.m4a",
+   "bpm": 132,
+   "start": 14.86,
+   "end": 36.6677,
+   "gain": 1.91
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ },
+ "airship": {
+  "explore": {
+   "file": "storm-explore.m4a",
+   "bpm": 84,
+   "start": 3.97,
+   "end": 26.8396,
+   "gain": 2.52
+  },
+  "battle": {
+   "file": "storm-battle.m4a",
+   "bpm": 132,
+   "start": 31.32,
+   "end": 53.2004,
+   "gain": 2.2
+  },
+  "boss": {
+   "file": "city-boss.m4a",
+   "bpm": 148,
+   "start": 34.38,
+   "end": 60.4361,
+   "gain": 3.07
+  }
+ }
+}

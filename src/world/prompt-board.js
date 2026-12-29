@@ -1,0 +1,79 @@
+// 画面里的操作提示牌。各处把「现在能做什么」报上来，同一时刻只画最要紧的一块，免得字叠字、盖住主角和敌人。
+// 地名、物件名不走这里，用 landmark-art.js 的 nameplate。
+import { plate } from "./landmark-art.js";
+
+// 数字越大越要紧：会送命的 > 马上能打出的一击 > 能按的机关 > 敌人的弱点 > 自己的状态
+const RANK = { danger: 5, strike: 4, use: 3, weak: 2, status: 1 };
+const USE_RANK_IN_FIGHT = 1.5; // 打架时先看弱点，开箱开门靠后
+const FIGHT_RANGE = 420;
+const HERO = { side: 34, above: 74, below: 62, gap: 78 };
+const KEEP_MARGIN = 40; // 换牌的迟滞：别的牌子要近出这么多才换，免得两块来回闪
+const PLATE_GAP = 24; // 两块牌子上下至少隔这么远
+const EDGE = 18;
+const CORNER = { w: 388, h: 316 }; // 左上角的血条和任务卡
+const MAP_CORNER = { w: 290, h: 215 }; // 右下角的小地图
+const HINT_BAR = 140; // 最下面一行按键说明
+const TEACH_TIMES = 5, TEACH_GAP = 4; // 教学类的话说过几次就够了；几秒内反复冒出来只算一次
+
+const inFight = game => game.enemies.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - game.player.x, e.y - game.player.y) < FIGHT_RANGE);
+const isCovered = game => game.duelIntro?.active || game.world?.lesson?.active || game.world?.mapOpen || game.world?.isModalOpen?.() || game.world?.down > 0;
+
+export class PromptBoard {
+  constructor() { this.offers = []; this.names = []; this.shown = null; this.taughtAt = {}; }
+
+  // 这一帧已经画出来的地名牌，提示牌要让开
+  reserve(x, y, halfWidth) { this.names = [...this.names, { x, y, halfWidth }]; }
+
+  // key 相同就当作同一块牌子，倒计时这类每帧变字的要自己给 key。teach 是「教你怎么玩」的话，学会了就不再说
+  offer({ kind, text, key = text, x, y, color, ratio, cue, teach }) {
+    this.offers = [...this.offers, { kind, text, key, x, y, color, ratio, cue, teach }];
+  }
+
+  isLearned(game, { teach, key }) { return !!teach && key !== this.shown && (game.world?.save?.tips?.[teach] || 0) >= TEACH_TIMES; }
+
+  // 记下这一帧画的是哪块；教学类的新冒出来一次，就在存档里记一次
+  remember(game, best) {
+    const fresh = best?.teach && best.key !== this.shown, save = game.world?.save;
+    this.shown = best?.key ?? null;
+    if (!fresh || !save) return;
+    const since = game.time - (this.taughtAt[best.teach] ?? -Infinity); // 重新开局时间会归零，倒退了也算隔得够久
+    if (since >= 0 && since < TEACH_GAP) return;
+    this.taughtAt = { ...this.taughtAt, [best.teach]: game.time };
+    save.tips = { ...save.tips, [best.teach]: (save.tips?.[best.teach] || 0) + 1 };
+  }
+
+  pick(game) {
+    const fight = inFight(game), p = game.player;
+    const rank = o => (o.kind === "use" && fight ? USE_RANK_IN_FIGHT : RANK[o.kind]);
+    const distance = o => Math.hypot(o.x - p.x, o.y - p.y) - (o.key === this.shown ? KEEP_MARGIN : 0);
+    const order = (a, b) => rank(b) - rank(a) || distance(a) - distance(b);
+    return this.offers.filter(o => this.isOnScreen(game, o) && !this.isLearned(game, o)).sort(order)[0] || null;
+  }
+
+  isOnScreen(game, { x, y }) {
+    return Math.abs(x - game.camX) * game.camScale < game.viewW / 2 && Math.abs(y - game.camY) * game.camScale < game.viewH / 2;
+  }
+
+  // 不出屏幕、不压左上角的卡片和小地图；挡到主角就挪到脚下
+  place(game, offer, halfWidth) {
+    const p = game.player, s = game.camScale, halfW = game.viewW / 2, halfH = game.viewH / 2;
+    const w = halfWidth * s + EDGE, sx = Math.max(w, Math.min(game.viewW - w, halfW + (offer.x - game.camX) * s));
+    const x = game.camX + (sx - halfW) / s;
+    const top = sx - w < CORNER.w ? CORNER.h : EDGE;
+    const bottom = game.viewH - (sx + w > game.viewW - MAP_CORNER.w ? MAP_CORNER.h : HINT_BAR);
+    const fit = y => game.camY + (Math.max(top, Math.min(bottom, halfH + (y - game.camY) * s)) - halfH) / s;
+    const y = fit(offer.y);
+    const hitsHero = Math.abs(x - p.x) < halfWidth + HERO.side && y > p.y - HERO.above && y < p.y + HERO.below;
+    const clear = hitsHero ? fit(p.y + HERO.gap) : y;
+    const name = this.names.find(o => Math.abs(o.x - x) < o.halfWidth + halfWidth && Math.abs(o.y - clear) < PLATE_GAP);
+    return { x, y: name ? fit(name.y + PLATE_GAP) : clear };
+  }
+
+  draw(ctx, game) {
+    const best = game.mode === "playing" && !isCovered(game) ? this.pick(game) : null;
+    this.offers = [];
+    this.remember(game, best);
+    if (best) plate(ctx, game, best, halfWidth => this.place(game, best, halfWidth));
+    this.names = [];
+  }
+}

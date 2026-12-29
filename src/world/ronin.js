@@ -1,0 +1,255 @@
+import { characterStore } from "../characters.js";
+import { ink } from "../combat-art.js";
+import { computeHeroAnim, mixHex } from "./hero-anim.js";
+import { WEAPON_ART } from "./hero-weapons.js";
+import { drawArm, drawFist, drawLeg } from "./hero-limbs.js";
+import { TAU, OUTLINE, hexRgba, metalGradient, fillRim, panelLine, polyPath } from "./art-style.js";
+
+const FIGURE_SCALE = 1.08; // 城里和试炼场一样大：连帽子约 72 个世界单位，别的东西都照这个身高画（docs/ART_DIRECTION.md）
+const BLACK = "#050817", ICE = "#dcf9ff", GOLD = "#ffcc75";
+
+// The head and torso stay upright. Only the sword arm tracks the full aim circle.
+function head(g, character, hat, light, bloom, flash) {
+  const hood = character.look.hat === "hood", oni = character.look.hat === "horns";
+  const trim = hat?.style && hat.style !== "straw" ? hat.accent : light;
+  const lacquer = flash ? ICE : hat?.style && hat.style !== "straw" ? hat.color : character.hat;
+  const visor = hood ? "M-2 -1L4 0L3 2L0 2ZM7 0L11 -2L9 1L7 2Z" : "M-4 -1L11 -2L7 1L2 2Z";
+  if (bloom) {
+    ink(g, visor, light, light, 1.8);
+    if (!hood && !oni) ink(g, "M-18 -3Q-4 -6 18 -4", null, trim, 1.2);
+    window.__STARBLADE_MASK_EXPR__?.drawOnMask?.(g, true);
+    return;
+  }
+  ink(g, "M-10 -6L7 -8L11 -2L10 5L6 10L-6 7L-12 2Z", BLACK, BLACK, 2);
+  ink(g, "M-5 1L5 4L10 2L7 9L3 10L-4 6Z", "#46546d");
+  ink(g, "M1 4L5 6L8 4L6 9L4 9Z", "#101625");
+  ink(g, visor, light);
+  ink(g, hood ? "M1 0L3 1M8 1L9 0" : "M0 0L8 -1", null, ICE, 0.95);
+  if (hood) {
+    ink(g, "M-15 7Q-10 0 -14 -7L-19 -16Q5 -22 14 -5L11 6L9 -3L3 -5L-3 -3L-6 6L-2 12Z", lacquer, BLACK, 2);
+    ink(g, "M-19 -16Q5 -22 14 -5Q3 -14 -7 -11L-3 -9L-11 -8Z", "#d5d9ff");
+    ink(g, "M-14 -7L-7 -11L4 -10L-7 -3L-10 5L-10 -3Z", "#7666b2");
+    ink(g, "M-11 10L-6 -2L3 -6L10 -4L12 1", null, trim, 1.6);
+    ink(g, "M2 -14Q-1 -7 7 -8Q0 -3 0 -11Z", GOLD);
+    ink(g, "M-6 -4L-2 -5L-4 9L-8 14L-6 4L-10 8Z", ICE);
+  } else if (oni) {
+    ink(g, "M-17 9L-13 0L-11 -12L-4 -16L6 -15L13 -6L12 -2L5 -3L-3 -4L-7 10Z", lacquer, BLACK, 2);
+    ink(g, "M-17 7L-13 -6L-6 -4L-9 7ZM-11 -11L-4 -16L5 -15L-2 -12L-4 -6Z", "#9c2841");
+    ink(g, "M-14 0L-8 2M-16 4L-9 6M-10 -10L-4 -15L6 -14", null, trim, 1.3);
+    ink(g, "M4 -3Q-9 -6 -12 -22Q-4 -10 4 -10Q12 -13 15 -22Q16 -10 4 -3Z", GOLD, BLACK, 1.5);
+    ink(g, "M-12 -22Q-4 -10 4 -10L4 -8Q-5 -10 -12 -22M4 -3L8 -8L4 -13L0 -8Z", trim);
+    ink(g, "M-4 1L1 5L3 8L-1 7ZM10 2L11 7L7 8Z", ICE);
+  } else {
+    ink(g, "M-22 -2L-3 -15L2 -15L21 -4Q5 -1 -22 -2Z", lacquer, BLACK, 2.2);
+    ink(g, "M-22 -2L-3 -15L2 -15L-9 -6L1 -9L-2 -5Z", "#516582");
+    ink(g, "M-22 -2L-3 -15H2L14 -8L1 -13L-3 -13Z", ICE);
+    ink(g, "M-10 -6L-2 -13L-5 -6M4 -6L1 -13L11 -6", null, "#879cb9", 0.7);
+    ink(g, "M-22 -2Q-5 -7 21 -4L7 -3L-13 -2Z", trim);
+    ink(g, "M-3 -14L0 -17L3 -14L0 -11Z", GOLD, BLACK, 0.7);
+    ink(g, "M-12 -2L-9 -1L-11 6L-15 10L-13 2Z", light);
+  }
+  window.__STARBLADE_MASK_EXPR__?.drawOnMask?.(g, false);
+}
+
+function mantle(g, pose, pal, character, ribbon, light, player, face) {
+  g.save();
+  g.translate(-3, -13);
+  g.scale(1 + pose.capeFlow * 0.023, 1);
+  g.rotate(-pose.sway * 0.033 + pose.capeFlow * 0.015);
+  const cloth = metalGradient(g, -32, 20, 2, 1, pal.cloak.color,
+    mixHex(pal.cloak.color, character.coat, 0.42), character.coat);
+  ink(g, "M4 0Q-10 -4 -18 6T-38 17L-25 18L-31 25L-18 22L-21 30Q-8 24 5 10Z", pal.cloak.edge, BLACK, 2);
+  ink(g, "M4 0Q-10 -4 -18 6T-38 17Q-21 19 -11 9L-17 17L-5 9Z", cloth);
+  ink(g, "M-32 16L-21 11L-12 2L-17 10ZM-28 23L-15 17L-21 22Z", light);
+  ink(g, "M-20 28L-7 14L-11 21Z", pal.cloak.color);
+  // Let the simulated scarf chain pull the loose end, keeping the knot at the collar.
+  const tip = player.scarf?.at(-1);
+  if (tip) {
+    const drag = Math.max(-1, Math.min(1, (player.x - tip.x) * face / 48));
+    g.rotate(Math.max(-0.6, Math.min(0.6, (player.y - tip.y) / 72)));
+    g.scale(1 + drag * 0.17, 1);
+  }
+  g.rotate(-pose.sway * 0.04);
+  ink(g, "M-2 -2Q-13 1 -21 -6Q-31 -15 -49 -5L-38 -6L-44 -1Q-33 -5 -25 -1Q-13 8 -2 3Z", ribbon, BLACK, 1.4);
+  ink(g, "M-46 -6Q-32 -14 -21 -6L-14 -1Q-28 -9 -33 -6L-30 -8Z", "#fff2de");
+  ink(g, "M-4 0Q-17 0 -24 6L-37 8L-24 9Q-13 4 -4 5Z", ribbon);
+  g.restore();
+}
+
+// 腰上挂什么跟兵器走：太刀才有刀鞘，双刃是两个短鞘，别的兵器什么都不挂
+function sheath(g, kind, sc) {
+  if (kind === "katana") {
+    ink(g, "M4 -3L-34 10L-33 13L6 1Z", sc.color, BLACK, 1.6);
+    ink(g, "M-33 10L-14 4", null, sc.stripe);
+    ink(g, "M-32 9L-31 13M-29 8L-28 12", null, GOLD, 1.5);
+  } else if (kind === "twin") for (const y of [0, 5]) {
+    g.save(); g.translate(0, y);
+    ink(g, "M2 -2L-19 5L-18 8L4 1Z", sc.color, BLACK, 1.5);
+    ink(g, "M-17 4.4L-16 7.4", null, GOLD, 1.4);
+    g.restore();
+  }
+}
+
+function torso(g, pal, character, ribbon, light) {
+  ink(g, "M-10 -13L6 -16L12 -8L6 2L10 10L-3 7L-12 15L-9 6L-20 11L-10 -2Z", character.coat, BLACK, 2);
+  ink(g, "M-5 -10L6 -14L11 -9L2 0L-4 0L4 -9Z", pal.armor.light);
+  ink(g, "M-9 -4L6 0L7 3L-10 1Z", ribbon, BLACK, 1);
+  ink(g, "M-1 0L2 -2L4 1L1 3Z", GOLD);
+  ink(g, "M-12 10L-6 2L-3 3ZM6 -12L7 -9L3 -5Z", light);
+  ink(g, "M-14 -18L-2 -17L11 -14L6 -10L-8 -12Z", ribbon, BLACK, 1.3);
+  ink(g, "M-10 -17L8 -14L-1 -14Z", ICE);
+}
+
+// 近身这边的护肩，盖在手臂上面
+function shoulderGuard(g, pal, light) {
+  const armor = metalGradient(g, -12, -14, 1, 0, pal.armor.light, pal.armor.mid, pal.armor.dark);
+  ink(g, "M-18 -5L-13 -14L-5 -14L-1 -9L-6 -4Z", armor, BLACK, 1.7);
+  ink(g, "M-18 -5L-13 -14L-5 -14L-2 -10L-11 -11Z", pal.armor.light);
+  ink(g, "M-15 -9L-12 -13H-6M-12 -6L-5 -6", null, light, 1.4);
+}
+
+const MAIN_SHOULDER = [5, -10], NEAR_SHOULDER = [-10, -9];
+
+// 另一只手该放哪：握同一根柄、拿另一件、拉弦，或者空着自然摆
+function offHand(rig) {
+  const { hold, hand: [x, y], angle, draw, relaxed, run, phase } = rig, along = d => [x + Math.cos(angle) * d, y + Math.sin(angle) * d];
+  if (hold.off === "string") return draw > 0.05 ? along(20 - draw * 24 - hold.grip) : [-7 + Math.cos(phase) * 5 * run, 6];
+  if (hold.off === "top") { const c = Math.cos(angle), n = Math.sin(angle); return [x + c * 20 + n * 13, y + n * 20 - c * 13]; }
+  if (typeof hold.off === "number") return along(hold.off);
+  if (hold.off === "own") return [lerpTo(4, -4, relaxed) + Math.cos(phase + Math.PI) * 5 * run, 3 + relaxed * 3];
+  return [-8 + Math.cos(phase + Math.PI) * 6 * run, 5];
+}
+const lerpTo = (a, b, k) => a + (b - a) * k;
+
+function drawWeapon(g, anim, light, bloom, t, [x, y], angle, hand = 0) {
+  const { pose, weaponId, rig } = anim;
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.scale(pose.weaponScale, pose.weaponScale * (Math.abs(rig.flip) < 0.2 ? 0.2 * Math.sign(rig.flip || 1) : rig.flip));
+  g.translate(-rig.hold.grip, 0);
+  if (bloom) g.globalAlpha *= 0.42 + pose.glow * 0.23;
+  (WEAPON_ART[weaponId] || WEAPON_ART.katana)(g, t, light, { draw: rig.draw, spin: rig.spin, hand });
+  if (!hand) window.__STARBLADE_WEAPON_TINT__?.drawOnWeapon?.(g, weaponId, t, bloom);
+  g.restore();
+}
+
+function drawBody(g, game, anim, bloom) {
+  const { pose, pal } = anim, p = game.player;
+  const character = characterStore.getActive(), eq = game.world?.gear?.getEquipped?.();
+  const accent = pal.skinId === "kage_cyan" ? character.accent : pal.skin.accentHex;
+  const flash = p.hitFlash > 0 || (p.invuln > 0 && Math.floor(game.time * 24) % 2 === 0);
+  const light = flash ? "#ffffff" : p.energy >= 100 ? GOLD : accent;
+  const ribbon = eq?.cloak && eq.cloak.id !== "cloak_indigo" ? eq.cloak.ribbon :
+    character.id === "yuki" ? "#cab6ff" : character.id === "shura" ? "#ef1c41" : "#ff3656";
+  const { rig, aim } = anim, t = game.time, armed = !p.chainsawThrown;
+  const scale = FIGURE_SCALE * pose.scale;
+  // 各拿一件的兵器：出拳、出刃时左右手轮流
+  const own = rig.hold.off === "own", rest = offHand(rig), [main, off] = own && rig.punch ? [[rest[0] + 6, rest[1] - 3], rig.hand] : [rig.hand, rest];
+  const offAngle = own ? (rig.punch ? rig.angle : lerpTo(aim + rig.hold.guard + 0.35, rig.hold.rest + 1.5, rig.relaxed)) : rig.angle, mainAngle = own && rig.punch ? aim + 0.3 : rig.angle;
+  const raised = Math.sin(mainAngle) < -0.52; // 举高或扛在肩上时，兵器在头后面，不从脸上穿过去
+  const weapon = () => { if (armed) drawWeapon(g, anim, light, bloom, t, main, mainAngle); };
+  const second = () => { if (armed && own) drawWeapon(g, anim, light, bloom, t, off, offAngle, 1); };
+  const skull = () => { g.save(); g.translate(3, -22 + pose.hatLift); g.rotate(pose.hatTilt + aim * 0.16); g.scale(0.93, 0.93); head(g, character, eq?.hat, light, bloom, flash); g.restore(); };
+  g.save();
+  g.lineJoin = "round";
+  g.globalAlpha *= pose.alpha;
+  g.scale(scale * pose.turn * pose.scaleX, scale);
+  g.rotate(pose.downRot);
+  const hipY = -1 + pose.bobY * 0.7;
+  if (!bloom) { drawLeg(g, [4, hipY], rig.feet[1], light, true); drawLeg(g, [-4, hipY + 0.5], rig.feet[0], light, false); }
+  g.translate(0, pose.bobY - 5);
+  g.rotate(pose.bodyRot);
+  if (!bloom) { mantle(g, pose, pal, character, ribbon, light, p, anim.face); if (armed) sheath(g, rig.hold.sheath, pal.scabbard); torso(g, pal, character, ribbon, light); }
+  second();
+  if (!bloom) drawArm(g, NEAR_SHOULDER, off, pal, 1);
+  if (!bloom) shoulderGuard(g, pal, light);
+  if (raised) weapon();
+  if (!bloom) drawArm(g, MAIN_SHOULDER, main, pal, 1);
+  skull();
+  if (!raised) weapon();
+  if (!bloom && rig.hold.move !== "punch") { drawFist(g, main, mainAngle); drawFist(g, off, own ? offAngle : rig.angle); }
+  g.restore();
+}
+
+export function drawRonin(g, game, bloom) {
+  const p = game.player, anim = computeHeroAnim(game, p, game.time);
+  const { pose } = anim;
+  g.save();
+  g.translate(p.x + pose.offsetX, p.y + pose.offsetY);
+  if (!bloom) {
+    const y = 25;
+    g.save();
+    g.translate(0, y);
+    g.scale(1, 0.3);
+    const shade = g.createRadialGradient(0, 0, 2, 0, 0, 51);
+    shade.addColorStop(0, "#010412ed");
+    shade.addColorStop(0.6, "#0104129a");
+    shade.addColorStop(1, "#01041200");
+    g.fillStyle = shade;
+    g.fillRect(-51, -51, 102, 102);
+    g.restore();
+    if (pose.state !== "down") for (let i = 0; i < p.maxDashes; i++) {
+      g.save();
+      g.translate((i - (p.maxDashes - 1) / 2) * 17, y + 14);
+      ink(g, "M-6 -1L8 -1L5 2H-9Z", i < p.dashes ? "#53faff" : "#52617d", BLACK, 1.3);
+      g.restore();
+    }
+  }
+  if (p.parryActive > 0) {
+    g.save();
+    g.rotate(p.aimAngle);
+    const radius = 42;
+    g.beginPath(); g.arc(0, 0, radius, -1.35, 1.35);
+    g.strokeStyle = GOLD; g.lineWidth = bloom ? 9 : 5; g.stroke();
+    g.strokeStyle = ICE; g.lineWidth = 1.6; g.stroke();
+    g.translate(radius, 0);
+    ink(g, "M-6 0L0 -11L7 0L0 11Z", ICE, GOLD, 2);
+    g.restore();
+  }
+  if (p.plungeZ > 0) {
+    g.translate(0, -p.plungeZ);
+  }
+  if (p.lowSliding) {
+    const slideFace = (p.lowSlideDirX ?? Math.cos(p.aimAngle || 0)) >= 0 ? 1 : -1;
+    g.translate(0, 7);
+    g.rotate(slideFace * -0.26);
+    g.scale(1.16, 0.70);
+  }
+  drawBody(g, game, anim, bloom);
+  g.restore();
+}
+
+// 单独画主角（标题页用）：脚底在原点，面朝左，慢慢呼吸。用替身，不碰正在玩的主角
+const figures = new WeakMap();
+export function drawHeroFigure(g, game, time) {
+  if (!figures.has(game)) figures.set(game, { ...game._makePlayer(), x: 0, y: 0, vx: 0, vy: 0, scarf: [], maxDashes: 0, aimAngle: Math.PI + 0.62, bladeSide: 1 });
+  const player = figures.get(game), stage = Object.create(game, { player: { value: player }, world: { value: null }, time: { value: time } });
+  g.save();
+  g.translate(0, -29);
+  drawBody(g, stage, computeHeroAnim(stage, player, time), false);
+  g.restore();
+}
+
+// Capture a single tinted pose per dash. The trail can outlive the dash or a weapon swap.
+const dashFrames = new WeakMap();
+export function dashSilhouette(game, color) {
+  const p = game.player, last = dashFrames.get(game);
+  if (last && last.player === p && last.color === color && p.dashTimer <= last.remaining) {
+    last.remaining = p.dashTimer;
+    return last.canvas;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 240;
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  ctx.translate(120, 120);
+  ctx.scale(0.625, 0.625);
+  drawBody(ctx, game, computeHeroAnim(game, p, game.time), false);
+  ctx.restore();
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 240, 240);
+  dashFrames.set(game, { player: p, remaining: p.dashTimer, canvas, color });
+  return canvas;
+}

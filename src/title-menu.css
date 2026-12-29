@@ -1,0 +1,214 @@
+/* The rooftop poster keeps its left third clear for the title and menu. */
+#title-overlay, #armory-overlay {
+  --signal: #f42145;
+  --paper: #fff9f0;
+  --line: #d9e3ff42;
+}
+#title-overlay { justify-content: flex-start; backdrop-filter: none; overflow: hidden; padding: 0 6.5vw; background: linear-gradient(90deg,#06091570,transparent 40%); }
+#title-overlay .title-card {
+  position: relative; z-index: 1; display: flex; flex-direction: column;
+  align-items: flex-start; width: 34vw;
+}
+#title-overlay .title-kicker {
+  display: flex; align-items: center; gap: 8px; color: #d7d8df; font-weight: 900;
+  font-size: max(11px,1.4vh); letter-spacing: .28em;
+}
+.title-kicker::before {
+  content: "";
+  display: block; width: 3.8em; height: .9em; transform: skew(-25deg);
+  background: linear-gradient(90deg,var(--signal) 60%,transparent 60% 66%,var(--signal) 66% 80%,transparent 80% 86%,var(--signal) 86%);
+}
+#title-overlay .game-title, #title-overlay .game-title span {
+  display: block; color: var(--paper); white-space: nowrap; line-height: 1.02;
+}
+#title-overlay .game-title {
+  margin: 2.1vh 0 0 -.025em; font-size: min(11.8vh,7.5vw);
+  transform: skewX(-12deg); letter-spacing: -.028em; font-weight: 1000;
+  -webkit-text-stroke: .023em; text-shadow: .035em .035em #d41539;
+}
+#title-overlay .game-title span {
+  margin: 1.2vh 0 0 .32em; font: 1000 .151em/1.05 Arial,sans-serif;
+  letter-spacing: .205em; text-shadow: none; -webkit-text-stroke: .045em;
+}
+#title-overlay .game-tagline {
+  line-height: 1.65; margin: 2.6vh 0 0; color: #acb3c5; font-size: max(12px,1.65vh);
+  font-weight: 500; letter-spacing: .12em;
+}
+/* Unlockable title themes replace the English subtitle with a full edition name. */
+#title-overlay.ice-title-theme { --signal: #0b82ad; }
+#title-overlay.furnace-title-theme { --signal: #d9481c; }
+#title-overlay:is(.ice-title-theme,.furnace-title-theme) .game-title span {
+  font-size: .145em; letter-spacing: .12em;
+}
+#title-overlay:is(.ice-title-theme,.furnace-title-theme) .title-card {
+  background: none !important; box-shadow: none !important;
+}
+.title-menu { display: grid; gap: .6vh; margin: 6.6vh 0 0 -1.1vw; }
+.title-menu button {
+  position: relative; isolation: isolate; width: min(25vw,42vh); height: 6.1vh;
+  border: 0; background: transparent; color: #afb3c4; cursor: pointer;
+  font: inherit; font-size: max(16px,2.5vh); font-weight: 750;
+  text-align: left; padding: 0 0 0 2.7vw; letter-spacing: .12em;
+  transition: color .12s,padding-left .12s; outline-offset: 3px;
+}
+.title-menu button::before {
+  content: ""; position: absolute; left: 1.25vw; top: 45%;
+  width: .33em; height: .33em; background: currentColor; transform: rotate(45deg);
+}
+.title-menu .selected { color: #fff; padding-left: 3.3vw; font-weight: 900; }
+.title-menu .selected::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; transform: skew(-21deg);
+  background: linear-gradient(90deg,var(--signal) 1.4%,transparent 1.4% 2.4%,var(--signal) 2.4% 64%,color-mix(in srgb,var(--signal) 72%,#060819) 94%,transparent 94% 95%,var(--signal) 95% 98%,transparent 98% 99%,var(--signal) 99%);
+}
+.title-menu .selected::before {
+  width: .53em; height: .53em; top: 38%; background: none;
+  border: solid currentColor; border-width: .13em .13em 0 0;
+}
+#title-hero-badge {
+  display: flex; align-items: center; cursor: pointer; margin-top: 4.8vh; gap: 1.3vh;
+}
+#title-hero-badge img {
+  width: 6.4vh; height: 6.4vh; object-fit: cover;
+  clip-path: polygon(18% 0,100% 0,82% 100%,0 100%);
+}
+#title-hero-badge strong { display: block; letter-spacing: .04em; font-weight: 900; font-size: max(12px,1.62vh); }
+#title-hero-badge span, #title-hero-badge em { display: block; margin-top: 2px; font-weight: 700; font-size: max(11px,1.4vh); color: #babfd2; }
+#title-hero-badge em { font-style: normal; padding-left: 10px; border-left: 1px solid var(--line); }
+#title-hero-badge:hover em { color: #fff; }
+#title-overlay .title-footline { align-items: center; margin-top: 3.8vh; font-size: max(11px,1.32vh); }
+#title-overlay .title-progress { width: 100%; gap: .6vh 1vw; font-size: max(11px,1.4vh); }
+#title-overlay .title-progress button { color: var(--paper); }
+.menu-keys kbd { margin: 0 .25em; color: #c4c9da; font: inherit; border-radius: 2px; }
+
+/* The selector and extras share one scroll area. Difficulty is always within reach. */
+#armory-overlay { padding: 0; background: #080b18; backdrop-filter: none; }
+#armory-overlay .armory-modal {
+  width: 100%; height: 100%; max-height: none;
+  border: 0; border-radius: 0; background: #090d1a; box-shadow: none;
+}
+.armory-modal .meta-body { padding: 0; min-height: 0; scrollbar-color: #737888 #090d1a; }
+.armory-modal .meta-head, .armory-modal .meta-foot {
+  padding: 1.8vh 3.8vw; border-color: var(--line); background: #090c17;
+  align-items: center; gap: 2vw;
+}
+.armory-modal .up-title { border-left: .26em solid var(--signal); padding-left: .48em; font-size: 3.4vh; color: var(--paper); }
+.armory-modal .up-kicker { display: none; }
+.armory-modal .meta-balance { background: none; border: none; }
+.armory-modal .loadout-row { margin-right: auto; }
+.armory-modal .loadout-label { color: #d0d5de; width: auto; font-size: max(12px,1.55vh); }
+.armory-modal .meta-foot button {
+  min-width: 0; border-radius: 0; box-shadow: none; letter-spacing: .05em;
+  background: transparent; border: 1px solid var(--line); padding: .85vh 1.1vw;
+  color: #ccd1da; font-size: max(12px,1.6vh);
+}
+.armory-modal .meta-foot button:hover, .armory-modal .meta-foot .active { border-color: #fff; color: #fff; }
+.armory-modal #btn-armory-close {
+  padding: 1.15vh 3.2vw; font-size: max(14px,1.85vh); color: #fff;
+  border: 0; background: var(--signal); clip-path: polygon(7% 0,100% 0,93% 100%,0 100%);
+}
+#armory-extras { max-width: min(1200px,90vw); margin: auto; min-height: 100%; padding: 4vh 0; }
+.loadout-stage {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-columns: 33% 34% 33%;
+  height: 100%; min-height: 420px;
+  background: radial-gradient(ellipse at 50% 30%,#1f253b,#080a17 72%);
+}
+.loadout-stage::before, .loadout-stage::after {
+  position: absolute; content: ""; inset: 0; z-index: -1;
+}
+.loadout-stage::before {
+  background: linear-gradient(110deg,#8e0f37,#fa2347 24%,transparent 24% 24.5%,#f22446 24.5% 24.8%,transparent 24.8% 75%,#da163f 75% 75.4%,transparent 75.4% 76%,#f22446 76%,#77092b);
+}
+.loadout-stage::after {
+  background: linear-gradient(transparent 42%,#080b18 86%),radial-gradient(#07081855 18%,transparent 21%) 0 0/9px 9px;
+}
+.pilot-side, .relic-side {
+  display: grid; grid-template-rows: 64% auto 1fr; align-items: start;
+  padding: 0 0 0 3.8vw; min-width: 0;
+}
+.relic-side { padding: 0 3.8vw 0 0; text-align: right; }
+.loadout-stage canvas { width: 115%; height: 100%; object-fit: contain; }
+#pilot-poster { margin-left: -12%; object-position: center bottom; mask-image: linear-gradient(#000 77%,transparent); }
+#relic-poster { margin-left: -4%; filter: drop-shadow(0 1.4vh 1.2vh #04061688); }
+.pilot-name, .relic-name { position: relative; display: flex; align-items: center; gap: 1.4vh; }
+.pilot-name img { width: 6.9vh; height: 6.9vh; clip-path: polygon(16% 0,100% 0,84% 100%,0 100%); }
+.relic-name { flex-direction: column; align-items: flex-end; gap: 0; }
+.loadout-stage strong {
+  display: block; font-size: min(3.9vh,2.3vw); font-weight: 900;
+  color: var(--paper); transform: skew(-9deg); line-height: 1.25;
+}
+.pilot-name span, .relic-name span {
+  display: block; margin-top: .7vh; color: #ff6a80;
+  font-weight: 750; font-size: max(12px,1.8vh); letter-spacing: .07em;
+}
+.loadout-stage p { color: #c8cbda; margin: 1.7vh 0 0; font-size: max(12px,1.65vh); line-height: 1.75; }
+.picker-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.picker-stage h3 {
+  display: flex; align-items: center; gap: 1.2vw; color: #dfe2ef;
+  font-size: max(13px,1.85vh); letter-spacing: .22em; margin: 0 0 2.5vh;
+}
+.picker-stage h3::before, .picker-stage h3::after { content: ""; width: 5vw; height: 1px; background: var(--line); }
+#char-picker, #weapon-picker { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.2vh .24vw; margin-bottom: 5vh; }
+#weapon-picker { grid-template-columns: repeat(5,1fr); margin: 0; }
+.picker-stage .pick-pill {
+  --size: min(5.95vw,11vh); --edge-color: #747b96;
+  position: relative; isolation: isolate; display: flex; flex-direction: column;
+  width: var(--size); padding: 0; gap: .7vh; box-shadow: none;
+  border: 0; border-radius: 0; background: none; font-size: max(10px,1.35vh);
+}
+#char-picker .pick-pill { --size: min(9.7vw,17vh); font-size: max(12px,1.65vh); }
+.picker-stage .pick-pill::before, .picker-stage .pick-pill::after {
+  content: ""; position: absolute; inset: 0 0 auto; height: var(--size);
+  z-index: -1; background: var(--edge-color); clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+.picker-stage .pick-pill::after { transform: scale(.96); background: #12182b; }
+.picker-stage .pick-pill:hover, .picker-stage .pick-pill:focus-visible { --edge-color: white; color: white; }
+.picker-stage .pick-pill.active { --edge-color: #fff; color: #fff; }
+.picker-stage .pick-pill.active::after { background: #e31b43; transform: scale(.92); }
+.picker-stage img, .picker-stage .pick-pill .ic {
+  width: var(--size); height: var(--size); padding: 26%; color: inherit;
+}
+.picker-stage img { padding: 0; object-fit: cover; clip-path: polygon(50% 4%,96% 50%,50% 96%,4% 50%); }
+.picker-stage .active img { clip-path: polygon(50% 9%,91% 50%,50% 91%,9% 50%); }
+.picker-stage .pick-pill .ic { filter: none; }
+.armory-modal .meta-foot .pick-pill.active { background: #f4214533; border-color: #ff526e; box-shadow: none; }
+
+/* Match the upgrade and mode lists to the equipment screen. */
+#armory-extras .armory-section-title { color: var(--paper); font-size: max(14px,1.6vh); }
+#armory-extras .talent-card {
+  display: grid; grid-template-columns: auto 1fr; align-items: center;
+  padding: 1.3vh 1vw; gap: .55vh .6vw;
+  border: 0; border-radius: 0; border-top: 1px solid var(--line);
+  background: linear-gradient(120deg,#ffffff0b,transparent);
+}
+#armory-extras .talent-top { display: contents; }
+#armory-extras .talent-ic { grid-area: 1 / 1; color: var(--paper); width: 22px; height: 22px; border: 0; background: none; }
+#armory-extras .ic { filter: none; }
+#armory-extras .talent-name { grid-area: 1 / 2; font-size: max(14px,1.55vh); }
+#armory-extras .talent-rank { grid-area: 3 / 1 / 4 / 3; justify-self: end; color: #d2d5e2; }
+#armory-extras .talent-eff { grid-area: 3 / 1 / 4 / 3; padding-right: 4.5em; }
+#armory-extras .talent-desc { grid-area: 2 / 1 / 3 / 3; min-height: 2.8em; }
+#armory-extras .talent-buy {
+  grid-column: 1 / 3; background: #191d2d; color: #8a91a5; border-radius: 0;
+  border-left: 3px solid transparent;
+}
+#armory-extras .talent-buy:enabled { background: #47172a; color: #fff; border-left-color: var(--signal); }
+#armory-extras .talent-buy:enabled:hover { background: #d5193c; }
+#armory-extras .armory-section button {
+  border: 1px solid var(--line); border-radius: 0; color: #d9deea;
+  background: transparent; box-shadow: none; padding: 1vh 1vw;
+}
+#armory-extras .armory-section button:hover { border-color: #fff; color: white; }
+#armory-extras .legacy-title-btns, #armory-extras .armory-modes { display: contents; }
+#armory-extras .armory-section:last-child { display: flex; gap: 1vh .55vw; flex-wrap: wrap; }
+#armory-extras :is(.armory-section-title, .daily-row, .sbwk-row) { flex-basis: 100%; margin: 0; }
+#armory-extras .armory-section:last-child { margin-top: 3vh; }
+#armory-overlay :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#armory-overlay .picker-stage .pick-pill:focus-visible { outline: none; text-decoration: underline; text-underline-offset: .3em; }
+
+/* Reward badges are inserted after load. Keep their SVGs at text size. */
+#title-ice-title-badge .ic { width: 14px; height: 14px; }
+@media (max-height: 800px) {
+  #title-overlay:is(.ice-has-title, .dynasty-has-mask, :has(.title-progress:not(.hidden))) .title-menu { margin-top: 3vh; }
+  #title-overlay:is(.ice-has-title, .dynasty-has-mask, :has(.title-progress:not(.hidden))) #title-hero-badge { margin-top: 2vh; }
+}
