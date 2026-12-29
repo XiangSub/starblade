@@ -28,3 +28,8 @@ s.update({ quality: "auto" }); assert.deepEqual([s.data.autoQuality, s.data.qual
 const key = [...store.keys()][0], old = q => { const d = { ...JSON.parse(store.get(key)), quality: q }; delete d.autoQuality; store.set(key, JSON.stringify(d)); return new SettingsStore().data; };
 assert.equal(old("high").autoQuality, true, "旧设置里的默认高画质没有改成自动"); assert.deepEqual([old("low").autoQuality, old("low").quality], [false, "low"], "旧设置里自己选的低画质被改了");
 console.log("顺畅检查通过：144 赫兹下位置和姿势都均匀；连续掉帧才降一档；玩家自己选的档位不动。");
+
+// 宠物跟在肩膀旁边，任何时候都不挡住主角（身体大约左右 26、上 50 下 26）
+const { companionSpot } = await import("../src/companion.js");
+for (const side of [-1, 1]) for (let phase = 0; phase < 7; phase += 0.1) { const [x] = companionSpot({ x: 0, y: 0 }, side, phase); assert.ok(Math.abs(x) - 18 > 26, `宠物压在主角身上：离中线 ${x.toFixed(0)}`); assert.equal(Math.sign(x), side); }
+console.log("宠物检查通过：不会挡住主角。");

@@ -57,6 +57,11 @@ export function getDrone(id) {
   return DRONES.find(d => d.id === id) || DRONES[1];
 }
 
+// 跟在背后的肩膀旁边上下浮动。以前绕着主角转圈，转到上面会盖住脸，看着像穿模
+export function companionSpot({ x, y }, side, phase) {
+  return [x + side * (62 + Math.cos(phase) * 5), y - 30 + Math.sin(phase) * 8];
+}
+
 export class DroneStore {
   constructor() {
     this.data = this._load();
@@ -131,6 +136,7 @@ export class CompanionController {
     this.y = game.player.y - 36;
     this.angle = 0;
     this.orbit = 0;
+    this.side = -1; // 跟在主角背后哪一边
     this.primaryCd = 0.6;
     this.secondaryCd = 1.2;
     this.healCd = 10;
@@ -141,6 +147,7 @@ export class CompanionController {
 
   reset() {
     this.angle = this.orbit = 0;
+    this.side = -1;
     const p = this.game.player;
     this.x = p.x - 44;
     this.y = p.y - 36;
@@ -165,10 +172,10 @@ export class CompanionController {
     const form = companionQuestStore.isForm2Active(cfg.id) ? 2 : 1;
     const stats = getCompanionFormStats(cfg.id, form) || {};
 
-    // Smooth elastic orbit flanking hero's shoulder
     this.orbit += dt * 2.1;
-    const tx = p.x + Math.cos(this.orbit) * 52;
-    const ty = p.y + Math.sin(this.orbit) * 44 - 8;
+    const aim = Math.cos(p.aimAngle);
+    if (Math.abs(aim) > 0.3) this.side = aim > 0 ? -1 : 1; // 朝正上正下瞄准时不来回换边
+    const [tx, ty] = companionSpot(p, this.side, this.orbit);
     this.x += (tx - this.x) * Math.min(1, dt * 8.5);
     this.y += (ty - this.y) * Math.min(1, dt * 8.5);
 

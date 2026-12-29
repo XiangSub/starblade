@@ -119,6 +119,7 @@ try {
   await page.click("#btn-open-hub");
   await page.waitForTimeout(300);
   await page.click('[data-tab="jukebox"]');
+  await page.click(".sbx-audio-labs > summary"); // 声音试验收在折叠栏里，先展开
   await page.waitForTimeout(200);
   const panel = await page.evaluate(() => {
     const el = document.getElementById("sbx-maiden-panel");
