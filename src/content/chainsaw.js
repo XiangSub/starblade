@@ -457,6 +457,7 @@ export const chainsaw = {
     ensureChainsawHooks(game);
     const p = game.player;
     if (!p || game.mode !== "playing") return;
+    window.__STARBLADE_SHEATHE__?.onPrimaryHoldStart?.("chainsaw");
     const st = getChainsawState(p);
     // V0219: Graze riposte launches the 2-loop boomerang chainsaw (works even when dry so catching refills to 100%!)
     if (p.riposte > 0 && !st.boomerang) {
@@ -564,7 +565,9 @@ export const chainsaw = {
         : isWallSliding
         ? CHAINSAW_WALL_CONFIG.slideFuelDrainPerSec
         : CHAINSAW_CONFIG.idleDrainPerSec * (p.moveMods?.sawIdle || 1);
-      const drainRate = overloading ? baseDrain * CHAINSAW_MASTERY_CONFIG.overloadFuelDrainMult : baseDrain;
+      const drainRate = (p.sheathe?.sawFreeFuelT || 0) > 0
+        ? 0
+        : (overloading ? baseDrain * CHAINSAW_MASTERY_CONFIG.overloadFuelDrainMult : baseDrain);
       st.fuel = Math.max(0, st.fuel - drainRate * dt);
       if (st.fuel <= 0) {
         st.fuel = 0;

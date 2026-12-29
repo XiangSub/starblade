@@ -97,9 +97,9 @@ try {
     // 攻击缓冲跳过
     w._startAreaEntry("harbor"); p.slashCd = 0; g.buffers.slash = 0.1; step(1);
     const skippedBySlash = { entryT: w.entryT, slashing: p.slashSwingTimer > 0 };
-    // 自然走完 1 秒后镜头回到基础近镜
+    // 自然走完后镜头慢慢回到基础近镜
     p.x = 420; p.y = 1720; p.vx = p.vy = 0; step(2); w.skipAreaEntry(); step(25);
-    w._startAreaEntry("harbor"); step(75);
+    w._startAreaEntry("harbor"); step(110);
     const afterEntry = { entryT: +w.entryT.toFixed(2), camScale: +g.camScale.toFixed(4), base: +base.toFixed(4), card: +w.card.toFixed(2) };
 
     // 5) 城外地图入口：地名/天气/光线与视图天气同步

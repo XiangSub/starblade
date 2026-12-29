@@ -1,6 +1,7 @@
 import { drawWalls } from "../content/warden-wall.js";
 import { drawBlink } from "../content/assassin.js";
 // V0096 双通道泛光渲染、竞技场底板、预警电报与地形道具绘制（从 src/game.js 拆分）
+import { drawBarrel } from "../world/barrel-art.js";
 import { drawSpreadWarning } from "../content/spread.js";
 import { drawShapeCue } from "../a11y-shapes.js";
 import { drawTitleScene } from "../title-scene.js";
@@ -399,42 +400,12 @@ export const renderWorldMethods = {
       ctx.restore();
     }
 
-    // 2. Volatile Plasma Explosive Barrels (统一漫改粗墨描边 + 橙金高危爆裂罐)
+    // 2. Volatile Plasma Explosive Barrels （立着的红油桶）
     for (const br of this.barrels) {
       const pulse = 0.78 + Math.sin(this.time * 7 + br.x) * 0.22;
       ctx.save();
       ctx.translate(br.x, br.y);
-      if (this._drawProp(ctx, "barrel", br, isBloom, pulse)) { ctx.restore(); continue; }
-      if (isBloom) {
-        ctx.fillStyle = "#ff5c33";
-        ctx.globalAlpha = 0.6 * pulse;
-        ctx.beginPath(); ctx.arc(0, 0, br.r * 0.85, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.fillStyle = "rgba(4,7,16,0.5)";
-        ctx.beginPath(); ctx.ellipse(2, 6, br.r * 1.05, br.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(0, 0, br.r, 0, Math.PI * 2);
-        ctx.fillStyle = br.hitFlash > 0 ? "#ffffff" : "#2c131d";
-        ctx.fill();
-        ctx.strokeStyle = "#050817";
-        ctx.lineWidth = 5;
-        ctx.stroke();
-        ctx.strokeStyle = br.hitFlash > 0 ? "#ffffff" : "#ff5c33";
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-        // 顶部警戒斜纹与高能核心
-        ctx.fillStyle = "#f5c451";
-        ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#050817"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.strokeStyle = "#ff5c33";
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(-9, -9); ctx.lineTo(9, 9);
-        ctx.moveTo(9, -9); ctx.lineTo(-9, 9);
-        ctx.stroke();
-        ctx.fillStyle = "#fff8dc";
-        ctx.globalAlpha = pulse;
-        ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
-      }
+      drawBarrel(ctx, br, pulse, isBloom);
       ctx.restore();
     }
   },

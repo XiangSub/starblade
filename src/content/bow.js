@@ -643,6 +643,7 @@ export function startBowDraw(game) {
   ensureBowHooks(game);
   const p = game?.player;
   if (!p || game.mode !== "playing" || game.weapon?.id !== "bow") return null;
+  window.__STARBLADE_SHEATHE__?.onPrimaryHoldStart?.("bow");
   const st = getBowState(p);
   if (st.drawing) return st;
   st.drawing = true;
@@ -690,7 +691,11 @@ export function fireBowShot(game, opts = {}) {
   const routeDamageMult = sniper ? BOW_SNIPER_PERFECT_DAMAGE_MULT : 1;
   const routeSpeedMult = (sniper ? BOW_SNIPER_SPEED_MULT : 1) * (mods.bowSpeed || 1);
   const routeLifeMult = sniper ? BOW_SNIPER_LIFE_MULT : 1;
-  const effectiveDamageMult = +(ev.damageMult * routeDamageMult).toFixed(4);
+  const firstBow = !!p.sheathe?.bowFirstDraw;
+  if (firstBow) p.sheathe.bowFirstDraw = false;
+  const bowDmgBonus = firstBow ? 1.3 : 1;
+  const bowForcePierce = firstBow;
+  const effectiveDamageMult = +(ev.damageMult * routeDamageMult * bowDmgBonus).toFixed(4);
   const typeCol = BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc";
   const spawnDist = 24;
   const makeArrow = ({ angle, speed, damage, pierce, radius, extra = {} }) => ({
@@ -708,12 +713,12 @@ export function fireBowShot(game, opts = {}) {
     const count = ev.perfect ? BOW_SCATTER_PERFECT_COUNT : BOW_SCATTER_COUNT;
     const spread = ev.perfect ? BOW_SCATTER_PERFECT_SPREAD : BOW_SCATTER_SPREAD;
     const speed = Math.round(ev.speed * BOW_SCATTER_SPEED_MULT * routeSpeedMult);
-    const perDamage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * BOW_SCATTER_DAMAGE_MULT));
+    const perDamage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * bowDmgBonus * BOW_SCATTER_DAMAGE_MULT));
     arrows = [];
     for (let i = 0; i < count; i++) {
       const t = count <= 1 ? 0 : (i / (count - 1) - 0.5) * 2;
       const angle = aim + t * spread;
-      arrows.push(makeArrow({ angle, speed, damage: perDamage, pierce: ev.perfect, radius: ev.perfect ? 7 : 5, extra: { scatterIndex: i, scatterCount: count, iceChill: 1.2 } }));
+      arrows.push(makeArrow({ angle, speed, damage: perDamage, pierce: ev.perfect || bowForcePierce, radius: ev.perfect ? 7 : 5, extra: { scatterIndex: i, scatterCount: count, iceChill: 1.2 } }));
     }
     const center = arrows[Math.floor(count / 2)];
     info = {
@@ -725,8 +730,8 @@ export function fireBowShot(game, opts = {}) {
     };
   } else if (arrowType === "hook") {
     const speed = Math.round(ev.speed * BOW_HOOK_SPEED_MULT * routeSpeedMult);
-    const damage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * BOW_HOOK_DAMAGE_MULT));
-    const arrow = makeArrow({ angle: aim, speed, damage, pierce: ev.perfect, radius: ev.perfect ? 8 : 6, extra: { hookPull: true } });
+    const damage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * bowDmgBonus * BOW_HOOK_DAMAGE_MULT));
+    const arrow = makeArrow({ angle: aim, speed, damage, pierce: ev.perfect || bowForcePierce, radius: ev.perfect ? 8 : 6, extra: { hookPull: true } });
     arrows = [arrow];
     info = {
       ok: true, type: "bow_shot", arrowType, arrowTypeName: BOW_ARROW_TYPE_NAMES[arrowType], time: game.time,
@@ -736,7 +741,7 @@ export function fireBowShot(game, opts = {}) {
     };
   } else if (arrowType === "return") {
     const speed = Math.round(ev.speed * BOW_RETURN_SPEED_MULT * routeSpeedMult);
-    const damage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * BOW_RETURN_DAMAGE_MULT));
+    const damage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * bowDmgBonus * BOW_RETURN_DAMAGE_MULT));
     const arrow = makeArrow({
       angle: aim, speed, damage, pierce: true, radius: ev.perfect ? 8 : 6,
       extra: { bowReturning: false, bowOutTimer: 0, bowOutMax: BOW_RETURN_OUT_TIME, bowSpeed: speed, bowHits: 0, life: 2.4 * routeLifeMult },
@@ -750,8 +755,8 @@ export function fireBowShot(game, opts = {}) {
     };
   } else {
     const speed = Math.round(ev.speed * routeSpeedMult);
-    const damage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult));
-    const arrow = makeArrow({ angle: aim, speed, damage, pierce: ev.perfect, radius: ev.perfect ? 9 : 6, extra: { iceChill: ev.perfect ? 2.2 : 1.6 } });
+    const damage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * bowDmgBonus));
+    const arrow = makeArrow({ angle: aim, speed, damage, pierce: ev.perfect || bowForcePierce, radius: ev.perfect ? 9 : 6, extra: { iceChill: (ev.perfect || bowForcePierce) ? 2.2 : 1.6 } });
     arrows = [arrow];
     info = {
       ok: true, type: "bow_shot", arrowType: "ice", arrowTypeName: BOW_ARROW_TYPE_NAMES.ice, time: game.time,
@@ -1048,9 +1053,10 @@ export const bow = {
     if (!st.drawing) return;
     if (game.lmbDown) {
       const before = st.drawTime, guard = p.moveMods?.bowGuard || 0;
-      // 攻速只让拉弓变快，拉满后的完美窗口照常走，不会跟着缩短
+      const firstDrawSpd = p.sheathe?.bowFirstDraw ? 2.0 : 1.0;
+      // 攻速与初拔迅矢只让拉弓变快，拉满后的完美窗口照常走，不会跟着缩短
       st.drawTime = before < BOW_DRAW_TIME
-        ? Math.min(BOW_DRAW_TIME, before + Math.max(0, dt) * (p.moveMods?.bowDraw || 1) * p.atkSpeedMult)
+        ? Math.min(BOW_DRAW_TIME, before + Math.max(0, dt) * (p.moveMods?.bowDraw || 1) * p.atkSpeedMult * firstDrawSpd)
         : Math.min(BOW_MAX_DRAW_HOLD, before + Math.max(0, dt));
       if (guard && before < BOW_DRAW_TIME && st.drawTime >= BOW_DRAW_TIME) p.invuln = Math.max(p.invuln || 0, guard); // 蓄满那一刻短暂无敌
     } else {

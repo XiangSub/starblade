@@ -78,6 +78,7 @@ export function drawGuideMarker(ctx, x, y, kind, size = 8, color = null, opts = 
   c.restore();
 }
 
+const PICK_UP = key => `首领倒下了，去捡起掉在地上的「${key.name}」`;
 const CH1_OUTCOME = {
   ch1_01: "倒下后从这里满血起身",
   ch1_02: "打开通往码头首领的路",
@@ -226,25 +227,25 @@ export class GuideSystem {
         obj = {
           kind: "main", phase: "chapter1",
           tag: `主线 第一章 · 第 ${cur.step} / 10 步`,
-          title: cur.title,
+          title: spot.lord ? `捡起${spot.name}` : cur.title,
           where: `${zoneName}`,
-          how: left ? `${cur.hint}（还差 ${left} 个）` : cur.hint,
+          how: spot.lord ? PICK_UP(spot) : left ? `${cur.hint}（还差 ${left} 个）` : cur.hint,
           outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
           reward: `+${cur.reward} 星尘`,
-          target, distance: dist(target),
+          target, distance: adv.fighting ? null : dist(target),
         };
       } else if (!s.done && s.keys.length < 4) {
         const key = KEYS.find(k => !s.keys.includes(k.id)) || KEYS[0];
         const zone = map.area(key.x, key.y);
         const zoneName = map.info(zone)?.name || "裂渊城";
         const lordName = unit(key.lord)?.name || "区域首领";
-        const target = { x: key.x, y: key.y };
+        const fallen = adv.droppedKey(key.id), target = { x: (fallen || key).x, y: (fallen || key).y };
         obj = {
           kind: "main", phase: "chapter2_keys",
           tag: "主线 第二章 · 四钥八封",
-          title: `夺取钥匙：${key.name}`,
+          title: fallen ? `捡起${key.name}` : `夺取钥匙：${key.name}`,
           where: `${zoneName}`,
-          how: `找到并击败镇守首领「${lordName}」，拾取掉落的「${key.name}」`,
+          how: fallen ? PICK_UP(key) : `找到并击败镇守首领「${lordName}」，拾取掉落的「${key.name}」`,
           outcome: `钥匙进度 ${s.keys.length}/4，解锁对应城门与通往城外的路`,
           reward: "钥匙 +1",
           target, distance: dist(target),
@@ -322,13 +323,13 @@ export class GuideSystem {
       } else if (!adv._has(map.id)) {
         const lord = map.lords[0];
         const lordName = unit(lord.lord)?.name || "区域首领";
-        const target = { x: lord.x, y: lord.y };
+        const fallen = adv.droppedKey(lord.id), target = { x: (fallen || lord).x, y: (fallen || lord).y };
         obj = {
           kind: "main", phase: "map_lord",
           tag: `当前地图目标 · ${map.name}`,
-          title: `击败首领：${lordName}`,
+          title: fallen ? `捡起${map.name}的封印` : `击败首领：${lordName}`,
           where: map.name,
-          how: "地图目标已完成，跟随金色菱形标记找到首领并击败它",
+          how: fallen ? `首领倒下了，去捡起掉在地上的「${map.name}」封印` : "地图目标已完成，跟随金色菱形标记找到首领并击败它",
           outcome: `拾取「${map.name}」封印带回裂渊城`,
           reward: "封印 ×1",
           target, distance: dist(target),

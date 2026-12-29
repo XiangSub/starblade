@@ -21,12 +21,14 @@ export const KEY_ACTIONS = Object.freeze([
 export const KEY_ACTION_MAP = Object.freeze(Object.fromEntries(KEY_ACTIONS.map(a => [a.id, a])));
 export const DEFAULT_KEYBINDS = Object.freeze(Object.fromEntries(KEY_ACTIONS.map(a => [a.id, a.code])));
 export const QUALITIES = Object.freeze([
+  { id: "auto", label: "自动（卡了就降一档）" },
   { id: "high", label: "高（原画质 + 泛光）" },
   { id: "medium", label: "均衡（1.25× 细节 + 泛光）" },
   { id: "low", label: "低（1× 细节、关闭泛光）" },
 ]);
 export const DEFAULT_SETTINGS = Object.freeze({
   quality: "high",
+  autoQuality: true, // 玩家自己选过档位就关掉
   shake: true,
   flash: true,
   minimalHud: true,
@@ -56,6 +58,8 @@ function sanitize(raw) {
   const out = { ...DEFAULT_SETTINGS, keybinds: { ...DEFAULT_KEYBINDS } };
   if (!raw || typeof raw !== "object") return out;
   if (["high", "medium", "low"].includes(raw.quality)) out.quality = raw.quality;
+  // 旧设置没有这一项：停在默认的高画质算没选过，选过均衡或低的照旧
+  out.autoQuality = typeof raw.autoQuality === "boolean" ? raw.autoQuality : out.quality === "high";
   for (const k of ["shake", "flash", "minimalHud", "mono", "aimAssist"]) if (typeof raw[k] === "boolean") out[k] = raw[k];
   if (Number.isFinite(Number(raw.aimAssistStrength))) out.aimAssistStrength = Math.max(0, Math.min(1, Number(raw.aimAssistStrength)));
   for (const b of AUDIO_BUSES) out[b.key] = clampVolume(raw[b.key], DEFAULT_AUDIO_SETTINGS[b.key]);
@@ -85,7 +89,10 @@ export class SettingsStore {
     for (const fn of this.listeners) fn(this.data);
   }
   update(patch) {
-    if ("quality" in patch && ["high", "medium", "low"].includes(patch.quality)) this.data.quality = patch.quality;
+    if (QUALITIES.some(q => q.id === patch.quality)) {
+      this.data.autoQuality = patch.quality === "auto";
+      this.data.quality = this.data.autoQuality ? "high" : patch.quality;
+    }
     for (const k of ["shake", "flash", "minimalHud", "mono", "aimAssist"]) if (typeof patch[k] === "boolean") this.data[k] = patch[k];
     if ("aimAssistStrength" in patch) {
       const v = Number(patch.aimAssistStrength);
@@ -93,6 +100,14 @@ export class SettingsStore {
     }
     for (const b of AUDIO_BUSES) if (b.key in patch) this.data[b.key] = clampVolume(patch[b.key], DEFAULT_AUDIO_SETTINGS[b.key]);
     this.save();
+  }
+  // 自动降一档；玩家自己选过或已经最低就不动
+  lowerQuality() {
+    const next = { high: "medium", medium: "low" }[this.data.quality];
+    if (!this.data.autoQuality || !next) return false;
+    this.data.quality = next;
+    this.save();
+    return true;
   }
   setKeybind(actionId, code) {
     if (!KEY_ACTION_MAP[actionId] || !code || code === "Escape") return false;

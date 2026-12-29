@@ -14,6 +14,7 @@ import { QuestBoard } from "./quests.js";
 import { HordeCarnageMode } from "./horde-mode.js";
 import { BlackMarketShop } from "./black-market.js";
 import { HighlightRecorder } from "./recorder.js";
+import { WeaponSheatheMode } from "./weapon-sheathe.js";
 import { WEAPONS } from "./weapons.js";
 
 function hookGameSystems(game, { companion, mutators, bossRush, telemetry, announcer, supplyDrops, quests, horde, market }) {
@@ -120,6 +121,7 @@ export function initStarbladeAddon() {
     const horde = new HordeCarnageMode(game);
     const market = new BlackMarketShop(game);
     const recorder = new HighlightRecorder(game);
+    const sheathe = new WeaponSheatheMode(game);
     hookGameSystems(game, { companion, mutators, bossRush, telemetry, announcer, supplyDrops, quests, horde, market });
 
     const gamepad = new GamepadController(game, (status, connected) => {

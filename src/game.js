@@ -24,6 +24,7 @@ import { renderEntityMethods } from "./game/render-entities.js";
 
 const DEFAULT_ARENA_W = 1440;
 const DEFAULT_ARENA_H = 860;
+const SHOUT_HEIGHT = 0.02; // 飘字占屏幕高度多少
 
 export class StarbladeGame {
   constructor(canvas, ui) {
@@ -238,6 +239,7 @@ export class StarbladeGame {
   // 换一张地图。world 提供碰撞、镜头目标和画面，留空就是原来的竞技场。
   setWorld(world, width = 1440, height = 860) {
     this.world = world;
+    document.body.classList.toggle("in-world", !!world); // 不在城里时没有任务指引，界面要写第几波
     this.arenaW = width;
     this.arenaH = height;
     this.vfx.setArena(width, height);
@@ -260,6 +262,7 @@ export class StarbladeGame {
     this.camScale = Math.max(0.78, Math.min(1.16, Math.min(fitX, fitY) * 1.12));
     // V0082：冒险模式镜头拉近，主角从约 8% 屏高提到约 12%；战斗时 Adventure 会再推近 7.5%
     if (this.world) this.camScale = Math.max(1.36, Math.min(2.55, this.viewH / VIEW_UNITS));
+    this.vfx.shoutSize = SHOUT_HEIGHT * this.viewH / this.camScale;
   }
 
   _bindEvents() {

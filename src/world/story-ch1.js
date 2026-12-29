@@ -63,15 +63,25 @@ export class StoryChapter1 {
   // 还没轮到打这个首领：它守着原地不主动追人
   isWaiting(lordId) { const s = this._ensureSave(); return !s.ch1Done && s.ch1Step + 1 < (LORD_STEPS[lordId] || 0); }
 
-  // 清场的步骤还差几个
-  get left() { const cur = this.current; return cur?.clear ? Math.max(0, cur.clear - (this.adv.save.ch1Cleared?.[cur.area] || 0)) : 0; }
+  // 这一步要清的区里还活着的巡逻
+  _patrols(area) { return this.game.enemies.filter(e => e.spec && e.hp > 0 && this.adv.map.area(e.spec[1], e.spec[2]) === area); }
 
-  // 该往哪走：先点存档点，再找这个区里最近的巡逻
+  // 清场的步骤还差几个。写的数比街上实有的多时按实有的算，不让人站着等怪重新出来
+  get left() {
+    const cur = this.current;
+    if (!cur?.clear) return 0;
+    const owed = Math.max(0, cur.clear - (this.adv.save.ch1Cleared?.[cur.area] || 0));
+    return this.adv.lesson?.active ? owed : Math.min(owed, this._patrols(cur.area).length);
+  }
+
+  // 该往哪走：打首领的步骤去它那里（钥匙掉了就去捡）；清场先点存档点，再找这个区里最近的巡逻
   get spot() {
     const cur = this.current, p = this.game.player, s = this.adv.save;
     const hasShrine = id => s.shrine === id || (s.visitedShrines || []).includes(id);
+    const lord = cur && Object.keys(LORD_STEPS).find(id => LORD_STEPS[id] === cur.step);
+    if (lord) return this.adv.droppedKey(lord) || cur;
     if (!cur?.clear || !this.left || (cur.shrine && !hasShrine(cur.shrine))) return cur;
-    const far = e => Math.hypot(e.x - p.x, e.y - p.y), foes = this.game.enemies.filter(e => e.spec && e.hp > 0 && this.adv.map.area(e.spec[1], e.spec[2]) === cur.area);
+    const far = e => Math.hypot(e.x - p.x, e.y - p.y), foes = this._patrols(cur.area);
     return foes.length ? foes.reduce((a, b) => (far(b) < far(a) ? b : a)) : cur;
   }
 
@@ -143,7 +153,7 @@ export class StoryChapter1 {
   }
 
   drawBelow(ctx, t) {
-    if (!this.isActive) return;
+    if (!this.isActive || this.adv.fighting) return; // 首领已经在打了，不用再标它原来站的地方
     const cur = this.spot, v = this.adv.view;
     if (!cur || !v.sees(cur.x, cur.y, 200)) return;
     ctx.save();

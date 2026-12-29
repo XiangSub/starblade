@@ -114,6 +114,7 @@ export const flowMethods = {
 
   startRun(isSandbox = false, daily = false, mode = "campaign", seed) {
     this.clock.reset();
+    this.autoQuality?.restart();
     this.audio?.setMusicZone?.(null);
     this.time = 0;
     if (this.world && mode !== "adventure") this.setWorld(null);
@@ -462,6 +463,7 @@ export const flowMethods = {
     const elapsed = Math.max(0, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     if (this.mode === "playing") {
+      this.autoQuality?.sample(elapsed);
       this.clock.advance(this, elapsed);
       this._syncHud();
       this._updateDirectionalThreats();

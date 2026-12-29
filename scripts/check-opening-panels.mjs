@@ -23,7 +23,7 @@ try {
   async function capture(name) {
     if (shots) await page.screenshot({ path: shots + "/" + name + ".png" });
   }
-  await page.addInitScript(() => { if (!localStorage.getItem("starblade_adventure_v1")) localStorage.setItem("starblade_adventure_v1", '{"lesson":"done"}'); }); // 不走新手教学
+  await page.addInitScript(() => { if (!localStorage.getItem("starblade_adventure_v1")) localStorage.setItem("starblade_adventure_v1", '{"ch1Step":2,"keys":["harbor"]}'); }); // 打过一些的旧存档：不走新手教学，仍要提示按键
   await page.goto("http://127.0.0.1:" + port + "/?seed=2734");
   await page.waitForFunction(() => window.__STARBLADE__);
   await page.evaluate(async () => {
@@ -56,7 +56,7 @@ try {
   await capture("objective");
   const hover = await page.evaluate(() => {
     const g = window.__STARBLADE__, guide = g.world.guide;
-    const top = guide._cardTop();
+    const top = 26;
     guide.cardSince = g.time - 12;
     g.mouseX = 110; g.mouseY = top + 8; g._render();
     const open = guide.cardBottom;

@@ -214,7 +214,7 @@ export class WeaponHeatTintEngine {
         g.stroke();
       } else {
         g.globalCompositeOperation = "source-over";
-        g.globalAlpha = clamp(prof.glowAlpha * 0.62 * pulse, 0.14, 0.62); // 留出刀身原来的线条
+        g.globalAlpha = clamp(prof.glowAlpha * 0.36 * pulse, 0.08, 0.36); // 只透一层热色，兵器本来的样子要认得出
         g.fillStyle = grad;
         g.fill();
 

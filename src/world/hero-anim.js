@@ -1,10 +1,9 @@
-// 主角的连续动作与过渡状态机：
-// 1) 最短弧角度插值 + 速度惯性滞后：待机 ↔ 奔跑拖刃 ↔ 战斗警戒之间顺滑流转，扛肩兵器走提腕弧线，不从头颈穿插；
-// 2) 攻击三段连续曲线：起手蓄力从上一帧真实握姿出发（零单帧 90° 跳变）→ 高速挥斩（记录角速度供刀身残影）→ 收招缓冲停顿；
-// 3) 连段衔接与攻后回移动：连招窗口内保留收招势，下一刀直接从上一刀末端顺势反挥；跑开时平滑回滑到奔跑携行姿势；
-// 4) 弓拉弦/松弦后坐力、链锯持续顶切震动、重拳左右交替扭身均有独立连续驱动。
+// 主角的连续动作与收拔刃过渡状态机：
+// 1) 收械/拔刃/持械全周期连续驱动：收械行走双臂自然摆动、太刀真入鞘/拔刀出鞘、背挂武器过肩摘挂与磁轨折叠、拳套胸前对撞点火、链锯拉绳启动；
+// 2) 最短弧角度插值 + 速度惯性滞后：待机、奔跑拖刃、战斗警戒之间顺滑流转；
+// 3) 攻击三段连续曲线：起手从上一帧真实握姿平滑蓄势（零单帧跳变）→ 高速挥斩（记录角速度驱动刀身拖影）→ 收招缓冲停顿衔接连段或回跑。
 import { skinStore, getSkin } from "../skins.js";
-import { HOLD } from "./hero-weapons.js";
+import { HOLD, STOW_SOCKET } from "./hero-weapons.js";
 
 export const HERO_ACTION_DEFS = Object.freeze([
   { id: "idle", label: "待机", frames: 6, fps: 8 },
@@ -60,7 +59,7 @@ function mixHex(a, b, t) {
   return "#" + c(ch(16)) + c(ch(8)) + c(ch(0));
 }
 
-// 八套涂装（含当前装备涂装）映射到主角装甲/披风/亮边配色
+// 八套涂装映射到主角装甲/披风/亮边配色
 export function heroSkinPalette(eq, skinId) {
   let skin;
   if (skinId && !skinStore?.data?.active) skin = getSkin(skinId);
@@ -90,7 +89,7 @@ export function heroSkinPalette(eq, skinId) {
 
 const animStates = new WeakMap();
 const SWING_TIME = 0.13, HEAVY_TIME = 0.22, DASH_TIME = 0.18, PARRY_TIME = 0.25, DOWN_TIME = 1.6, SWAP_TIME = 0.22;
-const READY_TIME = 1.45; // 出手后保持戒备的时间，之后自然过渡回肩扛/垂刃
+const READY_TIME = 1.45;
 const STRIDE = 84;
 const CHEST = [0, -10], GROUND = 24;
 
@@ -130,18 +129,16 @@ function currentAction(game, p, speed) {
   return speed > 25 ? ["run", 0] : ["idle", 0];
 }
 
-// 胸口半径坐标转手部目标点
 function handAt(angle, reach, yLift = 2.5) {
   return [CHEST[0] + Math.cos(angle) * reach, CHEST[1] + Math.sin(angle) * reach * 0.84 + yLift];
 }
 
-// 三段连续攻击轨迹：起手平滑蓄力（从上一帧真实位置出发，零瞬移）→ 高速鞭甩挥斩 → 惯性收招缓冲
+// 三段连续攻击轨迹：起手平滑蓄力 → 爆发鞭甩 → 收招缓冲
 function strikeContinuous(hold, k, aim, dir, heavy, fromAngle, fromHand, stage, outOfFuel) {
   const move = hold.move === "saw" && outOfFuel ? "smash" : hold.move;
   const swell = heavy ? 1.14 : 1.0;
 
   if (move === "thrust") {
-    // 磁轨星矛：蓄力收枪 -> 爆发贯刺 -> 停顿回撤
     const chamberHand = handAt(aim, hold.reach - 8.5, 2.5);
     const peakHand = handAt(aim, hold.reach + 11.5 * swell, 1.5);
     const settleHand = handAt(aim, hold.reach + 6.5 * swell, 2.0);
@@ -158,7 +155,6 @@ function strikeContinuous(hold, k, aim, dir, heavy, fromAngle, fromHand, stage, 
   }
 
   if (move === "punch") {
-    // 裂星重拳：蓄力扭肩 -> 直拳/勾拳爆发伸展 -> 收拳护颚
     const tilt = heavy ? -0.22 : (stage % 2 === 1 ? -0.1 : 0.08);
     const chamberHand = handAt(aim, hold.reach - 7.5, 2.5);
     const peakHand = handAt(aim + tilt, hold.reach + 9.5 * swell, 1.0);
@@ -185,7 +181,6 @@ function strikeContinuous(hold, k, aim, dir, heavy, fromAngle, fromHand, stage, 
     return { angle: lerpAngle(fromAngle, aim + Math.sin(k * 56) * 0.03, u), hand: mix2(fromHand, sawHand, u), peak: 0.4 };
   }
 
-  // sweep / smash：统一三段流畅曲线（蓄力回拉 -> 鞭甩切割 -> 惯性余势）
   const d = move === "smash" ? 1 : dir;
   const backSpan = (hold.from || 1.5) * (heavy ? 1.12 : 0.96);
   const fwdSpan = (hold.to || 1.1) * swell;
@@ -195,27 +190,23 @@ function strikeContinuous(hold, k, aim, dir, heavy, fromAngle, fromHand, stage, 
   const endHand = handAt(endAngle, hold.reach + 1.5, 3.0);
 
   if (k < 0.28) {
-    // 起手蓄力阶段（前 28%）：用二次缓入从上一帧真实角度平滑蓄势，确保单帧角变柔和丝滑
     const raw = k / 0.28;
     const u = raw * raw * (2 - raw);
     return { angle: lerpAngle(fromAngle, windAngle, u), hand: mix2(fromHand, windHand, u), peak: 0 };
   }
   if (k < 0.78) {
-    // 挥斩爆发阶段：显式沿挥刀方向扫过整段弧度，绝不反向抄近路
     const raw = (k - 0.28) / 0.50;
     const s = 1 - Math.pow(1 - raw, 3.1);
     const angle = windAngle + d * (backSpan + fwdSpan) * s;
     const reach = hold.reach + Math.sin(raw * Math.PI) * (heavy ? 5.2 : 3.6);
     return { angle, hand: handAt(angle, reach, 2.2), peak: Math.sin(raw * Math.PI) };
   }
-  // 收招惯性余势阶段：轻幅过冲后稳住，为下一段连击或回跑铺垫
   const u = (k - 0.78) / 0.22;
   const over = Math.sin(u * Math.PI * 0.5) * (heavy ? 0.13 : 0.08) * d * (1 - u * 0.35);
   const angle = endAngle + over;
   return { angle, hand: mix2(endHand, handAt(angle, hold.reach - 0.5, 3.0), u), peak: 0 };
 }
 
-// 跑步步态：落地后蹬，抬腿前摆；倒退步态反演
 function runningFeet(phase, dir, amount, side) {
   const a = phase + (side > 0 ? 0 : Math.PI), lift = Math.max(0, -Math.sin(a) * dir);
   return {
@@ -225,17 +216,384 @@ function runningFeet(phase, dir, amount, side) {
   };
 }
 
+// 计算收械/拔刃/归鞘时的精细手位、挂点归属（inSocket）、出鞘进度（extract）与折叠比例（collapse）
+function computeSheathePose(weaponId, sh, socket, runCarry, phase, breath, stepBob, activeHand, activeAngle, isSlash, p) {
+  const stow = sh ? clamp(sh.stow, 0, 1) : 0;
+  const sPhase = sh ? sh.phase : "drawn";
+  const firstDrawReady = !!(sh?.firstDrawReady || (weaponId === "katana" && p.iaijutsu?.ready));
+
+  // 默认：已完全拔出在手
+  if (!sh || (sPhase === "drawn" && stow <= 0.001)) {
+    return {
+      stow: 0, phase: "drawn", inSocket: false, stowedLook: false,
+      extract: 1, collapse: 1, blend: 0,
+      handOverride: null, offOverride: null, angleOverride: null,
+      socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+      firstDrawReady: false, clashSpark: 0,
+    };
+  }
+
+  // 收械时的自然空手摆臂位姿（待机垂手放松 / 奔跑反相摆臂；太刀居合蓄势时扶鞘按柄！）
+  const swing = Math.cos(phase) * 9.5 * runCarry;
+  const swingLift = Math.abs(Math.sin(phase)) * 2.2 * runCarry;
+  let freeMain = [
+    lerp(8.0, 5.5 + swing, runCarry),
+    lerp(5.0 + breath * 0.6, 3.2 - swingLift + stepBob * 0.4, runCarry),
+  ];
+  let freeOff = [
+    lerp(-7.5, -6.0 - swing, runCarry),
+    lerp(5.8 + breath * 0.5, 3.8 - swingLift + stepBob * 0.4, runCarry),
+  ];
+  if (weaponId === "katana" && firstDrawReady) {
+    // 居合就绪：左手轻扶鞘口、右手按在刀柄上，奔跑时半按柄随时拔刀
+    const holdAmt = lerp(0.95, 0.55, runCarry);
+    freeMain = mix2(freeMain, [socket.gripPos[0] + 0.5, socket.gripPos[1] + breath * 0.3], holdAmt);
+    freeOff = mix2(freeOff, [socket.offPos[0], socket.offPos[1] + breath * 0.25], holdAmt);
+  }
+
+  const drawK = 1 - stow; // 0 = 完全收械，1 = 完全拔出
+
+  // A. 太刀腰鞘（真·入鞘与滑出出鞘！）
+  if (socket.kind === "scabbard") {
+    if (sPhase === "stowed") {
+      return {
+        stow: 1, phase: "stowed", inSocket: true, stowedLook: true,
+        extract: 0, collapse: 1, blend: 1,
+        handOverride: freeMain, offOverride: freeOff, angleOverride: socket.inAngle,
+        socketBlendPos: socket.gripPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+        firstDrawReady, clashSpark: 0,
+      };
+    }
+    if (sPhase === "drawing") {
+      if (drawK < 0.28) {
+        // 阶段 1：右手迅速摸向刀柄、左手稳住鞘口
+        const u = smoothstep(drawK / 0.28);
+        return {
+          stow, phase: "drawing", inSocket: true, stowedLook: true,
+          extract: 0, collapse: 1, blend: 1,
+          handOverride: mix2(freeMain, socket.gripPos, u),
+          offOverride: mix2(freeOff, socket.offPos, u),
+          angleOverride: socket.inAngle,
+          socketBlendPos: socket.gripPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+          firstDrawReady, clashSpark: u > 0.7 ? (u - 0.7) / 0.3 : 0,
+        };
+      }
+      if (drawK < 0.72) {
+        // 阶段 2：沿鞘轴线向前上方抽出寒光刀刃（slide 同步传给裁剪窗口，保证刀刃只在鞘口前方显露）
+        const u = easeOutCubic((drawK - 0.28) / 0.44);
+        const slide = u * 22;
+        const gx = socket.gripPos[0] + Math.cos(socket.outAngle) * slide;
+        const gy = socket.gripPos[1] + Math.sin(socket.outAngle) * slide;
+        return {
+          stow, phase: "drawing", inSocket: true, stowedLook: false,
+          extract: u, clipLen: slide, collapse: 1, blend: 1,
+          handOverride: [gx, gy], offOverride: socket.offPos,
+          angleOverride: socket.inAngle,
+          socketBlendPos: [gx, gy], socketBlendAngle: socket.inAngle, socketScale: 1,
+          firstDrawReady, clashSpark: Math.sin(u * Math.PI),
+        };
+      }
+      // 阶段 3：出鞘完毕，顺势甩入战斗架势或直接衔接拔刀斩
+      const u = smoothstep((drawK - 0.72) / 0.28);
+      const outStart = [socket.gripPos[0] + Math.cos(socket.outAngle) * 20, socket.gripPos[1] + Math.sin(socket.outAngle) * 20];
+      return {
+        stow, phase: "drawing", inSocket: false, stowedLook: false,
+        extract: 1, collapse: 1, blend: 1 - u,
+        handOverride: isSlash ? null : mix2(outStart, activeHand, u),
+        offOverride: isSlash ? null : mix2(socket.offPos, activeHand, u * 0.5),
+        angleOverride: isSlash ? null : lerpAngle(-0.95, activeAngle, u),
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady, clashSpark: 0,
+      };
+    }
+    // sheathing：振血微甩 -> 刀尖对准鞘口 -> 刀刃滑入腰鞘 -> 咔嗒锁扣松手
+    const sk = stow;
+    if (sk < 0.26) {
+      const u = smoothstep(sk / 0.26);
+      const flickHand = [14, -2.5];
+      return {
+        stow, phase: "sheathing", inSocket: false, stowedLook: false,
+        extract: 1, collapse: 1, blend: u,
+        handOverride: mix2(activeHand, flickHand, u),
+        offOverride: mix2(freeOff, socket.offPos, u * 0.6),
+        angleOverride: lerpAngle(activeAngle, -0.18 + Math.sin(u * Math.PI) * 0.16, u),
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady: false, clashSpark: 0,
+      };
+    }
+    if (sk < 0.46) {
+      const u = smoothstep((sk - 0.26) / 0.20);
+      const alignPos = [socket.gripPos[0] + Math.cos(socket.outAngle) * 20, socket.gripPos[1] + Math.sin(socket.outAngle) * 20];
+      return {
+        stow, phase: "sheathing", inSocket: false, stowedLook: false,
+        extract: 1, collapse: 1, blend: 1,
+        handOverride: mix2([14, -2.5], alignPos, u),
+        offOverride: socket.offPos,
+        angleOverride: lerpAngle(-0.18, socket.inAngle, u),
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady: false, clashSpark: 0,
+      };
+    }
+    if (sk < 0.88) {
+      const u = smoothstep((sk - 0.46) / 0.42);
+      const ext = 1 - u;
+      const slide = ext * 22;
+      const gx = socket.gripPos[0] + Math.cos(socket.outAngle) * slide;
+      const gy = socket.gripPos[1] + Math.sin(socket.outAngle) * slide;
+      return {
+        stow, phase: "sheathing", inSocket: true, stowedLook: ext < 0.2,
+        extract: ext, clipLen: slide, collapse: 1, blend: 1,
+        handOverride: [gx, gy], offOverride: socket.offPos,
+        angleOverride: socket.inAngle,
+        socketBlendPos: [gx, gy], socketBlendAngle: socket.inAngle, socketScale: 1,
+        firstDrawReady: false, clashSpark: u > 0.85 ? (u - 0.85) / 0.15 : 0,
+      };
+    }
+    const u = smoothstep((sk - 0.88) / 0.12);
+    return {
+      stow, phase: "sheathing", inSocket: true, stowedLook: true,
+      extract: 0, collapse: 1, blend: 1,
+      handOverride: mix2(socket.gripPos, freeMain, u),
+      offOverride: mix2(socket.offPos, freeOff, u),
+      angleOverride: socket.inAngle,
+      socketBlendPos: socket.gripPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+      firstDrawReady: false, clashSpark: 1 - u,
+    };
+  }
+
+  // B. 双星影刃：腰侧双短鞘交叉拔刃/归鞘
+  if (socket.kind === "twin_scabbard") {
+    if (sPhase === "stowed") {
+      return {
+        stow: 1, phase: "stowed", inSocket: true, stowedLook: true,
+        extract: 0, collapse: 1, blend: 1,
+        handOverride: freeMain, offOverride: freeOff, angleOverride: socket.inAngle,
+        socketBlendPos: socket.gripPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+        firstDrawReady, clashSpark: 0,
+      };
+    }
+    if (sPhase === "drawing") {
+      if (drawK < 0.30) {
+        const u = smoothstep(drawK / 0.30);
+        return {
+          stow, phase: "drawing", inSocket: true, stowedLook: true,
+          extract: 0, collapse: 1, blend: 1,
+          handOverride: mix2(freeMain, socket.gripPos, u),
+          offOverride: mix2(freeOff, socket.offPos, u),
+          angleOverride: socket.inAngle,
+          socketBlendPos: socket.gripPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+          firstDrawReady, clashSpark: 0,
+        };
+      }
+      if (drawK < 0.72) {
+        const u = easeOutCubic((drawK - 0.30) / 0.42);
+        const slide = u * 16;
+        const mPos = [socket.gripPos[0] + Math.cos(socket.outAngle) * slide, socket.gripPos[1] + Math.sin(socket.outAngle) * slide];
+        const oPos = [socket.offPos[0] + Math.cos(socket.outAngle) * slide, socket.offPos[1] + Math.sin(socket.outAngle) * slide];
+        return {
+          stow, phase: "drawing", inSocket: true, stowedLook: false,
+          extract: u, clipLen: slide, collapse: 1, blend: 1,
+          handOverride: mPos, offOverride: oPos, angleOverride: socket.inAngle,
+          socketBlendPos: mPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+          firstDrawReady, clashSpark: Math.sin(u * Math.PI),
+        };
+      }
+      const u = smoothstep((drawK - 0.72) / 0.28);
+      return {
+        stow, phase: "drawing", inSocket: false, stowedLook: false,
+        extract: 1, collapse: 1, blend: 1 - u,
+        handOverride: isSlash ? null : mix2([15, -4], activeHand, u),
+        offOverride: isSlash ? null : mix2([8, 2], freeOff, u * 0.3),
+        angleOverride: isSlash ? null : lerpAngle(-0.6, activeAngle, u),
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady, clashSpark: 0,
+      };
+    }
+    const sk = stow;
+    if (sk < 0.42) {
+      const u = smoothstep(sk / 0.42);
+      return {
+        stow, phase: "sheathing", inSocket: false, stowedLook: false,
+        extract: 1, collapse: 1, blend: 1,
+        handOverride: mix2(activeHand, [14, -3], u),
+        offOverride: mix2(freeOff, [10, 2], u),
+        angleOverride: lerpAngle(activeAngle, socket.inAngle, u),
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady: false, clashSpark: 0,
+      };
+    }
+    if (sk < 0.85) {
+      const u = smoothstep((sk - 0.42) / 0.43);
+      const ext = 1 - u, slide = ext * 16;
+      const mPos = [socket.gripPos[0] + Math.cos(socket.outAngle) * slide, socket.gripPos[1] + Math.sin(socket.outAngle) * slide];
+      const oPos = [socket.offPos[0] + Math.cos(socket.outAngle) * slide, socket.offPos[1] + Math.sin(socket.outAngle) * slide];
+      return {
+        stow, phase: "sheathing", inSocket: true, stowedLook: ext < 0.2,
+        extract: ext, clipLen: slide, collapse: 1, blend: 1,
+        handOverride: mPos, offOverride: oPos, angleOverride: socket.inAngle,
+        socketBlendPos: mPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+        firstDrawReady: false, clashSpark: u > 0.82 ? 1 : 0,
+      };
+    }
+    const u = smoothstep((sk - 0.85) / 0.15);
+    return {
+      stow, phase: "sheathing", inSocket: true, stowedLook: true,
+      extract: 0, collapse: 1, blend: 1,
+      handOverride: mix2(socket.gripPos, freeMain, u),
+      offOverride: mix2(socket.offPos, freeOff, u),
+      angleOverride: socket.inAngle,
+      socketBlendPos: socket.gripPos, socketBlendAngle: socket.inAngle, socketScale: 1,
+      firstDrawReady: false, clashSpark: 1 - u,
+    };
+  }
+
+  // C. 裂星重拳：一直戴在双臂，收甲时自然垂摆卸压熄火；启拳时双拳胸前对撞迸出烈焰点火！
+  if (socket.kind === "sleeve") {
+    const hangAngle = lerp(1.18, 0.95 - Math.cos(phase) * 0.45, runCarry);
+    if (sPhase === "stowed") {
+      return {
+        stow: 1, phase: "stowed", inSocket: false, stowedLook: true,
+        extract: 1, collapse: 1, blend: 1,
+        handOverride: freeMain, offOverride: freeOff, angleOverride: hangAngle,
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady, clashSpark: 0,
+      };
+    }
+    if (sPhase === "drawing") {
+      if (drawK < 0.48) {
+        const u = smoothstep(drawK / 0.48);
+        return {
+          stow, phase: "drawing", inSocket: false, stowedLook: u < 0.65,
+          extract: 1, collapse: 1, blend: 1,
+          handOverride: mix2(freeMain, socket.clashMain, u),
+          offOverride: mix2(freeOff, socket.clashOff, u),
+          angleOverride: lerpAngle(hangAngle, -0.15, u),
+          socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+          firstDrawReady, clashSpark: u > 0.72 ? (u - 0.72) / 0.28 : 0,
+        };
+      }
+      const u = smoothstep((drawK - 0.48) / 0.52);
+      return {
+        stow, phase: "drawing", inSocket: false, stowedLook: false,
+        extract: 1, collapse: 1, blend: 1 - u,
+        handOverride: isSlash ? null : mix2(socket.clashMain, activeHand, u),
+        offOverride: isSlash ? null : mix2(socket.clashOff, [4, -4], u),
+        angleOverride: isSlash ? null : lerpAngle(-0.15, activeAngle, u),
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady, clashSpark: Math.max(0, 1 - u * 2.2),
+      };
+    }
+    const sk = stow;
+    if (sk < 0.42) {
+      const u = smoothstep(sk / 0.42);
+      return {
+        stow, phase: "sheathing", inSocket: false, stowedLook: u > 0.55,
+        extract: 1, collapse: 1, blend: 1,
+        handOverride: mix2(activeHand, [10, 6], u),
+        offOverride: mix2([4, -3], [-4, 7], u),
+        angleOverride: lerpAngle(activeAngle, 1.05, u),
+        socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+        firstDrawReady: false, clashSpark: 0,
+      };
+    }
+    const u = smoothstep((sk - 0.42) / 0.58);
+    return {
+      stow, phase: "sheathing", inSocket: false, stowedLook: true,
+      extract: 1, collapse: 1, blend: 1,
+      handOverride: mix2([10, 6], freeMain, u),
+      offOverride: mix2([-4, 7], freeOff, u),
+      angleOverride: lerpAngle(1.05, hangAngle, u),
+      socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+      firstDrawReady: false, clashSpark: 0,
+    };
+  }
+
+  // D. 背挂/腰挂兵器（重镰、磁轨星矛、霜鲸锚、熔锻战锤、冰弦弓、相位回旋刃、咆哮链锯）
+  const baseCollapse = socket.collapse || 1;
+  const curCollapse = lerp(baseCollapse, 1, smoothstep((drawK - 0.28) / 0.54));
+
+  if (sPhase === "stowed") {
+    return {
+      stow: 1, phase: "stowed", inSocket: true, stowedLook: true,
+      extract: 1, collapse: baseCollapse, blend: 1,
+      handOverride: freeMain, offOverride: freeOff, angleOverride: socket.angle,
+      socketBlendPos: socket.pos, socketBlendAngle: socket.angle, socketScale: socket.scale,
+      firstDrawReady, clashSpark: 0,
+    };
+  }
+  if (sPhase === "drawing") {
+    if (drawK < 0.34) {
+      // 阶段 1：主手伸向肩背/腰扣挂点抓握兵器柄
+      const u = smoothstep(drawK / 0.34);
+      return {
+        stow, phase: "drawing", inSocket: true, stowedLook: true,
+        extract: 1, collapse: baseCollapse, blend: 1,
+        handOverride: mix2(freeMain, socket.reachHand, u),
+        offOverride: freeOff,
+        angleOverride: socket.angle,
+        socketBlendPos: socket.pos, socketBlendAngle: socket.angle, socketScale: socket.scale,
+        firstDrawReady, clashSpark: 0,
+      };
+    }
+    // 阶段 2：挂点转手！兵器沿外扩弧线甩出展开（星矛伸展、链锯左手拉绳点火、弓点亮冰弦）
+    const u = easeOutCubic((drawK - 0.34) / 0.66);
+    const arcLift = Math.sin(u * Math.PI);
+    const handNow = isSlash
+      ? activeHand
+      : [lerp(socket.reachHand[0], activeHand[0], u) + 3.5 * arcLift, lerp(socket.reachHand[1], activeHand[1], u) - 4.5 * arcLift];
+    const angNow = isSlash ? activeAngle : lerpAngle(socket.angle, activeAngle, u);
+    let offNow = null;
+    if (socket.pullCord && u < 0.72) {
+      // 链锯专属：副手向后猛拉启动拉绳！
+      const tug = Math.sin((u / 0.72) * Math.PI);
+      offNow = [lerp(freeOff[0], -14, tug), lerp(freeOff[1], -3, tug)];
+    }
+    return {
+      stow, phase: "drawing", inSocket: false, stowedLook: u < 0.25,
+      extract: 1, collapse: curCollapse, blend: 1 - u,
+      handOverride: handNow, offOverride: offNow, angleOverride: angNow,
+      socketBlendPos: null, socketBlendAngle: null, socketScale: lerp(socket.scale, 1, u),
+      firstDrawReady, clashSpark: socket.pullCord || socket.collapse ? arcLift : 0,
+    };
+  }
+  // sheathing：先将兵器沿弧线优雅甩回背挂/腰扣 -> 挂扣锁合闪光 -> 双手自然垂回摆臂
+  const sk = stow;
+  if (sk < 0.66) {
+    const u = smoothstep(sk / 0.66);
+    const arcLift = Math.sin(u * Math.PI);
+    const handNow = [lerp(activeHand[0], socket.reachHand[0], u) + 3 * arcLift, lerp(activeHand[1], socket.reachHand[1], u) - 4 * arcLift];
+    return {
+      stow, phase: "sheathing", inSocket: false, stowedLook: u > 0.75,
+      extract: 1, collapse: lerp(1, baseCollapse, u), blend: u,
+      handOverride: handNow, offOverride: mix2(freeOff, freeOff, u),
+      angleOverride: lerpAngle(activeAngle, socket.angle, u),
+      socketBlendPos: null, socketBlendAngle: null, socketScale: lerp(1, socket.scale, u),
+      firstDrawReady: false, clashSpark: u > 0.85 ? (u - 0.85) / 0.15 : 0,
+    };
+  }
+  const u = smoothstep((sk - 0.66) / 0.34);
+  return {
+    stow, phase: "sheathing", inSocket: true, stowedLook: true,
+    extract: 1, collapse: baseCollapse, blend: 1,
+    handOverride: mix2(socket.reachHand, freeMain, u),
+    offOverride: freeOff,
+    angleOverride: socket.angle,
+    socketBlendPos: socket.pos, socketBlendAngle: socket.angle, socketScale: socket.scale,
+    firstDrawReady: false, clashSpark: Math.max(0, 1 - u * 2.5),
+  };
+}
+
 export function computeHeroAnim(game, p, t) {
   const st = stateFor(game, t);
   const weaponId = game.weapon?.id || "katana";
   const wm = WEAPON_MOTION[weaponId] || WEAPON_MOTION.katana;
   const hold = HOLD[weaponId] || HOLD.katana;
+  const socket = STOW_SOCKET[weaponId] || STOW_SOCKET.katana;
   const dt = clamp(t - st.lastT, 0, 0.1);
   const snap = st.fresh;
   st.lastT = t;
   st.fresh = false;
 
-  // 切换兵器：清掉上一把残余的收招停顿，并启动平滑拔刃过渡
   if (st.weaponId !== weaponId) {
     if (st.weaponId) {
       st.swapT = SWAP_TIME;
@@ -260,7 +618,6 @@ export function computeHeroAnim(game, p, t) {
   const liveSwingDir = -(p.bladeSide || 1) * face;
   const moveDir = (p.vx || 0) * face < -12 ? -1 : 1;
 
-  // 链锯持续顶切 / 冰弦弓拉弦与射出后坐力监测
   const sawing = weaponId === "chainsaw" && !!(p.chainsawState?.sawing && !p.chainsawState?.outOfFuel);
   const biting = sawing && !!p.chainsawState?.biting;
   const drawingBow = weaponId === "bow" && !!p.bowState?.drawing;
@@ -276,7 +633,6 @@ export function computeHeroAnim(game, p, t) {
     || (game.enemies || []).some(e => e.alert && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 380);
   st.ready = fighting ? READY_TIME : Math.max(0, st.ready - dt);
 
-  // 身体步态与速度惯性
   st.phase += speed * dt / STRIDE * TAU * moveDir;
   const run = go("run", state === "run" ? clamp(speed / 200, 0.45, 1) : 0, 14);
   const runCarry = go("runCarry", state === "run" ? clamp(speed / 210, 0, 1) : 0, 10);
@@ -289,7 +645,6 @@ export function computeHeroAnim(game, p, t) {
   const stepBob = -Math.abs(Math.sin(st.phase)) * 2.4 * run;
   const turn = go("turn", face, 24);
 
-  // 侦测新一次出手（上升沿或连段切步）：锁住这一刀的起点与方向，杜绝半途反转与单帧跳变
   const isSlash = state === "slash";
   const newSwing = isSlash && (snap || st.prevSwingTimer <= 0 || p.slashSwingTimer > st.prevSwingTimer + 0.012 || p.comboStep !== st.prevComboStep);
   if (newSwing) {
@@ -302,7 +657,6 @@ export function computeHeroAnim(game, p, t) {
     st.swingStage = comboStage(game, p);
     st.followT = 0;
   }
-  // 挥斩刚刚结束 -> 启动流畅收招缓冲，把末端握姿平滑交接回移动或下一段连击
   if (!snap && st.prevSwingTimer > 0 && p.slashSwingTimer <= 0 && !["dash", "parry", "hurt", "down"].includes(state)) {
     st.followDur = st.swingHeavy ? 0.34 : 0.22;
     st.followT = st.followDur;
@@ -313,7 +667,6 @@ export function computeHeroAnim(game, p, t) {
 
   const prog = isSlash ? clamp(1 - p.slashSwingTimer / Math.max(0.05, st.swingDur || SWING_TIME), 0, 1) : rawProg;
 
-  // 身体前倾、压低与弓/锯动作联动
   const lunge = isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
   let leanGoal = 0.14 * run * moveDir;
   if (state === "dash") leanGoal = (0.48 - prog * 0.18) * moveDir;
@@ -330,7 +683,6 @@ export function computeHeroAnim(game, p, t) {
   const lean = go("lean", leanGoal, isSlash ? 30 : 14);
   const crouch = go("crouch", isSlash ? 2.6 : state === "dash" ? 4.0 : state === "parry" ? 2.2 : sawBlend * 2.2, 18);
 
-  // 1) 基础非攻击握姿：待机 ↔ 奔跑顺势拖刃 ↔ 战斗警戒（全走最短弧 + 扛肩提腕弧线）
   const relaxed = go("relaxed", st.ready > 0 ? 0 : 1, st.ready > 0 ? 11 : 4.2);
   const strideSway = Math.sin(st.phase) * (hold.runSway || 0.08) * runCarry;
   const inertiaTilt = (-velLagX * 0.10 + velLagY * 0.07) * (0.35 + 0.65 * runCarry);
@@ -353,7 +705,6 @@ export function computeHeroAnim(game, p, t) {
         CHEST[1] + Math.sin(guardAngle) * hold.reach * 0.8 + 3.2 + stepBob * 0.45,
       ];
 
-  // 扛肩重兵器（镰/锚/锤）在待机扛肩 ↔ 高位战斗警戒之间仅约 35° 平缓提腕，顺滑无折返
   const shoulderArc = hold.shoulderCarry ? Math.sin(relaxed * Math.PI) : 0;
   let baseAngle = lerpAngle(guardAngle, carryAngle, relaxed);
   let baseHand = mix2(guardHand, carryHand, relaxed);
@@ -367,7 +718,6 @@ export function computeHeroAnim(game, p, t) {
   let directDrive = false;
   let swingPeak = 0;
 
-  // 2) 各战斗态平滑接管
   if (isSlash) {
     const s = strikeContinuous(
       hold, prog, aim, st.swingDir, st.swingHeavy,
@@ -376,7 +726,7 @@ export function computeHeroAnim(game, p, t) {
     targetAngle = s.angle;
     targetHand = s.hand;
     swingPeak = s.peak || 0;
-    directDrive = true; // 曲线自身已连续衔接起点，直接精准跟随避免相位滞后
+    directDrive = true;
     st.lastSlashEndAngle = targetAngle;
     st.lastSlashEndHand = targetHand;
   } else if (state === "parry") {
@@ -392,7 +742,6 @@ export function computeHeroAnim(game, p, t) {
     targetHand = [9, 5];
     followRate = 22;
   } else if (sawBlend > 0.02) {
-    // 咆哮链锯：按住顶切平滑前顶 + 高频引擎震颤，松手平滑落回携行位
     const vibA = Math.sin(t * 74) * (biting ? 0.036 : 0.014) * sawBlend;
     const vibX = Math.sin(t * 92) * (biting ? 1.6 : 0.7) * sawBlend;
     const sawGoalHand = handAt(aim, hold.reach + 6.5 - (biting ? 1.5 : 0) + vibX, 2.0);
@@ -400,28 +749,39 @@ export function computeHeroAnim(game, p, t) {
     targetHand = mix2(baseHand, sawGoalHand, sawBlend);
     followRate = 22;
   } else if (drawingBow || st.bowRecoil > 0) {
-    // 冰弦弓：拉弦平稳抬弓对准准星；放箭后轻微上扬后坐力再柔和落回移动位
     const rec = st.bowRecoil > 0 ? Math.sin((st.bowRecoil / 0.24) * Math.PI) : 0;
     targetAngle = aim - rec * 0.16;
     targetHand = handAt(targetAngle, hold.reach + 1.5 - rec * 2.5, 1.5 - rec * 1.8);
     followRate = drawingBow ? 20 : 14;
   } else if (st.followT > 0) {
-    // 攻击收尾缓冲：站定连段窗口内保势待发；开始奔跑则平滑加快滑回拖刃位
     const comboWaiting = (p.comboReset || 0) > 0.10 && speed < 140;
     const speedFactor = speed > 180 ? 1.55 : comboWaiting ? 0.72 : 1.0;
     st.followT = Math.max(0, st.followT - dt * speedFactor);
     const u = smoothstep(1 - st.followT / Math.max(0.05, st.followDur));
-    // 连段等待期间前 35% 稳住收刀末势，后 65% 平滑流回警戒/奔跑位
     const blendBack = comboWaiting ? smoothstep(Math.max(0, (u - 0.35) / 0.65)) : u;
     targetAngle = lerpAngle(st.lastSlashEndAngle, baseAngle, blendBack);
     targetHand = mix2(st.lastSlashEndHand, baseHand, blendBack);
     followRate = 16;
   }
 
-  // 3) 写入平滑角度与手位，并计算瞬时角速度（驱动高速挥刃动态残影）
+  // 收械/拔刃/归鞘过渡层：接管自由摆臂与挂点摸柄交接（不拦截冲刺/受击/倒地）
+  const allowSheathe = !["dash", "hurt", "down"].includes(state);
+  const sheathePose = computeSheathePose(
+    weaponId, allowSheathe ? p.sheathe : null, socket,
+    runCarry, st.phase, breath, stepBob, targetHand, targetAngle, isSlash, p
+  );
+  if (sheathePose.handOverride) {
+    targetHand = sheathePose.handOverride;
+    followRate = Math.max(followRate, 26);
+  }
+  if (sheathePose.angleOverride != null) {
+    targetAngle = sheathePose.angleOverride;
+    followRate = Math.max(followRate, 26);
+  }
+
   const prevRenderedAngle = st.angle ?? targetAngle;
   let angle, handX, handY;
-  if (snap || directDrive) {
+  if (snap || directDrive || sheathePose.phase === "drawing" || sheathePose.phase === "sheathing") {
     angle = targetAngle;
     handX = targetHand[0];
     handY = targetHand[1];
@@ -436,13 +796,11 @@ export function computeHeroAnim(game, p, t) {
   const rawVel = dt > 0.001 ? clamp(wrapAngle(angle - prevRenderedAngle) / dt, -36, 36) : 0;
   const angVel = snap ? 0 : go("angVel", rawVel, 22);
 
-  // 4) 刃面朝向：严禁经 0 线性插值把 2D 兵器压成纸片！仅在明确翻腕节点切换 ±1
   let flipSign = 1;
-  if (hold.move === "sweep") {
+  if (hold.move === "sweep" && !sheathePose.inSocket) {
     if (isSlash) {
       flipSign = st.swingDir >= 0 ? 1 : -1;
     } else if (hold.shoulderCarry) {
-      // 重镰扛肩过顶（角度越过垂直线 -π/2）自然翻腕，保持镰刃外扩不贴脸
       flipSign = Math.cos(angle) < -0.05 ? -1 : 1;
     } else if (st.followT > 0) {
       flipSign = st.swingDir >= 0 ? 1 : -1;
@@ -456,12 +814,14 @@ export function computeHeroAnim(game, p, t) {
     angle,
     hand: [handX, handY],
     hold,
+    socket,
+    sheathe: sheathePose,
     draw: go("draw", drawingBow ? clamp((p.bowState.drawTime || 0) / 0.55, 0.14, 1) : 0, drawingBow ? 28 : 48),
     rev: sawBlend,
     flip: flipSign,
     angVel: isSlash ? angVel : 0,
     swingPeak,
-    spin: (st.spin = (st.spin ?? 0.6) + dt * (isSlash ? 28 : 1.8 + runCarry * 3.5)),
+    spin: (st.spin = (st.spin ?? 0.6) + dt * (isSlash ? 28 : sheathePose.stowedLook ? 0 : 1.8 + runCarry * 3.5)),
     punch: isSlash && st.swingStage % 2 === 1,
     punchActive: isSlash && hold.move === "punch",
     punchProg: isSlash && hold.move === "punch" ? prog : 0,
@@ -509,10 +869,10 @@ export function computeHeroAnim(game, p, t) {
     weaponLift: swapT,
     weaponX: 0,
     weaponY: 0,
-    weaponScale: 1 - swapT * 0.22,
+    weaponScale: (1 - swapT * 0.22) * (sheathePose.socketScale || 1),
     hatTilt: Math.sin(t * 1.6) * 0.03 - lean * 0.35 + Math.sin(st.phase * 2) * 0.02 * run,
     hatLift: breath * 0.3 * (1 - run),
-    glow: Math.max(swapT, sawBlend * 0.6, state === "parry" ? bell(prog) : state === "dash" ? 1 - prog * 0.4 : 0),
+    glow: Math.max(swapT, sawBlend * 0.6, sheathePose.clashSpark * 0.7, state === "parry" ? bell(prog) : state === "dash" ? 1 - prog * 0.4 : 0),
     alpha: 1 - 0.12 * fallen,
     downRot: 1.28 * fallen,
   };

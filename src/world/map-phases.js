@@ -9,7 +9,7 @@ const TAU = Math.PI * 2;
 // 再回水厂时，守在那里的换成霜械舰队。三个一组排：头三种凑在一起就会自动配合（V0130）
 const COLD_MIX = {
   aftermath: ["icicle_jelly", "frost_sniper", "frost_rhino", "cryo_sprayer", "frost_hermit", "cryo_sprayer"],
-  night: ["snow_wraith", "snow_wraith", "snow_wraith", "frost_sniper", "frost_angler", "cryo_pod"],
+  night: ["snow_wraith", "frost_sniper", "frost_angler", "cryo_pod", "snow_wraith", "snow_wraith"],
 };
 export const ROOTED = new Set(["frost_angler", "cryo_pod"]); // 这两种守在原地，不巡逻，也不当精英
 

@@ -1,20 +1,15 @@
-// V0281 热浪：熔岩与红热兵器上方空气折射扭曲验证（纯数学无接缝包络 + 像素折射差分对比 + 1280x720 实机截图）
+// V0281 热浪：熔岩与红热兵器上方的热气验证（只画热气线，不切画面 + 像素差分对比 + 1280x720 实机截图）
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { heatRefractionOffset, computeWeaponHeat } from "../src/heat-haze.js";
+import { computeWeaponHeat } from "../src/heat-haze.js";
 
-// 1. 纯数学无接缝折射波函数验证
-assert.equal(heatRefractionOffset(0, 1.2, 6, 0), 0, "顶部边界(u=0)折射位移必须严格为 0 防止接缝");
-assert.equal(heatRefractionOffset(1, 1.2, 6, 0), 0, "底部边界(u=1)折射位移必须严格为 0 防止接缝");
-const midSamples = [0.2, 0.35, 0.5, 0.65, 0.8].map(u => Math.abs(heatRefractionOffset(u, 1.23, 6, 0.4)));
-assert.ok(Math.max(...midSamples) >= 2.0, "热浪中部必须产生可见横向像素折射扭曲");
+// 1. 兵器热度
 const hCold = computeWeaponHeat({ player: { x: 0, y: 0, aimAngle: 0 }, weapon: { id: "blade" }, combo: 0 });
 const hHot = computeWeaponHeat({ player: { x: 0, y: 0, aimAngle: 0, chainsawState: { sawing: true, heatMult: 2.0, grindTime: 1.0 } }, weapon: { id: "chainsaw" }, combo: 0 });
 assert.equal(hCold.heat, 0);
 assert.ok(hHot.heat >= 0.85, `红热链锯热度应 >= 0.85，实际 ${hHot.heat}`);
-console.log(`[PASS] 纯折射数学通过：边界0接缝 · 中部峰值 ${Math.max(...midSamples).toFixed(2)}px · 红热兵器热度 ${hHot.heat}`);
 
 // 2. 浏览器实机像素级折射对比 + 熔岩区 & 红热兵器双截图
 const { chromium } = createRequire(import.meta.url)("playwright-core");
@@ -81,9 +76,8 @@ try {
   });
 
   assert.ok(weaponRes.diagHigh.lastPlumeCount >= 1, "红热战锤与熔岩冲击坑必须生成热浪柱");
-  assert.ok(weaponRes.diagHigh.lastRefractedSlices >= 10, `高画质必须执行扫描线折射切片，实际 ${weaponRes.diagHigh.lastRefractedSlices}`);
-  assert.ok(weaponRes.diffPixels >= 800, `热浪折射必须对画面产生真实像素扰动，实际变动像素 ${weaponRes.diffPixels}`);
-  assert.equal(weaponRes.diagLow.lastRefractedSlices, 0, "低画质必须跳过折射切片以保帧率");
+  assert.ok(weaponRes.diffPixels >= 200, `兵器上方看不到热气，实际变动像素 ${weaponRes.diffPixels}`);
+  assert.equal(weaponRes.diagLow.lastPlumeCount, 0, "低画质不画热气");
 
   await page.screenshot({ path: "/tmp/starblade-v0281-heat-weapon.png" });
 
@@ -111,8 +105,10 @@ try {
     g.player.x = 2640; g.player.y = 556; g.player.weaponHeat = 0.9;
     g.camX = 2660; g.camY = 520;
     for (let i = 0; i < 6; i++) g._stepPlaying(1 / 60);
-    g._render();
+    let copies = 0; const draw = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (source, ...rest) { if (source === g.canvas) copies++; return draw.call(this, source, ...rest); };
+    g._render(); CanvasRenderingContext2D.prototype.drawImage = draw;
     return {
+      copies,
       inWorld: !!(g.world && g.world.map?.id === "city"),
       mode: g.mode,
       pauseHidden: document.getElementById("pause-overlay")?.classList.contains("hidden") !== false,
@@ -124,11 +120,11 @@ try {
   assert.equal(lavaRes.mode, "playing", "截图前必须处于非暂停 playing 状态");
   assert.equal(lavaRes.pauseHidden, true, "截图前暂停弹窗必须关闭");
   assert.ok(lavaRes.diag.plumeKinds.includes("lava"), `熔炉区必须识别到熔岩槽热浪柱，实际 ${JSON.stringify(lavaRes.diag.plumeKinds)}`);
-  assert.ok(lavaRes.diag.lastRefractedSlices >= 40, `熔炉区多条熔岩槽折射切片应 >=40，实际 ${lavaRes.diag.lastRefractedSlices}`);
+  assert.equal(lavaRes.copies, 0, "又把画好的画面切开重贴了，边缘会变成锯齿");
   assert.equal(errors.length, 0, `零 JS 报错，实际: ${errors.join("; ")}`);
 
   await page.screenshot({ path: "/tmp/starblade-v0281-heat-lava.png" });
-  console.log(`[PASS] V0281 热浪全流程通过：兵器折射变动像素=${weaponRes.diffPixels}, 熔炉区熔岩热浪柱=${lavaRes.diag.lastPlumeCount}(切片=${lavaRes.diag.lastRefractedSlices}), 低画质0切片, 0 报错！`);
+  console.log(`[PASS] V0281 热浪全流程通过：兵器热气像素=${weaponRes.diffPixels}, 熔炉区熔岩热浪柱=${lavaRes.diag.lastPlumeCount}, 不切画面, 0 报错！`);
 } finally {
   if (browser) await browser.close();
   server.kill();

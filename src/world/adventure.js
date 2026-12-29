@@ -33,7 +33,8 @@ import { getAtmosphere, atmosphereLabel, drawTimeOfDay, WEATHERS, TIMES } from "
 import { DialogueSystem } from "./dialogue.js";
 import { SideQuestSystem, SIDE_QUESTS } from "./side-quests.js";
 import { BladesmithForge } from "./smithy.js";
-import { TrialGateSystem, TRIAL_GATE_POS, RETRO_TERMINAL_POS } from "./trial-gate.js";
+import { TrialGateSystem, TRIAL_GATE_POS } from "./trial-gate.js";
+import { drawDrop } from "./drop-art.js";
 import { drawShapeCue } from "../a11y-shapes.js";
 import { settingsStore, remapKey } from "../settings.js";
 import { GuideSystem, drawGuideMarker, GUIDE_LEGEND, isRiskyGate } from "./guide.js";
@@ -201,15 +202,24 @@ export class Adventure {
     for (const list of [this.respawns, this.drops, this.strikes, g.bullets, g.hazards, g.mines, g.decoys, g.pickups]) list.length = 0;
     Object.assign(p, { x: at.x, y: at.y, vx: 0, vy: 0, safeX: undefined }); p.invuln = Math.max(p.invuln, 1.2); g.camX = p.x; g.camY = p.y; g.vfx.clearArena();
     this.populate();
-    g.barrels = map.barrels.map(([x, y], i) => ({ id: `${map.id}-${i}`, x, y, r: 19, hp: 20, maxHp: 20, hitFlash: 0 }));
+    this.placeBarrels();
     g.audio.setBossMode(false); this.abyssFall.reset(); this.stealth.reset(); this.items.resetArena(); this.streetEvents.reset(); this.sideQuests.resetRuntimeForCity(); if (map.id === "city") this.magnetHand.resetCityCrates(); map.play?.enter?.(this); this.phases.enterMap(map); this.usage?.onLoad(map.id === "city" ? (map.area(at.x, at.y) || "harbor") : map.id); this._persist();
     if (map.id === "city") { this.score.leave(); g.audio?.setMusicZone?.(map.area(at.x, at.y) || "harbor"); g.audio?.startBgm?.("explore"); }
     else { g.audio?.setMusicZone?.(null); if (!g.audio?.bgmRunning) g.audio?.startBgm?.("explore"); this.score.enter(map.id); }
   }
   // 太挤的地方少放几只，一个屏幕里看得过来
   spread(specs) {
-    const map = this.map;
-    return specs.reduce((kept, spec) => (kept.filter(o => Math.hypot(o[1] - spec[1], o[2] - spec[2]) < CROWD_RANGE).length < crowdLimit(map.tier(spec[1], spec[2])) ? [...kept, spec] : kept), []);
+    const map = this.map, tally = new Map(), add = key => { const n = tally.get(key) || 0; tally.set(key, n + 1); return n; };
+    // 每个区里每种怪先各留一只，少见的先挑位置；不然常见的几种把位置占满，每个区看起来都一样
+    const queue = specs.map(spec => ({ spec, turn: add(`${map.area(spec[1], spec[2])}|${spec[0]}`) }));
+    for (const spec of specs) add(spec[0]);
+    queue.sort((a, b) => a.turn - b.turn || tally.get(a.spec[0]) - tally.get(b.spec[0]));
+    return queue.reduce((kept, { spec }) => (kept.filter(o => Math.hypot(o[1] - spec[1], o[2] - spec[2]) < CROWD_RANGE).length < crowdLimit(map.tier(spec[1], spec[2])) ? [...kept, spec] : kept), []);
+  }
+  // 教学时木人旁边不放油桶，砍木人才不会把它砍炸
+  placeBarrels() {
+    const map = this.map, learning = map === city && FirstLesson.neededBy(this.save);
+    this.game.barrels = map.barrels.map(([x, y], i) => ({ id: `${map.id}-${i}`, x, y, r: 19, hp: 20, maxHp: 20, hitFlash: 0 })).filter(b => !learning || !FirstLesson.isRoom(b));
   }
   // 教学没做完，城里一只怪都没有；教学一做完再放出来，离得近的先不放
   populate() {
@@ -219,6 +229,8 @@ export class Adventure {
     g.enemies = this.spread(map.patrols.filter(spec => Math.hypot(spec[1] - p.x, spec[2] - p.y) > quiet)).map(spec => this._patrol(spec));
     for (const k of map.lords) if (!this._has(k.id)) g.enemies.push(...this._squad(k));
   }
+  // 首领倒下后还没捡的钥匙
+  droppedKey(id) { return this.drops.find(o => o.lord && o.id === id) || null; }
   _has(id) { return this.save.keys.includes(id) || this.save.seals.includes(id); }
   _go(to) { this.travel = { to, t: 0, moved: false }; this.game.audio.playDash(true); }
 
@@ -497,7 +509,7 @@ export class Adventure {
     this.shop.setProximity(pickShop);
     this.dialogue.setProximity(!pickShop && !this.shop?.open ? bestNpcId : null);
     const gateNearKind = (canBase && !this.isModalOpen() && !pickShop && !bestNpcId)
-      ? (near(TRIAL_GATE_POS, 92) ? "gate" : near(RETRO_TERMINAL_POS, 82) ? "retro" : null)
+      ? (near(TRIAL_GATE_POS, 92) ? "gate" : null)
       : null;
     this.trialGate.setProximity(gateNearKind);
     this.ambientFolk = this.talkAt < 0 && !this.isModalOpen() && !this.fighting && !g.duelIntro?.active
@@ -574,7 +586,7 @@ export class Adventure {
   _isWaiting(e) { return !!e.squad && this.map === city && this.story.isWaiting(e.squad); }
   _raise(e) {
     const g = this.game; g.audio.playWarning();
-    for (const o of g.enemies) if (o.post && !o.alert && !o.disguised && !(o !== e && o.isLord && this._isWaiting(o)) && (o === e || (e.squad && o.squad === e.squad) || (!o.isBoss && Math.hypot(o.x - e.x, o.y - e.y) < 260))) {
+    for (const o of g.enemies) if (o.post && !o.alert && !o.disguised && !(o !== e && this._isWaiting(o) && (o.isLord || o.squad !== e.squad)) && (o === e || (e.squad && o.squad === e.squad) || (!o.isBoss && Math.hypot(o.x - e.x, o.y - e.y) < 260))) {
       o.alert = true; o.state = "idle"; o.stateTimer = o.isBoss ? 1.1 : 0.35 + random() * 0.5; g.vfx.addText(o.x, o.y - o.r - 18, "!", "#ff5a48", 32, -34, 0.7);
       if (o.isLord) { this._holdForIntro(o, o.type); const u = unit(o.type); g.bossCapacity = 0; g.currentBossName = u.name; g.audio.setBossMode(true); g.audio.playBossRoar(); g.vfx.addShake(16); g.showBanner("", u.name, u.title); }
     }
@@ -636,7 +648,7 @@ export class Adventure {
     for (const o of map.pads || []) if (v.sees(o.x, o.y, 60)) this._drawPad(ctx, o, t);
     if (map.task) map.task.at.forEach((o, i) => { if (v.sees(o.x, o.y, 100)) this._drawTask(ctx, o, (this.save.tasks[map.id] || []).includes(i), t); });
     for (const s of this.strikes) { if (!v.sees(s.x, s.y, s.r)) continue; const k = 1 - s.left / s.delay; ctx.save(); /* 预警不跟地图颜色走，永远是红底白边，哪张图上都看得清 */ ctx.fillStyle = `rgba(255,40,50,${0.16 + k * 0.14})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); ctx.fillStyle = "rgba(255,40,50,0.34)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * k, 0, TAU); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(120,0,12,0.75)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = k > 0.75 ? "#ffffff" : "#ffd9d9"; ctx.stroke(); drawShapeCue(ctx, s.x, s.y, Math.min(18, Math.max(10, s.r * 0.26)), "danger", "#ff5b6e", 1.8); ctx.restore(); }
-    for (const k of this.drops) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glow(k.color), k.x - 80, k.y - 80, 160, 160); ctx.translate(k.x, k.y + Math.sin(t * 3) * 5); ctx.rotate(Math.PI / 4 + t); ctx.fillStyle = "#fff"; ctx.fillRect(-10, -10, 20, 20); ctx.restore(); }
+    for (const k of this.drops) drawDrop(ctx, k, t);
     if (map === city) {
       if (!this.lesson.active) this.trialGate.drawCityLandmarks(ctx, t);
       this._drawResidents(ctx, false);
@@ -911,9 +923,9 @@ export class Adventure {
       const open = this._open(k);
       drawGuideMarker(ctx, k.x * s, k.y * s, "gate", big ? 7 : 3.4, open ? "#b58cff" : "#ff6b81", { locked: !open });
     }
-    // 集市商店、雨港修刀铺与试炼门/1.0怀旧终端标记
+    // 集市商店、雨港修刀铺与试炼门标记
     if (map === city) {
-      for (const [npc, kind, col] of [[FOLK.shopkeeper, "shop", "#ffb347"], [FOLK.bladesmith, "shop", "#ff7a2e"], [TRIAL_GATE_POS, "optional", "#c084fc"], [RETRO_TERMINAL_POS, "optional", "#38f2ff"]]) {
+      for (const [npc, kind, col] of [[FOLK.shopkeeper, "shop", "#ffb347"], [FOLK.bladesmith, "shop", "#ff7a2e"], [this.trialGate.inStreet && TRIAL_GATE_POS, "optional", "#c084fc"]]) {
         if (!npc || !known(npc)) continue;
         drawGuideMarker(ctx, npc.x * s, npc.y * s, kind, big ? 6.5 : 3.2, col);
       }
@@ -928,7 +940,7 @@ export class Adventure {
       }
     }
     for (const o of this._tasks()) drawGuideMarker(ctx, o.x * s, o.y * s, "main", big ? 7 : 3.4, "#f5c451");
-    if (map !== city || this.save.met) for (const k of map.lords) if (!this._has(k.id) && !this._tasks().length) drawGuideMarker(ctx, k.x * s, k.y * s, "danger", big ? 7 : 3.4, "#ff5a48");
+    if (map !== city || this.save.met) for (const k of map.lords) if (!this._has(k.id) && !this._tasks().length) { const fallen = this.droppedKey(k.id), at = fallen || k; drawGuideMarker(ctx, at.x * s, at.y * s, fallen ? "main" : "danger", big ? 7 : 3.4, fallen ? "#f5c451" : "#ff5a48"); }
     if (map === city && !this.save.met) drawGuideMarker(ctx, FOLK.luo.x * s, FOLK.luo.y * s, "optional", big ? 7 : 3.4, "#ffb347");
     // 当前激活支线目标脉冲青圈
     const sqWp = this.sideQuests?.waypoint;

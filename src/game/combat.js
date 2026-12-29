@@ -74,10 +74,8 @@ export const combatMethods = {
     } else if (w.style === "twin" && isHeavy) {
       this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius, dir: 1, color: w.color, core: "#ffffff", width: 26, life: 0.2 });
       this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius: radius * 1.06, dir: -1, color: w.heavyColor, core: "#ffffff", width: 28, life: 0.22 });
-      this.vfx.addRing(p.x + Math.cos(aim) * 24, p.y + Math.sin(aim) * 24, radius * 0.95, w.heavyColor, 4, 0.2);
     } else if (w.style === "scythe" && (isHeavy || pull)) {
       this.vfx.addSlash({ x: p.x, y: p.y, angle: aim, arc: 6.1, radius, dir, color: "#ff3b6b", core: "#ffffff", width: 42, life: 0.28 });
-      this.vfx.addRing(p.x, p.y, radius * 1.15, "#f5c451", 7, 0.28);
       this.vfx.addShake(9, Math.cos(aim), Math.sin(aim));
     } else if (w.style === "chakram") {
       this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius: radius * 0.92, dir, color, core: "#ffffff", width: isHeavy ? 30 : 22, life: 0.18 });
@@ -97,7 +95,6 @@ export const combatMethods = {
         this.bullets.push(b);
       }
       if (isHeavy) {
-        this.vfx.addRing(p.x, p.y, 128, w.heavyColor, 5, 0.24);
         this.vfx.addShake(6, Math.cos(aim), Math.sin(aim));
       }
     } else if (w.style === "gauntlets") {
@@ -105,12 +102,10 @@ export const combatMethods = {
       const fy = p.y + Math.sin(aim) * (isHeavy ? 26 : 36);
       if (isHeavy) {
         this.vfx.addRing(p.x, p.y, radius * 1.18, "#f5c451", 9, 0.32);
-        this.vfx.addRing(p.x, p.y, radius * 0.78, "#fb923c", 6, 0.24);
         this.vfx.spawnSparks(p.x, p.y, 26, "#fb923c", null, Math.PI * 2, 160, 440);
         this.vfx.addShake(13, Math.cos(aim), Math.sin(aim));
       } else {
         this.vfx.addSlash({ x: fx, y: fy, angle: aim, arc: 1.85, radius: radius * 0.92, dir, color, core: "#ffffff", width: 32, life: 0.16 });
-        this.vfx.addRing(fx, fy, 68, color, 5, 0.18);
         this.vfx.spawnSparks(fx, fy, 12, color, aim, 0.9, 130, 320);
       }
     } else if (w.style === "hammer") {
@@ -130,7 +125,6 @@ export const combatMethods = {
         life: isHeavy ? 0.24 : 0.17,
       });
       if (isHeavy) {
-        this.vfx.addRing(p.x + Math.cos(aim) * 28, p.y + Math.sin(aim) * 28, radius * 1.05, color, 4, 0.22);
         this.vfx.addShake(5.5, Math.cos(aim), Math.sin(aim));
       }
     }

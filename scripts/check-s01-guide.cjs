@@ -111,7 +111,7 @@ let browser;
       legendLabels: GUIDE_LEGEND.map(e => e.label),
       marksDistinct: new Set(marks.map(m => m.hash)).size, marksCover: marks.map(m => m.cover),
       chartUsesGuide, screenUsesGuide, streetCardGone, tutorialAligned,
-      guideCardHasLabels: ["去哪", "怎么做", "完成后"].every(t => w.guide.drawScreen.toString().includes(t)),
+      guideCardHasLabels: ["obj.title", "obj.distance", "obj.how"].every(t => w.guide.drawScreen.toString().includes(t)) // 一行字：去哪、多远、怎么做,
     };
   });
   assert.ok(objective.ch1.tag.includes("主线 第一章") && objective.ch1.tag.includes("1 / 10"), `第一章主目标卡异常：${JSON.stringify(objective.ch1)}`);

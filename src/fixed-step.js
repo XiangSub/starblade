@@ -45,7 +45,8 @@ export class FixedStep {
   render(game) {
     if (!this.poses.length || game.mode !== "playing") return game._render();
     const weight = Math.max(0, 1 - this.remainder / STEP);
-    const cx = game.camX, cy = game.camY;
+    const cx = game.camX, cy = game.camY, time = game.time;
+    game.time -= STEP * weight; // 姿势、披风按画面这一刻算，高刷屏上才不会时动时停
     if (Math.hypot(cx - this.cx, cy - this.cy) < 64) {
       game.camX += (this.cx - cx) * weight;
       game.camY += (this.cy - cy) * weight;
@@ -63,6 +64,7 @@ export class FixedStep {
     try {
       game._render();
     } finally {
+      game.time = time;
       game.camX = cx;
       game.camY = cy;
       for (const pose of this.poses) {

@@ -5,7 +5,7 @@ import { keyLabel, settingsStore } from "../settings.js";
 
 const TAU = Math.PI * 2, FONT = '"PingFang SC","Microsoft YaHei",sans-serif', INK = "#050817", CYAN = "#38f2ff", RED = "#ff4d5e", GOLD = "#ffd166";
 const RING = { x: 590, y: 1690, r: 46 }, DUMMY = { x: 830, y: 1735 };
-const SWING = { rest: 1.15, warn: 1.05 }, REACH = 150, PARRY_GRACE = 0.12, NEXT_DELAY = 0.75, SKIP_GUARD = 1;
+const SWING = { rest: 1.15, warn: 1.05 }, REACH = 150, PARRY_GRACE = 0.12, NEXT_DELAY = 0.75, SKIP_GUARD = 1, ROOM = 340; // ROOM：木人周围多远算学招的空地
 
 const label = action => keyLabel(settingsStore.data.keybinds?.[action] || { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", dash: "Space" }[action]);
 const STEPS = [
@@ -26,6 +26,9 @@ export class FirstLesson {
 
   // 有过任何进度的存档都不用再教
   static neededBy(save) { return save.lesson === "on" || (!save.lesson && !save.introSeen && !save.ch1Step && !save.met && !save.keys.length); }
+
+  // 学招的那块空地
+  static isRoom({ x, y }) { return Math.hypot(x - DUMMY.x, y - DUMMY.y) < ROOM; }
 
   get active() { return this.adv.save.lesson === "on" && this.adv.map?.id === "city"; }
 
@@ -48,6 +51,7 @@ export class FirstLesson {
     this.hide();
     this.adv._persist();
     this.adv.populate();
+    this.adv.placeBarrels();
     this.adv.wakeHint = 0;
     this.game.audio.playSynergy();
   }

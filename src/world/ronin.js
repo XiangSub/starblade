@@ -8,8 +8,8 @@ import { metalGradient } from "./art-style.js";
 const FIGURE_SCALE = 1.08; // 城里和试炼场一样大：连帽子约 72 个世界单位（docs/ART_DIRECTION.md）
 const BLACK = "#050817", ICE = "#dcf9ff", GOLD = "#ffcc75";
 const ARM_MAX = UPPER_ARM + FOREARM - 0.5;
+const READY_STAR = "M-6 0L-1.2 -1.2L0 -6L1.2 -1.2L6 0L1.2 1.2L0 6L-1.2 1.2Z";
 
-// 头部与躯干保持端正，仅持刃双臂与兵器跟随完整瞄准圆与连招轨迹。
 function head(g, character, hat, light, bloom, flash) {
   const hood = character.look.hat === "hood", oni = character.look.hat === "horns";
   const trim = hat?.style && hat.style !== "straw" ? hat.accent : light;
@@ -76,16 +76,16 @@ function mantle(g, pose, pal, character, ribbon, light, player, face) {
   g.restore();
 }
 
-// 腰间鞘具跟随当前兵器：太刀配长鞘，双刃配双短鞘
+// 腰鞘与 STOW_SOCKET.mouth 精确对齐（鞘口在 (0, 1) / (-2, 1.5)，保证真·入鞘出鞘严丝合缝）
 function sheath(g, kind, sc) {
   if (kind === "katana") {
-    ink(g, "M4 -3L-34 10L-33 13L6 1Z", sc.color, BLACK, 1.6);
-    ink(g, "M-33 10L-14 4", null, sc.stripe);
-    ink(g, "M-32 9L-31 13M-29 8L-28 12", null, GOLD, 1.5);
-  } else if (kind === "twin") for (const y of [0, 5]) {
-    g.save(); g.translate(0, y);
-    ink(g, "M2 -2L-19 5L-18 8L4 1Z", sc.color, BLACK, 1.5);
-    ink(g, "M-17 4.4L-16 7.4", null, GOLD, 1.4);
+    ink(g, "M-1 -0.6L-38 11.4L-37 14.5L1.2 2.4Z", sc.color, BLACK, 1.6);
+    ink(g, "M-36.5 11.6L-14 4.5", null, sc.stripe, 1.15);
+    ink(g, "M-36 10.6L-35 14.4M-2.2 -0.6L-1 2.8", null, GOLD, 1.6);
+  } else if (kind === "twin") for (const [dx, dy] of [[-2, 0.5], [-5, 5.2]]) {
+    g.save(); g.translate(dx, dy);
+    ink(g, "M0 -0.8L-20 5.8L-19 8.6L1.4 2Z", sc.color, BLACK, 1.5);
+    ink(g, "M-18.5 5.4L-17.5 8.2M-1 -0.6L0 2.2", null, GOLD, 1.4);
     g.restore();
   }
 }
@@ -100,7 +100,6 @@ function torso(g, pal, character, ribbon, light) {
   ink(g, "M-10 -17L8 -14L-1 -14Z", ICE);
 }
 
-// 近身肩甲，盖在手臂根部
 function shoulderGuard(g, pal, light) {
   const armor = metalGradient(g, -12, -14, 1, 0, pal.armor.light, pal.armor.mid, pal.armor.dark);
   ink(g, "M-18 -5L-13 -14L-5 -14L-1 -9L-6 -4Z", armor, BLACK, 1.7);
@@ -112,14 +111,14 @@ const MAIN_SHOULDER = [5, -10];
 const NEAR_SHOULDER = [-10, -9];
 const lerpTo = (a, b, k) => a + (b - a) * k;
 
-// 副手目标位：永远相对已经过 IK 约束的主手腕锚点计算，并在需要时沿兵器柄滑移至副手可达范围内
 function computeOffTarget(rig, mainWrist, angle) {
-  const { hold, draw, relaxed, run, phase, punchActive, punch } = rig;
+  const { hold, draw, relaxed, run, phase, punchActive, punch, sheathe } = rig;
+  if (sheathe?.offOverride) return sheathe.offOverride;
+
   const c = Math.cos(angle), s = Math.sin(angle);
   const along = d => [mainWrist[0] + c * d, mainWrist[1] + s * d];
 
   if (hold.off === "string") {
-    // 拉弓时副手紧扣弓弦搭箭点，非拉弓时自然随步频摆臂
     if (draw > 0.04) {
       const nockOffset = -10 - draw * 13.5 - hold.grip;
       return along(nockOffset);
@@ -127,15 +126,12 @@ function computeOffTarget(rig, mainWrist, angle) {
     return [-6 + Math.cos(phase + Math.PI) * 5.5 * run, 5 + relaxed * 1.5];
   }
   if (hold.off === "top") {
-    // 咆哮链锯：副手稳握顶部防滚提手（位于主手前 +20、上方 -13）
     return [mainWrist[0] + c * 19.5 + s * 12.5, mainWrist[1] + s * 19.5 - c * 12.5];
   }
   if (typeof hold.off === "number") {
-    // 双手长柄兵器：先取理想握距；若稍微超出副手极限臂长，则沿柄身平滑收进，确保拳头永不离柄悬空
     const ideal = along(hold.off);
     const dist = Math.hypot(ideal[0] - NEAR_SHOULDER[0], ideal[1] - NEAR_SHOULDER[1]);
     if (dist <= ARM_MAX) return ideal;
-    // 在 [0, hold.off] 之间求最靠近 ideal 且在臂长球内的柄上点
     const vx = mainWrist[0] - NEAR_SHOULDER[0], vy = mainWrist[1] - NEAR_SHOULDER[1];
     const b = 2 * (vx * c + vy * s);
     const cc = vx * vx + vy * vy - ARM_MAX * ARM_MAX;
@@ -153,7 +149,6 @@ function computeOffTarget(rig, mainWrist, angle) {
     return ideal;
   }
   if (hold.off === "own") {
-    // 双刃/重拳：出拳时另一只手保持前护颚拳架清晰可见；跑步时副手反相摆臂且双刃分开轮廓
     if (punchActive) return [punch ? 7 : 4, -5];
     const strideX = Math.cos(phase + Math.PI) * 5.5 * run;
     const strideY = Math.sin(phase + Math.PI) * 1.8 * run;
@@ -162,29 +157,59 @@ function computeOffTarget(rig, mainWrist, angle) {
   return [-7.5 + Math.cos(phase + Math.PI) * 6 * run, 5.5];
 }
 
-function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaScale = 1) {
+function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaScale = 1, optsOverride = null) {
   const { pose, weaponId, rig } = anim;
+  const sh = rig.sheathe;
+  const stowed = optsOverride?.stowed ?? !!sh?.stowedLook;
+  const extract = optsOverride?.extract ?? (sh ? sh.extract : 1);
+  const clipLen = optsOverride?.clipLen ?? (sh ? sh.clipLen ?? null : null);
+  const collapse = optsOverride?.collapse ?? (sh ? sh.collapse : 1);
+  const scaleMul = optsOverride?.scaleMul ?? 1;
+  const flipY = optsOverride?.noFlip ? 1 : rig.flip;
+
   g.save();
   g.translate(x, y);
   g.rotate(angle);
-  g.scale(pose.weaponScale, pose.weaponScale * rig.flip);
+  g.scale(pose.weaponScale * scaleMul, pose.weaponScale * scaleMul * flipY);
   g.translate(-rig.hold.grip, 0);
   if (alphaScale < 1) g.globalAlpha *= alphaScale;
-  if (bloom) g.globalAlpha *= 0.42 + pose.glow * 0.23;
-  (WEAPON_ART[weaponId] || WEAPON_ART.katana)(g, t, light, { draw: rig.draw, spin: rig.spin, rev: rig.rev, hand });
-  if (!hand && alphaScale === 1) window.__STARBLADE_WEAPON_TINT__?.drawOnWeapon?.(g, weaponId, t, bloom);
+  if (bloom) g.globalAlpha *= stowed ? 0.16 : (0.42 + pose.glow * 0.23);
+  (WEAPON_ART[weaponId] || WEAPON_ART.katana)(g, t, light, {
+    draw: stowed ? 0 : rig.draw,
+    spin: rig.spin,
+    rev: stowed ? 0 : rig.rev,
+    hand,
+    stowed,
+    extract,
+    clipLen,
+    collapse,
+  });
+  if (!hand && alphaScale === 1 && !stowed) {
+    window.__STARBLADE_WEAPON_TINT__?.drawOnWeapon?.(g, weaponId, t, bloom);
+  }
   g.restore();
 }
 
-function drawWeapon(g, anim, light, bloom, t, pos, angle, hand = 0) {
+function drawWeapon(g, anim, light, bloom, t, pos, angle, hand = 0, optsOverride = null) {
   const { rig } = anim;
-  // 高速挥斩瞬间（且非 bloom 通道），在刃尾补两层极轻透明运动拖影，让挥砍肉眼丝滑连贯
-  if (!bloom && !hand && Math.abs(rig.angVel) > 8.5 && rig.swingPeak > 0.15) {
+  if (!bloom && !hand && !optsOverride && Math.abs(rig.angVel) > 8.5 && rig.swingPeak > 0.15) {
     const lag = Math.max(-0.34, Math.min(0.34, -rig.angVel * 0.011));
     paintWeaponOnce(g, anim, light, false, t, pos, angle + lag * 1.45, hand, 0.14 * rig.swingPeak);
     paintWeaponOnce(g, anim, light, false, t, pos, angle + lag * 0.72, hand, 0.28 * rig.swingPeak);
   }
-  paintWeaponOnce(g, anim, light, bloom, t, pos, angle, hand, 1);
+  paintWeaponOnce(g, anim, light, bloom, t, pos, angle, hand, 1, optsOverride);
+}
+
+// 鞘口 / 挂扣 / 拳套对撞处的微妙初拔就绪星芒（无多余大卡片，克制高级）
+function drawSocketGlint(g, pos, scale, color, t) {
+  const pulse = 0.72 + Math.sin(t * 7.5) * 0.28;
+  g.save();
+  g.translate(pos[0], pos[1]);
+  g.scale(scale * pulse, scale * pulse);
+  ink(g, READY_STAR, color);
+  g.scale(0.52, 0.52);
+  ink(g, READY_STAR, "#ffffff");
+  g.restore();
 }
 
 function drawBody(g, game, anim, bloom) {
@@ -196,8 +221,9 @@ function drawBody(g, game, anim, bloom) {
   const ribbon = eq?.cloak && eq.cloak.id !== "cloak_indigo" ? eq.cloak.ribbon :
     character.id === "yuki" ? "#cab6ff" : character.id === "shura" ? "#ef1c41" : "#ff3656";
   const t = game.time;
+  const sh = rig.sheathe;
+  const socket = rig.socket;
 
-  // 投掷出去或插在地面上的兵器不再重复画在手里（消除「手里一把 + 空中一把」穿帮）
   const armed = !p.chainsawThrown
     && !(weaponId === "lance" && p.lanceThrow && p.lanceThrow.state !== "held")
     && !(weaponId === "hammer" && p.hammerState?.thrownHammer)
@@ -205,29 +231,36 @@ function drawBody(g, game, anim, bloom) {
 
   const scale = FIGURE_SCALE * pose.scale;
   const own = rig.hold.off === "own";
-  const swapPunch = own && rig.punch;
+  const swapPunch = own && rig.punch && !sh?.inSocket && sh?.phase !== "stowed";
 
-  // 1) 先对主手做解析 IK，拿到手臂真实够得到的手腕坐标 -> 兵器与拳头严丝合缝锁死在手腕上
   const mainGoal = swapPunch ? [lerpTo(3, -1, rig.relaxed) + 4, -2] : rig.hand;
   const mainAngle = swapPunch ? aim + 0.25 : rig.angle;
   const mainIK = solveArm(MAIN_SHOULDER, mainGoal, 1);
   const mainWrist = mainIK.end;
 
-  // 2) 副手目标依据主手真实手腕位置计算并同样做解析 IK，彻底杜绝脱手悬空
   const offGoal = swapPunch ? rig.hand : computeOffTarget(rig, mainWrist, mainAngle);
   const offAngle = own
-    ? (swapPunch ? rig.angle : lerpTo(aim + rig.hold.guard + 0.42, (rig.hold.runAngle ?? rig.hold.rest) + 0.52, rig.relaxed))
+    ? (swapPunch ? rig.angle : sh?.phase === "stowed" ? mainAngle : lerpTo(aim + rig.hold.guard + 0.42, (rig.hold.runAngle ?? rig.hold.rest) + 0.52, rig.relaxed))
     : mainAngle;
   const offIK = solveArm(NEAR_SHOULDER, offGoal, 1);
   const offWrist = offIK.end;
 
-  // 扛肩或高举过顶时武器在头后层，防止从脸上切过去
-  const behindHead = rig.hold.shoulderCarry
-    ? Math.sin(mainAngle) < -0.35
-    : Math.sin(mainAngle) < -0.62;
+  const inSocket = !!(armed && sh?.inSocket);
+  const inBackSocket = inSocket && socket.kind === "back";
+  const inScabbard = inSocket && (socket.kind === "scabbard" || socket.kind === "twin_scabbard");
 
-  const weapon = () => { if (armed) drawWeapon(g, anim, light, bloom, t, mainWrist, mainAngle, 0); };
-  const second = () => { if (armed && own) drawWeapon(g, anim, light, bloom, t, offWrist, offAngle, 1); };
+  const behindHead = !inSocket && (rig.hold.shoulderCarry
+    ? Math.sin(mainAngle) < -0.35
+    : Math.sin(mainAngle) < -0.62);
+
+  const weapon = () => {
+    if (!armed || inSocket) return;
+    drawWeapon(g, anim, light, bloom, t, mainWrist, mainAngle, 0);
+  };
+  const second = () => {
+    if (!armed || !own || inSocket) return;
+    drawWeapon(g, anim, light, bloom, t, offWrist, offAngle, 1);
+  };
   const skull = () => {
     g.save();
     g.translate(3, -22 + pose.hatLift);
@@ -250,27 +283,75 @@ function drawBody(g, game, anim, bloom) {
   }
   g.translate(0, pose.bobY - 5);
   g.rotate(pose.bodyRot);
+
+  if (!bloom) mantle(g, pose, pal, character, ribbon, light, p, anim.face);
+
+  // 背挂兵器（位于披风之上、躯干之后，走路时斜背在背后气势十足！）
+  if (inBackSocket) {
+    drawWeapon(g, anim, light, bloom, t, sh.socketBlendPos || socket.pos, sh.socketBlendAngle ?? socket.angle, 0, {
+      stowed: sh.stowedLook,
+      extract: 1,
+      collapse: sh.collapse,
+      scaleMul: 1,
+      noFlip: true,
+    });
+  }
+
   if (!bloom) {
-    mantle(g, pose, pal, character, ribbon, light, p, anim.face);
     if (armed) sheath(g, rig.hold.sheath, pal.scabbard);
     torso(g, pal, character, ribbon, light);
   }
 
-  // 后手（副手）与第二件兵器
+  // 入鞘/出鞘中的太刀或双刃（紧贴腰鞘口，刃身随 clipLen 严格只在鞘口前方显露！）
+  if (inScabbard) {
+    if (socket.kind === "scabbard") {
+      drawWeapon(g, anim, light, bloom, t, sh.socketBlendPos || socket.gripPos, socket.inAngle, 0, {
+        stowed: sh.stowedLook,
+        extract: sh.extract,
+        clipLen: sh.clipLen ?? 0,
+        noFlip: true,
+      });
+    } else {
+      const slide = sh.clipLen ?? (sh.extract * 16);
+      const p0 = [socket.gripPos[0] + Math.cos(socket.outAngle) * slide, socket.gripPos[1] + Math.sin(socket.outAngle) * slide];
+      const p1 = [socket.offPos[0] + Math.cos(socket.outAngle) * slide, socket.offPos[1] + Math.sin(socket.outAngle) * slide];
+      drawWeapon(g, anim, light, bloom, t, p1, socket.inAngle, 1, { stowed: sh.stowedLook, extract: sh.extract, clipLen: slide, noFlip: true });
+      drawWeapon(g, anim, light, bloom, t, p0, socket.inAngle, 0, { stowed: sh.stowedLook, extract: sh.extract, clipLen: slide, noFlip: true });
+    }
+  }
+
+  // 副手与第二件兵器
   if (!bloom) drawArm(g, NEAR_SHOULDER, offWrist, pal, 1, false, offIK);
   if (own) second();
   if (!bloom) shoulderGuard(g, pal, light);
 
-  // 高举/扛肩兵器在头与前臂之后
   if (behindHead) weapon();
   if (!bloom) drawArm(g, MAIN_SHOULDER, mainWrist, pal, 1, false, mainIK);
   skull();
   if (!behindHead) weapon();
 
-  // 拳头（重拳自带机械拳套不重复叠拳头；其余兵器拳头精准锁在 IK 手腕端点）
+  // 拳头（重拳自带机械拳套不叠拳头；其余兵器拳头严密锁死在 IK 手腕）
   if (!bloom && rig.hold.move !== "punch") {
-    drawFist(g, mainWrist, mainAngle);
-    drawFist(g, offWrist, own ? offAngle : mainAngle);
+    drawFist(g, mainWrist, inSocket ? 0.4 : mainAngle);
+    drawFist(g, offWrist, own && !inSocket ? offAngle : (inSocket ? 0.5 : mainAngle));
+  }
+
+  // 初拔就绪微光 & 出鞘/对撞/锁扣高光星芒
+  if (armed && sh) {
+    const sparkAmt = sh.clashSpark || 0;
+    if (sparkAmt > 0.08) {
+      const sparkPos = socket.kind === "scabbard" ? socket.mouth
+        : socket.kind === "twin_scabbard" ? socket.mouth0
+        : socket.kind === "sleeve" ? socket.clashMain
+        : socket.reachHand || mainWrist;
+      drawSocketGlint(g, sparkPos, (bloom ? 1.8 : 1.35) * sparkAmt, GOLD, t);
+    } else if (sh.phase === "stowed" && sh.firstDrawReady) {
+      const readyPos = socket.kind === "scabbard" ? socket.mouth
+        : socket.kind === "twin_scabbard" ? socket.mouth0
+        : socket.kind === "sleeve" ? mainWrist
+        : socket.pos || [-4, -6];
+      drawSocketGlint(g, readyPos, bloom ? 0.95 : 0.62, light, t);
+    }
   }
   g.restore();
 }

@@ -1,21 +1,16 @@
-// V0289 熔炉界面皮肤：铸铁面板与三维金属铆钉边框（自动适配熔炉/守炉 + 手动开关持久化 + 1280x720 HUD/暂停双截图）
+// V0289 熔炉界面皮肤：铸铁面板与三维金属铆钉边框（只在玩家自己勾选时换，进熔炉不会自动换；不动精简战斗界面）
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { shouldApplyForgeSkin, normalizeSkinMode } from "../src/forge-ui-skin.js";
+import { normalizeSkinMode } from "../src/forge-ui-skin.js";
 
 // 1. 纯模式判定逻辑验证
 assert.equal(normalizeSkinMode("on"), "on");
-assert.equal(normalizeSkinMode("weird"), "auto");
-assert.equal(shouldApplyForgeSkin("on", {}), true);
-assert.equal(shouldApplyForgeSkin("off", { inForgeZone: true, inFurnaceDefense: true }), false);
-assert.equal(shouldApplyForgeSkin("auto", { inForgeZone: false, inFurnaceDefense: false }), false);
-assert.equal(shouldApplyForgeSkin("auto", { inForgeZone: true }), true);
-assert.equal(shouldApplyForgeSkin("auto", { inFurnaceDefense: true }), true);
-console.log("[PASS] 熔炉界面皮肤开关与自动适配纯逻辑通过");
+assert.equal(normalizeSkinMode("weird"), "off"); assert.equal(normalizeSkinMode("auto"), "off", "旧存档里的自动换肤要关掉");
+console.log("[PASS] 熔炉界面皮肤开关通过");
 
-// 2. 浏览器实机验证：自动激活 + 手动开关 + 铸铁样式生效 + 刷新持久化 + 双 1280x720 截图
+// 2. 浏览器实机验证：不自动激活 + 手动开关 + 铸铁样式生效 + 刷新持久化 + 双 1280x720 截图
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const ROOT = new URL("../", import.meta.url);
 const port = process.env.PORT || String(18660 + Math.floor(Math.random() * 180));
@@ -47,7 +42,7 @@ try {
     g.audio.muted = true;
     localStorage.removeItem("starblade_forge_ui_skin_v1");
 
-    // 1) auto 模式下进入守炉模式 -> 自动切换为铸铁皮肤！
+    // 1) 进入守炉模式，界面不换样子
     fs.setMode("auto");
     window.__STARBLADE_FURNACE_DEFENSE__.start();
     g._stepPlaying(1 / 60);
@@ -72,10 +67,13 @@ try {
     window.__STARBLADE_DUEL__?.hide?.();
     g._render();
 
+    const minimalVital = getComputedStyle(document.querySelector(".vital-card")).backgroundImage;
+    document.body.classList.remove("hud-minimal"); // 铆钉面板只给完整界面
     const vitalStyle = getComputedStyle(document.querySelector(".vital-card"));
     const skillStyle = getComputedStyle(document.querySelector(".skill-slot"));
     return {
       autoInFurnace,
+      minimalVital,
       diag: fs.getDiagnostics(),
       vitalBg: vitalStyle.backgroundImage,
       vitalBorder: vitalStyle.borderTopColor,
@@ -84,7 +82,8 @@ try {
     };
   });
 
-  assert.equal(hudRes.autoInFurnace, true, "auto 模式进入守炉模式必须自动激活熔炉铸铁皮肤");
+  assert.equal(hudRes.autoInFurnace, false, "进了熔炉，界面又自动换成另一套画风");
+  assert.equal(hudRes.minimalVital, "none", "勾选皮肤后，精简界面的血条又长出了面板");
   assert.equal(hudRes.diag.bodyHasClass, true);
   assert.ok(hudRes.vitalBg.includes("radial-gradient"), "血量铸铁面板必须包含铆钉径向渐变层");
   assert.ok(hudRes.skillBg.includes("radial-gradient"), "技能槽必须包含铸铁铆钉层");

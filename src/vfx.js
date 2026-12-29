@@ -1,11 +1,13 @@
 import { fxRandom } from "./rng.js";
 import { ObjectPool } from "./pool.js";
+import { drawSlash } from "./slash-art.js";
 // Starblade High-FPS VFX & Neon Glow Engine
 // Features: Dual-pass half-res bloom, persistent scorch decals, tapered plasma slash ribbons,
 // procedural jagged lightning arcs, geometric shatter shards, bouncing sparks, shockwaves,
 // directional spring camera shake, chromatic flash, object pooling (V0094), and crisp combat callouts.
 
-const MAX_SHOUTS = 3, MAX_TEXTS = 22, CROWDED_TEXTS = 9, BIG_NUMBER = 20; // 飘字上限；挤的时候不再冒小伤害数字
+const MOVE_NAME_TIMES = 3, KEEP_SAYING = /弹反|破防|轰炸|弹射|抵挡|空投|生命|能量|能$|坠落|解锁|开启|锁着|警报|需|先|阶段|狂暴|破绽|✦/;
+const MAX_SHOUTS = 2, MAX_TEXTS = 22, CROWDED_TEXTS = 9, BIG_NUMBER = 20; // 飘字上限；挤的时候不再冒小伤害数字
 
 export class VfxEngine {
   constructor(arenaW, arenaH) {
@@ -48,6 +50,8 @@ export class VfxEngine {
     this.shakePhase = 0;
     this.soft = false;
     this.slashes = [];
+    this.heard = new Map(); // 每种招式名喊过几次
+    this.shoutSize = 19; // 换算成屏幕上固定的大小，game.resize 会改
     this.rings = [];
     this.bolts = [];
     this.ghosts = [];
@@ -280,8 +284,13 @@ export class VfxEngine {
     const isNumber = /^[-+]?\d+!?$/.test(text);
     if (isNumber && size < BIG_NUMBER && this.texts.length >= CROWDED_TEXTS) return;
     if (!isNumber) {
-      const kind = text.replace(/[-+\d.!！]/g, ""), shouts = this.texts.filter(o => /[^-+\d!]/.test(o.text));
+      const kind = text.replace(/[-+\d.!！]/g, "");
+      const flourish = kind && /[!！]$/.test(text) && !KEEP_SAYING.test(text), times = this.heard.get(kind) || 0;
+      if (flourish && times >= MOVE_NAME_TIMES) return; // 招式名喊过几次就够了，再喊只会挡住画面
+      if (kind) size = this.shoutSize * Math.max(0.85, Math.min(1.3, size / 19));
+      const shouts = this.texts.filter(o => /[^-+\d!]/.test(o.text));
       if (shouts.some(o => o.text.replace(/[-+\d.!！]/g, "") === kind && Math.hypot(o.x - x, o.y - y) < 260)) return; // 同一种招呼不重复喊
+      if (flourish) this.heard.set(kind, times + 1);
       if (shouts.length >= MAX_SHOUTS) this.textPool.release(this.texts.splice(this.texts.indexOf(shouts[0]), 1)[0]); // 满了就顶掉最旧的，新消息不能丢
     }
     if (this.texts.length >= MAX_TEXTS) this.textPool.release(this.texts.shift());
@@ -820,81 +829,6 @@ function edgeFlash(ctx, color, w, h) {
   const g = ctx.createRadialGradient(w / 2, h / 2, h * 0.24, w / 2, h / 2, Math.hypot(w, h) * 0.54);
   g.addColorStop(0, color + FLASH_CENTER); g.addColorStop(1, color);
   return g;
-}
-
-// A sweep is parameterized in the direction of travel, including reverse and full-circle cuts.
-function drawSlash(ctx, s, bloom, enhanced) {
-  const age = 1 - s.life / s.maxLife;
-  const head = Math.min(1, age * 3.4);
-  const tail = Math.max(0, (age - 0.14) * 1.16);
-  const span = (head - tail) * s.arc;
-  if (span <= 0) return;
-  const alpha = (1 - age) ** 1.2;
-  const width = s.width * (1 - age * 0.48);
-  ctx.save();
-  ctx.translate(s.x, s.y);
-  ctx.rotate(s.angle + s.dir * s.arc * (tail - 0.5));
-  ctx.scale(1, s.dir);
-  // Exact outer arcs and a tapered return edge keep the tip sharp at high zoom.
-  function ribbon(radius, depth, from, to, color, opacity) {
-    const steps = Math.max(8, Math.ceil(span * (to - from) * 8));
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, span * from, span * to);
-    for (let i = steps - 1; i >= 0; i--) {
-      const u = i / steps, a = span * (from + u * (to - from));
-      const r = Math.max(1, radius - depth * Math.sin(Math.PI * u) * (0.32 + u));
-      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-    }
-    ctx.fillStyle = color;
-    ctx.globalAlpha = alpha * opacity;
-    ctx.fill();
-  }
-  if (bloom) {
-    ribbon(s.radius + 4, width * 0.85, 0, 1, s.color, 0.6);
-  } else {
-    ctx.globalCompositeOperation = "source-over";
-    ribbon(s.radius, width, 0, 1, "#0b1542", 0.64);
-    ribbon(s.radius, width * 0.81, 0.04, 1, s.color, 0.58);
-    ribbon(s.radius, width * 0.37, 0, 1, s.color, 1);
-    ribbon(s.radius + 1, 4.6, 0.09, 1, s.core, 1);
-    ribbon(s.radius + 6, 1.8, 0.18, 0.82, s.color, 1);
-    ribbon(Math.max(2, s.radius - width * 0.63), 2, 0.36, 0.82, s.core, 0.78);
-    if (enhanced) {
-      const heavy = s.width >= 30;
-      const offset = 9 + age * 14;
-      ribbon(s.radius + offset, heavy ? 4.2 : 2.6, 0.16, 0.94, s.color, 0.8);
-      ribbon(s.radius + offset + 3, 1.3, 0.54, 0.9, s.core, 0.94);
-      if (heavy) {
-        ribbon(s.radius + offset * 1.62, 3.6, 0.26, 0.71, s.color, 0.68);
-        ribbon(Math.max(5, s.radius - width), 4, 0.03, 0.49, s.color, 0.85);
-      }
-      ctx.save();
-      ctx.rotate(span);
-      ctx.translate(s.radius, 0);
-      ctx.rotate(-0.32);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = "#fffdf4";
-      ctx.beginPath();
-      ctx.moveTo(-14, 0); ctx.lineTo(-2, -2); ctx.lineTo(0, -29);
-      ctx.lineTo(2, -2); ctx.lineTo(14, 0); ctx.lineTo(2, 2);
-      ctx.lineTo(0, 22); ctx.lineTo(-2, 2); ctx.fill();
-      ctx.restore();
-    }
-    // Tangential splinters peel off along the cut. No random draws in the render pass.
-    for (let i = 0; i < 7; i++) {
-      ctx.save();
-      ctx.rotate(span * (i + 0.7) / 8);
-      ctx.translate(s.radius + 4 + age * (17 + i % 3 * 18), 0);
-      ctx.rotate(-0.42);
-      ctx.fillStyle = i % 2 ? s.color : s.core;
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.moveTo(0, -2); ctx.lineTo(1.6, 0); ctx.lineTo(0, 6 + i % 3 * 4); ctx.lineTo(-1, 1);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-  ctx.restore();
 }
 
 // A corona of broken wave fronts and hot splinters, tied to the simulation clock.

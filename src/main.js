@@ -9,6 +9,7 @@ import { WEAPONS, DIFFICULTIES, getWeapon } from "./weapons.js";
 import { TALENTS, ACHIEVEMENTS } from "./meta.js";
 import { dailyPlan } from "./challenges.js";
 import { UPGRADES, SYNERGIES } from "./upgrades.js";
+import { AutoQuality } from "./auto-quality.js";
 import { settingsStore, KEY_ACTIONS, keyLabel, AUDIO_BUSES } from "./settings.js";
 import { audioSettingsFrom } from "./audio-accessibility.js";
 import { CHARACTERS, characterStore } from "./characters.js";
@@ -500,6 +501,13 @@ function applySettings() {
   if (game.audio.mono !== audio.mono) game.audio.setMono?.(audio.mono);
   window.__STARBLADE_AIM_ASSIST__?.syncFromSettings?.();
 }
+function watchQuality() {
+  game.autoQuality = new AutoQuality({
+    lower: () => settingsStore.lowerQuality(),
+    restore: () => settingsStore.update({ quality: "auto" }),
+  });
+}
+watchQuality();
 let capturingKeyAction = null;
 function renderKeybinds() {
   const host = $("settings-keybinds");
@@ -536,7 +544,7 @@ function renderKeybinds() {
 }
 function syncSettingsUi() {
   const d = settingsStore.data;
-  const q = $("set-quality"); if (q) q.value = d.quality;
+  const q = $("set-quality"); if (q) q.value = d.autoQuality ? "auto" : d.quality;
   const mh = $("set-minimal-hud"); if (mh) mh.checked = d.minimalHud !== false;
   const sh = $("set-shake"); if (sh) sh.checked = d.shake !== false;
   const fl = $("set-flash"); if (fl) fl.checked = d.flash !== false;
@@ -566,7 +574,7 @@ function closeSettings() {
   setOverlay.classList.add("hidden");
   settingsOpener?.focus({ preventScroll: true });
 }
-$("set-quality").addEventListener("change", e => settingsStore.update({ quality: e.target.value }));
+$("set-quality").addEventListener("change", e => { settingsStore.update({ quality: e.target.value }); watchQuality(); });
 $("set-minimal-hud").addEventListener("change", e => settingsStore.update({ minimalHud: e.target.checked }));
 $("set-shake").addEventListener("change", e => settingsStore.update({ shake: e.target.checked }));
 $("set-flash").addEventListener("change", e => settingsStore.update({ flash: e.target.checked }));

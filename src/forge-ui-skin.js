@@ -20,13 +20,13 @@ const CAST_IRON_SURFACE = `
 
 const FORGE_UI_CSS = `
 /* ===== V0289 熔炉铸铁界面皮肤：铸铁锤纹面板 + 三维金属铆钉边框 ===== */
-body.forge-ui-skin .vital-card,
-body.forge-ui-skin .rank-panel,
-body.forge-ui-skin .boss-hud-inner,
-body.forge-ui-skin .score-row,
-body.forge-ui-skin .stage-pill,
-body.forge-ui-skin .skill-slot,
-body.forge-ui-skin .icon-btn{
+body.forge-ui-skin:not(.hud-minimal) .vital-card,
+body.forge-ui-skin:not(.hud-minimal) .rank-panel,
+body.forge-ui-skin:not(.hud-minimal) .boss-hud-inner,
+body.forge-ui-skin:not(.hud-minimal) .score-row,
+body.forge-ui-skin:not(.hud-minimal) .stage-pill,
+body.forge-ui-skin:not(.hud-minimal) .skill-slot,
+body.forge-ui-skin:not(.hud-minimal) .icon-btn{
   background: ${RIVETS_4}, ${CAST_IRON_SURFACE}!important;
   border: 2px solid #75645c!important;
   border-radius: 6px!important;
@@ -37,58 +37,58 @@ body.forge-ui-skin .icon-btn{
     0 0 0 1.5px #0e0a0b,
     0 8px 22px rgba(0,0,0,.62)!important;
 }
-body.forge-ui-skin .stage-pill{
+body.forge-ui-skin:not(.hud-minimal) .stage-pill{
   padding-left: 20px!important;
   padding-right: 20px!important;
   color: #ffe8cc!important;
 }
-body.forge-ui-skin .stage-dot{
+body.forge-ui-skin:not(.hud-minimal) .stage-dot{
   background: #ff7a28!important;
   box-shadow: 0 0 10px #ff7a28!important;
 }
-body.forge-ui-skin .vital-card{
+body.forge-ui-skin:not(.hud-minimal) .vital-card{
   padding: 10px 16px!important;
 }
-body.forge-ui-skin .hero-avatar-frame{
+body.forge-ui-skin:not(.hud-minimal) .hero-avatar-frame{
   border: 2px solid #b5895a!important;
   box-shadow: inset 0 0 10px rgba(0,0,0,.65), 0 0 12px rgba(255,132,48,.3)!important;
 }
-body.forge-ui-skin .hud-hero-line{color:#ffe6c2!important;}
-body.forge-ui-skin .bar-track{
+body.forge-ui-skin:not(.hud-minimal) .hud-hero-line{color:#ffe6c2!important;}
+body.forge-ui-skin:not(.hud-minimal) .bar-track{
   background: #0d0a0b!important;
   border: 1px solid #594a44!important;
   box-shadow: inset 0 2px 4px rgba(0,0,0,.8)!important;
 }
-body.forge-ui-skin .hp-fill{
+body.forge-ui-skin:not(.hud-minimal) .hp-fill{
   background: linear-gradient(90deg, #b91c1c, #ff6b35, #ffd166)!important;
 }
-body.forge-ui-skin .energy-fill{
+body.forge-ui-skin:not(.hud-minimal) .energy-fill{
   background: linear-gradient(90deg, #d97706, #ffd166, #fff6c8)!important;
 }
-body.forge-ui-skin .boss-hud-inner{
+body.forge-ui-skin:not(.hud-minimal) .boss-hud-inner{
   background: ${RIVETS_6}, ${CAST_IRON_SURFACE}!important;
   border-color: #9e6b48!important;
   padding: 10px 18px!important;
 }
-body.forge-ui-skin .boss-tag{color:#ff9f1c!important;}
-body.forge-ui-skin .boss-name, body.forge-ui-skin #boss-name{color:#fff3dc!important;}
-body.forge-ui-skin .boss-bar{
+body.forge-ui-skin:not(.hud-minimal) .boss-tag{color:#ff9f1c!important;}
+body.forge-ui-skin:not(.hud-minimal) .boss-name, body.forge-ui-skin:not(.hud-minimal) #boss-name{color:#fff3dc!important;}
+body.forge-ui-skin:not(.hud-minimal) .boss-bar{
   background: #0d090a!important;
   border: 1.5px solid #6b554b!important;
 }
-body.forge-ui-skin .boss-fill{
+body.forge-ui-skin:not(.hud-minimal) .boss-fill{
   background: linear-gradient(90deg, #991b1b, #ef4444, #ff9f1c)!important;
 }
-body.forge-ui-skin .skill-slot{
+body.forge-ui-skin:not(.hud-minimal) .skill-slot{
   border-color: #7d685d!important;
 }
-body.forge-ui-skin .skill-key{
+body.forge-ui-skin:not(.hud-minimal) .skill-key{
   background: #141012!important;
   border: 1px solid #9c7c60!important;
   color: #ffd89a!important;
 }
-body.forge-ui-skin .skill-name{color:#e8d6c4!important;}
-body.forge-ui-skin .score-v{color:#ffd166!important;}
+body.forge-ui-skin:not(.hud-minimal) .skill-name{color:#e8d6c4!important;}
+body.forge-ui-skin:not(.hud-minimal) .score-v{color:#ffd166!important;}
 
 /* Ensure Pause & Settings overlays always sit strictly above Boss VS intro cards */
 #pause-overlay{z-index:220!important;}
@@ -135,21 +135,13 @@ body.forge-ui-skin .btn-secondary{
 }
 `;
 
-export function normalizeSkinMode(mode) {
-  return mode === "on" || mode === "off" || mode === "auto" ? mode : "auto";
-}
-
-export function shouldApplyForgeSkin(mode = "auto", { inForgeZone = false, inFurnaceDefense = false, inFoundryOverlay = false } = {}) {
-  const m = normalizeSkinMode(mode);
-  if (m === "on") return true;
-  if (m === "off") return false;
-  return !!(inForgeZone || inFurnaceDefense || inFoundryOverlay);
-}
+// 只有玩家自己在设置里勾选才换。以前走进熔炉区会自动换，整套界面突然变成另一种画风
+export function normalizeSkinMode(mode) { return mode === "on" ? "on" : "off"; }
 
 export class ForgeUiSkinMode {
   constructor(game) {
     this.game = game;
-    this.mode = this._load(); // "auto" | "on" | "off"
+    this.mode = this._load(); // "on" | "off"
     this.active = false;
     this._injectStyles();
     this._mountSettingsToggle();
@@ -159,7 +151,7 @@ export class ForgeUiSkinMode {
   }
   _load() {
     try { return normalizeSkinMode(localStorage.getItem(FORGE_UI_SKIN_SAVE_KEY)); }
-    catch { return "auto"; }
+    catch { return "off"; }
   }
   _save() {
     try { localStorage.setItem(FORGE_UI_SKIN_SAVE_KEY, this.mode); } catch {}
@@ -181,7 +173,7 @@ export class ForgeUiSkinMode {
       lbl.innerHTML = `<input type="checkbox" id="set-forge-ui-skin"> 熔炉铸铁界面皮肤（铸铁面板与铆钉边框）`;
       setGrid.appendChild(lbl);
       lbl.querySelector("input")?.addEventListener("change", e => {
-        this.setMode(e.target.checked ? "on" : "auto");
+        this.setMode(e.target.checked ? "on" : "off");
       });
     }
   }
@@ -192,21 +184,9 @@ export class ForgeUiSkinMode {
     this.game?.events?.emit?.("ui:forge_skin_change", { mode: this.mode, active: this.active });
     return this.getDiagnostics();
   }
-  _detectContext() {
-    const g = this.game;
-    const inForgeZone = !!(g?.world?.map?.id === "city" && g.player && g.world.map?.area?.(g.player.x, g.player.y) === "forge");
-    const inFurnaceDefense = !!window.__STARBLADE_FURNACE_DEFENSE__?.active;
-    const inFoundryOverlay = ["foundry-overlay", "mkt-overlay", "bsq-overlay", "dynasty-reward-overlay"]
-      .some(id => {
-        const el = document.getElementById(id);
-        return el && !el.classList.contains("hidden");
-      });
-    return { inForgeZone, inFurnaceDefense, inFoundryOverlay };
-  }
   sync() {
     if (typeof document === "undefined") return false;
-    const ctx = this._detectContext();
-    const nextActive = shouldApplyForgeSkin(this.mode, ctx);
+    const nextActive = this.mode === "on";
     this.active = nextActive;
     document.body.classList.toggle("forge-ui-skin", nextActive);
     const cb1 = document.getElementById("toggle-forge-ui-skin");
@@ -218,7 +198,6 @@ export class ForgeUiSkinMode {
   _hookGame() {
     const g = this.game;
     if (!g?.events?.on) return;
-    g.events.on("step", () => this.sync());
     g.events.on("title", () => this.sync());
     g.events.on("start", () => this.sync());
   }

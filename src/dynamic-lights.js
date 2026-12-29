@@ -76,7 +76,7 @@ export function collectDynamicLights(game, transientLights = []) {
     if (!s || s.life <= 0) continue;
     const f = clamp(s.life / Math.max(0.01, s.maxLife || 0.2), 0, 1);
     const col = s.color || "#38f2ff";
-    const rad = Math.max(150, (s.radius || 96) * 2.05);
+    const rad = (s.radius || 96) * 1.35; // 只照亮刀光附近，背景要保持暗，刀光才显亮
     const lx = s.x + Math.cos(s.angle || 0) * (s.radius || 80) * 0.48;
     const ly = s.y + Math.sin(s.angle || 0) * (s.radius || 80) * 0.48;
     lights.push({
@@ -84,7 +84,7 @@ export function collectDynamicLights(game, transientLights = []) {
       x: lx,
       y: ly,
       radius: rad,
-      intensity: 0.95 * f,
+      intensity: 0.8 * f,
       color: col,
       rgb: hexToRgb(col),
       castShadow: f > 0.35,
@@ -127,10 +127,10 @@ export function collectDynamicLights(game, transientLights = []) {
           kind: "lava",
           x: lx,
           y: ly,
-          radius: 195,
-          intensity: 0.78 * flicker,
-          color: "#ff7a28",
-          rgb: [255, 122, 40],
+          radius: 88,
+          intensity: 0.24 * flicker,
+          color: "#d9581e",
+          rgb: [217, 88, 30],
           castShadow: true,
         });
       }

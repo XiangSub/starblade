@@ -44,14 +44,6 @@ export function computeWeaponHeat(game) {
   };
 }
 
-// Pure mathematical horizontal scanline refraction offset (zero seam at top/bottom via sin(pi*u) envelope)
-export function heatRefractionOffset(rowFrac, timeSec, ampPx = 5.0, phase = 0) {
-  const u = clamp(Number(rowFrac) || 0, 0, 1);
-  const env = Math.sin(u * Math.PI); // Strictly 0 at top & bottom boundaries -> seamless blend!
-  const wave = Math.sin(timeSec * 10.5 - u * 11.0 + phase) * 0.72 + Math.sin(timeSec * 17.3 - u * 19.0 + phase * 1.7) * 0.28;
-  return +(wave * env * ampPx).toFixed(3);
-}
-
 // Collect active world-space heat plume boxes visible to the camera
 export function collectHeatPlumes(game) {
   const plumes = [];
@@ -155,39 +147,22 @@ export function collectHeatPlumes(game) {
 export class HeatHazeRenderer {
   constructor() {
     this.enabled = true;
-    this._scratch = null;
-    this._sCtx = null;
     this.lastPlumeCount = 0;
-    this.lastRefractedSlices = 0;
     this.lastPlumes = [];
     this.framesRendered = 0;
-  }
-  _ensureScratch(w, h) {
-    if (typeof document === "undefined") return null;
-    if (!this._scratch) {
-      this._scratch = document.createElement("canvas");
-      this._sCtx = this._scratch.getContext("2d");
-    }
-    const tw = Math.max(64, Math.ceil(w));
-    const th = Math.max(64, Math.ceil(h));
-    if (this._scratch.width < tw) this._scratch.width = Math.min(1024, tw + 64);
-    if (this._scratch.height < th) this._scratch.height = Math.min(1024, th + 64);
-    return this._sCtx;
   }
 
   render(ctx, game, isBloom = false) {
     if (!this.enabled || !ctx || !game) return 0;
     if (game.vfx?.quality === "low") {
       this.lastPlumeCount = 0;
-      this.lastRefractedSlices = 0;
-      return 0;
+        return 0;
     }
     const plumes = collectHeatPlumes(game);
     this.lastPlumeCount = plumes.length;
     this.lastPlumes = plumes;
     if (!plumes.length) {
-      this.lastRefractedSlices = 0;
-      return 0;
+        return 0;
     }
 
     const t = Number(game.time) || 0;
@@ -212,62 +187,7 @@ export class HeatHazeRenderer {
       return plumes.length;
     }
 
-    // Main pass: REAL horizontal-scanline pixel refraction + rising translucent thermal shimmer arcs!
-    const canvas = ctx.canvas;
-    const mat = ctx.getTransform ? ctx.getTransform() : null;
-    const cw = canvas?.width || 0;
-    const ch = canvas?.height || 0;
-    let totalSlices = 0;
-
-    if (canvas && mat && cw > 0 && ch > 0) {
-      const scaleX = Math.hypot(mat.a, mat.b) || 1;
-      const scaleY = Math.hypot(mat.c, mat.d) || 1;
-
-      for (const pl of plumes) {
-        // Transform world plume rect into device-pixel coordinates
-        const dx0 = Math.floor(pl.x * mat.a + pl.y * mat.c + mat.e);
-        const dy0 = Math.floor(pl.x * mat.b + pl.y * mat.d + mat.f);
-        const dw = Math.ceil(pl.w * scaleX);
-        const dh = Math.ceil(pl.h * scaleY);
-        const pad = Math.ceil(10 * scaleX);
-
-        const sx = clamp(dx0 - pad, 0, cw - 2);
-        const sy = clamp(dy0, 0, ch - 2);
-        const sw = clamp(dw + pad * 2, 0, cw - sx);
-        const sh = clamp(dh, 0, ch - sy);
-        if (sw < 12 || sh < 12) continue;
-
-        const sCtx = this._ensureScratch(sw, sh);
-        if (!sCtx) continue;
-        sCtx.clearRect(0, 0, sw, sh);
-        sCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
-
-        // Draw displaced horizontal strips clipped to an elliptical rising thermal plume!
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.beginPath();
-        ctx.ellipse(sx + sw * 0.5, sy + sh * 0.54, Math.max(4, dw * 0.48), Math.max(4, sh * 0.48), 0, 0, Math.PI * 2);
-        ctx.clip();
-
-        const stripCount = Math.max(10, Math.min(24, Math.round(sh / (4 * scaleY))));
-        const stripH = sh / stripCount;
-        const ampPx = (3.4 + pl.intensity * 4.4) * scaleX;
-        for (let r = 0; r < stripCount; r++) {
-          const u = (r + 0.5) / stripCount;
-          const shiftX = heatRefractionOffset(u, t, ampPx, pl.phase);
-          const ry = r * stripH;
-          ctx.drawImage(
-            this._scratch,
-            0, ry, sw, stripH + 0.8,
-            sx + shiftX, sy + ry, sw, stripH + 0.8,
-          );
-          totalSlices++;
-        }
-        ctx.restore();
-      }
-    }
-
-    // Overlay delicate rising translucent convective heat waves (clearly readable optical shimmer lines!)
+    // 只画升起的热气线，不去切已经画好的画面：切成一条条错开，街道、机器和怪的边缘都会变成锯齿
     ctx.save();
     for (const pl of plumes) {
       const cx = pl.x + pl.w * 0.5;
@@ -295,16 +215,14 @@ export class HeatHazeRenderer {
     }
     ctx.restore();
 
-    this.lastRefractedSlices = totalSlices;
     this.framesRendered++;
-    return totalSlices;
+    return plumes.length;
   }
 
   getDiagnostics() {
     return {
       enabled: this.enabled,
       lastPlumeCount: this.lastPlumeCount,
-      lastRefractedSlices: this.lastRefractedSlices,
       framesRendered: this.framesRendered,
       plumeKinds: this.lastPlumes.map(p => p.kind),
     };

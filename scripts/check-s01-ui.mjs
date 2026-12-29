@@ -66,6 +66,7 @@ try {
       visible: { vital: disp(".vital-card"), stage: disp(".stage-pill"), hud: disp("#hud") },
       hidden: { hudRight: disp(".hud-right"), skillBar: disp(".skill-bar"), contract: disp("#contract"), synergies: disp(".synergy-strip"), relics: disp(".relic-strip"), streak: disp("#sbx-streak-banner"), feed: disp("#sbx-style-feed"), hudActions: disp(".hud-actions") },
       dprHigh: g.dpr,
+      goal: g.world?.guide?.buildObjective()?.title,
       quality: g.vfx.quality,
       bloomScale: g.vfx.bloomScale,
     };
@@ -73,7 +74,8 @@ try {
   assert.equal(hudDefault.bodyMinimal, true, "默认未启用紧凑战斗界面");
   assert.equal(hudDefault.settingMinimal, true, "默认设置里 minimalHud 不为 true");
   assert.notEqual(hudDefault.visible.vital, "none", "血量/能量卡被隐藏");
-  assert.equal(hudDefault.visible.stage, "none", "冒险中的顶部目标条与画布重复");
+  assert.equal(hudDefault.visible.stage, "none", "目标已经写在画面左上角，顶上的目标条还在，重复了");
+  assert.ok(hudDefault.goal, "画面左上角没有写当前目标");
   assert.equal(hudDefault.labels.length, 1, "主目标应在场景中绘制一次");
   const [{ x, y }] = hudDefault.labels;
   assert.ok(x >= 0 && x < 180 && y >= 0 && y < 120, "主目标没有画在左上角");
@@ -96,7 +98,7 @@ try {
     shake: document.getElementById("set-shake").checked,
     flash: document.getElementById("set-flash").checked,
   }));
-  assert.deepEqual(settingOpen, { visible: true, rows: 13, quality: "high", min: true, shake: true, flash: true });
+  assert.deepEqual(settingOpen, { visible: true, rows: 13, quality: "auto", min: true, shake: true, flash: true });
 
   // 4) 画质：低 / 均衡 / 高 切换影响 DPR 与泛光
   await page.selectOption("#set-quality", "low");
