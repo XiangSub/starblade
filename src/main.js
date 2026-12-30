@@ -175,6 +175,7 @@ const ui = {
     }
     const cDesc = $("char-desc");
     if (cDesc) setText(cDesc, characterStore.getActive().desc);
+    setText($("char-dodge"), characterStore.getActive().dodge);
     const plan = dailyPlan();
     const best = d.records.trialDay === plan.day ? d.records.trialBest : 0;
     $("daily-kit").textContent = plan.weapon.name + "  /  " + plan.synergy.name + "  ·  标准属性";

@@ -1,3 +1,4 @@
+import { fadeDecoy } from "./dodge-styles.js";
 import { blocksWave } from "../content/warden-wall.js";
 // V0096 子弹对象池、弹道更新、地雷、地形道具与磁吸掉落（从 src/game.js 拆分）
 import { bowOnArrowHit, bowOnArrowWall } from "../content/bow.js";
@@ -137,6 +138,7 @@ export const bulletMethods = {
       d.timer -= dt;
       if (d.timer <= 0) {
         this.decoys.splice(i, 1);
+        if (d.quiet) { fadeDecoy(this, d); continue; }
         this.audio.playLightning();
         this.vfx.addRing(d.x, d.y, d.r, "#38f2ff", 7, 0.34);
         this.vfx.spawnSparks(d.x, d.y, 24, "#38f2ff");

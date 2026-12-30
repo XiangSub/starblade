@@ -7,18 +7,21 @@ export const CHARACTERS = Object.freeze([
     accent: "#38f2ff", accentRgb: [56, 242, 255], coat: "#16263e", hat: "#111a2c", mask: "#0a1322",
     look: { hat: "kasa", visor: "slit", crest: "diamond" },
     desc: "从裂渊底下爬出来的最后一名浪人，黑曜轻甲配青色目镜，标准星刃行者。",
+    dodge: "闪避 · 侧滑：短、收得快，擦身更容易，闪完马上能出刀。",
   },
   {
     id: "shura", name: "绯红剑鬼", en: "CRIMSON SHURA", title: "雨港修罗",
     accent: "#ff3b6b", accentRgb: [255, 59, 107], coat: "#32101a", hat: "#241018", mask: "#180810",
     look: { hat: "horns", visor: "slit", crest: "claw" },
     desc: "在雨港刀街杀出名号的剑鬼，鬼角兜与血纹暗甲，出刀只求一击分胜负。",
+    dodge: "闪避 · 踏步：撞开挡路的小怪，还能削首领的架势，无敌时间短一点。",
   },
   {
     id: "yuki", name: "霜月影", en: "FROST MIRAGE", title: "月下影刃",
     accent: "#c084fc", accentRgb: [192, 132, 252], coat: "#1d1636", hat: "#17122c", mask: "#0d0a1c",
     look: { hat: "hood", visor: "eyes", crest: "crescent" },
     desc: "只在雨夜月色里现身的影刃，霜紫兜帽与双点幽光，行动无声无息。",
+    dodge: "闪避 · 留影：原地留一个分身，小怪会先去打分身，首领不上当。",
   },
 ]);
 export const CHARACTER_MAP = Object.freeze(Object.fromEntries(CHARACTERS.map(c => [c.id, c])));

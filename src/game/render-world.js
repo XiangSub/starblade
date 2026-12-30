@@ -444,7 +444,7 @@ export const renderWorldMethods = {
     for (const d of this.decoys) {
       ctx.save();
       ctx.translate(d.x, d.y);
-      ctx.strokeStyle = "#38f2ff";
+      ctx.strokeStyle = d.color || "#38f2ff";
       ctx.globalAlpha = isBloom ? 0.7 : 0.45;
       ctx.lineWidth = 2.5;
       ctx.setLineDash([7, 5]);

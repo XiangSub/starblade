@@ -4,6 +4,7 @@ import { dashSilhouette } from "../world/ronin.js";
 import { fxRandom } from "../rng.js";
 import { getWeapon, getDifficulty } from "../weapons.js";
 import { finishTrial } from "../challenges.js";
+import { dodgeStyle, stepDodge } from "./dodge-styles.js";
 import { withStamina, updateStamina, STAMINA } from "./stamina.js";
 import { tryFinisher } from "../finisher.js";
 import { stepPlayerVelocity, ICE_DASH_EXIT_KEEP } from "../ice-inertia.js";
@@ -139,6 +140,7 @@ export const playerMethods = {
     if (this.buffers.slash > 0 && !this.weapon?.chargePrimary && this._trySlash()) this.buffers.slash = 0;
 
     if (p.dashTimer > 0) {
+      const style = dodgeStyle(this);
       p.dashTimer = Math.max(0, p.dashTimer - dt);
       p.vx = p.dashDirX * 890;
       p.vy = p.dashDirY * 890;
@@ -146,6 +148,7 @@ export const playerMethods = {
         const mv = readMoveInput(this.keys);
         if (mv.held && !p.frozen) {
           startLowSlide(p, mv.ix, mv.iy, !!p.onIceSheet);
+          p.lowSlideTimer = p.lowSlideMax = p.lowSlideTimer * style.slide;
           p.iceDashBoosted = false;
           if (typeof window !== "undefined") window.__STARBLADE_LOW_SLIDE__?.onSlideStart?.(p);
         } else if (p.iceDashBoosted) {
@@ -155,13 +158,14 @@ export const playerMethods = {
         }
       }
       if (fxRandom() < 0.78) {
-        const color = this.slowMoTimer > 0 || p.energy >= 100 ? "#f5c451" : "#38f2ff";
+        const color = this.slowMoTimer > 0 || p.energy >= 100 ? "#f5c451" : style.color;
         if (this.retroV1) this.vfx.addGhost(p.x, p.y, p.aimAngle, color);
         else this.vfx.addGhost(p.x, p.y, 0, color, 0.26, dashSilhouette(this, color), 384);
       }
+      stepDodge(this, style);
       // Also allow mid-dash graze detection!
       if (!p.perfectWindowUsed) {
-        const grazePad = 48 + p.mods.chrono * 22;
+        const grazePad = 48 + p.mods.chrono * 22 + style.graze;
         for (const b of this.bullets) {
           if (!b.friendly && Math.hypot(b.x - p.x, b.y - p.y) <= grazePad + b.r) {
             this._triggerPerfectDodge();

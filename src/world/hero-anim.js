@@ -121,7 +121,7 @@ function currentAction(game, p, speed) {
   if (down > 0) return ["down", clamp(1 - down / DOWN_TIME, 0, 1)];
   if (p.hitFlash > 0) return ["hurt", clamp(1 - p.hitFlash / 0.2, 0, 1)];
   if (p.parryActive > 0) return ["parry", clamp(1 - p.parryActive / PARRY_TIME, 0, 1)];
-  if (p.dashTimer > 0) return ["dash", clamp(1 - p.dashTimer / DASH_TIME, 0, 1)];
+  if (p.dashTimer > 0) return ["dash", clamp(1 - p.dashTimer / (p.dashTotal || DASH_TIME), 0, 1)];
   if (p.slashSwingTimer > 0) {
     const dur = p.slashSwingTimer > SWING_TIME || isLastHit(game, p) ? HEAVY_TIME : SWING_TIME;
     return ["slash", clamp(1 - p.slashSwingTimer / dur, 0, 1)];

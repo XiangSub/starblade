@@ -127,6 +127,7 @@
   display: grid; grid-template-rows: 64% auto 1fr; align-items: start;
   padding: 0 0 0 3.8vw; min-width: 0;
 }
+.pilot-side { grid-template-rows: 64% auto auto 1fr; }
 .relic-side { padding: 0 3.8vw 0 0; text-align: right; }
 .loadout-stage canvas { width: 115%; height: 100%; object-fit: contain; }
 #pilot-poster { margin-left: -12%; object-position: center bottom; mask-image: linear-gradient(#000 77%,transparent); }
@@ -143,6 +144,7 @@
   font-weight: 750; font-size: max(12px,1.8vh); letter-spacing: .07em;
 }
 .loadout-stage p { color: #c8cbda; margin: 1.7vh 0 0; font-size: max(12px,1.65vh); line-height: 1.75; }
+.loadout-stage #char-dodge { margin-top: .8vh; color: #fff; font-weight: 700; }
 .picker-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .picker-stage h3 {
   display: flex; align-items: center; gap: 1.2vw; color: #dfe2ef;

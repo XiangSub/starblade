@@ -1,3 +1,4 @@
+import { dodgeStyle, startDodge } from "./dodge-styles.js";
 import { cutWalls } from "../content/warden-wall.js";
 // V0096 斩击、弹反、闪避、擦弹与星核爆发战斗动作（从 src/game.js 拆分）
 import { dashSilhouette } from "../world/ronin.js";
@@ -366,10 +367,10 @@ export const combatMethods = {
     const p = this.player;
     if (p.dashes <= 0 || p.dashTimer > 0) return false;
     p.stamina -= 1;
-    const onIceDash = !!p.onIceSheet;
-    p.dashTimer = onIceDash ? 0.18 * ICE_DASH_DISTANCE_MULT : 0.18;
+    const onIceDash = !!p.onIceSheet, style = dodgeStyle(this);
+    p.dashTimer = p.dashTotal = onIceDash ? style.time * ICE_DASH_DISTANCE_MULT : style.time;
     p.iceDashBoosted = onIceDash;
-    p.invuln = Math.max(p.invuln, onIceDash ? 0.28 : 0.24);
+    p.invuln = Math.max(p.invuln, style.invuln + (onIceDash ? 0.04 : 0));
     p.perfectWindowUsed = false;
     if (onIceDash) {
       if (window.__STARBLADE_ICE_INERTIA__) window.__STARBLADE_ICE_INERTIA__.stats.iceDashes++;
@@ -382,6 +383,7 @@ export const combatMethods = {
     const ang = ix || iy ? Math.atan2(iy, ix) : p.aimAngle;
     p.dashDirX = Math.cos(ang);
     p.dashDirY = Math.sin(ang);
+    startDodge(this, style);
 
     // Leave dash echo mine if upgraded
     if (p.mods.dashBomb > 0) {
@@ -410,7 +412,7 @@ export const combatMethods = {
     }
 
     // Check Perfect Dodge graze against nearby enemy bullets or lunging monsters!
-    const grazePad = 56 + p.mods.chrono * 26;
+    const grazePad = 56 + p.mods.chrono * 26 + style.graze;
     let grazed = false;
     for (const b of this.bullets) {
       if (!b.friendly && Math.hypot(b.x - p.x, b.y - p.y) <= grazePad + b.r) { grazed = true; break; }
@@ -426,7 +428,7 @@ export const combatMethods = {
     } else {
       this.audio.playDash(false);
     }
-    this.vfx.spawnSparks(p.x, p.y, 12, grazed ? "#f5c451" : "#38f2ff", ang + Math.PI, 1.2, 120, 320);
+    this.vfx.spawnSparks(p.x, p.y, 12, grazed ? "#f5c451" : style.color, ang + Math.PI, 1.2, 120, 320);
     return true;
   },
 
