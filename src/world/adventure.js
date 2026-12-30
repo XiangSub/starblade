@@ -57,7 +57,7 @@ const MAPS = new Map([city, ...regions, ...hiddenRegions].map(m => [m.id, m]));
 const LAIR_RANGE = 1100;
 const CROWD_RANGE = 340, crowdLimit = tier => (tier < 1.15 ? 1 : tier < 1.6 ? 2 : 3); // 这么大一片地方最多站几只，越往后越多
 const QUIET_START = 160; // 教学刚做完时，这么近的地方先不放怪
-const BOSS_SIGHT = 460, FOE_SIGHT = 400, WAITING_SIGHT = 120; // 还没轮到打的首领和它的手下，走到跟前才醒
+const BOSS_SIGHT = 460, FOE_SIGHT = 400, WAITING_SIGHT = 120, REACH_WAITING = 190; // 还没轮到打的首领和它的手下，走到跟前才醒
 const INTRO_HOLD = 2.8, AFTER_INTRO = 0.45; // 对决画面放着的时候首领和手下都等一等；一跳过就动手
 const TALK = ["你能站在这儿，说明那把刀认你了。", "裂渊底下的东西醒了。城里四个首领各守一把钥匙，拿到哪把，就能开那边的门。", "王座还要八道封印。城里的钥匙拿齐了，再去城外把封印带回来。", "他们不会让你好过的。倒下没关系，看清楚再上。"];
 const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Cleared: {}, ch1Done: false, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "" });
@@ -617,6 +617,8 @@ export class Adventure {
     if (this.map.task && this._tasks().length) return []; const at = ([type, dx, dy, elite]) => { const [x, y] = this.map.walkable(k.x + dx, k.y + dy, 24) ? [k.x + dx, k.y + dy] : this.map.street(k.x + dx, k.y + dy), e = this._post(type, x, y, x + 40, y, elite); e.squad = k.id; return e; };
     const lord = at([k.lord, 0, 0]); lord.post[1] = lord.post[0]; lord.key = k; lord.angle = Math.PI / 2; return [lord, ...k.squad.map(at)];
   }
+  // 大招和油桶会穿墙，蹭掉没轮到的首领一丝血，它就会穿过半座城冲过来。隔得远时不让它受伤，走到跟前动手照样醒
+  outOfReach(e) { const p = this.game.player; return !!e.isLord && !e.alert && this._isWaiting(e) && Math.hypot(e.x - p.x, e.y - p.y) > REACH_WAITING; }
   _isWaiting(e) { return !!e.squad && this.map === city && this.story.isWaiting(e.squad); }
   _raise(e) {
     const g = this.game; g.audio.playWarning();
@@ -652,7 +654,7 @@ export class Adventure {
     if (!e) return; const g = this.game;
     if (e.spec) this.respawns.push({ spec: e.spec, wait: 150 });
     for (const o of unit(e.type).death?.(e, g, createEnemy) || []) g.enemies.push(o);
-    if (e.isLord && e.key) { g.enemies = g.enemies.filter(o => o.caller !== e.id); this.strikes.length = 0; for (const b of g.bullets) if (!b.friendly) b.life = 0; /* 引擎可能正在遍历子弹，不能换掉数组 */ g.audio.setBossMode(false); const [x, y] = this.map.walkable(e.x, e.y, 30) ? [e.x, e.y] : this.map.street(e.x, e.y); this.drops.length = 0; this.drops.push({ ...e.key, x, y }); }
+    if (e.isLord && e.key) { g.enemies = g.enemies.filter(o => o.caller !== e.id); this.strikes.length = 0; for (const b of g.bullets) if (!b.friendly) b.life = 0; /* 引擎可能正在遍历子弹，不能换掉数组 */ g.audio.setBossMode(false); const [x, y] = this.map.walkable(e.x, e.y, 30) ? [e.x, e.y] : this.map.street(e.x, e.y); this.drops = [...this.drops.filter(o => o.lord), { ...e.key, x, y }]; /* 前一个首领的钥匙还没捡就留着：清掉的话它不会再出现，主线就卡死了 */ }
     if (e === this.boss) { this.boss = null; g.enemies = g.enemies.filter(o => o.caller !== e.id); this.save.done = true; g.audio.setBossMode(false); g.showBanner("裂渊城", "安静下来了", "星渊巨像倒下了"); this.ending.begin(); }
   }
   _summon() {

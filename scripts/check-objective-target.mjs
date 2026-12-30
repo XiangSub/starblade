@@ -67,6 +67,18 @@ try {
   assert.match(r.objective.title, /捡/); assert.deepEqual([r.objective.x, r.objective.y], r.drop);
   r = await page.evaluate(() => { const g = window.__STARBLADE__, d = g.world.drops[0]; window.t.put(d.x, d.y); window.t.step(1); return { seals: g.world.save.seals, title: window.t.objective().title }; });
   assert.deepEqual(r.seals, ["metro"]); assert.doesNotMatch(r.title, /捡|击败/);
+  await page.close();
+
+  // 5) 打倒一个首领没捡钥匙，又打倒另一个：两把都得留在地上，不然这一局永远集不齐
+  page = await play({ lesson: "done", introSeen: true, ch1Step: 2, shrine: "harbor", been: ["city"] });
+  r = await page.evaluate(() => {
+    const g = window.__STARBLADE__, w = g.world, t = window.t, slay = type => { const e = g.enemies.find(o => o.type === type); t.put(e.x + 120, e.y); t.kill(e); t.step(0.2); };
+    slay("lord_ice"); w.drops.push({ x: 1, y: 1, color: "#5ef2c2", heal: 0.35 }); slay("lord_harbor");
+    const lying = w.drops.map(d => d.id || "回血").sort();
+    for (const d of [...w.drops]) { t.put(d.x, d.y); t.step(0.4); }
+    return { lying, keys: [...w.save.keys].sort() };
+  });
+  assert.deepEqual(r.lying, ["harbor", "ice"], "先掉的钥匙被后一个首领清掉了"); assert.deepEqual(r.keys, ["harbor", "ice"]);
   assert.deepEqual(errors, []);
   console.log("指引检查通过：打光就算清完，首领倒下后指向地上的钥匙和封印");
 } finally { await browser.close(); server.close(); }

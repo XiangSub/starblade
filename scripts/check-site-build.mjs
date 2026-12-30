@@ -21,6 +21,7 @@ const { appId } = require("../electron/feed.cjs");
 
 const root = path.resolve(import.meta.dirname, "..");
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1e8 }).trim();
+const revision = git("rev-parse", "HEAD"); // others may commit while this runs, so everything uses the commit it started with
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "starblade-site-"));
 const out = path.join(tmp, "site"), releases = path.join(tmp, "release");
 const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
@@ -60,7 +61,7 @@ before(async () => {
   installer("8.9.0", "win32", "x64", "STARBLADE-Setup-8.9.0-win-x64.exe", 1000);
   installer("8.10.0", "win32", "x64", "STARBLADE-Setup-8.10.0-win-x64.exe", 45 * 1024 * 1024 + 7);
   installer("8.10.0", "darwin", "arm64", "STARBLADE-8.10.0-mac-arm64.zip", 26 * 1024 * 1024);
-  site = await buildSite({ out, releases, privateKey, publicKey: key });
+  site = await buildSite({ out, releases, ref: revision, privateKey, publicKey: key });
   files = fs.readdirSync(out, { recursive: true, withFileTypes: true }).filter(f => f.isFile())
     .map(f => path.relative(out, path.join(f.parentPath, f.name)));
 });
@@ -76,7 +77,7 @@ test("Only website files go online, none too large for Pages", () => {
 });
 
 test("The game is exactly the committed one, whatever is being edited in the folder", () => {
-  const committed = git("ls-tree", "-r", "HEAD", "--", "index.html", "style.css", "src", "assets").split("\n")
+  const committed = git("ls-tree", "-r", revision, "--", "index.html", "style.css", "src", "assets").split("\n")
     .map(line => line.split(/\s+/)).filter(([, , , name]) => !/README\.md$|DS_Store$/.test(name));
   assert.ok(committed.length > 500);
   for (const [, , blob, name] of committed) {
@@ -86,8 +87,8 @@ test("The game is exactly the committed one, whatever is being edited in the fol
   assert.equal(files.filter(f => f.startsWith("play/")).length, committed.length + 1, "Plus package.json");
   const info = JSON.parse(fs.readFileSync(path.join(out, "play/package.json"), "utf8"));
   assert.deepEqual(info, {
-    name: "starblade", version: JSON.parse(git("show", "HEAD:package.json")).version,
-    starbladeRevision: git("rev-parse", "HEAD"), starbladeBuild: Number(git("show", "-s", "--format=%ct", "HEAD")),
+    name: "starblade", version: JSON.parse(git("show", revision + ":package.json")).version,
+    starbladeRevision: revision, starbladeBuild: Number(git("show", "-s", "--format=%ct", revision)),
   });
 });
 
@@ -118,7 +119,7 @@ test("An installed program downloads the joined installer and accepts it", async
 test("latest.json and the download page point at the newest installers", async () => {
   const latest = JSON.parse(fs.readFileSync(path.join(out, "latest.json"), "utf8"));
   assert.equal(latest.version, site.version);
-  assert.equal(latest.revision, git("rev-parse", "HEAD"));
+  assert.equal(latest.revision, revision);
   assert.equal(latest.downloads.windows.version, "8.10.0", "8.10 is newer than 8.9");
   assert.equal(latest.downloads.mac.file, "STARBLADE-8.10.0-mac-arm64.zip");
   for (const d of Object.values(latest.downloads)) {
