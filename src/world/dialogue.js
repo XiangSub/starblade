@@ -1,6 +1,7 @@
 // V0065 住民与对话系统：8 名裂渊城住民，各有专属矢量肖像头像、3 个分支对话选项，且台词随主线进度（初入→相识→熔炉重燃→终战后）实时演变！
 import { remapKey, keyLabel, settingsStore, controlHint } from "../settings.js";
 import { FOLK } from "./city-data.js";
+import { STEP_IDS } from "./chapter-ids.js";
 import { iconSvg } from "../icons.js";
 import { keeperPoster } from "./keeper-art.js";
 
@@ -12,20 +13,29 @@ export function getStoryStage(save) {
 }
 
 
+const LUO_SAYS = {
+  shop: "先别急着找首领。往西南走几步就是老陈的店，挑一件装备带上。",
+  lantern: "灯笼主街上有一伙收保护费的。打退他们，点亮旁边的存档点。",
+  duelist: "主街南边有个剑客专等人比试。他拔刀那一下弹得开。练熟这一手，再去碰首领。",
+  guards: "刽子手的人守在雨港桥头。先把他们清掉，他自己会出来。",
+  lord_harbor: "雨港码头的刽子手守着雨钥匙。他冲过来之前刀会先指着你，看准了往旁边躲。",
+  north: "集市往北那条街，刽子手的同伙正在逃。追上去，别让他们缓过来。",
+  lord_market: "千面商人守着灯钥匙。他会叫帮手，先清帮手再打他，倒下后记得捡钥匙。",
+  forge_gate: "往北过吊桥就是熔炉区。打退守门的，点亮那里的存档点。",
+  forge_elite: "炉膛边上有个重甲守卫，正面砍不动。等他砸空，绕到背后去。",
+  switch: "重甲倒了，去中轴把总闸拉下来。监工会醒，先把血回满。",
+  lord_forge: "总闸已经拉下。去打倒熔心监工，捡起火钥匙和电磁抓钩。",
+};
+
 function luoDirections(save) {
-  if (!save.keys.includes("harbor")) return "雨港码头的刽子手还守着雨钥匙。先回雨港清掉巡逻，再去码头找他。";
-  if (!save.shopVisited && !Object.keys(save.bought || {}).length && !save.keys.includes("market"))
-    return "往西南走几步就能找到老陈。先打开商店看看，不买东西也能接着走。";
-  if (!save.keys.includes("market")) return "去灯笼主街点亮存档点，清掉巡逻。千面商人倒下后，记得捡起灯钥匙。";
-  if (!save.forgeSwitch) return "往北过吊桥，点亮熔炉区的存档点，清完巡逻再去拉下总闸。";
-  return "总闸已经拉下。去打倒熔心监工，捡起火钥匙和电磁抓钩。";
+  return LUO_SAYS[STEP_IDS[save.ch1Step]] || LUO_SAYS.shop;
 }
 
 export const NPC_SCRIPTS = {
   luo: {
     greetings: {
       early:       "你从雨港过来的？城里的四把钥匙各开一处城门。要进王座，四把都得拿到，还得从城外带回八道封印。",
-      key_hunt:    "熔炉区总闸一关，整座城的备用电路都在发抖。去北边拉下熔炉总闸，干掉熔心监工把「电磁抓钩」拿回来！",
+      key_hunt:    "四个首领各守一把钥匙。别急着去拼命，先把刀磨快、装备带齐，再去敲他们的门。",
       after_forge: "熔炉重新点着了！抓钩能带你过断桥。王座还得靠四把钥匙和八道封印才能打开。",
       finale:      "星渊巨像倒下了，整座城的警报第一次停了下来。你随时可以在这儿自由行走，剩下的城外星域和秘宝也在等你。",
     },
@@ -408,10 +418,14 @@ export class DialogueSystem {
         if (this.nearNpcId === "shopkeeper") return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        this.openNpc(this.nearNpcId);
+        if (this._isErrand(this.nearNpcId)) this.adv.smithy.toggle(true);
+        else this.openNpc(this.nearNpcId);
       }
     }, true);
   }
+
+  // 主线让玩家来淬火的那一次，按 G 直接进铺子，不先聊天
+  _isErrand(npcId) { return npcId === "bladesmith" && this.adv.story.current?.id === "smith"; }
 
   setProximity(npcId) {
     const valid = npcId && npcId !== "shopkeeper" && !this.adv.switchFirst(FOLK[npcId]) && this.adv.active && this.game.mode === "playing" && !this.adv.mapOpen && !this.adv.shop?.open && this.adv.down <= 0;
@@ -421,7 +435,7 @@ export class DialogueSystem {
       if (this.nearNpcId) {
         const f = FOLK[this.nearNpcId];
         const key = keyLabel(settingsStore.data.keybinds.interact);
-        const text = `[${key}] 与${f.name}对话`;
+        const text = this._isErrand(this.nearNpcId) ? `[${key}] 找${f.name}淬火` : `[${key}] 与${f.name}对话`;
         if (this.promptEl.textContent !== text) {
           this.promptEl.innerHTML = `${iconSvg("clash")}<span></span>`;
           this.promptEl.querySelector("span").textContent = text;

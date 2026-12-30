@@ -299,7 +299,7 @@ export function createCityMechanics() {
 
       // Forge Master Switch proximity & slash/G activation
       const distSw = Math.hypot(p.x - FORGE_SWITCH.x, p.y - FORGE_SWITCH.y);
-      this.nearSwitch = inForge && distSw < 92 && w.down <= 0;
+      this.nearSwitch = inForge && distSw < 92 && w.down <= 0 && w.switchWorks;
       if (this.nearSwitch && p.slashSwingTimer > 0 && !this._swHitLock) {
         this._swHitLock = 0.5;
         this.pullForgeSwitch(w);

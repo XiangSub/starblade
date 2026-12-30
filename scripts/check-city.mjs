@@ -29,7 +29,7 @@ try {
   console.log(await page.evaluate(async () => {
     const g = window.__STARBLADE__, w = g.world, { walkable, zoneAt } = await import("/src/world/city.js"), { SHRINES, KEYS, FOLK, THRONE } = await import("/src/world/city-data.js");
     const must = (ok, why) => { if (!ok) throw Error(why); }, step = n => { for (let i = 0; i < n; i++) g._stepPlaying(1 / 60); };
-    must(w && g.arenaW === 3600, "没有进入城市"); must(g.enemies.length > 30, "街上没有敌人");
+    must(w && g.arenaW === 3600, "没有进入城市"); must(g.enemies.length > 12, `街上只有 ${g.enemies.length} 个敌人`); // 首领没轮到就不在街上，要打架的地方也先空着
     // 开着伴侣机在出生点站八秒，不该惊动任何人
     const pal = window.__STARBLADE_COMPANION__; delete pal.update; step(480); pal.update = () => {}; const woken = g.enemies.filter(e => e.alert); must(!woken.length, `站着不动就惊动了 ${woken.length} 个敌人`);
     // 乱走乱冲，任何时候都不能进楼或掉出地面
@@ -49,14 +49,17 @@ try {
   console.log(await page.evaluate(async () => {
     const g = window.__STARBLADE__, w = g.world, { SHRINES, KEYS, FOLK, THRONE } = await import("/src/world/city-data.js"), p = g.player;
     const must = (ok, why) => { if (!ok) throw Error(why); }, step = n => { for (let i = 0; i < n; i++) g._stepPlaying(1 / 60); }, go = (x, y) => { p.x = x; p.y = y; p.vx = p.vy = 0; p.safeX = undefined; }, slay = list => { for (const e of [...list]) { e.hp = 0; g._killEnemy(e); } };
+    // 主线的架都打完以后，那几处的巡逻也回来了
+    const { stepIndex, STEP_IDS } = await import("/src/world/chapter-ids.js"); w.save.ch1Fights = [...STEP_IDS]; w.populate();
     // 巡逻：背后远处不会发现，走近才会
     const e = g.enemies.find(e => e.spec && !e.alert && e.hp === e.maxHp && e.type === "rusher" && Object.values(FOLK).every(o => Math.hypot(o.x - e.spec[1], o.y - e.spec[2]) > 400 && Math.hypot(o.x - e.spec[3], o.y - e.spec[4]) > 400)); /* 住民身边不会被发现，挑离他们远的 */ go(3300, 2100); step(30); const at = [e.x, e.y]; let far = 0; for (let i = 0; i < 420; i++) { step(1); far = Math.max(far, Math.hypot(e.x - at[0], e.y - at[1])); } must(!e.alert && far > 20, "没有在巡逻"); go(e.x + Math.cos(e.angle) * 90, e.y + Math.sin(e.angle) * 90); step(3); must(e.alert, "走到面前也没发现"); e.hp = 1; go(e.x > 1800 ? 260 : 3340, 2150); step(60 * 5); must(!e.alert && e.hp === e.maxHp && e.post.some(q => Math.hypot(q[0] - e.x, q[1] - e.y) < 320), "跟丢之后没有回到岗位");
     // 首领不会一路追到集市
-    { const lord = g.enemies.find(e => e.key?.id === "forge"); w.save.ch1Step = 9; /* 轮到打它了 */ go(lord.x, lord.y + 150); step(30); w.save.ch1Step = 0; must(lord.alert, "熔炉首领没有开打"); go(FOLK.luo.x, FOLK.luo.y + 60); lord.x = FOLK.luo.x + 480; lord.y = FOLK.luo.y; step(60 * 4); must(!lord.alert && Math.hypot(lord.x - lord.key.x, lord.y - lord.key.y) < 60, "熔炉首领追到集市不走"); }
+    { const was = w.save.ch1Step; w.save.ch1Step = stepIndex("lord_forge"); w.enterLord("forge"); /* 轮到打它了 */ const lord = g.enemies.find(e => e.key?.id === "forge"); go(lord.x, lord.y + 150); step(30); w.save.ch1Step = was; must(lord.alert, "熔炉首领没有开打"); go(FOLK.luo.x, FOLK.luo.y + 60); lord.x = FOLK.luo.x + 480; lord.y = FOLK.luo.y; step(60 * 4); must(!lord.alert && Math.hypot(lord.x - lord.key.x, lord.y - lord.key.y) < 60, "熔炉首领追到集市不走"); }
     // 存档点、对话
     p.invuln = 1e9; const s = SHRINES.find(s => s.id === "market"); p.hp = 10; go(s.x, s.y); step(4); must(p.hp === p.maxHp && w.save.shrine === "market", "存档点没生效"); go(FOLK.luo.x, FOLK.luo.y + 60); step(60 * 16); must(w.save.met, "和阿洛说完话没有推进");
-    // 四把钥匙
-    for (const k of KEYS) { const squad = g.enemies.filter(e => e.squad === k.id); slay(squad); const d = w.drops.find(d => d.id === k.id); must(d, `${k.name} 没有掉落`); go(d.x, d.y); step(4); must(w.save.keys.includes(k.id), `没捡到 ${k.name}`); }
+    // 四把钥匙（第一章走完，四个首领才会都在街上）
+    w.save.ch1Done = true;
+    for (const k of KEYS) { w.enterLord(k.id); const squad = g.enemies.filter(e => e.squad === k.id); slay(squad); const d = w.drops.find(d => d.id === k.id); must(d, `${k.name} 没有掉落`); go(d.x, d.y); step(4); must(w.save.keys.includes(k.id), `没捡到 ${k.name}`); }
     // 倒下：从存档点站起来，钥匙还在
     p.invuln = 0; p.revivesLeft = 0; g.hitstop = 0; g.damagePlayer(99999, p.x + 10, p.y); must(g.mode === "playing", "倒下后不该结算"); step(60 * 8); must(p.hp === p.maxHp && Math.hypot(p.x - s.x, p.y - s.y) < 80 && w.save.keys.length === 4, "没有从存档点站起来");
     // 不管拿了哪几道封印，下一站都要有路可走；总闸前按 G 不能弹出对话

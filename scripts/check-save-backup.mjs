@@ -29,7 +29,7 @@ const stored = page => page.evaluate(async () => {
 // 点一下页面会开始放音乐、记下听过的曲子，那不算进度
 const progress = s => [s.starblade_adventure_v1, s.starblade_adventure_backup, s.starblade_weapon_mastery_v1, JSON.parse(s.starblade_save).data.techTree];
 const tools = page => page.evaluate(() => { const hub = window.__STARBLADE_HUB__; hub.toggle(true); for (const tab of document.querySelectorAll("[data-tab]")) { tab.click(); if (document.getElementById("sbx-export-save")) return true; } return false; });
-const adventure = { lesson: "done", introSeen: true, met: true, ch1Step: 6, keys: ["harbor"], seals: [], been: ["city"], shrine: "harbor", clock: 1980 };
+const adventure = { lesson: "done", introSeen: true, met: true, ch1Plan: 2, ch1Step: 6, keys: ["harbor"], seals: [], been: ["city"], shrine: "harbor", clock: 1980 };
 try {
   // 1) 导出：主线、兵器熟练度、打造这些都要在文件里
   const from = await computer({ starblade_adventure_v1: JSON.stringify(adventure), starblade_weapon_mastery_v1: JSON.stringify({ probe: 7 }), starblade_error_log_v1: "[]" });

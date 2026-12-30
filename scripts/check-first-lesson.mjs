@@ -122,11 +122,10 @@ try {
       until(() => !l.active, 100, "没完成教学");
       if (w.save.ch1Step !== 1) throw Error("教学已经点亮了雨港存档点，主线却又让玩家点一次");
       g._syncHud(); g._render();
-      // 直接跟随第一个巡逻目标，使用方向键和鼠标实打，确认首杀计入主线。
+      // 直接跟着路标走，使用方向键和鼠标实打，确认走到就开打、打倒了算数。
       if (g.weapon.id === "katana") {
-        const foe = w.story.spot, left = w.story.left;
-        for (let i = 0; i < 360 && foe.hp > 0; i++) {
-          const dx = foe.x - p.x, dy = foe.y - p.y, distance = Math.hypot(dx, dy);
+        for (let i = 0; i < 900 && w.fight.wave < 1; i++) {
+          const foe = w.story.spot, dx = foe.x - p.x, dy = foe.y - p.y, distance = Math.hypot(dx, dy);
           for (const [code, held] of [["KeyD", dx > 30], ["KeyA", dx < -30], ["KeyW", dy < -30], ["KeyS", dy > 30]]) {
             const moving = held && distance > 65;
             if (g.keys.has(code) !== moving) key(code, moving);
@@ -134,20 +133,20 @@ try {
           const opts = { bubbles: true, button: 0, clientX: innerWidth / 2 + (foe.x - g.camX) * g.camScale,
             clientY: innerHeight / 2 + (foe.y - g.camY) * g.camScale };
           g.canvas.dispatchEvent(new MouseEvent("mousemove", opts));
-          if (distance < 100 && !g.lmbDown) g.canvas.dispatchEvent(new MouseEvent("mousedown", opts));
+          if (w.fight.running && distance < 100 && !g.lmbDown) g.canvas.dispatchEvent(new MouseEvent("mousedown", opts));
           tick();
         }
         mouse("mouseup");
-        if (w.story.left >= left || g.stats.kills < 1) throw Error("首次巡逻战未推进");
+        if (w.fight.wave < 1 || g.stats.kills < 2) throw Error("第一场架没打起来，或者打倒了不算数");
       }
       const saved = JSON.parse(localStorage.getItem("starblade_adventure_v1"));
       return { weapon: g.weapon.id, lesson: saved.lesson, checkpoint: saved.shrine,
-        patrols: w.story.left, enemies: g.enemies.length, mode: g.mode, errors: g.frameErrorCount || 0 };
+        goal: w.story.current?.id, enemies: g.enemies.length, mode: g.mode, errors: g.frameErrorCount || 0 };
     }, weapon === "chainsaw-dry");
     assert.equal(result.weapon, equipped);
     assert.equal(result.lesson, "done");
     assert.equal(result.checkpoint, "harbor");
-    assert.ok(result.patrols > 0 && result.enemies > 0, `巡逻任务没有目标：${JSON.stringify(result)}`);
+    assert.ok(result.goal === "first_fight" && result.enemies > 0, `教学之后没有接上第一场架：${JSON.stringify(result)}`);
     assert.equal(result.mode, "playing");
     assert.equal(result.errors, 0);
     console.log(weapon, "教学通过，雨港巡逻剩余", result.patrols);

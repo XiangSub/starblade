@@ -1,4 +1,5 @@
 // 提示排队和系统出场顺序。node scripts/check-notices.mjs
+import { stepIndex } from "../src/world/chapter-ids.js";
 import assert from "node:assert/strict";
 import { NoticeQueue } from "../src/notices.js";
 import { isReady, isColdPlace, isColdSpot } from "../src/world/pacing.js";
@@ -21,10 +22,10 @@ queue.push({ title: "上一局的" }); queue.push({ title: "也是上一局的" 
 queue.push({ title: "新的一局" }); busy = false; pass(1); assert.equal(shown.at(-1), "新的一局", "清空以后新提示出不来");
 
 const at = (save, player = {}, world = {}) => ({ player, world: { map: { id: "city" }, fighting: false, ...world, save: { keys: [], ch1Step: 0, ch1Done: false, ...save } } });
-assert.equal(isReady(at({}), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: 5 }), "streetEvents"), true);
+assert.equal(isReady(at({}), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("shop") }), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("lantern") }), "streetEvents"), true);
 assert.equal(isReady(at({}), "alarm"), false); assert.equal(isReady(at({ keys: ["harbor"] }), "alarm"), true);
 assert.equal(isReady(at({ ch1Done: true }), "sideTools"), false); assert.equal(isReady(at({ keys: ["harbor", "market"] }), "sideTools"), true);
-assert.equal(isReady(at({ ch1Step: 5 }, {}, { map: { id: "temple" } }), "streetEvents"), false, "街头事件跑到城外去了");
+assert.equal(isReady(at({ ch1Step: stepIndex("lantern") }, {}, { map: { id: "temple" } }), "streetEvents"), false, "街头事件跑到城外去了");
 assert.equal(isReady(at({ keys: ["harbor", "market"] }, {}, { fighting: true }), "sideTools"), false, "首领战里冒出用法提示");
 assert.equal(isReady({ world: null }, "alarm"), true, "竞技场不该受影响");
 assert.equal(isColdPlace(at({})), false); assert.equal(isColdPlace(at({}, { inCold: true })), true); assert.equal(isColdPlace({ world: null }), true);

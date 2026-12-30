@@ -383,6 +383,9 @@ const ui = {
     $("energy-fill").classList.toggle("ready", s.ultReady);
     setText($("energy-text"), s.ultReady ? "满能 [Q]" : enPct);
 
+    $("level-row").classList.toggle("hidden", !s.level); // 只有冒险里有等级
+    if (s.level) { setText($("level-text"), `${s.level} 级`); $("level-fill").style.width = `${(s.levelFrac * 100).toFixed(1)}%`; }
+
     const vitalCard = document.querySelector("#hud .vital-card");
     if (vitalCard) {
       vitalCard.classList.toggle("low-hp", lowHp);

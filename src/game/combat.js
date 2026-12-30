@@ -6,6 +6,7 @@ import { SWAP_CHAIN_RANGE_MULT, SWAP_CHAIN_DAMAGE_MULT } from "../swap-chain.js"
 import { releaseRiposte } from "../riposte.js";
 import { hitGuard } from "../finisher.js";
 import { ICE_DASH_DISTANCE_MULT } from "../ice-inertia.js";
+import { heatedColor } from "../weapon-heat-tint.js";
 
 export const combatMethods = {
   // A single hit may recursively remove several targets or spawn splitters.
@@ -44,7 +45,7 @@ export const combatMethods = {
     this.events.emit("slash", { player: p, weapon: w, attack, radius });
     const pull = riposte && w.style === "scythe";
     const arc = (pull ? Math.PI * 2 : isHeavy ? w.heavyArc : w.baseArc) * (attack.arcMult || 1);
-    const color = riposte?.color ?? (isHeavy ? w.heavyColor : w.color);
+    const color = heatedColor(riposte?.color ?? (isHeavy ? w.heavyColor : w.color), this.vfx.heat);
     if (swapChain) {
       const logEntry = this.swapChainLog?.[this.swapChainLog.length - 1];
       if (logEntry && logEntry.to === w.id) { logEntry.slashStep = step; logEntry.isHeavy = isHeavy; logEntry.range = Math.round(radius); }
@@ -87,7 +88,7 @@ export const combatMethods = {
         const b = this.bulletPool.acquire();
         b.x = p.x + Math.cos(a) * 26; b.y = p.y + Math.sin(a) * 26;
         b.vx = Math.cos(a) * (isHeavy ? 880 : 790); b.vy = Math.sin(a) * (isHeavy ? 880 : 790);
-        b.r = isHeavy ? 22 : 17; b.dmg = ckDmg; b.color = isHeavy ? w.heavyColor : w.color;
+        b.r = isHeavy ? 22 : 17; b.dmg = ckDmg; b.color = color;
         b.friendly = true; b.gold = false; b.pierce = true;
         b._hitSet.clear(); b.hitSet = b._hitSet;
         b.life = 1.55; b.angle = a; b.spin = 0; b.isChakram = true;

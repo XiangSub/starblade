@@ -70,7 +70,7 @@ export function duelStrike(e, g, lunge, rest) {
   const m = duelMoves(e), last = e.cuts === 1;
   if (m.gun) { g.audio.playEnemyShoot(); g.spawnBullet(e.x, e.y, e.windupAngle, 430, 12, m.color, 7.5, false, last); rest(e, 0.12); return; }
   lunge(e, m.push, 0.2); g.audio.playSlash(last ? 2 : 0, 0);
-  g.vfx.addSlash({ x: e.x, y: e.y, angle: e.windupAngle, arc: 2, radius: m.radius, color: m.color, width: 20, life: 0.18, dir: e.cuts % 2 ? 1 : -1 });
+  g.vfx.addSlash({ foe: true, x: e.x, y: e.y, angle: e.windupAngle, arc: 2, radius: m.radius, color: m.color, width: 20, life: 0.18, dir: e.cuts % 2 ? 1 : -1 });
   if (last && m.quake) { g.vfx.addRing(e.x, e.y, 120, m.color, 8, 0.3); g.vfx.addShake(7); }
   if (last && m.shards) for (let i = 0; i < m.shards; i++) g.spawnBullet(e.x, e.y, e.windupAngle + (i - (m.shards - 1) / 2) * 0.22, 290, 9, m.color, 7, false, i === 2);
 }

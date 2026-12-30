@@ -114,7 +114,7 @@ let browser;
       guideCardHasLabels: ["obj.title", "obj.distance", "obj.how"].every(t => w.guide.drawScreen.toString().includes(t)) // 一行字：去哪、多远、怎么做,
     };
   });
-  assert.ok(objective.ch1.tag.includes("主线 第一章") && objective.ch1.tag.includes("1 / 10"), `第一章主目标卡异常：${JSON.stringify(objective.ch1)}`);
+  assert.ok(objective.ch1.tag.includes("主线 第一章") && objective.ch1.tag.includes("第 1 / 16 步"), `第一章主目标卡异常：${JSON.stringify(objective.ch1)}`);
   for (const k of ["title", "where", "how", "outcome", "reward", "optional"]) assert.ok(objective.ch1[k] && String(objective.ch1[k]).length > 0, `主目标卡缺少字段 ${k}`);
   assert.ok(objective.ch1.optional.startsWith("可选：") && objective.ch1.optional.includes("支线") && objective.ch1.optional.includes("街头事件"));
   assert.ok(objective.ch1.target && objective.ch1.distance !== null, "主目标没有目标点/距离");

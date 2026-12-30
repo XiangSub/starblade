@@ -69,7 +69,7 @@ function telegraph(g, e) {
 
 const L = (points, inner, ring, arms, spread, reach, hand, face, extra = {}) => ({ points, inner, ring, arms, spread, reach, hand, face, ...extra });
 export const lords = [
-  lord("lord_harbor", "雨夜刽子手", "雨港的钥匙在他刀下", "#35e6ff", "#ffffff", { r: 49, hp: 1700, speed: 190, rest: 0.85, reach: 170 }, L(5, 0.62, 3, 2, 1.5, 0.9, "blade", "slit"), "hound", [["charge", "fan", "charge"], ["blink", "fan", "slam", "charge"], ["blink", "charge", "ring", "blink", "slam"]]),
+  lord("lord_harbor", "雨夜刽子手", "雨港的钥匙在他刀下", "#35e6ff", "#ffffff", { r: 49, hp: 1700, speed: 190, rest: 1.1, reach: 170 }, L(5, 0.62, 3, 2, 1.5, 0.9, "blade", "slit"), "hound", [["charge", "fan", "charge"], ["blink", "fan", "slam", "charge"], ["blink", "charge", "ring", "blink", "slam"]]),
   lord("lord_market", "千面商人", "每一张脸都要收你的钱", "#ffb347", "#ff5fa2", { r: 51, hp: 1800, speed: 130, rest: 0.9, reach: 320 }, L(8, 0.88, 6, 4, 0.8, 0.7, "orb", "eyes", { turns: true }), "skater", [["fan", "mines", "summon"], ["blink", "fan", "mines", "ring"], ["wall", "blink", "mines", "spiral", "summon"]]),
   lord("lord_forge", "熔心监工", "锤声一停就轮到你", "#ff7a2e", "#ffe08a", { r: 61, hp: 1450, speed: 95, rest: 1.4, reach: 210 }, L(6, 0.92, 4, 2, 1.7, 0.8, "hammer", "core", { mid: "#5a3322" }), "bomber", [["slam", "ring", "slam"], ["slam", "rain", "charge", "slam"], ["slam", "slam", "rain", "sweep", "charge"]]),
   lord("lord_ice", "冻湖女王", "她只在你停下时才动", "#9be8ff", "#e8fbff", { r: 49, hp: 1650, speed: 150, rest: 0.8, reach: 380 }, L(6, 0.42, 6, 0, 0, 0, "orb", "eyes", { light: "#d8f4ff", mid: "#4a7894" }), "shellback", [["ring", "wall", "fan"], ["cross", "ring", "wall", "mines"], ["spiral", "wall", "cross", "ring", "rain"]]),

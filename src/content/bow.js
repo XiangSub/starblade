@@ -1,5 +1,6 @@
 // V0116 冰弦弓基础；V0117 插箭踢爆；V0118 四箭种；V0119 擦弹六矢；V0120 狙击/游射/陷阱三路线。
 import { bowRouteStore } from "./bow-routes.js";
+import { heatedColor } from "../weapon-heat-tint.js";
 const TAU = Math.PI * 2;
 
 export const BOW_DRAW_TIME = 0.8;
@@ -184,7 +185,7 @@ function drawBow(game, ctx, isBloom) {
   const ux = Math.cos(aim), uy = Math.sin(aim);
   const px = -uy, py = ux;
   const arrowType = st.arrowType || "ice";
-  const typeCol = BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc";
+  const typeCol = heatedColor(BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc", game.vfx.heat);
   const col = ev.perfect ? "#fff3b0" : typeCol;
   const reach = 150 + ev.ratio * 390;
   ctx.save();
@@ -691,7 +692,7 @@ export function fireBowShot(game, opts = {}) {
   const bowDmgBonus = firstBow ? 1.3 : 1;
   const bowForcePierce = firstBow;
   const effectiveDamageMult = +(ev.damageMult * routeDamageMult * bowDmgBonus).toFixed(4);
-  const typeCol = BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc";
+  const typeCol = heatedColor(BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc", game.vfx.heat);
   const spawnDist = 24;
   const makeArrow = ({ angle, speed, damage, pierce, radius, extra = {} }) => ({
     x: p.x + Math.cos(angle) * spawnDist, y: p.y + Math.sin(angle) * spawnDist,

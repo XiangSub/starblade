@@ -7,7 +7,7 @@ import { hitGuard } from "../finisher.js";
 
 export const enemyMethods = {
   damageEnemy(e, dmg, isCrit, kbX, kbY, triggerChains = false, isBarrelKill = false, cause = null) {
-    if (!e || e.hp <= 0 || this.world?.outOfReach?.(e)) return;
+    if (!e || e.hp <= 0) return;
     const p = this.player;
     dmg = this.events.emit("before:hit", { enemy: e, damage: dmg }).damage;
     const bossStaggerMult = e.isBoss && e.staggerTimer > 0 ? 2.5 : 1;

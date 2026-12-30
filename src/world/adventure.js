@@ -28,6 +28,9 @@ import { MapPhaseSystem, ROOTED } from "./map-phases.js";
 import { MapUsageTracker } from "./map-usage.js";
 import { StreetEventSystem } from "./street-events.js";
 import { StoryChapter1 } from "./story-ch1.js";
+import { StoryFight } from "./story-fight.js";
+import { Growth, startingXp } from "./level.js";
+import { PLAN, migrateStep } from "./chapter-ids.js";
 import { getAtmosphere, atmosphereLabel, drawTimeOfDay, WEATHERS, TIMES } from "./atmosphere.js";
 import { DialogueSystem } from "./dialogue.js";
 import { SideQuestSystem, SIDE_QUESTS } from "./side-quests.js";
@@ -52,15 +55,15 @@ const NAMEPLATE_RISE = 84; // 住民名牌离脚底的高度，要高过最高�
 const CELL = 100; // 地图迷雾的格子大小
 export const SEALS_NEEDED = 8;
 export const FALL_DURATION = 1.45; // 倒下后 1.45 秒内（严格 < 2 秒）从最近存档点站起
-const TOUGH = { lord: 4.6, foe: 1.6, final: 11 }; // 血量倍数，用 scripts/check-difficulty.mjs 量过再改
+const TOUGH = { lord: 5.6, foe: 1.6, final: 13 }; // 血量倍数，用 scripts/check-difficulty.mjs 量过再改
 const MAPS = new Map([city, ...regions, ...hiddenRegions].map(m => [m.id, m]));
 const LAIR_RANGE = 1100;
 const CROWD_RANGE = 340, crowdLimit = tier => (tier < 1.15 ? 1 : tier < 1.6 ? 2 : 3); // 这么大一片地方最多站几只，越往后越多
 const QUIET_START = 160; // 教学刚做完时，这么近的地方先不放怪
-const BOSS_SIGHT = 460, FOE_SIGHT = 400, WAITING_SIGHT = 120, REACH_WAITING = 190; // 还没轮到打的首领和它的手下，走到跟前才醒
+const BOSS_SIGHT = 460, FOE_SIGHT = 400; // 首领和小怪多远看得见人
 const INTRO_HOLD = 2.8, AFTER_INTRO = 0.45; // 对决画面放着的时候首领和手下都等一等；一跳过就动手
 const TALK = ["你能站在这儿，说明那把刀认你了。", "裂渊底下的东西醒了。城里四个首领各守一把钥匙，拿到哪把，就能开那边的门。", "王座还要八道封印。城里的钥匙拿齐了，再去城外把封印带回来。", "他们不会让你好过的。倒下没关系，看清楚再上。"];
-const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Cleared: {}, ch1Done: false, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "" });
+const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Plan: PLAN, ch1Fights: [], ch1Done: false, xp: 0, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "" });
 
 export class Adventure {
   constructor(game) {
@@ -81,6 +84,8 @@ export class Adventure {
       }
       if (Array.isArray(safe.visitedShrines)) out.visitedShrines = safe.visitedShrines;
       if (typeof safe.shopVisited === "boolean") out.shopVisited = safe.shopVisited;
+      out.ch1Step = migrateStep(safe);
+      if (typeof safe.xp !== "number") out.xp = startingXp(out.keys.length + out.seals.length); // 旧存档没有等级，按打倒过几个首领折算
       if (typeof safe.clock !== "number" && (out.keys.length || out.ch1Step)) out.clock = -1; // 旧存档没从头记过时间，结算卡就不写用时
       this.save = out;
     } catch { this.save = defSave; }
@@ -99,6 +104,8 @@ export class Adventure {
     this.usage = new MapUsageTracker(this);
     this.streetEvents = new StreetEventSystem(this);
     this.story = new StoryChapter1(this);
+    this.fight = new StoryFight(this);
+    this.growth = new Growth(this);
     this.guide = new GuideSystem(this);
     this.ending = new Ending(this);
     this.lesson = new FirstLesson(this);
@@ -133,7 +140,7 @@ export class Adventure {
       }),
       game.events.on("kill", d => { if (this.active) this._onKill(d.enemy); }),
       game.events.on("before:hit", d => { if (this.active) this._guard(d); }),
-      game.events.on("before:hurt", d => { if (this.active) d.damage *= 1 + (this.tier - 1) * 0.52; }),
+      game.events.on("before:hurt", d => { if (this.active) d.damage *= 1 + (this.tier - 1) * 0.6; }),
       game.events.on("before:advance", d => { if (this.active) d.handled = true; }),
     ];
     window.addEventListener("keydown", e => {
@@ -186,8 +193,7 @@ export class Adventure {
     const g = this.game, map = this._mapOf(this.save.map);
     this.mapOpen = false; this.down = 0; this.reviveFlash = 0; this.wakeHint = 4.2; this.talkAt = -1; this.travel = null;
     g.setWorld(this, map.W, map.H); g.startRun(false, false, "adventure", seed);
-    // 每打败一个首领，身体和刀都更强一点；同时应用集市商店买到的永久装备与隐藏秘宝永久加成
-    g.player.maxHp += this.wins * 8; g.player.hp = g.player.maxHp; g.player.dmgMult *= 1 + this.wins * 0.06;
+    this.growth.apply(); // 到目前为止的等级；下面是商店、秘宝这些永久加成
     this.shop.applyOwnedPermanentUpgrades();
     city.play?.applyOwnedSecrets?.(this);
     this.magnetHand.applyOwnedLocks();
@@ -218,6 +224,7 @@ export class Adventure {
     this.seen = new Set(map.id === "city" ? this.save.seen : this.save.fog[map.id] || []);
     for (const list of [this.respawns, this.drops, this.strikes, g.bullets, g.hazards, g.mines, g.decoys, g.pickups]) list.length = 0;
     Object.assign(p, { x: at.x, y: at.y, vx: 0, vy: 0, safeX: undefined }); p.invuln = Math.max(p.invuln, 1.2); g.camX = p.x; g.camY = p.y; g.vfx.clearArena();
+    this.fight.reset();
     this.populate();
     this.placeBarrels();
     g.audio.setBossMode(false); this.abyssFall.reset(); this.stealth.reset(); this.items.resetArena(); this.streetEvents.reset(); this.sideQuests.resetRuntimeForCity(); if (map.id === "city") this.magnetHand.resetCityCrates(); map.play?.enter?.(this); this.phases.enterMap(map); this.usage?.onLoad(map.id === "city" ? (map.area(at.x, at.y) || "harbor") : map.id); this._persist();
@@ -243,8 +250,18 @@ export class Adventure {
     const g = this.game, p = g.player, map = this.map; g.enemies = [];
     if (FirstLesson.neededBy(this.save) && map === city) return;
     const quiet = this.lesson.age > 0 ? QUIET_START : 0;
-    g.enemies = this.spread(map.patrols.filter(spec => Math.hypot(spec[1] - p.x, spec[2] - p.y) > quiet)).map(spec => this._patrol(spec));
-    for (const k of map.lords) if (!this._has(k.id)) g.enemies.push(...this._squad(k));
+    g.enemies = this.spread(map.patrols.filter(spec => Math.hypot(spec[1] - p.x, spec[2] - p.y) > quiet && !this.fight.reserves(spec))).map(spec => this._patrol(spec));
+    for (const k of map.lords) if (!this._has(k.id) && !this._notYet(k.id)) g.enemies.push(...this._squad(k));
+  }
+  // 主线还没走到他，他就不在街上
+  _notYet(id) { return this.map === city && this.story.isWaiting(id); }
+  // 主线走到这个首领了，让他站到自己的地盘上；awake 是一出来就醒着
+  enterLord(id, awake = false) {
+    const k = this.map === city && city.lords.find(o => o.id === id);
+    if (!k || this._has(id) || this.droppedKey(id) || this.game.enemies.some(e => e.key === k)) return;
+    const squad = this._squad(k);
+    this.game.enemies.push(...squad);
+    if (awake) this._raise(squad[0]);
   }
   // 首领倒下后还没捡的钥匙
   droppedKey(id) { return this.drops.find(o => o.lord && o.id === id) || null; }
@@ -292,7 +309,9 @@ export class Adventure {
   street(p) { const a = random() * TAU; return this.map.street(p.x + Math.cos(a) * 420, p.y + Math.sin(a) * 300); }
   hero(ctx, isBloom) {
     if (!this.abyssFall?.drawHeroOverride?.(ctx, isBloom)) drawRonin(ctx, this.game, isBloom);
-    if (!isBloom && this.map === city) this._drawResidents(ctx, true);
+    if (isBloom) return;
+    window.__STARBLADE_WEAPON_TINT__?.drawMeter(ctx);
+    if (this.map === city) this._drawResidents(ctx, true);
   }
 
   // 站在主角南边的人离镜头更近，画在主角前面；北边的画在后面
@@ -357,10 +376,12 @@ export class Adventure {
   _isGuided(k) { const to = this.guide?.buildObjective().target; return !!to && to.x === k.x && to.y === k.y; }
   _atGate(k) { const p = this.game.player; return !!k && this.map.gates.includes(k) && Math.hypot(k.x - p.x, k.y - p.y) < 60; }
   _tasks() { const t = this.map.task; if (!t) return []; const done = this.save.tasks[this.map.id] || []; return t.at.filter((_, i) => !done.includes(i)); }
+  // 主线走到拉总闸那一步才拉得动，免得在旁边打架时一刀把监工提前叫醒
+  get switchWorks() { return this.story.current?.id === "switch" || !this.story.isWaiting("forge"); }
   // 总闸能用（还没拉，或拿到火钥匙后可以切停机）、而且离它比离人更近时，G 键归总闸
   switchFirst(npc) {
     const p = this.game.player, d = o => Math.hypot(p.x - o.x, p.y - o.y);
-    return this.map === city && (!this.save.forgeSwitch || this._has("forge")) && d(FORGE_SWITCH) < 95 && d(FORGE_SWITCH) < d(npc);
+    return this.map === city && this.switchWorks && (!this.save.forgeSwitch || this._has("forge")) && d(FORGE_SWITCH) < 95 && d(FORGE_SWITCH) < d(npc);
   }
   _hiddenUnlocked(k) { return !k.hidden || (this.save.hiddenEntrances || []).includes(k.hiddenId || k.to); }
   _open(k) {
@@ -390,7 +411,7 @@ export class Adventure {
     if (e.alert) { e.lost = d > far || this._leftLair(e) || (e.isBoss && this.down > 0) ? (e.lost || 0) + dt : 0; if (e.lost > 3) this._calm(e); return true; } // 跟丢时在画面外，直接回岗位并恢复：走回去会被楼挡住，带伤会一直拉警报
     let turn = Math.atan2(p.y - e.y, p.x - e.x) - e.angle; turn = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
     const closeSpot = turn < 1.15 ? 120 : 38;
-    const inSmoke = this.items?.inSmoke, sight = this._isWaiting(e) ? WAITING_SIGHT : e.isBoss ? BOSS_SIGHT : FOE_SIGHT;
+    const inSmoke = this.items?.inSmoke, sight = e.isBoss ? BOSS_SIGHT : FOE_SIGHT;
     if (this.down <= 0 && (e.hp < e.maxHp || (!this.sheltered && !inSmoke) && (d < closeSpot || (d < sight && (e.isBoss || turn < 0.95) && this.map.sight(e.x, e.y, p.x, p.y))))) { this._raise(e); return true; }
     const [tx, ty] = e.post[e.leg], gap = Math.hypot(tx - e.x, ty - e.y); e.vx = e.vy = 0;
     if (gap < 8) { e.idle = (e.idle || 0) + dt; if (e.idle > 1.3) { e.idle = 0; e.leg = 1 - e.leg; } }
@@ -463,7 +484,7 @@ export class Adventure {
     const cx = Math.floor(p.x / CELL), cy = Math.floor(p.y / CELL); for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) if (x * x * 0.6 + y * y < 10) this.seen.add((cy + y) * 40 + cx + x);
     this._hop(dt);
     if (!this.blocksCombatInput) this.strikeTargets?.update(g, this.save.tasks[map.id]);
-    map.play?.update?.(this, dt); this.grapple.update(dt); this.abyssFall.update(dt, this.isModalOpen() ? 0 : realDt); this.wallBreaker.update(dt); this.magnetHand.update(dt); this.stealth.update(dt); this.items.update(dt); this.phases.update(dt); if (!this.lesson.active) { this.streetEvents.update(dt); this.story.update(); this.sideQuests.update(dt); } this._land(dt);
+    map.play?.update?.(this, dt); this.grapple.update(dt); this.abyssFall.update(dt, this.isModalOpen() ? 0 : realDt); this.wallBreaker.update(dt); this.magnetHand.update(dt); this.stealth.update(dt); this.items.update(dt); this.phases.update(dt); if (!this.lesson.active) { this.streetEvents.update(dt); this.fight.update(dt); this.story.update(); this.sideQuests.update(dt); this.growth.update(); } this._land(dt);
 
     // 存档点：回满血，但倒下的敌人也会重新站起来（同时重置城市液氮冷却罐）
     for (const s of map.shrines) if (this.lesson.shrineAvailable(s) && near(s, 62) && (this.save.shrine !== s.id || p.hp < p.maxHp) && this.down <= 0) {
@@ -556,11 +577,11 @@ export class Adventure {
     const g = this.game, s = this.save, p = g.player, isKey = this.map === city; (isKey ? s.keys : s.seals).push(k.id);
     if (isKey && k.id === "forge") s.grapple = true;
     this._persist();
-    p.maxHp += 8; p.hp = Math.min(p.maxHp, p.hp + 40); p.dmgMult *= 1.06; g.audio.playSynergy(); g.vfx.addRing(k.x, k.y, 240, k.color, 9, 0.6);
+    p.hp = Math.min(p.maxHp, p.hp + 40); g.audio.playSynergy(); g.vfx.addRing(k.x, k.y, 240, k.color, 9, 0.6);
     const keySub = k.id === "forge"
-      ? "同时获得「电磁抓钩」能力！身体和刀都变强了"
-      : s.keys.length < 4 ? "身体和刀都变强了，城门也能开了" : "四把齐了，去城外带回八道封印";
-    g.showBanner(isKey ? `钥匙 ${s.keys.length} / 4` : `封印 ${s.seals.length} / ${SEALS_NEEDED}`, k.name, isKey ? keySub : s.seals.length === SEALS_NEEDED ? "王座之门可以打开了，去裂渊中枢" : "生命上限和伤害都提高了一点");
+      ? "同时获得「电磁抓钩」能力"
+      : s.keys.length < 4 ? "对应的城门能开了" : "四把齐了，去城外带回八道封印";
+    g.showBanner(isKey ? `钥匙 ${s.keys.length} / 4` : `封印 ${s.seals.length} / ${SEALS_NEEDED}`, k.name, isKey ? keySub : s.seals.length === SEALS_NEEDED ? "王座之门可以打开了，去裂渊中枢" : "带回去，王座又松了一道锁");
   }
 
   // ---------- 目标：捡东西、砍机关、决斗 ----------
@@ -601,7 +622,7 @@ export class Adventure {
 
   // ---------- 敌人 ----------
   // 首领随推进微调保持手感张力；街头巡逻怪严格锁定区域难度，成长后回访老区域能明显感受实力压制！
-  get might() { return (1 + this.wins * 0.04) * (this.game.difficulty.hpMult || 1); }
+  get might() { return (1 + this.wins * 0.06) * (this.game.difficulty.hpMult || 1); }
   _post(type, x, y, x2, y2, elite) {
     const isLord = !!unit(type).isLord;
     const t = this.map.tier(x, y);
@@ -615,14 +636,11 @@ export class Adventure {
   _patrol(spec) { const e = this._post(...spec.slice(0, 5), !ROOTED.has(spec[0]) && (spec[5] || (this.wins > 0 && random() < 0.06 + this.wins * 0.02))); e.spec = spec; return e; }
   _squad(k) {
     if (this.map.task && this._tasks().length) return []; const at = ([type, dx, dy, elite]) => { const [x, y] = this.map.walkable(k.x + dx, k.y + dy, 24) ? [k.x + dx, k.y + dy] : this.map.street(k.x + dx, k.y + dy), e = this._post(type, x, y, x + 40, y, elite); e.squad = k.id; return e; };
-    const lord = at([k.lord, 0, 0]); lord.post[1] = lord.post[0]; lord.key = k; lord.angle = Math.PI / 2; return [lord, ...k.squad.map(at)];
+    const lord = at([k.lord, 0, 0]); lord.hp = lord.maxHp = Math.round(lord.maxHp * this.story.lordHp(k.id)); lord.post[1] = lord.post[0]; lord.key = k; lord.angle = Math.PI / 2; return [lord, ...k.squad.map(at)];
   }
-  // 大招和油桶会穿墙，蹭掉没轮到的首领一丝血，它就会穿过半座城冲过来。隔得远时不让它受伤，走到跟前动手照样醒
-  outOfReach(e) { const p = this.game.player; return !!e.isLord && !e.alert && this._isWaiting(e) && Math.hypot(e.x - p.x, e.y - p.y) > REACH_WAITING; }
-  _isWaiting(e) { return !!e.squad && this.map === city && this.story.isWaiting(e.squad); }
   _raise(e) {
     const g = this.game; g.audio.playWarning();
-    for (const o of g.enemies) if (o.post && !o.alert && !o.disguised && !(o !== e && this._isWaiting(o) && (o.isLord || o.squad !== e.squad)) && (o === e || (e.squad && o.squad === e.squad) || (!o.isBoss && Math.hypot(o.x - e.x, o.y - e.y) < 260))) {
+    for (const o of g.enemies) if (o.post && !o.alert && !o.disguised && (o === e || (e.squad && o.squad === e.squad) || (!o.isBoss && Math.hypot(o.x - e.x, o.y - e.y) < 260))) {
       o.alert = true; o.state = "idle"; o.stateTimer = o.isBoss ? 1.1 : 0.35 + random() * 0.5; g.vfx.addText(o.x, o.y - o.r - 18, "!", "#ff5a48", 32, -34, 0.7);
       if (o.isLord) { this._holdForIntro(o, o.type); const u = unit(o.type); g.bossCapacity = 0; g.currentBossName = u.name; g.audio.setBossMode(true); g.audio.playBossRoar(); g.vfx.addShake(16); g.showBanner("", u.name, u.title); }
     }
@@ -653,6 +671,7 @@ export class Adventure {
   _onKill(e) {
     if (!e) return; const g = this.game;
     if (e.spec) this.respawns.push({ spec: e.spec, wait: 150 });
+    if (e !== this.boss && !this.lesson.active) this.growth.gain(e);
     for (const o of unit(e.type).death?.(e, g, createEnemy) || []) g.enemies.push(o);
     if (e.isLord && e.key) { g.enemies = g.enemies.filter(o => o.caller !== e.id); this.strikes.length = 0; for (const b of g.bullets) if (!b.friendly) b.life = 0; /* 引擎可能正在遍历子弹，不能换掉数组 */ g.audio.setBossMode(false); const [x, y] = this.map.walkable(e.x, e.y, 30) ? [e.x, e.y] : this.map.street(e.x, e.y); this.drops = [...this.drops.filter(o => o.lord), { ...e.key, x, y }]; /* 前一个首领的钥匙还没捡就留着：清掉的话它不会再出现，主线就卡死了 */ }
     if (e === this.boss) { this.boss = null; g.enemies = g.enemies.filter(o => o.caller !== e.id); this.save.done = true; g.audio.setBossMode(false); g.showBanner("裂渊城", "安静下来了", "星渊巨像倒下了"); this.ending.begin(); }

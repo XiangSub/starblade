@@ -1,36 +1,70 @@
-// V0064 主线第一章（共 10 步）：从雨港醒来 → 结识天桥集市机修师阿洛 → 整装过桥 → 重启熔炉总闸 → 夺取火钥匙，每一步均有清晰路标与指引！
+// 主线第一章，共 16 步：先打几架、变强、买装备、学会新招，再见第一个首领。为什么这么排见 docs/PACING.md
 import { SHRINES, KEYS, FOLK } from "./city-data.js";
 import { FORGE_SWITCH } from "./city-mechanics.js";
+import { STEP_IDS, stepIndex } from "./chapter-ids.js";
 
-const LORD_STEPS = { harbor: 3, market: 7, forge: 10, ice: 11 }; // 城里的首领各在第几步打；冻湖女王排在第一章之后，这一章里她不主动追人
 const SHORTEST_STEP = 2.5; // 两步之间至少隔这么久，让人看清下一步是什么
+const CHEAPEST_GEAR = 60; // 老陈那里最便宜的装备；钱不够就不勉强，逛过也算
 
-export const CHAPTER_1_STEPS = [
-  { id: "ch1_01", step: 1,  title: "雨港苏醒 · 绑定存档点",     hint: "走到金色菱形下的绿色方块旁",         x: SHRINES[0].x,    y: SHRINES[0].y,    reward: 20 },
-  { id: "ch1_02", step: 2,  title: "试锋雨夜 · 清扫雨港巡逻",   hint: "跟着箭头清掉雨港的巡逻。红圈亮起时按右键弹反，或按空格冲刺躲开", x: 960, y: 1680, reward: 25, area: "harbor", clear: 3 },
-  { id: "ch1_03", step: 3,  title: "雨港首领 · 夺取雨钥匙",     hint: "码头尽头是「雨夜刽子手」。看清他冲刺的方向再躲，打倒后捡起雨钥匙", x: KEYS[0].x, y: KEYS[0].y, reward: 60 },
-  { id: "ch1_04", step: 4,  title: "过天桥 · 寻找机修师阿洛",   hint: "向东过天桥，在集市西侧找阿洛按 G 对话", x: FOLK.luo.x,      y: FOLK.luo.y,      reward: 35 },
-  { id: "ch1_05", step: 5,  title: "整装待发 · 造访老陈商铺",   hint: "到阿洛西南侧找老陈，按 G 打开商店",     x: FOLK.shopkeeper.x, y: FOLK.shopkeeper.y, reward: 25 },
-  { id: "ch1_06", step: 6,  title: "灯笼主街 · 清场并点亮存档点", hint: "沿灯笼主街向东点亮存档点，再清掉街上的巡逻", x: SHRINES[1].x, y: SHRINES[1].y, reward: 25, shrine: "market", area: "market", clear: 4 },
-  { id: "ch1_07", step: 7,  title: "集市首领 · 夺取灯钥匙",     hint: "「千面商人」会丢地雷、叫帮手。先清帮手，打倒他后捡起灯钥匙", x: KEYS[1].x, y: KEYS[1].y, reward: 60 },
-  { id: "ch1_08", step: 8,  title: "炉膛前哨 · 清场并点亮存档点", hint: "从集市向北过吊桥，避开冲压机与熔岩槽，点亮存档点再清掉巡逻", shrine: "forge", area: "forge", clear: 4,       x: SHRINES[2].x,    y: SHRINES[2].y,    reward: 30 },
-  { id: "ch1_09", step: 9,  title: "重启能源 · 拉下熔炉总闸",   hint: "在熔炉中轴总闸挥刀或按 G 启动，唤醒熔心监工",   x: FORGE_SWITCH.x,  y: FORGE_SWITCH.y,  reward: 40 },
-  { id: "ch1_10", step: 10, title: "熔炉决战 · 夺取火钥匙",     hint: "击败熔心监工并拾取「火钥匙」与电磁抓钩",       x: KEYS[2].x,       y: KEYS[2].y,       reward: 120 },
-];
+const at = ({ x, y }) => ({ x, y });
+// fight：走到地方就开打，waves 一行是一批，hp 是血量倍数（一对一要撑到他出手几次，才练得到弹反和绕背）。boss：这一步打哪个首领，toughness 是他血量的倍数：第一个松一点，后面跟着玩家的等级往上走。shrine：要点亮哪个存档点
+const STEPS = {
+  save: { title: "雨港苏醒 · 绑定存档点", hint: "走到金色菱形下的绿色方块旁", ...at(SHRINES[0]), reward: 20 },
+  first_fight: {
+    title: "雨夜试刀 · 打退街头混混", hint: "按左键连砍。红圈亮起时按右键弹反，或按空格冲刺躲开", x: 960, y: 1696, reward: 25,
+    fight: { waves: [["rusher", "rusher"], ["rusher", "harbor_bug"], ["rusher", "harbor_bug", "rusher"]] },
+  },
+  smith: { title: "修刀铺 · 给刀淬一次火", hint: "到老铁身边按 G，打开锻造，选一样升级。头一次不收钱", ...at(FOLK.bladesmith), reward: 20 },
+  docks: {
+    title: "码头仓库 · 清掉偷货的", hint: "这批人里有放枪的。子弹飞到身前按右键能劈回去，也可以先冲过去砍他", x: 700, y: 2010, reward: 30,
+    fight: { waves: [["rusher", "harbor_bug", "rusher"], ["shooter", "rusher"], ["shooter", "rusher", "harbor_bug"]] },
+  },
+  luo: { title: "过天桥 · 寻找机修师阿洛", hint: "向东过天桥，在集市西侧找阿洛按 G 对话", ...at(FOLK.luo), reward: 35 },
+  shop: { title: "整装待发 · 买第一件装备", hint: "到阿洛西南侧找老陈，按 G 打开商店，挑一件买下", ...at(FOLK.shopkeeper), reward: 25 },
+  lantern: {
+    title: "灯笼主街 · 赶走收保护费的", hint: "沿灯笼主街向东，打退他们，再点亮旁边的存档点", x: 2700, y: 1716, reward: 35, shrine: "market",
+    fight: { waves: [["rusher", "market_thief"], ["shooter", "rusher", "market_thief"], ["assassin", "rusher"], ["assassin", "shooter", "market_thief"]] },
+  },
+  duelist: {
+    title: "街头剑客 · 一对一", hint: "他拔刀前刀会发亮，那一下按右键弹开，他就露出破绽。首领也会这一招", x: 2825, y: 1990, reward: 45,
+    fight: { waves: [["duelist"]], hp: 9 },
+  },
+  guards: {
+    title: "回雨港 · 清掉刽子手的手下", hint: "过天桥回雨港，桥头有人拦路。哨兵开枪前会亮一条线，别站在线上", x: 1480, y: 1720, reward: 40,
+    fight: { waves: [["harbor_bug", "harbor_sentinel", "rusher"], ["assassin", "harbor_bug", "harbor_bug"], ["harbor_sentinel", "rusher", "shooter"]] },
+  },
+  lord_harbor: { title: "雨港首领 · 夺取雨钥匙", hint: "「雨夜刽子手」等在码头。血不满先去存档点回满。看清他冲刺的方向再躲，打倒后捡起雨钥匙", ...at(KEYS[0]), reward: 60, boss: "harbor", toughness: 0.58 },
+  north: {
+    title: "集市北街 · 追上逃走的同伙", hint: "回到集市往北走。隐身的家伙靠近时会露出轮廓", x: 2790, y: 1180, reward: 35,
+    fight: { waves: [["rusher", "assassin", "market_thief"], ["market_illusion", "rusher"], ["spread", "market_thief", "market_illusion"]] },
+  },
+  lord_market: { title: "集市首领 · 夺取灯钥匙", hint: "「千面商人」会丢地雷、叫帮手。先清帮手，打倒他后捡起灯钥匙", ...at(KEYS[1]), reward: 60, boss: "market", toughness: 0.8 },
+  forge_gate: {
+    title: "炉膛前哨 · 打进熔炉区", hint: "从集市向北过吊桥，避开冲压机与熔岩槽，打退守门的，再点亮存档点", x: 2825, y: 820, reward: 35, shrine: "forge",
+    fight: { waves: [["bomber", "rusher"], ["shooter", "forge_priest", "rusher"], ["bomber", "rusher", "shooter"]] },
+  },
+  forge_elite: {
+    title: "熔炉重甲 · 一对一", hint: "他一身重甲，正面砍不动。等他砸下来，绕到背后打", x: 3130, y: 520, reward: 50,
+    fight: { waves: [["forge_golem"]], hp: 5 },
+  },
+  switch: { title: "重启能源 · 拉下熔炉总闸", hint: "在熔炉中轴总闸挥刀或按 G 启动，唤醒熔心监工", ...at(FORGE_SWITCH), reward: 40 },
+  lord_forge: { title: "熔炉决战 · 夺取火钥匙", hint: "击败熔心监工并拾取「火钥匙」与电磁抓钩", ...at(KEYS[2]), reward: 120, boss: "forge", toughness: 0.95 },
+};
+export const CHAPTER_1_STEPS = STEP_IDS.map((id, i) => ({ id, step: i + 1, ...STEPS[id] }));
+const bossStep = id => CHAPTER_1_STEPS.findIndex(o => o.boss === id);
 
 export class StoryChapter1 {
   constructor(adventure) {
     this.adv = adventure;
     this.game = adventure.game;
-    this._bindEvents();
     window.__STARBLADE_STORY__ = this;
   }
 
   _ensureSave() {
     const s = this.adv.save;
     if (typeof s.ch1Step !== "number") s.ch1Step = 0;
-    if (!s.ch1Cleared || typeof s.ch1Cleared !== "object") s.ch1Cleared = {}; // 每个区打倒了几个巡逻，提前打的也算
     if (typeof s.ch1Done !== "boolean") s.ch1Done = false;
+    if (!Array.isArray(s.ch1Fights)) s.ch1Fights = []; // 打完了哪几场架
     return s;
   }
 
@@ -42,45 +76,30 @@ export class StoryChapter1 {
     }
   }
 
-  _bindEvents() {
-    this.game.events.on("kill", ({ enemy } = {}) => {
-      if (!this.adv.active || this.adv.map?.id !== "city" || !enemy?.spec) return;
-      const s = this._ensureSave(), area = this.adv.map.area(enemy.spec[1], enemy.spec[2]);
-      if (s.ch1Done) return;
-      s.ch1Cleared = { ...s.ch1Cleared, [area]: (s.ch1Cleared[area] || 0) + 1 };
-      this.adv._persist();
-    });
-  }
-
   get current() {
     const s = this._ensureSave();
     if (s.ch1Done || s.ch1Step >= CHAPTER_1_STEPS.length) return null;
     return CHAPTER_1_STEPS[s.ch1Step];
   }
 
-  // 还没轮到打这个首领：它守着原地不主动追人
-  isWaiting(lordId) { const s = this._ensureSave(); return !s.ch1Done && s.ch1Step + 1 < (LORD_STEPS[lordId] || 0); }
-
-  // 这一步要清的区里还活着的巡逻
-  _patrols(area) { return this.game.enemies.filter(e => e.spec && e.hp > 0 && this.adv.map.area(e.spec[1], e.spec[2]) === area); }
-
-  // 清场的步骤还差几个。写的数比街上实有的多时按实有的算，不让人站着等怪重新出来
-  get left() {
-    const cur = this.current;
-    if (!cur?.clear) return 0;
-    const owed = Math.max(0, cur.clear - (this.adv.save.ch1Cleared?.[cur.area] || 0));
-    return this.adv.lesson?.active ? owed : Math.min(owed, this._patrols(cur.area).length);
+  // 还没轮到打的首领不在街上。冻湖女王排在第一章之后
+  isWaiting(lordId) {
+    const s = this._ensureSave(), due = bossStep(lordId);
+    return !s.ch1Done && (due < 0 || s.ch1Step < due);
   }
 
-  // 该往哪走：打首领的步骤去它那里（钥匙掉了就去捡）；清场先点存档点，再找这个区里最近的巡逻
+  lordHp(lordId) { return (!this._ensureSave().ch1Done && CHAPTER_1_STEPS[bossStep(lordId)]?.toughness) || 1; }
+
+  _hasShrine(id) { const s = this.adv.save; return s.shrine === id || (s.visitedShrines || []).includes(id); }
+
+  // 该往哪走：首领倒下就去捡钥匙；打架时指着最近的敌人；打完再去点存档点
   get spot() {
-    const cur = this.current, p = this.game.player, s = this.adv.save;
-    const hasShrine = id => s.shrine === id || (s.visitedShrines || []).includes(id);
-    const lord = cur && Object.keys(LORD_STEPS).find(id => LORD_STEPS[id] === cur.step);
-    if (lord) return this.adv.droppedKey(lord) || cur;
-    if (!cur?.clear || !this.left || (cur.shrine && !hasShrine(cur.shrine))) return cur;
-    const far = e => Math.hypot(e.x - p.x, e.y - p.y), foes = this._patrols(cur.area);
-    return foes.length ? foes.reduce((a, b) => (far(b) < far(a) ? b : a)) : cur;
+    const cur = this.current, { fight } = this.adv;
+    if (!cur) return cur;
+    if (cur.boss) return this.adv.droppedKey(cur.boss) || cur;
+    if (!cur.fight) return cur;
+    if (!this.adv.save.ch1Fights.includes(cur.id)) return fight.nearest || cur;
+    return cur.shrine && !this._hasShrine(cur.shrine) ? SHRINES.find(o => o.id === cur.shrine) : cur;
   }
 
   get isActive() {
@@ -90,7 +109,7 @@ export class StoryChapter1 {
   get goalText() {
     const cur = this.current;
     if (!cur) return null;
-    return `主线 ${cur.step}/10 · ${cur.title}`;
+    return `主线 ${cur.step}/${CHAPTER_1_STEPS.length} · ${cur.title}`;
   }
 
   get waypoint() {
@@ -112,15 +131,29 @@ export class StoryChapter1 {
       s.ch1Done = true;
       p.maxHp += 10; p.hp = Math.min(p.maxHp, p.hp + 40);
       this.adv._persist();
+      this.adv.enterLord("ice");
       g.audio?.playSynergy?.();
       g.vfx?.addRing?.(p.x, p.y, 240, "#f5c451", 9, 0.55);
       g.showBanner("主线第一章完成", "熔炉重燃 · 抓钩入手", "获得永久生命 +10 与 +120✦ 星尘，继续收集其余钥匙与城外封印！");
       return;
     }
     this.adv._persist();
+    if (this.current.boss) this.adv.enterLord(this.current.boss, doneStep.id === "switch"); // 总闸一拉，监工当场就醒
     g.audio?.playPickup?.(true);
     g.vfx?.addRing?.(p.x, p.y, 130, "#f5c451", 5, 0.35);
     g.vfx?.addText?.(p.x, p.y - 58, `主线推进 · +${doneStep.reward}✦`, "#f5c451", 19, -40, 1.1); // 下一步写什么由左上角的目标卡说
+  }
+
+  _isDone(step) {
+    const s = this.adv.save, { keys = [] } = s, index = stepIndex(step.id);
+    if (step.boss) return keys.includes(step.boss);
+    if (step.id === "luo") return !!s.met; // 他要讲清楚钥匙和王座，不能跳过
+    if (step.id === "switch") return !!s.forgeSwitch;
+    if (CHAPTER_1_STEPS.some((o, i) => i > index && o.boss && keys.includes(o.boss))) return true; // 后面的首领都打过了，前面练手的不用补
+    if (step.id === "save") return this._hasShrine("harbor") || s.met;
+    if (step.id === "smith") return Object.values(s.smithy || {}).some(rank => rank > 0);
+    if (step.id === "shop") return Object.keys(s.bought || {}).length > 0 || (!!s.shopVisited && !this.adv.shop?.open && (this.game.meta?.data?.shards ?? 0) < CHEAPEST_GEAR);
+    return s.ch1Fights.includes(step.id) && (!step.shrine || this._hasShrine(step.shrine));
   }
 
   update() {
@@ -129,23 +162,10 @@ export class StoryChapter1 {
     const cur = this.current;
     if (!cur) return;
 
-    // Check exact completion condition for each of the 10 Chapter 1 steps (with graceful catch-up for later progress!)
-    const hasShrine = id => s.shrine === id || (s.visitedShrines || []).includes(id);
-    const ok =
-      (cur.step === 1 && (hasShrine("harbor") || s.met)) ||
-      (cur.step === 2 && (!this.left || (s.keys || []).includes("harbor") || s.met)) ||
-      (cur.step === 3 && ((s.keys || []).includes("harbor") || s.forgeSwitch)) ||
-      (cur.step === 4 && s.met) ||
-      (cur.step === 5 && (this.adv.shop?.open || s.shopVisited || Object.keys(s.bought || {}).length > 0 || s.forgeSwitch)) ||
-      (cur.step === 6 && ((hasShrine("market") && !this.left) || (s.keys || []).includes("market") || s.forgeSwitch)) ||
-      (cur.step === 7 && ((s.keys || []).includes("market") || s.forgeSwitch)) ||
-      (cur.step === 8 && ((hasShrine("forge") && !this.left) || s.forgeSwitch)) ||
-      (cur.step === 9 && !!s.forgeSwitch) ||
-      (cur.step === 10 && (s.keys || []).includes("forge"));
-
+    const ok = this._isDone(cur);
     const time = this.game.time;
     if (this._stepAt === undefined || time < this._stepAt) this._stepAt = time; // 刚进游戏或重新开局，重新计时
     // 教学最后一步已经引导玩家完成绑定，退出教学时直接显示巡逻目标。
-    if (ok && (cur.step === 1 || time - this._stepAt >= SHORTEST_STEP)) { this._stepAt = time; this._advance(); }
+    if (ok && (cur.id === "save" || time - this._stepAt >= SHORTEST_STEP)) { this._stepAt = time; this._advance(); }
   }
 }

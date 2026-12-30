@@ -25,6 +25,7 @@ export const MAX_FILE_BYTES = 25 * 1024 * 1024; // Cloudflare Pages
 const MAX_FILES = 20000;                        // Cloudflare Pages, free plan
 const PART_BYTES = 10 * 1024 * 1024;
 const MAX_PARTS = 48;                           // the worker may read 50 files per download
+const MAX_HEADER_LINE = 2000;                   // Cloudflare Pages, one line of _headers
 const platforms = {
   windows: { platform: "win32", arch: "x64" },
   mac: { platform: "darwin", arch: "arm64" },
@@ -88,6 +89,28 @@ function fillPage(file, commit, downloads) {
   fs.writeFileSync(file, page);
 }
 
+// The game is a few hundred modules importing each other. On its own the browser learns about each layer only
+// after the previous one has arrived, so someone far from a warm server waits many round trips. The page
+// announces all of them, and they are fetched together.
+function announceModules(game, out) {
+  const found = new Set(), read = name => fs.readFileSync(path.join(game, name), "utf8");
+  const visit = name => {
+    if (found.has(name) || !fs.existsSync(path.join(game, name))) return;
+    found.add(name);
+    const imports = read(name).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+\.js)["']/g);
+    for (const [, target] of imports) visit(path.posix.join(path.posix.dirname(name), target));
+  };
+  for (const [, script] of read("index.html").matchAll(/<script[^>]+src="([^"]+\.js)"/g)) visit(script);
+  if (!found.size) throw Error("index.html loads no script, nothing to announce");
+  const lines = [];
+  for (const name of found) {
+    const link = `</play/${name}>;rel=modulepreload`, last = lines.at(-1);
+    if (last && last.length + link.length + 2 <= MAX_HEADER_LINE) lines[lines.length - 1] = `${last}, ${link}`;
+    else lines.push(`  Link: ${link}`);
+  }
+  fs.appendFileSync(path.join(out, "_headers"), `/play/\n${lines.join("\n")}\n`);
+}
+
 function checkLimits(out) {
   const files = listFiles(out);
   if (files.length > MAX_FILES) throw Error(`${files.length} files, Cloudflare Pages allows ${MAX_FILES}`);
@@ -116,6 +139,7 @@ export async function buildSite({ out, releases, ref = "HEAD", privateKey, publi
     exportCommit(commit.revision, ["index.html", "style.css", "src", "assets"], game);
     fs.mkdirSync(path.join(next, "updates"));
     addGame(game, next, commit, privateKey);
+    announceModules(game, next);
     const downloads = Object.fromEntries(Object.entries(installers).map(([name, release]) => [name, addInstaller(next, name, release)]));
     fillPage(path.join(next, "index.html"), commit, downloads);
     fs.writeFileSync(path.join(next, "_redirects"),

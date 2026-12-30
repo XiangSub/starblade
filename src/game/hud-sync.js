@@ -193,6 +193,7 @@ export const hudSyncMethods = {
       contract: this.contract, stats: this.stats, charged: p.riposte > 0,
       hp: this.world?.down > 0 ? 0 : p.hp, maxHp: p.maxHp,
       energy: p.energy,
+      level: this.world?.growth?.level ?? 0, levelFrac: this.world?.growth?.progress ?? 0,
       shieldReady: p.mods.aegis > 0 && p.shieldReady && !this.difficulty.oneHit,
       revivesLeft: p.revivesLeft,
       shards: this.meta.data.shards,

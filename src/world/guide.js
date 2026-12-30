@@ -5,6 +5,7 @@ import { keyLabel, settingsStore, controlHint } from "../settings.js";
 import { KEYS, THRONE, FOLK } from "./city-data.js";
 import { regions } from "./region.js";
 import { nextCrossing } from "./crossings.js";
+import { CHAPTER_1_STEPS } from "./story-ch1.js";
 import { nextSealRoute, wantsMoreSeals } from "./seal-route.js";
 import { freeGoal, hiddenPlace } from "./free-goals.js";
 import { folkPortrait } from "./folk.js";
@@ -81,16 +82,18 @@ export function drawGuideMarker(ctx, x, y, kind, size = 8, color = null, opts = 
 
 const PICK_UP = key => `首领倒下了，去捡起掉在地上的「${key.name}」`;
 const CH1_OUTCOME = {
-  ch1_01: "倒下后从这里满血起身",
-  ch1_02: "打开通往码头首领的路",
-  ch1_03: "提升生命和刀伤，开启地铁环线",
-  ch1_04: "结识机修师阿洛，弄清四把钥匙与王座之门",
-  ch1_05: "可购买装备、主动道具和招式",
-  ch1_06: "点亮集市存档点，补给与复活点前移",
-  ch1_07: "拿到第二把钥匙，再往北就是熔炉区",
-  ch1_08: "点亮熔炉存档点，缩短重跑路线",
-  ch1_09: "唤醒熔心监工，开启熔炉决战",
-  ch1_10: "夺得火钥匙与永久能力「电磁抓钩」，解锁城外探索",
+  save: "倒下后从这里满血起身",
+  smith: "刀从此更锋利，之后有材料还能接着锻造",
+  luo: "结识机修师阿洛，弄清四把钥匙与王座之门",
+  shop: "多一件装备，再去见首领",
+  lantern: "点亮集市存档点，补给与复活点前移",
+  duelist: "练熟弹反，首领也会这一招",
+  guards: "手下散了，刽子手才会露面",
+  lord_harbor: "拿到第一把钥匙，开启地铁环线",
+  lord_market: "拿到第二把钥匙，再往北就是熔炉区",
+  forge_gate: "点亮熔炉存档点，缩短重跑路线",
+  switch: "唤醒熔心监工，开启熔炉决战",
+  lord_forge: "夺得火钥匙与永久能力「电磁抓钩」，解锁城外探索",
 };
 
 // Wrap by glyph, keeping closing punctuation with the preceding word.
@@ -224,16 +227,16 @@ export class GuideSystem {
         const cur = adv.story.current;
         const zone = map.area(cur.x, cur.y);
         const zoneName = map.info(zone)?.name || "裂渊城";
-        const spot = adv.story.spot, target = { x: spot.x, y: spot.y }, left = adv.story.left;
+        const spot = adv.story.spot, target = { x: spot.x, y: spot.y }, status = adv.fight.status;
         obj = {
           kind: "main", phase: "chapter1",
-          tag: `主线 第一章 · 第 ${cur.step} / 10 步`,
+          tag: `主线 第一章 · 第 ${cur.step} / ${CHAPTER_1_STEPS.length} 步`,
           title: spot.lord ? `捡起${spot.name}` : cur.title,
           where: `${zoneName}`,
-          how: spot.lord ? PICK_UP(spot) : left ? `${cur.hint}（还差 ${left} 个）` : cur.hint,
+          how: spot.lord ? PICK_UP(spot) : cur.hint, status,
           outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
           reward: `+${cur.reward} 星尘`,
-          target, distance: adv.fighting ? null : dist(target),
+          target, distance: adv.fighting || status ? null : dist(target),
         };
       } else if (!s.done && s.keys.length < 4) {
         const key = KEYS.find(k => !s.keys.includes(k.id)) || KEYS[0];
@@ -396,7 +399,7 @@ export class GuideSystem {
     const target = obj?.target;
     if (!target) return;
     const adv = this.adv;
-    if (adv.fighting || adv.mapOpen || !adv.view.sees(target.x, target.y, 220)) return; // 首领已经在打了，不用再标它原来站的地方
+    if (adv.fighting || adv.fight.running || adv.mapOpen || !adv.view.sees(target.x, target.y, 220)) return; // 已经打起来了，不用在敌人身上再套一个圈
     ctx.save();
     ctx.strokeStyle = "#f5c451"; ctx.lineWidth = 3;
     const k = (t * 0.8) % 1;
@@ -436,7 +439,8 @@ export class GuideSystem {
     drawGuideMarker(ctx, x + 7, y + 8, obj.kind === "free" ? "shrine" : "main", 6);
     ctx.font = `800 17px ${FONT}`; ctx.fillStyle = "#ffffff"; ctx.fillText(obj.title, x + 24, y + 9, width - 90);
     const titleW = Math.min(width - 90, ctx.measureText(obj.title).width);
-    if (obj.distance != null) { ctx.font = `700 13px ${FONT}`; ctx.fillStyle = accent; ctx.fillText(`${obj.distance} 米`, x + 36 + titleW, y + 9); }
+    const aside = obj.status || (obj.distance != null ? `${obj.distance} 米` : "");
+    if (aside) { ctx.font = `700 13px ${FONT}`; ctx.fillStyle = accent; ctx.fillText(aside, x + 36 + titleW, y + 9); }
     this.cardBottom = y + 24;
     if (open) {
       ctx.font = `500 14px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.82)";

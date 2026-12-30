@@ -169,9 +169,13 @@ export class BladesmithForge {
     return Math.max(0, Number(this._ensureSave()[id] || 0));
   }
 
+  // 主线让玩家来淬火时，头一次不收钱：钱先花在别处的人也走得下去
+  get firstIsFree() { return this.adv.story?.current?.id === "smith" && !FORGE_UPGRADES.some(item => this.rankOf(item.id)); }
+
   costOf(item) {
     const r = this.rankOf(item.id);
-    return r >= item.maxRank ? null : item.costs[r];
+    if (r >= item.maxRank) return null;
+    return this.firstIsFree ? 0 : item.costs[r];
   }
 
   applyPermanentUpgrades() {
@@ -188,7 +192,7 @@ export class BladesmithForge {
     if (!item) return false;
     const rank = this.rankOf(id);
     if (rank >= item.maxRank) return false;
-    const cost = item.costs[rank];
+    const cost = this.costOf(item);
     const shards = this.game.meta?.data?.shards || 0;
     if (shards < cost) {
       this.game.audio?.playWarning?.();
@@ -307,9 +311,9 @@ export class BladesmithForge {
                   ${Array.from({ length: item.maxRank }, (_, i) => `<span class="sbsm-pip ${i < rank ? "on" : ""}"></span>`).join("")}
                 </div>
                 <div class="sbsm-foot">
-                  <span class="sbsm-bonus">${maxed ? "已锻至满级 · 永久铭刻" : `下一级消耗 ${cost}✦`}</span>
+                  <span class="sbsm-bonus">${maxed ? "已锻至满级 · 永久铭刻" : cost ? `下一级消耗 ${cost}✦` : "头一次不收钱"}</span>
                   <button type="button" class="sbsm-btn ${maxed ? "done" : ""}" data-forge-id="${item.id}" ${!canBuy ? "disabled" : ""}>
-                    ${maxed ? "已满级" : `锻造升级 (${cost}✦)`}
+                    ${maxed ? "已满级" : `锻造升级${cost ? ` (${cost}✦)` : ""}`}
                   </button>
                 </div>
               </div>

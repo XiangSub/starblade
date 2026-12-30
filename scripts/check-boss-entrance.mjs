@@ -18,21 +18,22 @@ try {
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
   await page.click("#btn-adventure");
   await page.waitForFunction(() => window.__STARBLADE__.world?.map?.id === "city");
-  // 新手清巡逻时，码头的首领还不该醒；轮到打它那一步，或者走到它跟前、先动手，才醒
-  const early = await page.evaluate(() => {
+  // 轮到打它那一步，走近了才醒；离得远不醒，隔着远处先动手会醒
+  const early = await page.evaluate(async () => {
+    const { stepIndex } = await import("/src/world/chapter-ids.js");
     const g = window.__STARBLADE__, w = g.world, p = g.player, live = g._loop; g._loop = () => {};
     const spotNear = (map, lord, far) => { for (let a = 0; a < 6.28; a += 0.2) { const x = lord.x + Math.cos(a) * far, y = lord.y + Math.sin(a) * far; if (map.walkable(x, y, 20) && map.sight(lord.x, lord.y, x, y)) return [x, y]; } return null; };
-    const wakes = (step, far, hit) => {
-      Object.assign(w.save, { keys: [], ch1Done: false, ch1Step: step }); const city = w._mapOf("city"); w._load(city, city.start); w.skipAreaEntry();
+    const wakes = (far, hit) => {
+      Object.assign(w.save, { keys: [], ch1Done: false, ch1Step: stepIndex("lord_harbor") }); const city = w._mapOf("city"); w._load(city, city.start); w.skipAreaEntry();
       const lord = g.enemies.find(e => e.type === "lord_harbor"), [x, y] = spotNear(city, lord, far); Object.assign(p, { x, y, safeX: undefined });
       if (hit) g.damageEnemy(lord, 5, false, 0, 0);
       for (let i = 0; i < 150; i++) { p.invuln = 1e9; p.x = x; p.y = y; g._stepPlaying(1 / 60); }
       return !!lord.alert;
     };
-    const out = { cleaning: wakes(1, 250), turn: wakes(2, 280), close: wakes(1, 110), struck: wakes(1, 280, true) };
+    const out = { near: wakes(280), far: wakes(620), struck: wakes(620, true) };
     g._loop = live; Object.assign(w.save, { keys: ["harbor", "market", "forge", "ice"], ch1Done: true }); return out;
   });
-  assert.deepEqual(early, { cleaning: false, turn: true, close: true, struck: true }, `首领醒来的时机不对：${JSON.stringify(early)}`);
+  assert.deepEqual(early, { near: true, far: false, struck: true }, `首领醒来的时机不对：${JSON.stringify(early)}`);
   const seen = await page.evaluate(() => {
     const g = window.__STARBLADE__, w = g.world, p = g.player, intro = g.duelIntro, out = {};
     g._loop = () => {};

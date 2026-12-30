@@ -63,6 +63,7 @@ try {
   page.on("pageerror", e => errors.push("PAGEERROR: " + e.message));
   page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE_ERR: " + m.text()); });
 
+  await page.addInitScript(() => localStorage.setItem("starblade_labs", "1")); // 开发面板平时对玩家隐藏
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => !!window.__STARBLADE__ && !!window.__STARBLADE_FORGE_MUSIC__ && !!window.__STARBLADE_HUB__, null, { timeout: 15000 });
 

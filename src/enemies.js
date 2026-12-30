@@ -438,7 +438,7 @@ export function updateEnemyAI(e, dt, g) {
         e.stateTimer = 0.26;
         e.vx = Math.cos(e.windupAngle) * 690 * chillMult;
         e.vy = Math.sin(e.windupAngle) * 690 * chillMult;
-        g.vfx.addSlash({ x: e.x, y: e.y, angle: e.windupAngle, arc: 1.7, radius: 56, color: "#c084fc", core: "#ffffff", width: 18, life: 0.16 });
+        g.vfx.addSlash({ foe: true, x: e.x, y: e.y, angle: e.windupAngle, arc: 1.7, radius: 56, color: "#c084fc", core: "#ffffff", width: 18, life: 0.16 });
       }
     } else if (e.state === "lunge" && e.stateTimer <= 0) {
       e.state = "idle";
@@ -567,7 +567,7 @@ function updateTwinBossAI(b, dt, g, dx, dy, dist, toPlayer) {
       b.vx = Math.cos(b.windupAngle) * 840;
       b.vy = Math.sin(b.windupAngle) * 840;
       g.audio.playDash(false);
-      g.vfx.addSlash({ x: b.x, y: b.y, angle: b.windupAngle, arc: 1.9, radius: 74, color: b.color, core: "#ffffff", width: 22, life: 0.2 });
+      g.vfx.addSlash({ foe: true, x: b.x, y: b.y, angle: b.windupAngle, arc: 1.9, radius: 74, color: b.color, core: "#ffffff", width: 22, life: 0.2 });
     }
     return;
   }

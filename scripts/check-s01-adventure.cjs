@@ -66,16 +66,16 @@ app.whenReady().then(async () => {
     fs.writeFileSync(path.join(SHOTS_DIR, name + ".png"), img.toPNG());
   }
 
-  // === V0064: Main Story Chapter 1 (10 Steps: Rain Harbor -> Market A-Luo -> Forge Switch -> Fire Key) ===
+  // === V0064: Main Story Chapter 1 ===
   const v64Prep = await win.webContents.executeJavaScript(`
     (async () => {
       const g = window.__STARBLADE__, w = g.world, st = w.story;
       const { CHAPTER_1_STEPS } = await import("/src/world/story-ch1.js");
       const { walkable } = await import("/src/world/city.js");
       g.player.invuln = 1e9;
-      const tenValid = CHAPTER_1_STEPS.length === 10 && CHAPTER_1_STEPS.every(s => walkable(s.x, s.y, 15) && s.title && s.hint);
+      const stepsValid = CHAPTER_1_STEPS.every(s => walkable(s.x, s.y, 15) && s.title && s.hint);
 
-      // Frame clean Step 1 screenshot in Rain Harbor showing Hero, Story Card (1/10), golden beacon at Harbor Shrine (610, 1752) & direction!
+      // Frame clean Step 1 screenshot in Rain Harbor showing Hero, Story Card, golden beacon at Harbor Shrine (610, 1752) & direction!
       w.card = 0;
       g.vfx.clearArena();
       document.getElementById("stage-banner")?.classList.add("hidden");
@@ -84,19 +84,18 @@ app.whenReady().then(async () => {
       g.camX = 535; g.camY = 1742;
       g._render();
       return {
-        v0064_10StepsValidWalkable: tenValid,
+        v0064_stepsValidWalkable: stepsValid,
         v0064_startsAtStep1WithWaypoint: st.current?.step === 1 && w.target?.x === CHAPTER_1_STEPS[0].x,
       };
     })()
   `);
   await snap("v0064-story-ch1");
 
-  // Play cleanly through ALL 10 steps sequentially and verify completion + permanent HP & Shard rewards!
+  // Play cleanly through every step sequentially and verify completion + permanent HP & Shard rewards!
   const v64Run = await win.webContents.executeJavaScript(`
     (async () => {
       const g = window.__STARBLADE__, w = g.world, st = w.story;
-      const { SHRINES, FOLK } = await import("/src/world/city-data.js");
-      const { FORGE_SWITCH } = await import("/src/world/city-mechanics.js");
+      const { SHRINES } = await import("/src/world/city-data.js");
       const hp0 = g.player.maxHp, sh0 = g.meta.data.shards || 0;
       const seenSteps = [];
       const rec = () => { for (let i = 0; i < 200; i++) st.update(void (g.time += 1 / 60)); if (st.current) seenSteps.push(st.current.step); }; // 两步之间有最短间隔
@@ -106,47 +105,25 @@ app.whenReady().then(async () => {
       Object.assign(g.player, { x: SHRINES[0].x, y: SHRINES[0].y, safeX: SHRINES[0].x, safeY: SHRINES[0].y });
       g._stepPlaying(1 / 60); rec(); // 2
 
-      // Step 2 -> Clear 10 harbor patrols
-      Object.assign(g.player, { x: 960, y: 1680, safeX: 960, safeY: 1680 });
-      { const e = g.enemies.find(e => e.spec && w.map.area(e.spec[1], e.spec[2]) === "harbor"), had = w.save.ch1Cleared.harbor || 0; g.events.emit("kill", { enemy: e }); if (w.save.ch1Cleared.harbor !== had + 1) throw Error("打倒雨港巡逻没有计数"); }
-      w.save.ch1Cleared = { harbor: 10 }; g._stepPlaying(1 / 60); rec(); // 3
+      const { CHAPTER_1_STEPS } = await import("/src/world/story-ch1.js"), { KEYS } = await import("/src/world/city-data.js");
+      const go = (x, y) => { Object.assign(g.player, { x, y, vx: 0, vy: 0, safeX: x, safeY: y }); g._stepPlaying(1 / 60); };
+      for (const cur of CHAPTER_1_STEPS.slice(1)) {
+        go(cur.x, cur.y);
+        if (cur.fight) w.save.ch1Fights = [...w.save.ch1Fights, cur.id];
+        if (cur.shrine) { const s = SHRINES.find(o => o.id === cur.shrine); go(s.x, s.y); }
+        if (cur.id === "smith") w.save.smithy = { ...w.save.smithy, blade: 1 };
+        if (cur.id === "luo") w.save.met = true;
+        if (cur.id === "shop") w.save.bought = { ...w.save.bought, armor_plate: 1 };
+        if (cur.id === "switch") w.map.play.pullForgeSwitch(w);
+        if (cur.boss) w._take(KEYS.find(k => k.id === cur.boss));
+        g._stepPlaying(1 / 60); rec();
+      }
+      w.save.smithy = {}; w.save.bought = {}; // 后面还要从零测锻造和商店
 
-      // Step 3 -> Take the harbor lord's Rain Key
-      w._take({ id: "harbor", x: 1130, y: 1970, color: "#35e6ff", name: "雨钥匙" });
-      g._stepPlaying(1 / 60); rec(); // 4
-
-      // Step 4 -> Meet Mechanic A-Luo
-      Object.assign(g.player, { x: FOLK.luo.x, y: FOLK.luo.y + 40, safeX: FOLK.luo.x, safeY: FOLK.luo.y + 40 });
-      w.save.met = true; g._stepPlaying(1 / 60); rec(); // 5
-
-      // Step 5 -> Visit Old Chen's Market Shop
-      Object.assign(g.player, { x: FOLK.shopkeeper.x, y: FOLK.shopkeeper.y + 30, safeX: FOLK.shopkeeper.x, safeY: FOLK.shopkeeper.y + 30 });
-      w.shop.toggle(true); g._stepPlaying(1 / 60); w.shop.toggle(false); rec(); // 6
-
-      // Step 6 -> Market Shrine
-      Object.assign(g.player, { x: SHRINES[1].x, y: SHRINES[1].y, safeX: SHRINES[1].x, safeY: SHRINES[1].y });
-      w.save.shrine = "market"; w.save.ch1Cleared = { harbor: 10, market: 8 }; g._stepPlaying(1 / 60); rec(); // 7
-
-      // Step 7 -> Take the market lord's Lantern Key
-      w._take({ id: "market", x: 3150, y: 1580, color: "#ffb347", name: "灯钥匙" });
-      g._stepPlaying(1 / 60); rec(); // 8
-
-      // Step 8 -> Forge Shrine
-      Object.assign(g.player, { x: SHRINES[2].x, y: SHRINES[2].y, safeX: SHRINES[2].x, safeY: SHRINES[2].y });
-      w.save.shrine = "forge"; w.save.ch1Cleared = { harbor: 10, market: 8, forge: 7 }; g._stepPlaying(1 / 60); rec(); // 9
-
-      // Step 9 -> Pull Forge Master Switch
-      Object.assign(g.player, { x: FORGE_SWITCH.x, y: FORGE_SWITCH.y + 32, safeX: FORGE_SWITCH.x, safeY: FORGE_SWITCH.y + 32 });
-      w.map.play.pullForgeSwitch(w); g._stepPlaying(1 / 60); rec(); // 10
-
-      // Step 10 -> Collect Fire Key!
-      w._take({ id: "forge", x: 3130, y: 740, color: "#ff7a2e", name: "火钥匙" });
-      g._stepPlaying(1 / 60);
-
-      const allTenSequential = seenSteps.join(",") === "1,2,3,4,5,6,7,8,9,10";
-      const completed = w.save.ch1Done === true && !st.current && g.player.maxHp >= hp0 + 18 && (g.meta.data.shards || 0) >= sh0 + 375;
+      const inOrder = seenSteps.join(",") === CHAPTER_1_STEPS.map(o => o.step).join(",");
+      const completed = w.save.ch1Done === true && !st.current && g.player.maxHp >= hp0 + 10 && (g.meta.data.shards || 0) >= sh0 + CHAPTER_1_STEPS.reduce((n, o) => n + o.reward, 0);
       const persisted = JSON.parse(localStorage.getItem("starblade_adventure_v1")).ch1Done === true;
-      return { v0064_all10StepsProgressAndComplete: allTenSequential && completed && persisted };
+      return { v0064_allStepsProgressAndComplete: inOrder && completed && persisted };
     })()
   `);
 

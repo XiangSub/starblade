@@ -45,7 +45,7 @@ app.whenReady().then(async () => {
   `);
   await win.webContents.executeJavaScript(`
     (() => {
-      localStorage.setItem("starblade_adventure_v1", JSON.stringify({ lesson: "done" }));
+      localStorage.setItem("starblade_adventure_v1", JSON.stringify({ lesson: "done", ch1Plan: 2, ch1Step: 4 })); // 停在「找阿洛」：这一步不会在旁边开打，也不会自己往下走
       window.__STARBLADE_COMPANION__.update = () => {};
       document.getElementById("btn-adventure").click();
     })()
@@ -193,7 +193,7 @@ app.whenReady().then(async () => {
       const g = window.__STARBLADE__, w = g.world, ab = w.abyssFall;
       const { walkable } = await import("/src/world/city.js");
       ab.falls.length = 0;
-      g.enemies = []; // 上一步留在桥上的首领会打人，这里只测坠落
+      g.enemies = []; g.pickups.length = 0; // 上一步留在桥上的首领会打人，掉下的回血球会把血补满，这里只测坠落
       // 4. Player dashing straight off the Skybridge north rim takes fall damage & returns cleanly to safe edge!
       g.hitstop = 0;
       g.slowMoTimer = 0;

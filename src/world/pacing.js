@@ -1,7 +1,9 @@
 // 新东西一件一件来：下面这些系统等主线走到那一步，才会自己冒出来。直接调用它们不受影响
-const chapterStep = save => (save.ch1Done ? Infinity : save.ch1Step || 0);
+import { stepIndex } from "./chapter-ids.js";
+
+const isPast = (save, id) => save.ch1Done || (save.ch1Step || 0) > stepIndex(id);
 const READY = {
-  streetEvents: (save, world) => chapterStep(save) >= 5 && world.map.id === "city", // 见过阿洛、逛过商铺之后，而且只在城里街上
+  streetEvents: (save, world) => isPast(save, "shop") && world.map.id === "city", // 见过阿洛、逛过商铺之后，而且只在城里街上
   supply: save => save.keys.length >= 1, // 打败第一个首领之后，打斗时才有空投补给
   alarm: save => save.keys.length >= 1, // 打败第一个首领之后，敌人才会叫增援
   sideTools: (save, world) => save.keys.length >= 2 && !world.fighting, // 破墙、磁锁、塔吊的用法提示，首领战里不出

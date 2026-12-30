@@ -1,6 +1,7 @@
 import { fxRandom } from "./rng.js";
 import { ObjectPool } from "./pool.js";
 import { drawSlash } from "./slash-art.js";
+import { heatedColor } from "./weapon-heat-tint.js";
 // Starblade High-FPS VFX & Neon Glow Engine
 // Features: Dual-pass half-res bloom, persistent scorch decals, tapered plasma slash ribbons,
 // procedural jagged lightning arcs, geometric shatter shards, bouncing sparks, shockwaves,
@@ -13,6 +14,7 @@ export class VfxEngine {
   constructor(arenaW, arenaH) {
     this.arenaW = arenaW;
     this.arenaH = arenaH;
+    this.heat = 0; // 兵器打得多热，由 weapon-heat-tint.js 写进来
 
     // Persistent floor decal buffer (ember scorch marks, dash skids, shatter burns)
     this.decalCanvas = document.createElement("canvas");
@@ -194,8 +196,9 @@ export class VfxEngine {
     if (chroma > 0) this.chromaTimer = Math.max(this.chromaTimer, chroma);
   }
 
-  addSlash({ x, y, angle, arc, radius, dir = 1, color = "#38f2ff", core = "#ffffff", width = 26, life = 0.2 }) {
-    this.slashes.push({ x, y, angle, arc, radius, dir, color, core, width, life, maxLife: life });
+  // foe：敌人的刀光保持自己的颜色；主角的打热了会变红
+  addSlash({ x, y, angle, arc, radius, dir = 1, color = "#38f2ff", core = "#ffffff", width = 26, life = 0.2, foe = false }) {
+    this.slashes.push({ x, y, angle, arc, radius, dir, color: foe ? color : heatedColor(color, this.heat), core, width, life, maxLife: life });
     // V0081：重斩在地面留下细刀痕与几粒火星焦点（不再是一整条宽光带）
     if (width >= 28) {
       this.markDecal(x, y, radius + 6);

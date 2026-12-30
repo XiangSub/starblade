@@ -24,6 +24,13 @@ body.hud-minimal .hud .bar-val{display:block;min-width:0;text-align:left;font-si
 body.hud-minimal .hud #hp-text{position:absolute;left:0;bottom:9px;color:#fff}
 body.hud-minimal .hud #energy-text{position:absolute;right:0;bottom:18px;color:#ffd98a}
 
+/* 等级：最下面一条细线，走满就升一级 */
+.level-row{display:flex;align-items:center;gap:10px}
+.level-row.hidden{display:none}
+.level-text{flex:none;font-size:13px;font-weight:800;color:#8fe3ff;text-shadow:0 1px 4px #000}
+.level-track{flex:1;height:2px;background:rgba(255,255,255,.2);box-shadow:0 1px 6px rgba(0,0,0,.7)}
+.level-fill{width:0;height:100%;background:#8fe3ff;transition:width .25s}
+
 /* 首领：顶上一行名字加一条细线 */
 body.hud-minimal .hud .boss-hud{position:fixed;left:50%;top:22px;transform:translateX(-50%);width:min(560px,42vw);max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
 body.hud-minimal .hud .boss-portrait-frame,

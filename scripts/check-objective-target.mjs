@@ -1,5 +1,6 @@
 // 指引不能让人干等，也不能指着空地：街上没怪了清场就算完；首领倒下后目标改成捡地上的钥匙或封印，城里城外都一样。
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-objective-target.mjs
+import { stepIndex } from "../src/world/chapter-ids.js";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
@@ -39,18 +40,16 @@ const fellFar = (page, type, x, y) => page.evaluate(({ type, x, y }) => {
   const drop = w.drops[0]; return { post, drop: drop && [Math.round(drop.x), Math.round(drop.y)], objective: t.objective() };
 }, { type, x, y });
 try {
-  // 1) 新玩家第二步：把雨港的巡逻打光就进下一步，不用等重生
-  let page = await play({ lesson: "done", introSeen: true, ch1Step: 1, shrine: "harbor", been: ["city"] });
-  let r = await page.evaluate(() => { const g = window.__STARBLADE__, t = window.t; t.put(610, 1752); t.step(0.2); const before = t.objective().title, n = t.patrols("harbor").length; for (const e of t.patrols("harbor")) t.kill(e); t.step(4); return { before, n, step: g.world.save.ch1Step, after: t.objective().title }; });
-  assert.ok(r.n > 0, "雨港没有巡逻可打"); assert.equal(r.step, 2, `雨港只有 ${r.n} 个巡逻，打光以后还停在「${r.after}」`);
+  // 1) 轮到雨港首领
+  let page = await play({ lesson: "done", introSeen: true, ch1Plan: 2, ch1Step: stepIndex("lord_harbor"), met: true, shrine: "harbor", been: ["city"] }), r;
   // 提前惊动首领、在别处打倒：目标改成捡钥匙，捡完进下一步
   r = await fellFar(page, "lord_harbor", 820, 1735);
   assert.match(r.objective.title, /捡.*雨钥匙/); assert.deepEqual([r.objective.x, r.objective.y], r.drop, `目标 ${JSON.stringify(r.objective)}，钥匙在 ${r.drop}`);
   r = await page.evaluate(() => { const g = window.__STARBLADE__, d = g.world.drops[0]; window.t.put(d.x, d.y); window.t.step(4); return { keys: g.world.save.keys, step: g.world.save.ch1Step, title: window.t.objective().title }; });
-  assert.deepEqual(r.keys, ["harbor"]); assert.equal(r.step, 3, "捡了钥匙却没有进下一步"); assert.doesNotMatch(r.title, /捡/);
+  assert.deepEqual(r.keys, ["harbor"]); assert.equal(r.step, stepIndex("lord_harbor") + 1, "捡了钥匙却没有进下一步"); assert.doesNotMatch(r.title, /捡/);
   await page.close();
 
-  // 2) 教学期间城里没有怪，清场那步不能因此自己过掉
+  // 2) 教学期间城里没有怪，第一场架也不能开打
   page = await play(null);
   r = await page.evaluate(() => { const g = window.__STARBLADE__; g.world.save.ch1Step = 1; window.t.step(5); return { lesson: g.world.lesson.active, foes: g.enemies.length, step: g.world.save.ch1Step }; });
   assert.deepEqual(r, { lesson: true, foes: 0, step: 1 });
@@ -70,7 +69,7 @@ try {
   await page.close();
 
   // 5) 打倒一个首领没捡钥匙，又打倒另一个：两把都得留在地上，不然这一局永远集不齐
-  page = await play({ lesson: "done", introSeen: true, ch1Step: 2, shrine: "harbor", been: ["city"] });
+  page = await play({ lesson: "done", introSeen: true, met: true, ch1Done: true, ch1Step: 10, shrine: "harbor", been: ["city"] });
   r = await page.evaluate(() => {
     const g = window.__STARBLADE__, w = g.world, t = window.t, slay = type => { const e = g.enemies.find(o => o.type === type); t.put(e.x + 120, e.y); t.kill(e); t.step(0.2); };
     slay("lord_ice"); w.drops.push({ x: 1, y: 1, color: "#5ef2c2", heal: 0.35 }); slay("lord_harbor");

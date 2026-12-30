@@ -43,6 +43,8 @@ async function readRelease() {
 
 async function checkGame(latest) {
   must((await get("").then(r => r.text())).includes("v" + latest.version), "The download page shows another version");
+  const announced = (await get("play/")).headers.get("link")?.match(/rel=modulepreload/g)?.length || 0;
+  must(announced > 100, "The game page does not announce its modules, first visits will be slow");
   const manifest = await fetchSigned({ request: fetch, feed: url, name: "content.json", key });
   must(manifest && validManifest(manifest) && manifest.revision === latest.revision, "content.json does not match latest.json");
   const step = Math.ceil(manifest.files.length / SAMPLE);

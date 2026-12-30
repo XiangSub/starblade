@@ -92,6 +92,15 @@ test("The game is exactly the committed one, whatever is being edited in the fol
   });
 });
 
+test("The game page announces every module, so a first visit does not wait for them layer by layer", () => {
+  const [, rule] = fs.readFileSync(path.join(out, "_headers"), "utf8").split("\n/play/\n"), lines = rule.trimEnd().split("\n");
+  const announced = [...rule.matchAll(/<\/play\/([^>]+)>;rel=modulepreload/g)].map(m => m[1]);
+  for (const name of ["src/main.js", "src/game.js", "src/world/region.js", "src/modes-loader.js"]) assert.ok(announced.includes(name), name);
+  for (const name of announced) assert.ok(fs.existsSync(path.join(out, "play", name)), name + " is announced but does not exist");
+  assert.equal(new Set(announced).size, announced.length);
+  for (const line of lines) { assert.match(line, /^  Link: </); assert.ok(line.length <= 2000, `${line.length} characters, Cloudflare ignores lines over 2000`); }
+});
+
 test("An installed game updates itself from this site", async () => {
   const bundled = path.join(tmp, "installed");
   fs.cpSync(path.join(out, "play"), bundled, { recursive: true });

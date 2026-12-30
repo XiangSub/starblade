@@ -184,9 +184,6 @@ function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaSca
     clipLen,
     collapse,
   });
-  if (!hand && alphaScale === 1 && !stowed) {
-    window.__STARBLADE_WEAPON_TINT__?.drawOnWeapon?.(g, weaponId, t, bloom);
-  }
   g.restore();
 }
 
