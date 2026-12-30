@@ -101,7 +101,10 @@ let browser;
       return { kind, hash: String(hash), cover };
     });
     const chartUsesGuide = w._chart.toString().includes("drawGuideMarker") && (await (await fetch("/src/world/map-screen.js")).text()).includes("GUIDE_LEGEND");
-    const screenUsesGuide = w.screen.toString().includes("guide.drawScreen") && !w.screen.toString().includes("story.drawScreen") && !w.screen.toString().includes("sideQuests.drawScreen");
+    const screenUsesGuide = w.screen.toString().includes("guide.drawScreen") && !w.screen.toString().includes("story.drawScreen");
+    // 支线、街头事件只能是主目标下面的一行小字，打首领时收起来
+    const boss = { isBoss: true, alert: true, hp: 1, x: p.x, y: p.y }; w.streetEvents.active = { def: { id: "x", name: "街头", desc: "" }, kind: "duel", nodes: [], color: "#c084fc" };
+    const sideLine = { shown: !!w.sideQuests.secondLine, below: w.sideQuests.drawScreen.toString().includes("cardBottom") }; g.enemies.push(boss); sideLine.inBossFight = !!w.sideQuests.secondLine; g.enemies.pop(); w.streetEvents.active = null;
     const streetCardGone = !w.streetEvents.drawScreen.toString().includes("街头事件 ·");
     const tutorial = await import("/src/tutorial.js");
     const tutorialAligned = tutorial.TUTORIAL_STEPS.some(s => s.hint.includes("金色菱形")) && tutorial.TUTORIAL_STEPS.some(s => s.hint.includes("红色三角"));
@@ -110,7 +113,7 @@ let browser;
       legend: GUIDE_LEGEND.map(e => ({ kind: e.kind, shape: e.shape, label: e.label })),
       legendLabels: GUIDE_LEGEND.map(e => e.label),
       marksDistinct: new Set(marks.map(m => m.hash)).size, marksCover: marks.map(m => m.cover),
-      chartUsesGuide, screenUsesGuide, streetCardGone, tutorialAligned,
+      chartUsesGuide, screenUsesGuide, sideLine, streetCardGone, tutorialAligned,
       guideCardHasLabels: ["obj.title", "obj.distance", "obj.how"].every(t => w.guide.drawScreen.toString().includes(t)) // 一行字：去哪、多远、怎么做,
     };
   });
@@ -129,6 +132,7 @@ let browser;
   assert.ok(objective.legend.length >= 8 && objective.legendLabels.every(l => l.includes("（")), "统一图例缺失形状说明");
   assert.equal(objective.marksDistinct, 8, `图例形状未全部区分：${objective.marksDistinct}/8`);
   assert.ok(objective.marksCover.every(n => n > 120), `图例标记过小：${objective.marksCover}`);
+  assert.deepEqual(objective.sideLine, { shown: true, below: true, inBossFight: false }, "支线那一行抢了主目标的位置，或者打首领时没有收起来");
   assert.ok(objective.chartUsesGuide && objective.screenUsesGuide && objective.streetCardGone && objective.tutorialAligned && objective.guideCardHasLabels, "路标/小地图/大地图/教学/卡片未统一使用新图例");
 
   assert.deepEqual(errors, [], "Console errors: " + errors.join(" | "));
