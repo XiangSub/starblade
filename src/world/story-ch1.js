@@ -2,7 +2,7 @@
 import { SHRINES, KEYS, FOLK } from "./city-data.js";
 import { FORGE_SWITCH } from "./city-mechanics.js";
 
-const LORD_STEPS = { harbor: 3, market: 7, forge: 10 }; // 城里的首领各在第几步打
+const LORD_STEPS = { harbor: 3, market: 7, forge: 10, ice: 11 }; // 城里的首领各在第几步打；冻湖女王排在第一章之后，这一章里她不主动追人
 const SHORTEST_STEP = 2.5; // 两步之间至少隔这么久，让人看清下一步是什么
 
 export const CHAPTER_1_STEPS = [

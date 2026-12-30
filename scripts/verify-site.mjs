@@ -1,15 +1,17 @@
 // Checks the live website the way players use it: page, game, signed manifests and complete installers.
 //   node scripts/verify-site.mjs [--revision <commit>] [--url https://ensis.pages.dev/]
+//   node scripts/verify-site.mjs --before <commit>   before uploading: does this commit contain what is live now?
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
+import { includesCommit } from "./commit.mjs";
 
 const require = createRequire(import.meta.url);
 const { validManifest } = require("../electron/content.cjs");
 const { manifestName } = require("../electron/app-update.cjs");
 const { fetchSigned, site } = require("../electron/feed.cjs");
 const key = require("../electron/update-key.cjs").publicKey;
-const { values: { url, revision } } = parseArgs({ options: { url: { type: "string", default: site }, revision: { type: "string" } } });
+const { values: { url, revision, before } } = parseArgs({ options: { url: { type: "string", default: site }, revision: { type: "string" }, before: { type: "string" } } });
 const SAMPLE = 12;
 const deadline = Date.now() + 120000;
 
@@ -60,6 +62,13 @@ async function checkInstaller(name, platform, arch, { file, size }) {
   for await (const chunk of (await get("dl/" + file)).body) { hash.update(chunk); received += chunk.length; }
   must(received === size && hash.digest("base64") === manifest.sha512, `${file} arrives damaged (${received} of ${size} bytes)`);
   return `${file}, ${Math.round(size / 1048576)} MB, signature and SHA-512 correct`;
+}
+
+if (before) {
+  const live = (await get("latest.json").then(r => r.json())).revision;
+  must(includesCommit(before, live), `线上是 ${live.slice(0, 7)}，这次要发布的提交里没有它。装好的游戏只收更新的内容，这样发上去玩家收不到，还会丢掉线上已有的改动。先把它合进来再发布。`);
+  console.log(`线上是 ${live.slice(0, 7)}，这次的提交包含它，可以发布。`);
+  process.exit(0);
 }
 
 const latest = await settled(readRelease);

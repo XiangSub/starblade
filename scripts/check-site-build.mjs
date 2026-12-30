@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 import { buildSite, MAX_FILE_BYTES } from "./build-site.mjs";
+import { includesCommit } from "./commit.mjs";
 import { writeSigned } from "./signing.mjs";
 import worker from "../site/_worker.js";
 
@@ -130,6 +131,13 @@ test("latest.json and the download page point at the newest installers", async (
   for (const d of Object.values(latest.downloads)) assert.ok(page.includes(new URL(d.url).pathname), d.file);
   assert.match(fs.readFileSync(path.join(out, "_redirects"), "utf8"), /^\/download\/windows \/dl\/STARBLADE-Setup-8\.10\.0-win-x64\.exe 302$/m);
   assert.ok(files.includes("404.html"), "Without it Pages answers every wrong address with the home page");
+});
+
+test("A commit that lacks what is already online cannot be published", () => {
+  assert.equal(includesCommit("HEAD", "HEAD~3"), true);
+  assert.equal(includesCommit("HEAD", "HEAD"), true, "publishing the same commit again is fine");
+  assert.equal(includesCommit("HEAD~3", "HEAD"), false);
+  assert.equal(includesCommit("HEAD", "0123456789abcdef0123456789abcdef01234567"), false, "an unknown commit is online");
 });
 
 test("Problems stop the build instead of reaching players", async () => {

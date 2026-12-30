@@ -40,6 +40,10 @@ try {
       out.keys.push({ at, calm, fighting, distance, home: [key.x, key.y], before: [before.x, before.y], drop: [drop.x, drop.y], target: [to.target.x, to.target.y], how: to.how }); w.drops.length = 0;
     }
     Object.assign(w.save, { ch1Done: true, ch1Step: 10, keys: ["harbor", "market", "forge"] }); w.drops.push({ ...KEYS[3], x: 700, y: 900 }); out.late = w.guide.buildObjective().target;
+    // 第一章里走到城里首领跟前 300：没轮到的不追人；第一章打完，剩下的照常醒
+    const { city } = await import("/src/world/city.js"); w._load(city, city.start); w.skipAreaEntry?.();
+    const wakes = (id, save) => { Object.assign(w.save, { forgeSwitch: false, met: true, ...save }); w.populate(); const lord = g.enemies.find(e => e.isLord && e.key?.id === id); g.enemies = [lord]; for (let i = 0; i < 24; i++) { const x = lord.x + Math.cos(i * Math.PI / 12) * 300, y = lord.y + Math.sin(i * Math.PI / 12) * 300; if (!w.map.walkable(x, y, 18) || !w.map.sight(lord.x, lord.y, x, y) || w.map.shrines.some(o => Math.hypot(o.x - x, o.y - y) < 280)) continue; /* 存档点旁边谁都不追，不能站那里测 */ stand(x, y); step(30); return lord.alert; } throw Error(`${id} 周围 300 没有看得见的空地`); };
+    out.early = KEYS.map(k => [k.name, wakes(k.id, { ch1Done: false, ch1Step: 1, keys: [] })]); out.after = wakes("ice", { ch1Done: true, ch1Step: 10, keys: ["harbor", "market", "forge"] });
     // 城外的封印也一样
     for (const id of ["metro", "garden"]) {
       const map = w._mapOf(id); w.save.seals = []; w.save.tasks[id] = (map.task?.at || []).map((_, i) => i); w._load(map, map.start); const lord = g.enemies.find(e => e.isLord);
@@ -58,6 +62,7 @@ try {
   assert.ok(r.barrels[0] > 0 && r.barrels[1] === 0 && r.barrels[2] === r.barrels[0], `教学时木人旁边的油桶：平时、教学中、学完 = ${r.barrels}`);
   for (const c of r.clears) { assert.ok(c.alive > 0, `第 ${c.step} 步那个区没有怪`); assert.ok(c.left <= c.alive, `第 ${c.step} 步要清 ${c.left} 个，可是只有 ${c.alive} 个，得干等`); assert.ok(c.after < c.left || c.left === 0, `第 ${c.step} 步打倒了不算数`); assert.ok(c.done, `第 ${c.step} 步全打完了还不算完成`); }
   for (const k of r.keys) { assert.ok(k.calm > 0, `第 ${k.at} 步还没打就看不到路标`); assert.deepEqual([k.fighting, k.distance], [0, null], `第 ${k.at} 步正打着首领，还标着它原来站的地方`); assert.deepEqual(k.before, k.home, `第 ${k.at} 步打之前应指着首领的地盘`); assert.deepEqual(k.target, k.drop, `第 ${k.at} 步钥匙掉在 ${k.drop}，指引却指着 ${k.target}`); assert.match(k.how, /捡/); }
+  assert.deepEqual(r.early.filter(([, woke]) => woke).map(([name]) => name), [], "刚学完教学，没轮到的首领就追人"); assert.equal(r.after, true, "第一章打完，冻湖女王不醒了");
   for (const s of r.seals) {
     assert.ok(s.drop, `${s.id} 的首领倒下没掉封印`);
     assert.notDeepEqual(s.drop, s.home);

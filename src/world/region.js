@@ -69,7 +69,7 @@ export function makeRegion(def) {
   region.start = stand(def.gates[0][1]);
   region.shrines = def.shrines.map((p, i) => ({ id: `${def.id}-${i}`, ...stand(p) }));
   const farIn = s => Math.hypot(s.x - region.start.x, s.y - region.start.y), nearest = Math.min(...region.shrines.map(farIn)); // 倒下时要说得出回到哪一个
-  region.shrines = region.shrines.map(s => ({ ...s, label: `${def.name}${farIn(s) === nearest ? "入口" : "深处"}` }));
+  region.shrines = region.shrines.map((s, i) => ({ ...s, label: `${def.name}${farIn(s) === nearest ? "入口" : i > 1 ? "首领门前" : "深处"}` })); // 路特别长的图在首领门口多放一个
   region.gates = def.gates.map(([to, p, opt]) => ({ to, ...stand(p), ...(opt || {}) }));
   region.lords = def.noLord ? [] : [{ id: def.id, lord: `lord_${def.id}`, ...stand(def.lord), color: def.colors[2], name: `${def.name}的封印`, squad: def.guard || [] }];
   if (def.task) region.task = { kind: def.task.kind, label: def.task.label, at: def.task.at.map((o, i) => ({ ...stand(o), name: def.task.names?.[i], squad: def.task.squads?.[i] || [], called: false })) };

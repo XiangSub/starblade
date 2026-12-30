@@ -28,6 +28,19 @@ try {
       const open = new Set(), key = (x, y) => `${Math.round(x / 40)},${Math.round(y / 40)}`, saved = m.closed; m.closed = null; const queue = [[m.start.x, m.start.y]]; open.add(key(m.start.x, m.start.y));
       while (queue.length) { const [x, y] = queue.pop(), next = [[40, 0], [-40, 0], [0, 40], [0, -40]].map(([a, b]) => [x + a, y + b]); for (const o of m.pads || []) if (Math.hypot(o.x - x, o.y - y) < 60) next.push([o.to.x, o.to.y]); for (const q of m.play?.portals || []) for (const [ax, ay, bx, by] of [[q[0], q[1], q[2], q[3]], [q[2], q[3], q[0], q[1]]]) if (Math.hypot(x - ax, y - ay) < 90) next.push([bx, by]); for (const [a, b] of next) if (!open.has(key(a, b)) && m.walkable(a, b, 15)) { open.add(key(a, b)); queue.push([a, b]); } }
       const reach = o => [...Array(25)].some((_, i) => open.has(key(o.x + (i % 5 - 2) * 30, o.y + (Math.floor(i / 5) - 2) * 30))); for (const o of [...m.shrines, ...m.gates, ...m.lords, ...m.task?.at || []]) { must(m.walkable(o.x, o.y, 15), `站不住：${o.to || o.id || "目标"}`); must(reach(o), `走不到：${o.to || o.id || o.lord || "目标"}`); } m.closed = saved;
+      // 倒下以后跑回首领不能太远：从最近的存档点数格子，一格 40 像素，跳板算六格；打到首领时门都开了
+      m.closed = null;
+      for (const lord of m.lords) {
+        const been = new Set(), queue = m.shrines.map(o => [0, o.x, o.y]); let steps = Infinity;
+        while (queue.length) {
+          queue.sort((a, b) => a[0] - b[0]); const [n, x, y] = queue.shift(); if (been.has(key(x, y))) continue; been.add(key(x, y));
+          if (Math.hypot(x - lord.x, y - lord.y) < 160) { steps = n; break; }
+          for (const o of m.pads || []) if (Math.hypot(o.x - x, o.y - y) < 60) queue.push([n + 6, o.to.x, o.to.y]);
+          for (const [a, b] of [[40, 0], [-40, 0], [0, 40], [0, -40]]) if (m.walkable(x + a, y + b, 15)) queue.push([n + 1, x + a, y + b]);
+        }
+        must(steps <= 100 || m.play?.portals, `倒下以后要走 ${steps} 格才回得到首领面前，太远了`); // 倒影街要先换镜面，不按格子算
+      }
+      m.closed = saved;
       // 跟着箭头走：每一处都要能一站一站到，不能指着深渊
       const { nextCrossing } = await import("/src/world/crossings.js"); for (const o of [...m.gates, ...m.lords, ...m.task?.at || []]) { let at = m.start, hops = 0; for (let k; (k = nextCrossing(m, at, o)); at = k.to) must(++hops < 12, `箭头在绕圈：${o.to || o.id || "目标"}`); const land = [[at.x, at.y]], seen = new Set([key(at.x, at.y)]); m.closed = null; while (land.length && !seen.has(key(o.x, o.y))) { const [x, y] = land.pop(); for (const [a, b] of [[40, 0], [-40, 0], [0, 40], [0, -40]]) if (!seen.has(key(x + a, y + b)) && m.walkable(x + a, y + b, 12)) { seen.add(key(x + a, y + b)); land.push([x + a, y + b]); } } m.closed = saved; must([...Array(25)].some((_, i) => seen.has(key(o.x + (i % 5 - 2) * 30, o.y + (Math.floor(i / 5) - 2) * 30))), `箭头带不到：${o.to || o.id || "目标"}`); }
       // 乱走六十秒，不能掉出地面
