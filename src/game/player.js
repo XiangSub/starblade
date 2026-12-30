@@ -32,7 +32,7 @@ export const playerMethods = {
     const parRank = m ? m.getTalentRank("parryMaster") : 0;
     const revRank = m ? m.getTalentRank("revive") : 0;
 
-    const maxHp = d.oneHit ? 1 : 100 + vitRank * 15;
+    const maxHp = 100 + vitRank * 15;
     const maxDashes = 2 + (thrRank >= 2 ? 1 : 0);
     const dashCdMult = thrRank >= 3 ? 0.76 : thrRank >= 1 ? 0.88 : 1.0;
 
@@ -75,7 +75,7 @@ export const playerMethods = {
       // Shield & Revive
       shieldReady: false,
       shieldCd: 0,
-      revivesLeft: d.oneHit ? 0 : revRank,
+      revivesLeft: revRank,
       // Multipliers & roguelike mods
       dmgMult: (1 + ocRank * 0.08) * d.playerDmgMult,
       rangeMult: 1,
@@ -112,7 +112,7 @@ export const playerMethods = {
     if (p.parryCd > 0) p.parryCd = Math.max(0, p.parryCd - dt);
     if (p.parryFrenzyTimer > 0) p.parryFrenzyTimer = Math.max(0, p.parryFrenzyTimer - dt);
     if (p.speedBoostTimer > 0) p.speedBoostTimer = Math.max(0, p.speedBoostTimer - dt);
-    if (p.mods.aegis > 0 && !p.shieldReady && !this.difficulty.oneHit) {
+    if (p.mods.aegis > 0 && !p.shieldReady) {
       p.shieldCd -= dt;
       if (p.shieldCd <= 0) {
         p.shieldReady = true;
@@ -256,7 +256,7 @@ export const playerMethods = {
     const p = this.player;
     if (p.invuln > 0 || this.mode !== "playing") return;
 
-    if (p.mods.aegis > 0 && p.shieldReady && !this.difficulty.oneHit) {
+    if (p.mods.aegis > 0 && p.shieldReady) {
       p.shieldReady = false;
       p.shieldCd = Math.max(6.5, 14.5 - (p.mods.aegis - 1) * 2.5);
       p.invuln = 0.85;
@@ -276,7 +276,7 @@ export const playerMethods = {
 
     dmg = this.events.emit("before:hurt", { damage: dmg }).damage;
     const previousHp = p.hp;
-    const scaledDmg = this.difficulty.oneHit ? p.maxHp : Math.round(dmg * this.difficulty.dmgTakenMult);
+    const scaledDmg = Math.round(dmg * this.difficulty.dmgTakenMult);
     if (this.sandbox) {
       p.hp = Math.max(Math.min(15, p.maxHp), p.hp - Math.round(dmg * 0.5));
     } else {

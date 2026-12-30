@@ -259,7 +259,7 @@ export class HordeCarnageMode {
     } else {
       g.audio.playUpgradePick();
     }
-    if (!g.difficulty?.oneHit) p.hp = Math.min(p.maxHp, p.hp + 12);
+    p.hp = Math.min(p.maxHp, p.hp + 12);
     g.ui?.syncRelics?.(p.relics, Array.from(p.synergies));
     g.events.emit("pick", { card: up, handled: true });
     g.vfx.addRing(p.x, p.y, 160, "#f5c451", 6, 0.36);

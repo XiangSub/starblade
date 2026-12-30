@@ -89,16 +89,13 @@ export class GearSystem {
     const s = this._ensureSave();
     if (!s.gearOwned.includes(id)) {
       if ((this.game.meta?.data?.shards ?? 0) < def.cost) return false;
-      this.game.meta.data.shards -= def.cost;
-      this.game.meta.save();
-      this.game.ui?.syncMeta?.(this.game.meta);
-      s.gearOwned.push(id);
+      if (!this.adv.buy(def.cost, save => { save.gearOwned = [...save.gearOwned, id]; save.gear = { ...save.gear, [slot]: id }; })) return false;
       this.game.audio?.playSynergy?.();
     } else {
       this.game.audio?.playPickup?.(false);
+      s.gear[slot] = id;
+      this.adv._persist();
     }
-    s.gear[slot] = id;
-    this.adv._persist();
     this.applyStats();
     this.game.vfx?.addRing?.(this.game.player.x, this.game.player.y, 125, def.accent || def.trim || def.stripe || def.ribbon || "#ffd166", 6, 0.36);
     this.game.ui?.showToast?.(`已装备：${def.name}`, def.trait, "#ffd166");

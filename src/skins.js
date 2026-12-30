@@ -164,6 +164,7 @@ export class SkinStore {
     const res = unifiedSave.writeSection("skins", this.data, { source: "skins" });
     if (!res.ok) { try { localStorage.setItem(SKIN_SAVE_KEY, JSON.stringify(this.data)); } catch {} }
     for (const fn of this.listeners) fn(this.data);
+    return res.ok;
   }
 
   isUnlocked(id) {
@@ -185,13 +186,12 @@ export class SkinStore {
     const skin = getSkin(id);
     if (!skin) return false;
     if (this.isUnlocked(id)) return this.equip(id);
-    if (!meta || meta.data.shards < skin.cost) return false;
-    meta.data.shards -= skin.cost;
-    meta.save();
-    this.data.unlocked.push(id);
-    this.data.active = id;
-    this.save();
-    return true;
+    const before = this.data;
+    return !!meta?.spend(skin.cost, {
+      take: () => { this.data = { ...before, active: id, unlocked: [...before.unlocked, id] }; },
+      giveBack: () => { this.data = before; for (const fn of this.listeners) fn(before); },
+      save: () => this.save(),
+    });
   }
 
   exportData() {

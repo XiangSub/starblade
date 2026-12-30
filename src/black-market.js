@@ -11,7 +11,7 @@ export const MARKET_ITEMS = [
     cost: 25,
     desc: "立刻恢复 +50 生命，并清空周围敌方弹幕。",
     buy(g) {
-      if (!g.difficulty?.oneHit) g.player.hp = Math.min(g.player.maxHp, g.player.hp + 50);
+      g.player.hp = Math.min(g.player.maxHp, g.player.hp + 50);
       for (let i = g.bullets.length - 1; i >= 0; i--) if (!g.bullets[i].friendly) g.bullets.splice(i, 1);
       g.vfx.addRing(g.player.x, g.player.y, 180, "#1ed760", 7, 0.38);
     },
@@ -53,10 +53,8 @@ export const MARKET_ITEMS = [
     desc: "最大生命 -25%，全伤害 +55% 且移速 +18%。",
     buy(g) {
       const p = g.player;
-      if (!g.difficulty?.oneHit) {
-        p.maxHp = Math.max(25, Math.round(p.maxHp * 0.75));
-        p.hp = Math.min(p.hp, p.maxHp);
-      }
+      p.maxHp = Math.max(25, Math.round(p.maxHp * 0.75));
+      p.hp = Math.min(p.hp, p.maxHp);
       p.dmgMult *= 1.55;
       p.speedMult *= 1.18;
       g.vfx.addFlash("#ff3b6b", 0.32, 0.16);

@@ -221,9 +221,7 @@ export class MagnetHand {
 
   unlockMagLock(lk, snappedCrate = null) {
     const w = this.adv, g = this.game, p = g.player;
-    w.save.magLocks = w.save.magLocks || [];
-    if (w.save.magLocks.includes(lk.id)) return false;
-    w.save.magLocks.push(lk.id);
+    if ((w.save.magLocks || []).includes(lk.id)) return false;
     if (snappedCrate) {
       snappedCrate.x = lk.x; snappedCrate.y = lk.y;
       snappedCrate.vx = 0; snappedCrate.vy = 0;
@@ -237,11 +235,7 @@ export class MagnetHand {
       p.dmgMult *= 1.025;
       rewardText = "永久斩击伤害 +2.5% · 星尘 +50✦";
     }
-    if (g.meta?.data) {
-      g.meta.data.shards = (g.meta.data.shards || 0) + 50;
-      g.meta.save?.();
-    }
-    w._persist();
+    w.earn(50, save => { save.magLocks = [...(save.magLocks || []), lk.id]; });
     g.audio?.playSynergy?.();
     g.vfx?.addShake?.(8);
     g.vfx?.addRing?.(lk.x, lk.y, 155, "#5ef2c2", 7, 0.44);

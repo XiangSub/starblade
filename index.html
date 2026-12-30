@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="src/title-menu.css">
 <link rel="stylesheet" href="src/battle-hud.css">
 <link rel="stylesheet" href="src/panel-skin.css">
+<link rel="stylesheet" href="src/save-manager.css">
 </head>
 <body>
   <div id="game-root" class="game-root">
@@ -150,6 +151,7 @@
           <button id="btn-adventure" class="selected" type="button">进入裂渊城</button>
           <button id="btn-trial-gate" type="button">裂渊试炼门</button>
           <button id="btn-armory" type="button">星刃工坊</button>
+          <button id="btn-saves" type="button">存档管理</button>
           <button id="btn-settings" type="button">设置</button>
         </nav>
         <div class="title-hero-badge" id="title-hero-badge" role="button" tabindex="0" aria-label="更换角色与兵器">
@@ -170,6 +172,21 @@
           <button id="title-update" class="title-update hidden" type="button"></button>
           <span class="menu-keys"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>回车</kbd> 确认</span>
         </div>
+      </div>
+    </div>
+
+    <!-- 存档管理：内容由 src/save-manager.js 填 -->
+    <div id="saves-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="saves-title">
+      <div class="saves-box">
+        <h2 id="saves-title">存档管理</h2>
+        <p id="saves-now"></p>
+        <div id="saves-actions" class="saves-row"></div>
+        <div id="saves-ask" class="hidden"></div>
+        <p id="saves-message" role="status"></p>
+        <h3 id="saves-copies-title"></h3>
+        <ul id="saves-copies"></ul>
+        <p class="saves-note">进度会自动存在这个浏览器里。清理网站数据、换浏览器或换电脑之前，先下载一份。</p>
+        <div class="saves-row"><button id="btn-saves-close" type="button">返回</button></div>
       </div>
     </div>
 

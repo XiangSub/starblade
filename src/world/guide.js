@@ -1,5 +1,5 @@
 import { drawSpeech, objectiveFrame, FONT, GOLD, MINT, CYAN } from "./guide-panels.js";
-import { keyLabel, settingsStore, controlHint } from "../settings.js";
+import { keyLabel, settingsStore, controlHint, actionLabel } from "../settings.js";
 // V0088 任务与目标指引：开场四句话（可跳过）、唯一主目标卡（含去哪/怎么做/完成后）、
 // 第一章之后自动接第二章「四钥八封」与王座决战；支线与街头事件明确标为可选；路标/小地图/大地图/教学统一图标与说法。
 import { KEYS, THRONE, FOLK } from "./city-data.js";
@@ -213,8 +213,73 @@ export class GuideSystem {
     const img = this.lineImages.get(src);
     return img.complete && img.naturalWidth > 0 ? img : null;
   }
+  // 只在远离同一个静止目标时提醒。短暂绕障、后撤一小步、换目标都不算走反。
+  _trackCourse(dt) {
+    const a = this.adv, p = this.game.player;
+    if (a.map.id !== "city" || a.save.ch1Done || a.lesson.active || a.down > 0 || a.fight.running || a.fighting) {
+      this.course = null;
+      return;
+    }
+    if (a.isModalOpen() || a.abyssFall.playerFall) return;
+    const goal = a.story.spot;
+    if (!goal) { this.course = null; return; }
+    const distance = Math.hypot(goal.x - p.x, goal.y - p.y);
+    const c = this.course;
+    if (!c || c.x !== goal.x || c.y !== goal.y || c.step !== a.save.ch1Step) {
+      this.course = { x: goal.x, y: goal.y, step: a.save.ch1Step, closest: distance, farthest: distance, previous: distance, elapsed: 0, away: false };
+      return;
+    }
+    // 玩家出生、瞬移和测试切场景不属于走错方向。
+    const change = distance - c.previous;
+    c.previous = distance;
+    if (Math.abs(change) > 100) { this.course = null; return; }
+    c.elapsed = change > 0.1 ? c.elapsed + dt : Math.max(0, c.elapsed - dt);
+    c.closest = Math.min(c.closest, distance);
+    if (c.away) {
+      c.farthest = Math.max(c.farthest, distance);
+      if (distance < 145 || c.farthest - distance > 95) {
+        c.away = false; c.closest = distance;
+      }
+    } else if (c.elapsed >= 0.48 && distance > 260 && distance - c.closest >= 225) {
+      c.away = true; c.farthest = distance;
+    }
+  }
+
+  get offCourse() {
+    const a = this.adv, c = this.course;
+    return !!c?.away && c.step === a.save.ch1Step && !a.blocksCombatInput && !a.abyssFall.playerFall &&
+      !a.fight.running && !a.fighting && !a.lesson.active && !this.game.duelIntro?.active;
+  }
+
+  _drawTurn(ctx, w, h, obj) {
+    const p = this.game.player, target = obj.target;
+    const dx = target.x - p.x, dy = target.y - p.y;
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    const dir = horizontal ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+    const where = { left: "左", right: "右", up: "上", down: "下" }[dir];
+    const step = this.adv.story.current, spot = this.adv.story.spot;
+    const goal = spot.lord ? spot.name : spot !== step ? "存档点" :
+      ({ save: "存档点", luo: "阿洛", shop: "老陈", first_fight: "街头混混", guards: "雨港桥头", switch: "总闸" })[step.id] || obj.title.split(" · ")[0];
+    const text = `${goal}在${where}方　按 ${actionLabel(dir)} 折返`;
+    ctx.save();
+    const scale = Math.max(1, Math.min(1.6, h / 820));
+    ctx.translate(w / 2, h * 0.25);
+    ctx.scale(scale, scale);
+    ctx.textBaseline = "middle"; ctx.font = `850 19px ${FONT}`; ctx.textAlign = "left";
+    const width = Math.min(ctx.measureText(text).width, w / scale - 120);
+    ctx.transform(1, 0, -0.23, 1, 0, 0);
+    ctx.fillStyle = "#060b1bee"; ctx.fillRect(-width / 2 - 42, -20, width + 65, 40);
+    ctx.fillStyle = GOLD; ctx.fillRect(-width / 2 - 46, -20, 4, 40);
+    ctx.transform(1, 0, 0.23, 1, 0, 0);
+    ctx.fillStyle = "#fff9ef"; ctx.fillText(text, -width / 2 + 4, 1, width);
+    ctx.translate(-width / 2 - 20, 0); ctx.rotate(Math.atan2(dy, dx));
+    ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-9, -10);
+    ctx.lineTo(-4, 0); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
   update(realDt) {
-    if (!this.introActive) return;
+    if (!this.introActive) { this._trackCourse(realDt); return; }
     const g = this.game, p = g.player, start = this.adv?.map?.start;
     const movedAway = p && start && Math.hypot(p.x - start.x, p.y - start.y) > 200;
     // 移动/攻击/冲刺/弹反/点击或瞬移离场都可跳过，不卡住老玩家与回归测试
@@ -478,7 +543,9 @@ export class GuideSystem {
     if (adv.mapOpen || adv.shop?.open || adv.down > 0 || adv.dialogue?.open || adv.smithy?.open || adv.sideQuests?.boardOpen) return;
     const obj = this.buildObjective();
     if (!obj) return;
-    const x = 30, y = 26, width = Math.min(440, w * 0.36), open = this.cardOpen = this._cardOpen(obj, x, y, width), accent = obj.kind === "free" ? MINT : GOLD;
+    const turn = this.offCourse && obj.phase === "chapter1" && obj.target;
+    if (turn) this._drawTurn(ctx, w, h, obj);
+    const x = 30, y = 26, width = Math.min(440, w * 0.36), open = this.cardOpen = !turn && this._cardOpen(obj, x, y, width), accent = obj.kind === "free" ? MINT : GOLD;
     ctx.save();
     ctx.font = `500 14px ${FONT}`;
     const how = open ? wrapLines(ctx, obj.how, width - 30).slice(0, 2) : [];
@@ -487,7 +554,7 @@ export class GuideSystem {
     drawGuideMarker(ctx, x + 7, y + 8, obj.kind === "free" ? "shrine" : "main", 6);
     ctx.font = `800 17px ${FONT}`; ctx.fillStyle = "#ffffff"; ctx.fillText(obj.title, x + 24, y + 9, width - 90);
     const titleW = Math.min(width - 90, ctx.measureText(obj.title).width);
-    const aside = obj.status || (obj.distance != null ? `${obj.distance} 米` : "");
+    const aside = obj.status || (obj.distance != null ? `距目标 ${obj.distance} 米` : "");
     if (aside) { ctx.font = `700 13px ${FONT}`; ctx.fillStyle = accent; ctx.fillText(aside, x + 36 + titleW, y + 9); }
     this.cardBottom = y + 24;
     if (open) {

@@ -3,6 +3,7 @@ import { remapKey, keyLabel, settingsStore, controlHint } from "../settings.js";
 import { FOLK } from "./city-data.js";
 import { STEP_IDS } from "./chapter-ids.js";
 import { iconSvg } from "../icons.js";
+import { guardRepeatClicks } from "./keeper-ui.js";
 import { keeperPoster } from "./keeper-art.js";
 
 export function getStoryStage(save) {
@@ -14,7 +15,10 @@ export function getStoryStage(save) {
 
 
 const LUO_SAYS = {
-  shop: "先别急着找首领。往西南走几步就是老陈的店，挑一件装备带上。",
+  first_fight: "雨港那伙混混还堵着街。往西过桥，先替我把他们赶走。",
+  smith: "雨港拉面店旁边就是老铁的修刀铺。回去找他淬火，头一次他不收钱。",
+  docks: "码头仓库那批货还没追回来。往西过桥，去雨港南边的仓库。",
+  shop: "往西南走几步就是老陈的店。先挑一件永久装备，再去灯笼主街。",
   lantern: "灯笼主街上有一伙收保护费的。打退他们，点亮旁边的存档点。",
   duelist: "主街南边有个剑客专等人比试。他拔刀那一下弹得开。练熟这一手，再去碰首领。",
   guards: "刽子手的人守在雨港桥头。先把他们清掉，他自己会出来。",
@@ -28,20 +32,26 @@ const LUO_SAYS = {
 };
 
 function luoDirections(save) {
-  return LUO_SAYS[STEP_IDS[save.ch1Step]] || LUO_SAYS.shop;
+  const step = STEP_IDS[save.ch1Step];
+  // 旧档可能已经拿过雨钥匙，不能让人回去重打一遍开场。
+  if (save.keys?.includes("harbor") && ["first_fight", "smith", "docks"].includes(step)) return LUO_SAYS.shop;
+  if ((step === "luo" || step === "shop") && Object.keys(save.bought || {}).length) return LUO_SAYS.lantern;
+  if (step === "lantern" && save.ch1Fights?.includes(step)) return "主街清净了。去街北边，把集市的存档点点亮。";
+  if (step === "forge_gate" && save.ch1Fights?.includes(step)) return "守门的已经倒下了。顺着吊桥往北，去点亮熔炉区的存档点。";
+  return LUO_SAYS[step] || LUO_SAYS.shop;
 }
 
 export const NPC_SCRIPTS = {
   luo: {
     greetings: {
-      early:       "你从雨港过来的？城里的四把钥匙各开一处城门。要进王座，四把都得拿到，还得从城外带回八道封印。",
+      early:       "我是阿洛。你过桥时，听见裂渊底下的动静了吗？\n四个首领各守一把钥匙。要进王座，还得从城外带回八道封印。",
       key_hunt:    "四个首领各守一把钥匙。别急着去拼命，先把刀磨快、装备带齐，再去敲他们的门。",
       after_forge: "熔炉重新点着了！抓钩能带你过断桥。王座还得靠四把钥匙和八道封印才能打开。",
       finale:      "星渊巨像倒下了，整座城的警报第一次停了下来。你随时可以在这儿自由行走，剩下的城外星域和秘宝也在等你。",
     },
     choices: [
       {
-        label: "问清楚下一步该去哪",
+        label: "我该先去哪儿？",
         reply: (stage, _, adv) => {
           if (stage === "finale") return "城里的灯都亮了。看看大地图，去那些你还没走过的地方吧。";
           if (adv.save.keys.length === 4) return adv.save.seals.length >= 8
@@ -49,22 +59,21 @@ export const NPC_SCRIPTS = {
             : "四把钥匙集齐了。跟着金色标记出城收集封印，集齐八道就能去王座。";
           if (stage === "after_forge" && !adv.save.keys.includes("ice"))
             return "去冰封水厂，用电磁抓钩飞过断桥，拿到冰钥匙。";
-          return luoDirections(adv.save) + "按 M 打开大地图，金色标记就是主线目标。";
+          return luoDirections(adv.save) + "\n按 M 打开大地图，金色标记就是主线目标。";
         },
       },
       {
-        label: "打听裂渊城隐藏的近路与秘宝",
-        reply: () => "窄巷里有四扇从里侧拉闩的铁门近路，还有五处带金色裂纹的封锁墙——长按左键打出蓄力末击就能劈开新路！",
+        label: "附近有近路吗？",
+        reply: () => "留意巷口的铁门。从里头拉开门闩，下回就能抄近路了。",
       },
       {
-        label: "领取机修师的应急星尘补给（限一次）",
-        onceKey: "gift_luo",
+        label: "应急补给 · 35 星尘，充满星核",
+        onceKey: "gift_luo", stardust: 35,
         reply: (stage, already) => already
-          ? "备用电池都塞给你啦，省着点在老陈那儿升级武器招式树！"
-          : "拿着这袋 +35✦ 备用星尘结晶，顺便帮你把星核能量充满，去大干一场吧！",
+          ? "备用的星尘都给你了。星核没电了？打中敌人就能充。"
+          : "这 35 星尘你收好。星核也给你充满了。",
         effect: (adv, already) => {
           if (already) return;
-          if (adv.game.meta?.data) { adv.game.meta.data.shards += 35; adv.game.meta.save?.(); }
           adv.game.player.energy = 100;
         },
       },
@@ -72,10 +81,10 @@ export const NPC_SCRIPTS = {
   },
   shopkeeper: {
     greetings: {
-      early:       "新来的浪人？我是老陈。这里不搞虚头巴脑的随机抽卡——纳米护板、主动道具、兵器招式树、四部位外观，明码标价买完永久归你。",
+      early:       "新来的？我叫老陈。靠门这排卖装备，往里走还有道具和招式。",
       key_hunt:    "听说你在帮阿洛查四把钥匙？建议先买张「全区情报图」，再带点烟雾弹或医疗针，紧要关头按 C 保命。",
       after_forge: "熔炉总闸通电后我的冷链货全到了！抓紧把常用兵器的 6 招分支树点亮，去城外十二处轻松得多。",
-      finale:      "大英雄光临寒舍！就算巨像倒了，全城 48 招兵器绝技和 16 件外观装备老陈依旧给你留着。",
+      finale:      "英雄，来得正好！你上回瞧中的那批货，我一直给你留着。",
     },
     choices: [
       {
@@ -102,7 +111,7 @@ export const NPC_SCRIPTS = {
     },
     choices: [
       {
-        label: "喝一杯阿岚的热茶（回复生命）",
+        label: "喝杯热茶 · 回复 35 生命",
         reply: () => "慢慢喝，别烫着。雨夜在外奔波，身子暖起来出刀才稳。",
         effect: (adv) => {
           const p = adv.game.player;
@@ -130,8 +139,8 @@ export const NPC_SCRIPTS = {
     },
     choices: [
       {
-        label: "吃一串星火肉串（补充星核能量）",
-        reply: () => "够劲吧！吃完这串满格星核能量，进场直接 Q 键开炸！",
+        label: "吃串烤肉 · 回复 45 星核",
+        reply: () => "趁热吃！等星核攒满了，按 Q 就能使出星核爆发。",
         effect: (adv) => {
           adv.game.player.energy = Math.min(100, (adv.game.player.energy || 0) + 45);
           adv.game.audio?.playPickup?.(true);
@@ -182,15 +191,11 @@ export const NPC_SCRIPTS = {
         reply: () => "按住鼠标左键不放，连续挥斩到最后一段重击就会自带金色破墙重击，伤害与范围暴涨，还能一刀轰碎带裂纹标记的封锁墙！",
       },
       {
-        label: "请老铁帮忙免费磨刃（限一次 +25✦）",
-        onceKey: "gift_smith",
+        label: "炉底的余料 · 25 星尘",
+        onceKey: "gift_smith", stardust: 25,
         reply: (stage, already) => already
-          ? "刃口还锋利着呢，拿去实战砍怪才是最好的开刃！"
-          : "叮当两锤，寒光立现！顺手把炉底剩的 +25✦ 星尘也送你拿去点招式树。",
-        effect: (adv, already) => {
-          if (already) return;
-          if (adv.game.meta?.data) { adv.game.meta.data.shards += 25; adv.game.meta.save?.(); }
-        },
+          ? "炉底都刮干净了，一粒也没剩。"
+          : "这一炉还剩 25 星尘，归你了。留着下回淬火用。",
       },
       {
         label: "多谢老铁，我去试试刀",
@@ -208,7 +213,7 @@ export const NPC_SCRIPTS = {
     choices: [
       {
         label: "询问熔心监工与熔炉机关的应对方法",
-        reply: () => "地面黄黑斜纹一闪就是冲压机要砸下来了，把小怪引进去一击必杀！对付监工留好右键弹反，弹中直接 2.5 倍破防。",
+        reply: () => "黄黑斜纹一闪，冲压机就要砸下来了。把追兵引过去，自己先冲出去。监工抡锤时，留着右键弹反。",
       },
       {
         label: "询问熔炉东侧城门通往哪",
@@ -303,10 +308,15 @@ body:has(.sbdlg-overlay.open) :is(#hud,#stage-banner,#toast-stack,.skill-bar) { 
   border:1px solid var(--line);background:#070a16a6;color:#e3e8f2;
   padding:.6em .95em;font:inherit;font-size:max(12px,1.52vh);font-weight:700;cursor:pointer;
 }
+.sbdlg-close.answered {
+  border:0;padding:.7em 1.4em;background:#db153d;color:#fff;
+  clip-path:polygon(.6em 0,100% 0,calc(100% - .6em) 100%,0 100%);
+}
+.sbdlg-close.answered:is(:hover,:focus-visible) { background:var(--signal);text-decoration:underline;text-underline-offset:.2em; }
 .sbdlg-close:hover { color:#fff;border-color:#fff; }
 .sbdlg-text {
   font-size:max(17px,2.36vh);line-height:1.65;font-weight:600;color:#f6f3ee;min-height:3.3em;
-  margin:1.95vh 0 2.7vh;text-shadow:0 2px 5px #000;text-wrap:pretty;
+  margin:1.95vh 0 2.7vh;text-shadow:0 2px 5px #000;white-space:pre-line;text-wrap:balance;
 }
 .sbdlg-opts { display:flex;flex-direction:column;gap:.65vh; }
 .sbdlg-opt {
@@ -366,7 +376,7 @@ export class DialogueSystem {
       p.id = "sbdlg-prompt";
       p.type = "button";
       p.className = "sbdlg-prompt";
-      p.addEventListener("click", () => { if (this.nearNpcId) this.openNpc(this.nearNpcId); });
+      p.addEventListener("click", () => this._interact());
       document.body.appendChild(p);
       this.promptEl = p;
     } else {
@@ -413,18 +423,23 @@ export class DialogueSystem {
         }
         return;
       }
-      if (remapKey(e.code) === "KeyG" && !e.repeat && this.nearNpcId && !this.adv.isModalOpen?.() && !this.adv.askGate && !this.adv.map?.play?.nearSwitch && !this.adv.map?.play?.nearShortcut && !this.adv.map?.play?.nearSecret && this.adv.down <= 0) {
-        // Leave Old Chen's [G] directly opening his Market Shop!
-        if (this.nearNpcId === "shopkeeper") return;
+      if (remapKey(e.code) === "KeyG" && !e.repeat && this._interact()) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (this._isErrand(this.nearNpcId)) this.adv.smithy.toggle(true);
-        else this.openNpc(this.nearNpcId);
       }
     }, true);
   }
 
-  // 主线让玩家来淬火的那一次，按 G 直接进铺子，不先聊天
+  // 点提示和按交互键走同一个入口。老陈由商店接管，首次淬火直接进修刀铺。
+  _interact() {
+    const { adv, nearNpcId: id } = this, play = adv.map?.play;
+    if (!id || id === "shopkeeper" || !adv.active || this.game.mode !== "playing" || adv.down > 0 ||
+        adv.isModalOpen?.() || adv.askGate || play?.nearSwitch || play?.nearShortcut || play?.nearSecret) return false;
+    if (!this._isErrand(id)) return this.openNpc(id);
+    adv.smithy.toggle(true);
+    return true;
+  }
+
   _isErrand(npcId) { return npcId === "bladesmith" && this.adv.story.current?.id === "smith"; }
 
   setProximity(npcId) {
@@ -472,17 +487,17 @@ export class DialogueSystem {
     const ch = sc?.choices?.[idx];
     if (!ch) return false;
     const stage = getStoryStage(this.adv.save);
-    const gifts = (this.adv.save.npcGifts = this.adv.save.npcGifts || {});
-    const already = ch.onceKey ? !!gifts[ch.onceKey] : false;
+    const already = !!(ch.onceKey && this.adv.save.npcGifts?.[ch.onceKey]);
     this.selectedOption = idx;
     this.currentText = ch.reply(stage, already, this.adv);
-    if (ch.onceKey && !already) {
-      gifts[ch.onceKey] = true;
-      this.adv._persist();
-    }
+    if (ch.onceKey && !already) this.adv.earn(ch.stardust || 0, save => { save.npcGifts = { ...save.npcGifts, [ch.onceKey]: true }; });
     ch.effect?.(this.adv, already);
     // All three replies complete the introduction. Opening the menu alone does not.
-    if (id === "luo") this.adv.finishLuoTalk();
+    if (id === "luo") {
+      this.adv.finishLuoTalk();
+      // 首次见面时，领补给或问近路也会推进主线。把去向带在同一句回复里。
+      if (idx !== 0 && this.adv.story.current?.id === "luo") this.currentText += "\n" + luoDirections(this.adv.save);
+    }
     this.game.audio?.playPickup?.(false);
     if (this.open) this.render();
     return true;
@@ -500,6 +515,7 @@ export class DialogueSystem {
     if (!f || !sc || !this.overlay) return;
     const npcQuest = this.adv.sideQuests?.getQuestForNpc?.(id);
     const sqActive = npcQuest && this.adv.save.sideQuests?.activeId === npcQuest.id;
+    const answered = id === "luo" && this.selectedOption >= 0 && this.adv.story.current?.id === "luo";
     this.overlay.style.setProperty("--speaker", f.hat || "#68f3ff");
     this.overlay.innerHTML = `
       <div class="sbdlg-box">
@@ -514,7 +530,7 @@ export class DialogueSystem {
             </div>
             <div class="sbdlg-actions">
               <button type="button" class="sbdlg-close" id="sbdlg-quests"></button>
-              <button type="button" class="sbdlg-close" id="sbdlg-close">离开 [Esc]</button>
+              <button type="button" class="sbdlg-close${answered ? " answered" : ""}" id="sbdlg-close">${answered ? "结束对话" : "离开"} [Esc]</button>
             </div>
           </div>
           <p class="sbdlg-text" id="sbdlg-text" aria-live="polite"></p>
@@ -522,7 +538,7 @@ export class DialogueSystem {
             ${id === "bladesmith" ? `
               <button type="button" class="sbdlg-opt" id="sbdlg-open-smithy">
                 <span class="sbdlg-key">锻</span>
-                <span>打开老铁修刀铺 · 消耗星尘永久锻造星刃与体质（永久保留）</span>
+                <span>打开修刀铺 · 花星尘永久强化</span>
               </button>
             ` : ""}
             ${sc.choices.map((c, i) => `
@@ -542,6 +558,7 @@ export class DialogueSystem {
         </div>
       </div>
     `;
+    guardRepeatClicks(this.overlay.querySelector(".sbdlg-box"));
     this.overlay.querySelector("#sbdlg-text").textContent = controlHint(this.currentText);
     this.overlay.querySelector("#sbdlg-quests").textContent =
       `支线委托 [${keyLabel(settingsStore.data.keybinds.journal)}]`;

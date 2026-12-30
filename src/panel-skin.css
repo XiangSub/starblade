@@ -226,7 +226,8 @@ body :is(#sbmkt-overlay, #sbsm-overlay) {
   :is(.sbmkt-close, .sbsm-close) { position: absolute; top: 34px; right: 0; }
 }
 body #sbmkt-overlay {
-  .sbmkt-tabs { grid-area: 1 / 2; gap: 4px; margin-right: 52px; padding: 0 0 0 10px; background: none; border-bottom: 1px solid var(--line); }
+  .sbmkt-close { width: auto; }
+  .sbmkt-tabs { grid-area: 1 / 2; gap: 4px; margin-right: 100px; padding: 0 0 0 10px; background: none; border-bottom: 1px solid var(--line); }
   .sbmkt-tab { position: relative; isolation: isolate; padding: 11px 20px; border: 0; color: var(--dim); font-size: 13.5px; font-weight: 750; }
   .sbmkt-tab:hover { color: #fff; }
   .sbmkt-tab.on { border: 0; color: #fff; font-weight: 900; }
@@ -242,7 +243,11 @@ body #sbmkt-overlay {
   .sbmt-node.ready { border-top-color: var(--coin); }
   .sbmkt-name { font-size: 15px; }
   :is(.sbmkt-ic, .sbmt-nic) { border-radius: 0; background: none; }
-  .sbmkt-ic .ic { width: 20px; height: 20px; }
+  .sbmkt-ic .ic { width: 20px; height: 20px; color: var(--paper); filter: none; }
+  .sbmkt-grid:not(.items) .sbmkt-card { gap: 12px; padding: 18px; }
+  .sbmkt-grid:not(.items) .sbmkt-name { font-size: 16px; }
+  .sbmkt-grid:not(.items) .sbmkt-card p { font-size: 13px; }
+  .sbmkt-grid .keeper-result { grid-column: 1 / -1; }
   .sbmkt-rank { flex: none; color: var(--coin); font: 800 12px/1 -apple-system, "PingFang SC", sans-serif; }
   :is(.sbmkt-card p) { color: #c3cbdb; font-size: 12.5px; line-height: 1.6; }
   .sbmt-node p, .sbgr-trait { color: #c3cbdb; font-size: 11.5px; }
@@ -279,25 +284,33 @@ body #sbsm-overlay {
   .sbsm-btn:disabled { border-left-color: transparent; background: #191d2d; color: #8a91a5; opacity: 1; }
   .sbsm-btn.done { background: #ffffff12; color: #ff8496; }
 
-  /* 首次免费淬火，选完再主动进入付费列表 */
-  .forge-brief { grid-column:1/-1; display:flex; align-items:center; gap:18px; padding-bottom:8px; font-size:15px; color:#dce1ed; }
-  .forge-label { width:fit-content; padding:5px 22px; color:#fff; background:#df153b; font-size:17px; font-weight:900;
+  .first-forge .sbsm-card { gap: 8px; }
+  .sbsm-name .ic { background: none; color: var(--paper); border: 0; filter: none; }
+  .keeper-result { grid-area: 2 / 2; }
+}
+
+/* 第一章首次淬火和购买装备 */
+body :is(#sbmkt-overlay, #sbsm-overlay) {
+  .keeper-brief { grid-column:1/-1; display:flex; align-items:center; gap:18px; padding-bottom:8px; font-size:15px; color:#dce1ed; }
+  .keeper-label { width:fit-content; padding:5px 22px; color:#fff; background:#df153b; font-size:17px; font-weight:900;
     clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%); }
-  .sbsm-name .ic { background:none; color:var(--paper); border:0; filter:none; }
-  .sbsm-card:has(button:enabled):is(:hover,:has(:focus-visible)) { border-color:#ff4962; background:linear-gradient(100deg,#ed204531,transparent); }
-  .sbsm-card:has(button:enabled):is(:hover,:has(:focus-visible)) .sbsm-btn { background:#db153d; }
-  .first-forge .sbsm-card { gap:8px; }
-  .forge-result { grid-area:2/2; align-self:center; padding:0 1vw 5vh; }
-  .forge-result h3 { display:flex; gap:.46em; align-items:center; margin:24px 0 12px; color:var(--paper);
+  :is(.sbsm-card, .sbmkt-card):has(button:enabled:hover),
+  :is(.sbsm-grid, .sbmkt-grid):not(:has(button:hover)) :is(.sbsm-card, .sbmkt-card):has(button:focus-visible) {
+    border-color: #ff4962;
+    background: linear-gradient(100deg, #ed204531, transparent);
+    :is(.sbsm-btn, .sbmkt-buy):enabled { background: #db153d; }
+  }
+  .keeper-result { align-self:center; padding:0 1vw 5vh; }
+  .keeper-result h3 { display:flex; gap:.46em; align-items:center; margin:24px 0 12px; color:var(--paper);
     font-size:clamp(28px,3.1vw,44px); transform:skew(-9deg); font-weight:950; text-shadow:.035em .035em #bb1634; }
-  .forge-result .ic { width:1.04em; height:1.04em; filter:none; }
-  .forge-result p { font-size:17px; color:#d9dfea; margin:0 0 16px; }
-  .forge-result p[role=status] { padding-bottom:30px; margin-bottom:30px; border-bottom:1px solid var(--line); }
-  .forge-actions { display:flex; align-items:center; gap:18px; }
-  .forge-actions button { font:inherit; font-size:14px; padding:12px 24px; cursor:pointer; border:1px solid var(--line); background:none; color:#dfe6f4; }
-  #forge-return { color:white; background:#e4193f; border:0; padding:12px 52px; font-weight:850; font-size:17px;
+  .keeper-result .ic { width:1.04em; height:1.04em; filter:none; }
+  .keeper-result p { font-size:17px; color:#d9dfea; margin:0 0 16px; }
+  .keeper-result p[role=status] { padding-bottom:30px; margin-bottom:30px; border-bottom:1px solid var(--line); }
+  .keeper-actions { display:flex; align-items:center; gap:18px; }
+  .keeper-actions button { font:inherit; font-size:14px; padding:12px 24px; cursor:pointer; border:1px solid var(--line); background:none; color:#dfe6f4; }
+  .keeper-actions .keeper-return { color:white; background:#e4193f; border:0; padding:12px 52px; font-weight:850; font-size:17px;
     clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%); }
-  .forge-actions button:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:4px; color:white; }
+  .keeper-actions button:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:4px; color:white; }
 }
 
 /* ---------- 支线委托 ---------- */
@@ -474,7 +487,7 @@ body #end-overlay {
   body :is(#sbmkt-overlay, #sbsm-overlay) > div { column-gap: 40px; }
 }
 /* 设置里开了熔炉铸铁皮肤时，外框是带铆钉的铁板，内容离边远一点 */
-body.forge-ui-skin :is(.sbx-modal, .fd-modal, .mk-modal, .dcr-modal, .bsq-modal, .gl-modal, .bw-modal, .dw-modal, #end-overlay .end-box) { padding: 26px 30px !important; }
+body.keeper-ui-skin :is(.sbx-modal, .fd-modal, .mk-modal, .dcr-modal, .bsq-modal, .gl-modal, .bw-modal, .dw-modal, #end-overlay .end-box) { padding: 26px 30px !important; }
 
 /* 街头交互。对话人、职业与台词已经画在同一行里。 */
 body :is(#sbdlg-prompt, #sbmkt-prompt, #sbtg-prompt) {

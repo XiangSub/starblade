@@ -74,7 +74,7 @@ try {
   });
   assert.ok(!lockedTitle.classes.includes("ice-title-theme")); assert.equal(lockedTitle.kicker, "雨夜屋顶 · 裂渊城"); assert.equal(lockedTitle.sub, "STARBLADE · ABYSSAL OVERDRIVE");
   assert.equal(lockedTitle.scene, false); assert.equal(lockedTitle.badge, false); assert.equal(lockedTitle.maiden, false);
-  assert.deepEqual(lockedTitle.buttons, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-settings"]);
+  assert.deepEqual(lockedTitle.buttons, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-saves", "btn-settings"]);
   assert.equal(lockedTitle.buttonsInView, true); assert.ok(lockedTitle.overflow.sw <= lockedTitle.overflow.iw && lockedTitle.overflow.sh <= lockedTitle.overflow.ih);
 
   await page.click("#btn-armory");
@@ -166,7 +166,7 @@ try {
   assert.equal(themed.maiden.display, "flex"); assert.ok(themed.maiden.text.includes("剑姬外观") && themed.maiden.text.includes("霜刃剑姬")); assert.equal(themed.maiden.imgSrc, "assets/portraits/hero-yuki-katana-arctic_zero.png"); assert.equal(themed.maiden.imgLoaded, true, "剑姬外观立绘未加载");
   assert.equal(themed.auraDisplay, "block");
   assert.ok(themed.overlayBackground.includes("gradient"), "冰海版标题背景未生效");
-  assert.deepEqual(themed.buttons, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-settings"], "冰海版标题不应改变按钮结构");
+  assert.deepEqual(themed.buttons, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-saves", "btn-settings"], "冰海版标题不应改变按钮结构");
   assert.equal(themed.buttonsInView, true, "冰海版标题按钮超出视口");
   assert.ok(themed.card.l >= 0 && themed.card.t >= 0 && themed.card.r <= 1280 && themed.card.b <= 720, `冰海版标题卡超出 1280×720：${JSON.stringify(themed.card)}`);
   assert.ok(themed.overflow.sw <= themed.overflow.iw && themed.overflow.sh <= themed.overflow.ih, "冰海版标题页溢出");
@@ -293,7 +293,7 @@ try {
   assert.equal(persisted.classOn, true); assert.equal(persisted.bodyLook, true);
   assert.equal(persisted.kicker, "霜寂星海 · 远征归航"); assert.equal(persisted.sub, "STARBLADE · FROST SEA EDITION");
   assert.equal(persisted.sceneDisplay, "block"); assert.ok(persisted.badgeText.includes("冰海归航者")); assert.equal(persisted.maidenSrc, "assets/portraits/hero-yuki-katana-arctic_zero.png");
-  assert.deepEqual(persisted.buttons, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-settings"]);
+  assert.deepEqual(persisted.buttons, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-saves", "btn-settings"]);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.waitForTimeout(120);
   const title1080 = await page.evaluate(() => {

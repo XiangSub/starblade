@@ -216,9 +216,7 @@ export class BossRushController {
     }
 
     // Heal 35 HP & open Upgrade Draft before next Boss!
-    if (!g.difficulty?.oneHit) {
-      g.player.hp = Math.min(g.player.maxHp, g.player.hp + 35);
-    }
+    g.player.hp = Math.min(g.player.maxHp, g.player.hp + 35);
     g.player.energy = Math.min(100, g.player.energy + 45);
     g._openUpgradeDraft();
     return true;

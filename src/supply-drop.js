@@ -99,8 +99,7 @@ export class SupplyDropManager {
     } else if (t.id === "fury") {
       this.furyTimer = 10.0;
     } else if (t.id === "medbay") {
-      if (!g.difficulty?.oneHit) p.hp = Math.min(p.maxHp, p.hp + 35);
-      else if (p.mods.aegis > 0) p.shieldReady = true;
+      p.hp = Math.min(p.maxHp, p.hp + 35);
       for (let i = g.bullets.length - 1; i >= 0; i--) {
         if (!g.bullets[i].friendly) g.bullets.splice(i, 1);
       }

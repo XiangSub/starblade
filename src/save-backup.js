@@ -7,7 +7,7 @@ import { fnv1a, unifiedSave } from "./unified-save.js";
 const FORMAT = "starblade-backup", VERSION = 3, OLD_FORMAT = "starblade_backup_v2";
 const OWN_KEY = /^starblade_[a-z0-9_]{1,60}$/;
 // 只跟这台电脑有关，或者能从别的数据重新得到的，不带走也不清掉
-const STAYS_HERE = new Set(["starblade_era", "starblade_save_backup", "starblade_error_log_v1", "starblade_feel_lab_export_v1", "starblade_input_latency_visible_v1"]);
+const STAYS_HERE = new Set(["starblade_era", "starblade_tx", "starblade_adventure_history", "starblade_adventure_broken", "starblade_save_backup", "starblade_error_log_v1", "starblade_feel_lab_export_v1", "starblade_input_latency_visible_v1"]);
 const MAX_CHARACTERS = 4_500_000; // 浏览器给每个网站大约 5 MB
 
 const isRecord = value => !!value && typeof value === "object" && !Array.isArray(value);

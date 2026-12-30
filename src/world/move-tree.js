@@ -129,12 +129,8 @@ export class WeaponMoveTree {
     const tree = WEAPON_TREES[weaponId];
     const node = tree?.find(n => n.id === nodeId);
     if (!node || !this.canUnlock(weaponId, nodeId)) return false;
-    this.game.meta.data.shards -= node.cost;
-    this.game.meta.save();
-    this.game.ui?.syncMeta?.(this.game.meta);
-    const store = this._store();
-    store[weaponId] = [...(store[weaponId] || []), nodeId];
-    this.adv._persist();
+    const owned = this.getUnlocked(weaponId);
+    if (!this.adv.buy(node.cost, save => { save.moveTree = { ...save.moveTree, [weaponId]: [...owned, nodeId] }; })) return false;
     this.applyPassives();
     this.game.audio?.playSynergy?.();
     this.game.vfx?.addRing?.(this.game.player.x, this.game.player.y, 150, "#ffd166", 7, 0.42);

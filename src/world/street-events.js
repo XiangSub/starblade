@@ -229,18 +229,13 @@ export class StreetEventSystem {
     this.active = null;
     const g = this.game, p = g.player, s = this._ensureSave();
     const prevTiers = Math.floor((s.seenEvents.length - 1) / 5);
-    s.eventsDone = (s.eventsDone || 0) + 1;
     const rw = ev.def.reward || 45;
-    if (g.meta?.data) {
-      g.meta.data.shards = (g.meta.data.shards || 0) + rw;
-      g.meta.save?.();
-    }
+    this.adv.earn(rw, save => { save.eventsDone = (save.eventsDone || 0) + 1; });
     p.hp = Math.min(p.maxHp, p.hp + 20);
     p.energy = Math.min(100, (p.energy || 0) + 25);
     if (Math.floor(s.seenEvents.length / 5) > prevTiers) {
       p.maxHp += 4; p.hp = Math.min(p.maxHp, p.hp + 4);
     }
-    this.adv._persist();
     g.audio?.playSynergy?.();
     g.vfx?.addRing?.(p.x, p.y, 160, ev.color, 7, 0.45);
     g.vfx?.addText?.(p.x, p.y - 44, `事件完成! +${rw}✦`, ev.color, 21, -46, 1.25);

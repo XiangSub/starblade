@@ -5,6 +5,7 @@ import { remapKey, actionLabel } from "../settings.js";
 import { iconSvg } from "../icons.js";
 import { CITY_W, CITY_H } from "./city-data.js";
 import { ACTIVE_ITEMS } from "./active-items.js";
+import { showReceipt, guardRepeatClicks } from "./keeper-ui.js";
 import { keeperPoster } from "./keeper-art.js";
 
 export const SHOP_STOCK = [
@@ -84,13 +85,16 @@ export const SHOP_STOCK = [
     max: 999,
     repeatable: true,
     costs: [25],
-    desc: "生命和星核能量立刻回满，随时能买。",
+    desc: "立即回满生命和星核，仅本次生效。",
+    full: p => p.hp >= p.maxHp && p.energy >= 100,
     apply(adv, game) {
       game.player.hp = game.player.maxHp;
       game.player.energy = 100;
     },
   },
 ];
+
+const PLATE_COST = SHOP_STOCK.find(item => item.id === "armor_plate").costs[0];
 
 const SHOP_CSS = `
 .sbmkt-overlay{
@@ -269,13 +273,13 @@ export class MarketShop {
             <div class="sbmkt-head-left">
               <img class="sbmkt-av" src="${keeperPoster("shopkeeper")}" alt="老陈" draggable="false">
               <div>
-                <small>买下的装备永久有效，倒下也不会丢</small>
                 <h3>老陈的集市商铺</h3>
+                <small>买下的装备永久有效，倒下也不会丢</small>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:14px">
               <span id="sbmkt-shards" class="sbmkt-shards">✦ 0</span>
-              <button type="button" class="sbmkt-close" id="sbmkt-close" title="关闭 (ESC)">✕</button>
+              <button type="button" class="sbmkt-close" id="sbmkt-close">离开 [ESC]</button>
             </div>
           </div>
           <div class="sbmkt-tabs">
@@ -289,6 +293,7 @@ export class MarketShop {
       `;
       document.body.appendChild(ov);
       this.overlay = ov;
+      guardRepeatClicks(ov.querySelector("#sbmkt-grid"));
       ov.querySelector("#sbmkt-close").addEventListener("click", () => this.toggle(false));
       ov.addEventListener("click", e => { if (e.target === ov) this.toggle(false); });
       ov.querySelectorAll("[data-sbmkt-tab]").forEach(btn => {
@@ -351,6 +356,10 @@ export class MarketShop {
     if (!this.nearKeeper && this.open) this.toggle(false);
   }
 
+  get firstGear() {
+    return this.adv.story?.current?.id === "shop" && !Object.keys(this.adv.save.bought || {}).length;
+  }
+
   toggle(force) {
     const next = typeof force === "boolean" ? force : !this.open;
     if (next && (!this.adv.active || this.game.mode !== "playing")) return;
@@ -358,6 +367,7 @@ export class MarketShop {
     this.overlay?.classList.toggle("open", this.open);
     this.promptEl?.classList.toggle("show", this.nearKeeper && !this.open);
     if (this.open) {
+      if (this.firstGear) this.tab = "gear";
       this.game.duelIntro?.hide?.();
       if (!this.adv.save.shopVisited) {
         this.adv.save.shopVisited = true;
@@ -365,16 +375,32 @@ export class MarketShop {
       }
       this.game._clearInputs?.();
       this.render();
+      if (this.firstGear) {
+        const target = this.overlay.querySelector("[data-shop-buy]:enabled:not([data-shop-buy=med_vial])");
+        (target || this.overlay.querySelector("#sbmkt-close")).focus({ preventScroll: true });
+      }
     }
   }
 
-  render() {
+  render(receipt) {
     const shards = this.game.meta?.data?.shards ?? 0;
     this.overlay.querySelector('[data-sbmkt-tab="items"]').textContent = `道具（按 ${actionLabel("active")} 用）`;
     const bal = this.overlay.querySelector("#sbmkt-shards");
     if (bal) bal.textContent = `持有星尘 ✦ ${shards}`;
     this.overlay.querySelectorAll("[data-sbmkt-tab]").forEach(b => b.classList.toggle("on", b.dataset.sbmktTab === this.tab));
     const grid = this.overlay.querySelector("#sbmkt-grid");
+    if (receipt) {
+      const { item, cost } = receipt;
+      grid.innerHTML = '<section class="keeper-result"></section>';
+      showReceipt(grid.firstElementChild, {
+        id: "shop", label: "整装待发 · 已购入", item, title: item.name,
+        effect: `${item.desc}　消耗 ${cost} 星尘 · 剩余 ${shards}`,
+        next: "沿灯笼主街向东，赶走收保护费的人", leave: "回到集市", more: "继续逛店",
+        onLeave: () => this.toggle(false),
+        onMore: () => { this.render(); this.overlay.querySelector('[data-sbmkt-tab="gear"]').focus(); },
+      });
+      return;
+    }
     grid.classList.toggle("items", this.tab === "items");
     grid.classList.toggle("tree", this.tab === "tree");
     grid.classList.toggle("wardrobe", this.tab === "wardrobe");
@@ -401,7 +427,7 @@ export class MarketShop {
           <div class="sbmkt-card${isEq ? " maxed" : ""}">
             <div class="sbmkt-top">
               <span class="sbmkt-name">
-                <span class="sbmkt-ic" style="color:${it.color}">${iconSvg(it.icon)}</span>
+                <span class="sbmkt-ic">${iconSvg(it.icon)}</span>
                 <span>${it.name}</span>
               </span>
               <span class="sbmkt-rank">${cnt} / ${it.max}</span>
@@ -427,24 +453,32 @@ export class MarketShop {
       return;
     }
 
-    grid.innerHTML = SHOP_STOCK.map(item => {
+    const first = this.firstGear;
+    const hint = shards < PLATE_COST
+      ? "星尘不够买护板，直接离店也能继续主线。"
+      : "买一件永久装备或情报图。急救剂只补充生命和星核。";
+    const brief = first ? `<div class="keeper-brief"><strong class="keeper-label">整装待发</strong>${hint}</div>` : "";
+    grid.innerHTML = brief + SHOP_STOCK.map(item => {
       const cnt = this.getBoughtCount(item.id);
       const maxed = !item.repeatable && cnt >= item.max;
       const cost = this.getCost(item);
-      const canBuy = !maxed && shards >= cost;
+      const full = item.full?.(this.game.player);
+      const canBuy = !maxed && !full && shards >= cost;
+      const action = maxed ? "已永久拥有" : full ? "生命与星核已满"
+        : canBuy ? `购买 · ${cost}✦` : `${cost}✦ · 还差 ${cost - shards} 星尘`;
       const rankTxt = item.repeatable ? "随时补给" : `${cnt} / ${item.max}`;
       return `
         <div class="sbmkt-card${maxed ? " maxed" : ""}">
           <div class="sbmkt-top">
             <span class="sbmkt-name">
-              <span class="sbmkt-ic" style="color:${item.color}">${iconSvg(item.icon)}</span>
+              <span class="sbmkt-ic">${iconSvg(item.icon)}</span>
               <span>${item.name}</span>
             </span>
             <span class="sbmkt-rank">${rankTxt}</span>
           </div>
           <p>${item.desc}</p>
-          <button type="button" class="sbmkt-buy${maxed ? " done" : ""}" data-shop-buy="${item.id}" ${canBuy ? "" : "disabled"}>
-            ${maxed ? "已永久拥有" : `购买 · ✦ ${cost}`}
+          <button type="button" class="sbmkt-buy${maxed ? " done" : ""}" data-shop-buy="${item.id}" aria-label="${item.name} · ${action}" ${canBuy ? "" : "disabled"}>
+            ${action}
           </button>
         </div>
       `;
@@ -456,26 +490,26 @@ export class MarketShop {
 
   buy(id) {
     const item = SHOP_STOCK.find(x => x.id === id);
-    if (!item) return false;
+    if (!item || item.full?.(this.game.player)) return false;
     const cnt = this.getBoughtCount(id);
     if (!item.repeatable && cnt >= item.max) return false;
     const cost = this.getCost(item);
     if (!this.game.meta || this.game.meta.data.shards < cost) return false;
 
-    this.game.meta.data.shards -= cost;
-    this.game.meta.save();
-    this.game.ui?.syncMeta?.(this.game.meta);
-
-    if (!item.repeatable) {
-      this.adv.save.bought = this.adv.save.bought || {};
-      this.adv.save.bought[id] = cnt + 1;
-      this.adv._persist();
-    }
+    const first = this.open && this.tab === "gear" && this.firstGear && !item.repeatable;
+    if (!this.adv.buy(cost, save => { if (!item.repeatable) save.bought = { ...save.bought, [id]: cnt + 1 }; })) return false;
     item.apply(this.adv, this.game);
     this.game.audio?.playSynergy?.();
     this.game.vfx?.addRing?.(this.game.player.x, this.game.player.y, 140, item.color, 6, 0.36);
-    this.game.ui?.showToast?.(`已购入：${item.name}`, item.desc, item.color);
-    this.render();
+    if (first) this.render({ item, cost });
+    else {
+      this.game.ui?.showToast?.(`已购入：${item.name}`, item.desc, item.color);
+      this.render();
+      if (this.open && this.tab === "gear") {
+        const button = this.overlay.querySelector(`[data-shop-buy="${id}"]:enabled`);
+        (button || this.overlay.querySelector("#sbmkt-close")).focus({ preventScroll: true });
+      }
+    }
     return true;
   }
 }

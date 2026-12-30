@@ -1,0 +1,20 @@
+/* 存档管理：和「从头开始」确认框同一套样子 */
+#saves-overlay { background: #060817d9; backdrop-filter: blur(4px); }
+.saves-box { width: min(90vw, max(620px, 92vh)); max-height: 88vh; overflow: auto; padding: 3.4vh 2.4vw; border-top: 3px solid #f42145; background: linear-gradient(120deg, #171c30, #0e1221); color: #d7dceb; font-size: max(14px, 1.75vh); line-height: 1.7; text-align: left; }
+.saves-box h2 { margin: 0 0 1.4vh; color: #fff9f0; font-size: max(24px, 3.2vh); font-weight: 900; transform: skew(-9deg); }
+.saves-box h3 { margin: 2.6vh 0 .6vh; color: #ff687b; font-size: max(13px, 1.6vh); font-weight: 800; }
+.saves-box p { margin: 0; }
+#saves-now.warn { color: #ffd98a; }
+.saves-row { display: flex; flex-wrap: wrap; gap: 1vw; margin-top: 2vh; }
+.saves-box button { padding: 1.1vh 1.6vw; border: 1px solid #cbd6ed70; border-radius: 0; background: transparent; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.saves-box button.saves-main { border-color: #df163b; background: #df163b; }
+.saves-box button:hover:enabled { border-color: #fff; }
+.saves-box button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.saves-box button:disabled { opacity: .4; cursor: default; }
+#saves-copies { margin: 0; padding: 0; list-style: none; }
+#saves-copies li { display: flex; align-items: center; justify-content: space-between; gap: 1.4vw; padding: .9vh 0; border-bottom: 1px solid #cbd6ed24; }
+#saves-copies button { padding: .5vh 1.2vw; }
+#saves-ask { margin-top: 2.2vh; padding: 1.8vh 1.4vw; border-left: 3px solid #ffcf5c; background: #0a0d1a; }
+#saves-ask button { margin: 1.4vh .8vw 0 0; }
+#saves-message { min-height: 1.7em; margin-top: 1.4vh; color: #8effdc; }
+.saves-box .saves-note { margin-top: 1.8vh; color: #a9b2c8; font-size: max(13px, 1.55vh); }

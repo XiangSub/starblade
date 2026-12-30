@@ -173,12 +173,11 @@ export class ActiveItems {
     const cur = s.items[id] || 0;
     if (cur >= def.max) return false;
     if (!this.game.meta || this.game.meta.data.shards < def.cost) return false;
-    this.game.meta.data.shards -= def.cost;
-    this.game.meta.save();
-    this.game.ui?.syncMeta?.(this.game.meta);
-    s.items[id] = cur + 1;
-    if ((s.items[s.equippedItem] || 0) <= 0) s.equippedItem = id;
-    this.adv._persist();
+    const bought = this.adv.buy(def.cost, save => {
+      save.items = { ...save.items, [id]: cur + 1 };
+      if (!(save.items[save.equippedItem] > 0)) save.equippedItem = id;
+    });
+    if (!bought) return false;
     this.game.audio?.playPickup?.(true);
     this.game.ui?.showToast?.(`购入道具：${def.name}`, `当前持有 ×${s.items[id]} · 按 [${actionLabel("active")}] 随时使用`, def.color);
     this._syncHud();

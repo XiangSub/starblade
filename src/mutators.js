@@ -117,7 +117,7 @@ export class MutatorEngine {
   onKill(e) {
     const g = this.game;
     const p = g.player;
-    if (mutatorStore.has("bloodlust") && !g.difficulty?.oneHit) {
+    if (mutatorStore.has("bloodlust")) {
       p.hp = Math.min(p.maxHp, p.hp + 5);
     }
     if (mutatorStore.has("barrel_frenzy") && e?.elite) {
@@ -138,7 +138,7 @@ export class MutatorEngine {
     if (g.mode !== "playing" || g.sandbox) return;
 
     // Bloodlust steady combat drain (stops at 1 HP if arena cleared)
-    if (mutatorStore.has("bloodlust") && g.enemies.length > 0 && !g.difficulty?.oneHit) {
+    if (mutatorStore.has("bloodlust") && g.enemies.length > 0) {
       this.drainAcc += dt * 1.8;
       if (this.drainAcc >= 1) {
         const lost = Math.floor(this.drainAcc);

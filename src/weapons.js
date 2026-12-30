@@ -53,13 +53,12 @@ export const DIFFICULTIES = [
     color: "#c084fc",
     hpMult: 1.15,
     speedMult: 1.22,
-    dmgTakenMult: 99,
+    dmgTakenMult: 3,
     playerDmgMult: 2.25,
     eliteChance: 0.32,
     shardMult: 3.0,
     scoreMult: 3.0,
-    oneHit: true,
-    desc: "1 点生命极限武士模式：一刀秒怪、挨打即死，星尘与得分 3.0×！",
+    desc: "你砍得更狠，挨打也疼三倍。血量、治疗和护盾都照常。星尘与得分 3.0×。",
   },
 ];
 

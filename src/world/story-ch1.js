@@ -122,13 +122,8 @@ export class StoryChapter1 {
     const doneStep = CHAPTER_1_STEPS[s.ch1Step];
     if (!doneStep) return;
     const g = this.game, p = g.player;
-    s.ch1Step++;
-    if (g.meta?.data) {
-      g.meta.data.shards = (g.meta.data.shards || 0) + doneStep.reward;
-      g.meta.save?.();
-    }
-    if (s.ch1Step >= CHAPTER_1_STEPS.length) {
-      s.ch1Done = true;
+    this.adv.earn(doneStep.reward, save => { save.ch1Step++; save.ch1Done = save.ch1Step >= CHAPTER_1_STEPS.length; });
+    if (s.ch1Done) {
       p.maxHp += 10; p.hp = Math.min(p.maxHp, p.hp + 40);
       this.adv._persist();
       this.adv.enterLord("ice");

@@ -326,7 +326,7 @@ export const combatMethods = {
       p.parryActive = 0;
       p.invuln = Math.max(p.invuln, 0.36);
       p.energy = Math.min(100, p.energy + 18 * p.energyGainMult * (1 + p.mods.ultStorm * 0.45));
-      if (p.mods.vamp > 0 && !this.difficulty.oneHit) p.hp = Math.min(p.maxHp, p.hp + 5 * p.mods.vamp);
+      if (p.mods.vamp > 0) p.hp = Math.min(p.maxHp, p.hp + 5 * p.mods.vamp);
       if (p.mods.parryClock > 0) {
         p.parryFrenzyTimer = 4.0 + p.mods.parryClock;
         this.slowMoTimer = Math.max(this.slowMoTimer, 0.52);

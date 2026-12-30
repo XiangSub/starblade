@@ -16,6 +16,7 @@ import { BOSS_RUSH_ROUNDS, formatSplit } from "./boss-rush.js";
 import { TRACKS } from "./jukebox.js";
 import { formatTime } from "./horde-mode.js";
 import { createBackup, progressOf, readBackup, restoreBackup } from "./save-backup.js";
+import { downloadSave, pickSaveFile } from "./save-file.js";
 import { LABS_OPEN } from "./labs.js";
 
 const BESTIARY = [
@@ -1103,36 +1104,12 @@ export class WardrobeCodexUI {
 
   async _exportSave() {
     this.game.world?._persist?.();
-    const payload = JSON.stringify(createBackup());
-    const done = where => this.game.ui?.showToast?.("全部进度已导出", where, "#38f2ff");
-    if (window.starbladeDesktop?.exportSave) {
-      const res = await window.starbladeDesktop.exportSave(payload);
-      if (res?.ok) done(res.filePath);
-      return;
-    }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
-    link.download = `starblade-save-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-    done("在另一台电脑上用「导入存档备份」打开这个文件");
-  }
-
-  async _pickSaveFile() {
-    if (window.starbladeDesktop?.importSave) {
-      const res = await window.starbladeDesktop.importSave();
-      return res?.ok ? res.content : null;
-    }
-    return new Promise(resolve => {
-      const input = Object.assign(document.createElement("input"), { type: "file", accept: ".json,application/json" });
-      input.addEventListener("change", async () => resolve(await input.files?.[0]?.text() ?? null));
-      input.addEventListener("cancel", () => resolve(null));
-      input.click();
-    });
+    const where = await downloadSave();
+    if (where) this.game.ui?.showToast?.("全部进度已导出", `在${where}。换电脑时用「导入存档备份」打开它`, "#38f2ff");
   }
 
   async _importSave() {
-    const text = await this._pickSaveFile();
+    const text = await pickSaveFile();
     if (text === null) return;
     try {
       this._askImport(readBackup(text));

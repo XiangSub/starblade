@@ -417,9 +417,7 @@ export const flowMethods = {
       this.ui.showEnd(true, sum);
       return;
     }
-    if (!this.difficulty.oneHit) {
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 20);
-    }
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 20);
     this._openUpgradeDraft();
   },
 
@@ -428,7 +426,7 @@ export const flowMethods = {
       if (pk.kind === "shard") {
         this.runShards += pk.val;
         this.meta.addShards(pk.val);
-      } else if (pk.kind === "heal" && !this.difficulty.oneHit) {
+      } else if (pk.kind === "heal") {
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + pk.val);
       }
     }

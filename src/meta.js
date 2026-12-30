@@ -1,5 +1,6 @@
 // Persistent Meta-Progression, Starcore Tech Tree, Records & 12 Achievements (unified versioned save)
 import { unifiedSave } from "./unified-save.js";
+import { writeTogether } from "./save-journal.js";
 
 const SAVE_KEY = "starblade_save_v2";
 
@@ -81,7 +82,7 @@ export const TALENTS = [
     maxRank: 2,
     baseCost: 140,
     stepCost: 180,
-    desc: "致命伤害时触发星核爆发复活并恢复 55% 生命（一刀修罗外生效）",
+    desc: "致命伤害时触发星核爆发复活并恢复 55% 生命",
     effectText: r => `每局死里逃生 ${r} 次`,
   },
 ];
@@ -137,6 +138,7 @@ export class MetaStore {
   constructor() {
     this.data = this._load();
     this.onAchievement = null;
+    this.onUnsaved = null; // 没存进去、钱退回来时告诉玩家
   }
 
   _load() {
@@ -183,8 +185,9 @@ export class MetaStore {
   save() {
     const res = unifiedSave.writeSection("techTree", this.data, { source: "meta" });
     if (!res.ok) {
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch {}
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch { /* 返回值会告诉调用的人没存进去 */ }
     }
+    return res.ok;
   }
 
   getTalentRank(id) {
@@ -202,10 +205,27 @@ export class MetaStore {
     if (!t) return false;
     const cost = this.getTalentCost(t);
     if (cost === null || this.data.shards < cost) return false;
+    const rank = this.getTalentRank(id);
     this.data.shards -= cost;
-    this.data.talents[id] = this.getTalentRank(id) + 1;
-    this.save();
-    return true;
+    this.data.talents[id] = rank + 1;
+    if (this.save()) return true;
+    this.data.shards += cost; // 没存进去就不算买到
+    this.data.talents[id] = rank;
+    this.onUnsaved?.();
+    return false;
+  }
+
+  // 花星尘解锁涂装、伴侣机：星尘和东西都存进去才算数，不然两边都退回
+  spend(cost, { take, giveBack, save }) {
+    if (this.data.shards < cost) return false;
+    this.data.shards -= cost;
+    take();
+    if (writeTogether(() => { if (!this.save() || !save()) throw Error("解锁没有写进去"); })) return true;
+    this.data.shards += cost;
+    giveBack();
+    unifiedSave.reload();
+    this.onUnsaved?.();
+    return false;
   }
 
   addShards(n) {

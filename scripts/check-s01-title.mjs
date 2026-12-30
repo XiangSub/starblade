@@ -1,4 +1,4 @@
-// V0089 主页面整改检查：雨夜屋顶标题场景、唯一主入口+三个次级入口、旧元素移除、二级页收纳、版本统一、1080p 零溢出、鼠标/键盘可进。
+// V0089 主页面整改检查：雨夜屋顶标题场景、唯一主入口+四个次级入口、旧元素移除、二级页收纳、版本统一、1080p 零溢出、鼠标/键盘可进。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-title.mjs
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -33,7 +33,7 @@ try {
   }, null, { timeout: 8000 });
   await page.waitForTimeout(800);
 
-  // 1) 页面结构：唯一主入口 + 三个次级入口；旧元素/键位表/悬浮条全部移除
+  // 1) 页面结构：唯一主入口 + 四个次级入口；旧元素/键位表/悬浮条全部移除
   const struct = await page.evaluate(() => {
     const title = document.getElementById("title-overlay");
     const visBtn = id => { const el = document.querySelector(id); if (!el) return null; const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.display !== "none" && st.visibility !== "hidden"; };
@@ -41,7 +41,7 @@ try {
     const text = title.textContent.replace(/\s+/g, " ");
     return {
       primary: visBtn("#btn-adventure"),
-      secondary: ["#btn-trial-gate", "#btn-armory", "#btn-settings"].map(visBtn),
+      secondary: ["#btn-trial-gate", "#btn-armory", "#btn-saves", "#btn-settings"].map(visBtn),
       titleButtonsVisible: [...title.querySelectorAll("button")].filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(b => b.id),
       removed: {
         brandBadge: !!document.getElementById("brand-badge"),
@@ -68,8 +68,8 @@ try {
     };
   });
   assert.equal(struct.primary, true, "主入口「进入裂渊城」不可见");
-  assert.deepEqual(struct.secondary, [true, true, true], "次级入口（裂渊试炼门/星刃工坊/设置）不可见");
-  assert.deepEqual(struct.titleButtonsVisible, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-settings"], `标题页按钮不止 1 主 + 3 次级：${struct.titleButtonsVisible}`);
+  assert.deepEqual(struct.secondary, [true, true, true, true], "次级入口（裂渊试炼门/星刃工坊/存档管理/设置）不可见");
+  assert.deepEqual(struct.titleButtonsVisible, ["btn-adventure", "btn-trial-gate", "btn-armory", "btn-saves", "btn-settings"], `标题页按钮不止 1 主 + 4 次级：${struct.titleButtonsVisible}`);
   assert.deepEqual(struct.removed, { brandBadge: false, heroCol: false, weaponPicker: false, diffPicker: false, records: false, sandbox: false, opening: false, quickStart: false, daily: false, controls: false, titleFoot: false, brandText23: false }, "标题页仍残留旧元素/键位表/2.3 徽标");
   assert.equal(struct.hubFloating.dock || struct.hubFloating.fab || struct.hubFloating.visibleDock, false, "星刃中枢悬浮条 / 永动血战角标未删除");
   assert.ok(struct.tagline.includes("动作闯关") && struct.tagline.includes("裂渊"), "标题一句话没有说清游戏类型");

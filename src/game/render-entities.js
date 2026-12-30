@@ -57,7 +57,7 @@ export const renderEntityMethods = {
 
     }
     // 2b. Aegis Energy Shield Bubble + Orbiting Plasma Blades (bold comic-ink unified)
-    if (p.mods.aegis > 0 && p.shieldReady && !this.difficulty.oneHit) {
+    if (p.mods.aegis > 0 && p.shieldReady) {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.lineJoin = "round";
@@ -284,10 +284,13 @@ export const renderEntityMethods = {
         ctx.stroke();
       }
 
+      // 第一章敌人还没受伤也能看出敌我。伪装和隐身期间不泄露位置。
+      const hostile = !isBloom && this.world?.map?.id === "city" && !this.world.save?.ch1Done &&
+        (e.alert || e.fight);
       // Compact enemy HP bar + Elite affix label
-      if (!isBloom && !e.isBoss && !e.disguised && !(e.veil != null && e.veil < 0.35) && (e.hp < e.maxHp || e.elite)) {
+      if (!isBloom && !e.isBoss && !e.disguised && !(e.veil != null && e.veil < 0.35) && !concealed(e, p) && (hostile || e.hp < e.maxHp || e.elite)) {
         const bw = e.r * 2.2;
-        const barY = -Math.max(e.r + 14, drawSize * 0.42);
+        const barY = -Math.max(e.r + 14, drawSize * (hostile ? 0.64 : 0.42));
         if (e.elite && e.affix) {
           ctx.font = "900 10px -apple-system, sans-serif";
           ctx.textAlign = "center";
@@ -295,9 +298,11 @@ export const renderEntityMethods = {
           ctx.fillText(e.affix.icon ? e.affix.label : `★ ${e.affix.label}`, 0, barY - 4);
         }
         ctx.fillStyle = "rgba(6,8,14,0.88)";
-        ctx.fillRect(-bw * 0.5, barY, bw, 5);
-        ctx.fillStyle = e.elite ? "#f5c451" : e.color;
-        ctx.fillRect(-bw * 0.5, barY, bw * Math.max(0, e.hp / e.maxHp), 5);
+        const height = hostile ? 3 : 5;
+        if (hostile) ctx.fillRect(-bw * 0.5 - 1, barY - 1, bw + 2, height + 2);
+        else ctx.fillRect(-bw * 0.5, barY, bw, height);
+        ctx.fillStyle = e.elite ? "#f5c451" : hostile ? "#ff4962" : e.color;
+        ctx.fillRect(-bw * 0.5, barY, bw * Math.max(0, e.hp / e.maxHp), height);
       }
       ctx.restore();
     }

@@ -3,7 +3,17 @@ import { iconSvg } from "../icons.js";
 import { FOLK } from "./city-data.js";
 import { CITY_SECRETS } from "./city-mechanics.js";
 import { WEAPON_TREES } from "./move-tree.js";
+import { showReceipt, guardRepeatClicks } from "./keeper-ui.js";
 import { keeperPoster } from "./keeper-art.js";
+
+// 同一属性的锻造百分比相加，再与等级、装备各自的倍率相乘。
+// 只替换这一项倍率，避免换装或读档顺序不同导致数值改变。新角色从锻造等级重建，无需另存。
+function addForgePercent(player, stat, points) {
+  const bonus = player.forgePercent ??= {};
+  const previous = bonus[stat] ?? 0;
+  bonus[stat] = previous + points;
+  player[stat] *= (100 + bonus[stat]) / (100 + previous);
+}
 
 export const FORGE_UPGRADES = [
   {
@@ -14,7 +24,7 @@ export const FORGE_UPGRADES = [
     maxRank: 5,
     costs: [40, 65, 95, 130, 175],
     perRankText: "每级永久 +8% 兵器基础伤害",
-    applyStep(p) { p.dmgMult = Number((p.dmgMult + 0.08).toFixed(4)); },
+    applyStep(p) { addForgePercent(p, "dmgMult", 8); },
   },
   {
     id: "armor",
@@ -35,7 +45,7 @@ export const FORGE_UPGRADES = [
     costs: [45, 75, 110, 150],
     perRankText: "每级永久 +12% 充能效率与 +12 初始星核",
     applyStep(p) {
-      p.energyGainMult = Number(((p.energyGainMult || 1) + 0.12).toFixed(4));
+      addForgePercent(p, "energyGainMult", 12);
       p.energy = Math.min(100, (p.energy || 0) + 12);
     },
   },
@@ -49,7 +59,7 @@ export const FORGE_UPGRADES = [
     perRankText: "每级永久弹反窗口 +18 毫秒、伤害 +3%",
     applyStep(p) {
       p.parryWindowBonus = Number(((p.parryWindowBonus || 0) + 0.018).toFixed(4));
-      p.dmgMult = Number((p.dmgMult + 0.03).toFixed(4));
+      addForgePercent(p, "dmgMult", 3);
     },
   },
   {
@@ -61,8 +71,8 @@ export const FORGE_UPGRADES = [
     costs: [45, 75, 110, 150],
     perRankText: "每级永久 +6% 攻击速度与 +4% 移动速度",
     applyStep(p) {
-      p.atkSpeedMult = Number(((p.atkSpeedMult || 1) + 0.06).toFixed(4));
-      p.speedMult = Number(((p.speedMult || 1) + 0.04).toFixed(4));
+      addForgePercent(p, "atkSpeedMult", 6);
+      addForgePercent(p, "speedMult", 4);
     },
   },
   {
@@ -200,11 +210,8 @@ export class BladesmithForge {
       this.game.ui?.showToast?.("星尘不足", `需要 ${cost}✦，当前仅 ${shards}✦`, "#ff6b81");
       return false;
     }
-    this.game.meta.data.shards -= cost;
-    this.game.meta.save?.();
-    this._ensureSave()[id] = rank + 1;
+    if (!this.adv.buy(cost, save => { save.smithy = { ...save.smithy, [id]: rank + 1 }; })) return false;
     item.applyStep(this.game.player);
-    this.adv._persist();
     this.game.audio?.playSynergy?.();
     const p = this.game.player;
     this.game.vfx?.addRing?.(p.x, p.y, 170, item.color, 7, 0.45);
@@ -300,18 +307,9 @@ export class BladesmithForge {
           <span class="sbsm-pill mint">已获：潜行背刺</span>`}
         </div>
         ${result ? `
-        <section class="forge-result">
-          <div class="forge-label">首次淬火完成</div>
-          <h3>${iconSvg(result.icon)}${result.name}　1 级</h3>
-          <p role="status">${result.perRankText.replace("每级永久", "永久")} · 未消耗星尘</p>
-          <p>下一站 · 向西南走，到码头仓库</p>
-          <div class="forge-actions">
-            <button type="button" id="forge-return">回到雨港</button>
-            <button type="button" id="forge-more">查看星尘价格</button>
-          </div>
-        </section>` : `
+        <section class="keeper-result forge-result"></section>` : `
         <div class="sbsm-grid">
-          ${free ? '<div class="forge-brief"><strong class="forge-label">首次淬火</strong>任选一项免费升级，之后锻造需要星尘。</div>' : ""}
+          ${free ? '<div class="keeper-brief forge-brief"><strong class="keeper-label">首次淬火</strong>任选一项免费升级，之后锻造需要星尘。</div>' : ""}
           ${FORGE_UPGRADES.map(item => {
             const rank = this.rankOf(item.id);
             const maxed = rank >= item.maxRank;
@@ -339,25 +337,22 @@ export class BladesmithForge {
         </div>`}
       </div>
     `;
-    // 连点选项时结果页已经出现，第二下不要误触返回、进入付费列表或移走键盘焦点。
+    guardRepeatClicks(this.overlay.querySelector(".sbsm-panel"));
     if (result) {
-      const panel = this.overlay.querySelector(".sbsm-panel");
-      for (const event of ["mousedown", "click"]) panel.addEventListener(event, e => {
-        if (e.detail > 1) { e.preventDefault(); e.stopPropagation(); }
-      }, true);
-    }
-    this.overlay.querySelector("#forge-return")?.addEventListener("click", () => this.toggle(false));
-    this.overlay.querySelector("#forge-more")?.addEventListener("click", () => {
-      this.firstResult = null;
-      this.render();
-    });
-    if (this.open) {
-      const target = result ? "#forge-return" : selectedId ? `[data-forge-id="${selectedId}"]:enabled` : "[data-forge-id]:enabled";
+      showReceipt(this.overlay.querySelector(".keeper-result"), {
+        id: "forge", label: "首次淬火完成", item: result, title: `${result.name}　1 级`,
+        effect: `${result.perRankText.replace("每级永久", "永久")} · 未消耗星尘`,
+        next: "向西南走，到码头仓库", leave: "回到雨港", more: "查看星尘价格",
+        onLeave: () => this.toggle(false),
+        onMore: () => { this.firstResult = null; this.render(); },
+      });
+    } else if (this.open) {
+      const target = selectedId ? `[data-forge-id="${selectedId}"]:enabled` : "[data-forge-id]:enabled";
       (this.overlay.querySelector(target) || this.overlay.querySelector("#sbsm-close")).focus({ preventScroll: true });
     }
     this.overlay.querySelector("#sbsm-close")?.addEventListener("click", () => this.toggle(false));
     this.overlay.querySelectorAll("[data-forge-id]").forEach(btn => {
-      btn.addEventListener("click", e => { if (e.detail <= 1) this.forge(btn.dataset.forgeId); });
+      btn.addEventListener("click", () => this.forge(btn.dataset.forgeId));
     });
   }
 }

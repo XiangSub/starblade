@@ -149,7 +149,7 @@ export const enemyMethods = {
           val: perOrb, life: 16,
         });
       }
-      if (!this.difficulty.oneHit && (e.elite || random() < 0.11)) {
+      if (e.elite || random() < 0.11) {
         this.pickups.push({ kind: "heal", x: e.x, y: e.y, vx: (random() - 0.5) * 90, vy: -90, val: 16, life: 16 });
       }
     }
@@ -163,7 +163,7 @@ export const enemyMethods = {
       }
     }
 
-    if (p.mods.vamp > 0 && !this.difficulty.oneHit) {
+    if (p.mods.vamp > 0) {
       p.killHealCounter++;
       if (p.killHealCounter >= 4) {
         p.killHealCounter = 0;

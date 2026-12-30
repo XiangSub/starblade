@@ -43,12 +43,16 @@ import { GuideSystem, drawGuideMarker, isRiskyGate } from "./guide.js";
 import { drawMapScreen } from "./map-screen.js";
 import { drawFallen, drawZoneBanner } from "./announce.js";
 import { Ending } from "./ending.js";
+import { writeTogether } from "../save-journal.js";
+import { dropOldest, keepCopy } from "../save-history.js";
+import { unifiedSave } from "../unified-save.js";
 import { drawTaskDevice, taskStays } from "./task-art.js";
 import { StrikeTargets } from "./strike-targets.js";
 import { FirstLesson } from "./first-lesson.js";
-import { TEMPLE_DUELS } from "../portraits.js";
+import { TEMPLE_DUELS, heroIdentity } from "../portraits.js";
 
 const SAVE_KEY = "starblade_adventure_v1";
+const UNSAVED_REMINDER = 60; // 存不进去时，隔这么多秒才再提醒一次
 const FONT = '"PingFang SC","Microsoft YaHei",sans-serif';
 const TAU = Math.PI * 2;
 const NAMEPLATE_RISE = 84; // 住民名牌离脚底的高度，要高过最高的帽子
@@ -65,7 +69,7 @@ const ENTER_GAP = 340; // 首领进场时至少离人这么远
 const FACE_OFF = 1.2, ARRIVE = 3; // 首领要和人面对面站这么久才动手；刚进图、刚跳到岛上、刚站起来的这几秒不算
 const INTRO_HOLD = 2.8, AFTER_INTRO = 0.45; // 对决画面放着的时候首领和手下都等一等；一跳过就动手
 const TALK = ["你能站在这儿，说明那把刀认你了。", "裂渊底下的东西醒了。城里四个首领各守一把钥匙，拿到哪把，就能开那边的门。", "王座还要八道封印。城里的钥匙拿齐了，再去城外把封印带回来。", "他们不会让你好过的。倒下没关系，看清楚再上。"];
-const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Plan: PLAN, ch1Fights: [], ch1Done: false, xp: 0, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "" });
+const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Plan: PLAN, ch1Fights: [], ch1Done: false, xp: 0, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "", savedAt: 0 });
 
 export class Adventure {
   constructor(game) {
@@ -74,7 +78,8 @@ export class Adventure {
     this.seen = new Set();
     const defSave = fresh();
     try {
-      const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+      const stored = localStorage.getItem(SAVE_KEY), raw = JSON.parse(stored || "{}");
+      if (stored) keepCopy(stored, { who: heroIdentity(game).name, force: raw.ch1Plan !== PLAN }); // 换成新格式之前，旧的先留一份
       const safe = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
       const out = { ...defSave };
       for (const [k, dv] of Object.entries(defSave)) {
@@ -145,6 +150,8 @@ export class Adventure {
       game.events.on("before:hurt", d => { if (this.active) d.damage *= 1 + (this.tier - 1) * 0.6; }),
       game.events.on("before:advance", d => { if (this.active) d.handled = true; }),
     ];
+    window.addEventListener("keyup", e => { if (e.code === "Enter") this.lesson.cancelSkip(); }, true);
+    window.addEventListener("blur", () => this.lesson.cancelSkip());
     window.addEventListener("keydown", e => {
       if (!this.active || game.mode !== "playing") return;
       if (this.guide?.introActive) {
@@ -153,7 +160,11 @@ export class Adventure {
       }
       const code = remapKey(e.code);
       if (code === "__rebound__") return;
-      if (this.lesson.active && e.code === "Enter" && !e.repeat && !this.isModalOpen()) { e.preventDefault(); e.stopImmediatePropagation(); this.lesson.skip(); return; }
+      if (this.lesson.active && code === "Enter" && !this.isModalOpen()) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (!e.repeat) this.lesson.startSkip();
+        return;
+      }
       if (code === "KeyM") {
         if (this.blocksCombatInput && !this.mapOpen) return;
         e.stopImmediatePropagation();
@@ -226,7 +237,7 @@ export class Adventure {
     this.seen = new Set(map.id === "city" ? this.save.seen : this.save.fog[map.id] || []);
     for (const list of [this.respawns, this.drops, this.strikes, g.bullets, g.hazards, g.mines, g.decoys, g.pickups]) list.length = 0;
     Object.assign(p, { x: at.x, y: at.y, vx: 0, vy: 0, safeX: undefined }); p.invuln = Math.max(p.invuln, 1.2); g.camX = p.x; g.camY = p.y; g.vfx.clearArena();
-    this.fight.reset(); this.arrivedAt = g.time;
+    this.fight.reset(); this.guide.course = null; this.arrivedAt = g.time;
     this.populate();
     this.placeBarrels();
     g.audio.setBossMode(false); this.abyssFall.reset(); this.stealth.reset(); this.items.resetArena(); this.streetEvents.reset(); this.sideQuests.resetRuntimeForCity(); if (map.id === "city") this.magnetHand.resetCityCrates(); map.play?.enter?.(this); this.phases.enterMap(map); this.usage?.onLoad(map.id === "city" ? (map.area(at.x, at.y) || "harbor") : map.id); this._persist();
@@ -328,6 +339,7 @@ export class Adventure {
 
   // 站在主角南边的人离镜头更近，画在主角前面；北边的画在后面
   _drawResidents(ctx, inFront) {
+    if (this.lesson.active) return;
     const { player, time, enemies } = this.game;
     for (const [id, f] of Object.entries(FOLK)) {
       if (f.y > player.y !== inFront || !this.view.sees(f.x, f.y, 110)) continue;
@@ -459,7 +471,7 @@ export class Adventure {
     const g = this.game, p = g.player, map = this.map, near = (o, r) => Math.hypot(p.x - o.x, p.y - o.y) < r;
     if (this.travel) { const t = this.travel; t.t += realDt; if (t.t > 0.35 && !t.moved) { t.moved = true; const next = this._mapOf(t.to), door = next.gates.find(k => k.to === map.id) || next.start; this._load(next, { x: door.x, y: door.y }); } if (t.t > 0.8) this.travel = null; return; }
     this.guide.update(realDt);
-    this.ending.update(realDt); this._entrance(dt); this.lesson.update(dt);
+    this.ending.update(realDt); this._entrance(dt); this.lesson.update(dt, realDt);
     if (this.save.clock >= 0 && !this.isModalOpen()) this.save.clock += realDt;
     if (this.down > 0 && (this.down -= realDt) <= 0) this._stand();
     if (this.reviveFlash > 0) this.reviveFlash = Math.max(0, this.reviveFlash - realDt);
@@ -575,7 +587,7 @@ export class Adventure {
     this.trialGate.setProximity(gateNearKind);
     // 住民挨得很近。对话、名牌和路过时的声音都跟随当前的交互对象。
     const speaker = pickShop ? keeper : FOLK[this.dialogue.nearNpcId];
-    const canSpeak = canBase && !this.isModalOpen() && !this.fighting && !g.duelIntro?.active;
+    const canSpeak = canBase && !this.guide.offCourse && !this.isModalOpen() && !this.fighting && !g.duelIntro?.active;
     if (s.met || !near(luo, 360)) this.talkAt = -1;
     if (canSpeak && !s.met && (!speaker || speaker === luo)) {
       if (this.talkAt < 0 && near(luo, 190)) this.talkAt = 0;
@@ -709,8 +721,42 @@ export class Adventure {
     g.vfx.addRing(p.x, p.y, 110, "#ffffff", 4, 0.35);
     g.vfx.addText(p.x, p.y - 44, `已从「${at.label || "起点"}」站起`, "#8effdc", 19, -38, 1.0);
   }
-  abandon() { this._persist = () => {}; } // 换存档、从头开始之前调用，别把旧进度又写回去
-  _persist() { const s = this.save; if (this.map === city) s.seen = [...this.seen]; else s.fog[this.map.id] = [...this.seen]; try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch { /* 存不了就只在这一次有效 */ } }
+  abandon() { this._write = () => {}; } // 换存档、从头开始之前调用，别把旧进度又写回去
+  // 花星尘换东西是一笔：两份存档都写进去才算数，不然钱和东西都退回原样。change 只改 save，效果等成功了再加
+  buy(cost, change) {
+    const { meta, ui } = this.game, had = meta.data.shards, before = structuredClone(this.save);
+    if (had < cost) return false;
+    if (this._settle(-cost, change)) return true;
+    meta.data.shards = had;
+    for (const key of Object.keys(this.save)) if (!(key in before)) delete this.save[key];
+    Object.assign(this.save, before);
+    ui.syncMeta?.(meta);
+    ui.showToast?.("没有买成", "存档没有写进去，星尘没有扣。浏览器可能没有空间了，先从工坊导出一份进度", "#ff6b81");
+    return false;
+  }
+  // 领奖励也是一笔。写不进去时先记在这一局里，存档里两边都没动，下次还能再领
+  earn(shards, change = () => {}) { return this._settle(shards, change) || this._warnUnsaved(); }
+  _settle(shards, change) {
+    const { meta, ui } = this.game;
+    let changed = false;
+    const apply = () => { if (changed) return; changed = true; meta.data.shards = (meta.data.shards || 0) + shards; change(this.save); };
+    const ok = writeTogether(() => { apply(); if (!meta.save()) throw Error("星尘没有写进去"); this._write(); });
+    apply(); // 连第一步都没走到时，奖励也要到手
+    if (!ok) unifiedSave.reload();
+    this.unsettled = !ok; // 有一笔只记在这一局里：下次存档要两份一起写
+    ui.syncMeta?.(meta);
+    return ok;
+  }
+  _warnUnsaved() {
+    if (!(this.warnedAt > this.game.time - UNSAVED_REMINDER)) { this.warnedAt = this.game.time; this.game.ui.showToast?.("进度没有存进去", "浏览器可能没有空间了。先从工坊导出一份进度，再关掉游戏", "#ff6b81"); }
+    return false;
+  }
+  _persist() { if (this.unsettled) return this.earn(0); try { this._write(); return true; } catch (error) { console.warn("主线进度没有写进去", error); return this._warnUnsaved(); } }
+  _write() { const s = this.save; if (this.map === city) s.seen = [...this.seen]; else s.fog[this.map.id] = [...this.seen];
+    s.savedAt = Date.now(); const raw = JSON.stringify(s);
+    for (;;) { try { localStorage.setItem(SAVE_KEY, raw); break; } catch (error) { if (!dropOldest()) throw error; } } // 空间不够时，先让出最旧的自动备份
+    keepCopy(raw, { who: heroIdentity(this.game).name });
+  }
 
   // ---------- 画面 ----------
   below(ctx) {
@@ -765,16 +811,28 @@ export class Adventure {
     if (this.map === city) {
       this.trialGate.drawCityLabels(ctx);
       if (this.blocksCombatInput || this.fighting || this.game.duelIntro?.active) return;
-      const f = this.ambientFolk || (this.talkAt >= 0 ? FOLK.luo : null);
       const goal = this.guide.objective?.target;
-      if (f && !(goal?.x === f.x && goal.y === f.y) && this.view.sees(f.x, f.y, 110) && Math.hypot(f.x - this.game.player.x, f.y - this.game.player.y) <= 175) {
-        // 台词框已有名字和职业，头顶只留一个小标记。
-        ctx.save();
-        ctx.translate(f.x, f.y - 57);
-        ctx.beginPath();
-        ctx.moveTo(-6, -4); ctx.lineTo(0, -2); ctx.lineTo(6, -4); ctx.lineTo(0, 3);
-        ctx.closePath(); ctx.strokeStyle = "#060917"; ctx.lineWidth = 2;
-        ctx.fillStyle = f.hat; ctx.stroke(); ctx.fill();
+      for (const f of Object.values(FOLK)) {
+        if (!this.view.sees(f.x, f.y, 85)) continue;
+        const main = goal?.x === f.x && goal.y === f.y;
+        const near = Math.hypot(f.x - this.game.player.x, f.y - this.game.player.y) < 330;
+        // 交谈气泡始终与敌人的红色血条形状不同。近处才写名字，避开主角与主线菱形。
+        const y = f.y - (main ? 83 : 60);
+        if (Math.abs(f.x - this.game.player.x) < 54 && Math.abs(y - this.game.player.y + 6) < 50) continue;
+        ctx.save(); ctx.translate(f.x, y);
+        ctx.fillStyle = "#69f6d0"; ctx.strokeStyle = "#060917"; ctx.lineWidth = 2.4;
+        ctx.lineJoin = "round"; ctx.beginPath();
+        ctx.moveTo(-11, -8); ctx.lineTo(11, -8); ctx.lineTo(11, 6); ctx.lineTo(2, 6);
+        ctx.lineTo(-4, 11); ctx.lineTo(-4, 6); ctx.lineTo(-11, 6); ctx.closePath();
+        ctx.stroke(); ctx.fill();
+        ctx.fillStyle = "#07182a";
+        for (let x = -6; x <= 4; x += 5) ctx.fillRect(x, -2, 2.5, 2.5);
+        if (near && !this.fight.running) {
+          const text = "友方 · " + f.name;
+          ctx.font = `800 13px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+          ctx.lineWidth = 4; ctx.strokeText(text, 0, -12);
+          ctx.fillStyle = "#adffe8"; ctx.fillText(text, 0, -12);
+        }
         ctx.restore();
       }
     }
@@ -888,14 +946,14 @@ export class Adventure {
       this.streetEvents.drawScreen(ctx, w, h);
       this.guide.drawScreen(ctx, w, h);
       this.sideQuests.drawScreen(ctx);
-      this._arrow(ctx, w, h);
+      if (!this.guide.offCourse) this._arrow(ctx, w, h);
     }
-    const z = map.info(this.zone); if (!this.lesson.active && this.talkAt < 0 && !this.ambientFolk && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {
+    const z = map.info(this.zone); if (!this.lesson.active && !this.guide.offCourse && this.talkAt < 0 && !this.ambientFolk && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {
       const a = Math.max(0, Math.min(1, Math.min(this.card, 3 - this.card) * 2));
       const zt = getZoneThreat(this, this.zone, this.tier), dom = getDominanceState(getPlayerPowerRank(this), zt.rank), ph = this.phases.phase;
       drawZoneBanner(ctx, w, h, { name: z.name, note: `${zt.label} · ${dom.text}`, tone: ph.id === "first" ? dom.color : ph.color, hint: controlHint(this.entryHint) }, a);
     }
-    if (!this.fighting && !g.duelIntro?.active && !this.isModalOpen() && this.down <= 0) {
+    if (!this.guide.offCourse && !this.fighting && !g.duelIntro?.active && !this.isModalOpen() && this.down <= 0) {
       if (this.talkAt >= 0 && !this.ambientFolk) {
         const i = Math.min(TALK.length - 1, Math.floor(this.talkAt / 3.6));
         const n = Math.floor((this.talkAt - i * 3.6) * 26);

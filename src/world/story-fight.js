@@ -8,6 +8,7 @@ const START = 270, STAY = 760; // 走到多近开打；开打后离多远算走�
 const GAP = 0.8, WAKE = 0.55; // 两批之间歇多久；冒出来以后多久才动手
 const RING = [150, 235]; // 出现在离玩家多远的圈里，不贴脸
 const SPOTS = 16;
+const RETRY = 0.2; // 死巷里没有合适落点时，一秒最多重试五次
 const LOST = 2.2; // 小怪这么久看不见玩家，就翻过屋顶重新落到玩家附近；不然会卡在楼后面，「还剩 1 个」却找不到
 const RESIDENTS = Object.values(FOLK);
 const SPACE = 78; // 约一个人的高度，避免出场时叠在路人、油桶和同伴身上
@@ -68,7 +69,7 @@ export class StoryFight {
       e.hidden = adv.map.sight(p.x, p.y, e.x, e.y) ? 0 : (e.hidden || 0) + dt;
       if (e.hidden < LOST) continue;
       const spot = this._spot(Math.atan2(e.y - p.y, e.x - p.x), 0, this._taken(e), e.r);
-      if (!spot) continue;
+      if (!spot) { e.hidden = LOST - RETRY; continue; }
       g.vfx.addRing(e.x, e.y, 58, e.color, 4, 0.36);
       Object.assign(e, spot, { vx: 0, vy: 0, safeX: undefined, hidden: 0, state: "idle", stateTimer: WAKE });
       this._land(e);
@@ -109,7 +110,7 @@ export class StoryFight {
     const spots = [];
     for (let i = 0; i < types.length; i++) {
       const spot = this._spot(turn + (i / types.length) * Math.PI * 2, i, occupied, alone ? 26 : 21);
-      if (!spot) { this.wait = 0.2; return; }
+      if (!spot) { this.wait = RETRY; return; }
       spots.push(spot);
       occupied.push(spot);
     }

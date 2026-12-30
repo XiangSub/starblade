@@ -3,6 +3,7 @@ import { StarbladeGame } from "./game.js";
 import { Adventure } from "./world/adventure.js";
 import { TitleProgress } from "./title-progress.js";
 import { startNewEra } from "./new-era.js";
+import { SaveManager } from "./save-manager.js";
 import { TrialGateSystem } from "./world/trial-gate.js";
 import { OpeningSequence } from "./music/opening.js";
 import { WEAPONS, DIFFICULTIES, getWeapon } from "./weapons.js";
@@ -82,7 +83,8 @@ const ui = {
       const exploring = story && !story.fighting;
       const goal = story?.guide?.objective?.title;
       const finishKey = keyLabel(settingsStore.data.keybinds.finisher);
-      const hint = learning ? "练习时街上没有敌人。返回游戏后，按回车可跳过教学。"
+      if (learning) lesson.cancelSkip();
+      const hint = learning ? "练习时街上没有敌人。返回游戏后，长按回车可跳过教学。"
         : game.trial ? "红圈收拢时冲刺，借落雷击杀敌人。坚持 90 秒可获得 4500 分。"
         : exploring ? "" : `擦弹后 1.5 秒内用左键反击。破防后靠近按 ${finishKey} 终结。`;
       setText($("pause-hint"), hint);
@@ -679,7 +681,12 @@ $("btn-daily").addEventListener("click", () => game.startRun(false, true));
 let adventure = null;
 startNewEra();
 new TitleProgress(game, () => adventure);
-$("btn-adventure").addEventListener("click", () => { adventure ??= new Adventure(game); adventure.start(); });
+const saves = new SaveManager(game, () => adventure);
+$("btn-adventure").addEventListener("click", () => {
+  if (!adventure && saves.broken) { saves.open(); return; } // 存档坏了，先选一份
+  adventure ??= new Adventure(game);
+  adventure.start();
+});
 $("btn-start").addEventListener("click", () => game.startRun(false));
 $("btn-sandbox").addEventListener("click", () => game.startRun(true));
 function openArmory() {
@@ -733,7 +740,7 @@ const anyTitleSecondaryOpen = except => {
   for (const id of ["armory-overlay", "records-overlay", "settings-overlay", "upgrade-overlay", "end-overlay", "pause-overlay"]) {
     const el = $(id); if (el && el !== except && !el.classList.contains("hidden")) return true;
   }
-  if (window.__STARBLADE_HUB__?.open) return true;
+  if (saves.isOpen || window.__STARBLADE_HUB__?.open) return true;
   if (document.getElementById("sbtg-overlay")?.classList.contains("open")) return true;
   if (document.getElementById("sbop-overlay")?.classList.contains("open")) return true;
   return false;

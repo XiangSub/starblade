@@ -216,7 +216,7 @@ export const bulletMethods = {
           this.audio.playPickup(false);
           this.vfx.spawnSparks(pk.x, pk.y, 6, "#f5c451");
         } else {
-          if (!this.difficulty.oneHit) p.hp = Math.min(p.maxHp, p.hp + val);
+          p.hp = Math.min(p.maxHp, p.hp + val);
           this.audio.playPickup(true);
           this.vfx.addText(p.x, p.y - 30, `+${val} 生命`, "#1ed760", 16, -54, 0.72);
         }

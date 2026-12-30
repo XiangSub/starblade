@@ -2,6 +2,8 @@
 // 旧分键存档在首次读取时自动迁移；每次写入先轮换上一份有效存档到备份键，主档写坏/读坏自动退回备份。
 // 规范主档：starblade_save；备份：starblade_save_backup；旧分键仅作兼容镜像与迁移来源保留。
 
+import { recoverInterrupted } from "./save-journal.js";
+
 export const UNIFIED_SAVE_KEY = "starblade_save";
 export const UNIFIED_BACKUP_KEY = "starblade_save_backup";
 export const UNIFIED_FORMAT = "starblade-unified-save";
@@ -451,6 +453,7 @@ export class UnifiedSaveStore {
   }
 }
 
+recoverInterrupted(globalThis.localStorage); // 上次有一笔买卖存到一半就关了的话，先退回去再读档
 export const unifiedSave = new UnifiedSaveStore();
 if (typeof window !== "undefined") window.__STARBLADE_UNIFIED_SAVE__ = unifiedSave;
 export default unifiedSave;

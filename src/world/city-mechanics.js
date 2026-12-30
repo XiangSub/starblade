@@ -94,7 +94,7 @@ const SECRET_REWARD_META = {
   hp:    { label: "永久最大生命 +6",         apply: (p, freshClaim) => { p.maxHp += 6; p.hp = freshClaim ? Math.min(p.maxHp, p.hp + 25) : p.maxHp; } },
   dmg:   { label: "永久斩击伤害 +3%",        apply: (p) => { p.dmgMult *= 1.03; } },
   crit:  { label: "永久暴击率 +2%",          apply: (p, freshClaim) => { p.critChance = (p.critChance || 0.14) + 0.02; if (freshClaim) p.energy = Math.min(100, (p.energy || 0) + 35); } },
-  speed: { label: "永久移速 +2% · 星尘 +45✦", apply: (p, freshClaim, g) => { p.speedMult = (p.speedMult || 1) * 1.02; if (freshClaim && g?.meta?.data) { g.meta.data.shards = (g.meta.data.shards || 0) + 45; g.meta.save?.(); } } },
+  speed: { label: "永久移速 +2% · 星尘 +45✦", shards: 45, apply: (p) => { p.speedMult = (p.speedMult || 1) * 1.02; } },
 };
 
 function waterLevel(t) {
@@ -155,13 +155,11 @@ export function createCityMechanics() {
 
     claimSecret(w, sec) {
       if (!sec) return false;
-      w.save.secrets = w.save.secrets || [];
-      if (w.save.secrets.includes(sec.id)) return false;
-      w.save.secrets.push(sec.id);
+      if ((w.save.secrets || []).includes(sec.id)) return false;
       const g = w.game, p = g.player;
       const meta = SECRET_REWARD_META[sec.reward];
-      meta?.apply(p, true, g);
-      w._persist();
+      w.earn(meta?.shards || 0, save => { save.secrets = [...(save.secrets || []), sec.id]; });
+      meta?.apply(p, true);
       const fx = sec.kind === "roof" ? sec.rx : sec.kind === "wall" ? sec.wx : sec.x;
       const fy = sec.kind === "roof" ? sec.ry : sec.kind === "wall" ? sec.wy : sec.y;
       if (sec.kind === "wall") {

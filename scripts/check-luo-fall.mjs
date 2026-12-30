@@ -27,21 +27,40 @@ try {
     (w.guide.skipIntro(), w.lesson.finish()); w.skipAreaEntry(); g.enemies = []; g.bullets = [];
     const step = count => { for (let i = 0; i < count; i++) g._stepPlaying(1 / 120); };
     Object.assign(p, { x: FOLK.luo.x, y: FOLK.luo.y + 60, vx: 0, vy: 0 });
+    const { stepIndex } = await import("/src/world/chapter-ids.js");
+    const line = () => document.getElementById("sbdlg-text").textContent;
+    const oldStep = w.save.ch1Step, startShards = g.meta.data.shards;
+    w.save.ch1Step = stepIndex("luo");
     for (const option of [0,1,2]) {
       w.save.met = false; w.talkAt = 1;
       w.dialogue.openNpc("luo");
       check(!w.save.met, "conversation advanced on opening");
-      w.dialogue.pickOption(option); w.dialogue.close();
+      w.dialogue.pickOption(option);
+      check(line().includes("西南") && line().includes("老陈"), "第一次见阿洛后没有说去哪 " + option);
+      check(document.getElementById("sbdlg-close").textContent.includes("结束对话"), "缺少返回提示");
+      w.dialogue.close();
       check(w.save.met && w.talkAt === -1, "Luo option " + option);
       check(JSON.parse(localStorage.getItem("starblade_adventure_v1")).met, "meeting not saved");
     }
+    check(g.meta.data.shards === startShards + 35 && p.energy === 100, "补给没有到账");
+    w.dialogue.openNpc("luo"); w.dialogue.pickOption(2); w.dialogue.close();
+    check(g.meta.data.shards === startShards + 35, "重复领取了补给");
+    w.save.bought.armor_plate = 1;
+    w.dialogue.openNpc("luo"); w.dialogue.pickOption(0);
+    check(line().includes("灯笼主街"), "已买装备还要重复购买");
+    w.dialogue.close(); delete w.save.bought.armor_plate;
+    for (const [id, goal] of [["smith", "老铁"], ["docks", "仓库"], ["forge_elite", "重甲"]]) {
+      w.save.ch1Step = stepIndex(id);
+      w.dialogue.openNpc("luo"); w.dialogue.pickOption(0);
+      check(line().includes(goal), "阿洛指错路 " + id); w.dialogue.close();
+    }
+    w.save.ch1Step = oldStep;
     // 拿雨钥匙之后再问一次，不能跳过商店直接让人去熔炉。按键跟随重绑。
     const { settingsStore } = await import("/src/settings.js");
     settingsStore.setKeybind("map", "KeyG");
     const oldKeys = w.save.keys;
     w.save.keys = ["harbor"];
     w.dialogue.openNpc("luo");
-    const line = () => document.getElementById("sbdlg-text").textContent;
     check(line().includes("老陈"), "阿洛没有指向商店");
     w.dialogue.pickOption(0);
     check(line().includes("按 G 打开大地图"), "阿洛仍在提示默认地图键");
@@ -52,6 +71,11 @@ try {
     w.trialGate.setProximity("gate");
     check(document.getElementById("sbtg-prompt").textContent.includes("[M]"), "试炼门交互提示没换键");
     w.trialGate.setProximity(null);
+    settingsStore.setKeybind("burst", "KeyV");
+    p.energy = 0;
+    w.dialogue.openNpc("skewer"); w.dialogue.pickOption(0);
+    check(p.energy === 45 && line().includes("按 V") && !line().includes("满格"), "烤串补充量或爆发按键不对");
+    w.dialogue.close();
     settingsStore.resetKeybinds();
     w.save.keys = oldKeys;
     w.save.met = false;

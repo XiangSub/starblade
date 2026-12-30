@@ -84,7 +84,7 @@ try {
     assert.equal(await page.locator("#sbdlg-overlay button:focus").count(), 1);
   }
   await press("Digit1");
-  assert.match(await page.innerText("#sbdlg-text"), /老陈.*按 U/);
+  assert.match(await page.innerText("#sbdlg-text"), /老陈.*\n按 U 打开大地图/);
   await press("KeyI");
   await page.waitForSelector("#sbsq-overlay.open");
   assert.match(await page.innerText("#sbsq-close"), /\[I /);

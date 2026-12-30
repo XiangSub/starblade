@@ -128,14 +128,8 @@ export class WallBreaker {
 
   shatterWall(bw) {
     const w = this.adv, g = this.game;
-    w.save.brokenWalls = w.save.brokenWalls || [];
-    if (w.save.brokenWalls.includes(bw.id)) return false;
-    w.save.brokenWalls.push(bw.id);
-    if (g.meta?.data) {
-      g.meta.data.shards = (g.meta.data.shards || 0) + 30;
-      g.meta.save?.();
-    }
-    w._persist();
+    if ((w.save.brokenWalls || []).includes(bw.id)) return false;
+    w.earn(30, save => { save.brokenWalls = [...(save.brokenWalls || []), bw.id]; });
     const [cx, cy] = wallCenter(bw);
     this._spawnDebris(cx, cy, bw.color);
     g.hitstop = Math.max(g.hitstop || 0, 0.075);

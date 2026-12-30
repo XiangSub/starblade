@@ -51,7 +51,10 @@ try {
       const g = window.__STARBLADE__;
       return [g.world.smithy.rankOf(id), g.meta.data.shards, g.world.smithy.open];
     }, id);
-    await page.keyboard.press("KeyG");
+    if (id === "armor" || id === "parry") {
+      await page.click("#sbdlg-prompt.show");
+      assert.equal(await page.locator("#sbdlg-overlay.open").count(), 0, "点击淬火提示却打开了闲聊");
+    } else await page.keyboard.press("KeyG");
     const choices = page.locator("[data-forge-id]");
     await choices.first().waitFor();
     assert.deepEqual((await choices.allTextContents()).map(s => s.trim()), Array(6).fill("免费淬火"));

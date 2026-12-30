@@ -230,15 +230,13 @@ export class MapPhaseSystem {
       }
       if (changed && this.bountyNodes.every(n => n.done)) {
         const key = `${w.map.id}:${this.phase.id}`;
-        this._ensureSave().phaseBounties[key] = true;
         const rw = this.phase.bountyReward;
+        w.earn(rw?.shards || 0, save => { save.phaseBounties = { ...save.phaseBounties, [key]: true }; });
         if (rw) {
           if (rw.stat === "hp") { p.maxHp += rw.val; p.hp = Math.min(p.maxHp, p.hp + 30); }
           else if (rw.stat === "dmg") p.dmgMult *= rw.val;
-          if (g.meta?.data) { g.meta.data.shards = (g.meta.data.shards || 0) + rw.shards; g.meta.save?.(); }
           g.ui?.showToast?.(`${w.map.name} · ${this.phase.name}悬赏完成!`, rw.text, this.phase.color);
         }
-        w._persist();
       }
     }
   }

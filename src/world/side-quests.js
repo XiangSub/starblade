@@ -379,25 +379,18 @@ export class SideQuestSystem {
     const sq = this._ensureSave();
     if (!q || sq.completed.includes(id)) return false;
     const prevTier = Math.floor(sq.completed.length / 3);
-    sq.completed.push(id);
-    if (sq.activeId === id) {
-      sq.activeId = sq.accepted.find(aid => !sq.completed.includes(aid)) || null;
-    }
+    const completed = [...sq.completed, id], activeId = sq.activeId === id ? sq.accepted.find(aid => !completed.includes(aid)) || null : sq.activeId;
+    this.adv.earn(q.reward, save => { save.sideQuests = { ...save.sideQuests, completed, activeId }; });
     this._clearQuestEnemies();
     this.rt = null;
     const g = this.game, p = g.player;
-    if (g.meta?.data) {
-      g.meta.data.shards = (g.meta.data.shards || 0) + q.reward;
-      g.meta.save?.();
-    }
-    const nextTier = Math.floor(sq.completed.length / 3);
+    const nextTier = Math.floor(completed.length / 3);
     let bonusTxt = `+${q.reward}✦ 星尘`;
     if (nextTier > prevTier) {
       p.maxHp += 6;
       p.hp = Math.min(p.maxHp, p.hp + 25);
       bonusTxt += " · 里程碑永久 +6 最大生命！";
     }
-    this.adv._persist();
     g.audio?.playSynergy?.();
     g.vfx?.addRing?.(p.x, p.y, 190, q.color, 7, 0.5);
     g.ui?.showToast?.(`支线完成：${q.title} (${sq.completed.length}/10)`, bonusTxt, q.color);

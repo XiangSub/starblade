@@ -86,6 +86,7 @@ export class DroneStore {
     const res = unifiedSave.writeSection("companion", this.data, { source: "companion" });
     if (!res.ok) { try { localStorage.setItem(DRONE_SAVE_KEY, JSON.stringify(this.data)); } catch {} }
     for (const fn of this.listeners) fn(this.data);
+    return res.ok;
   }
 
   isUnlocked(id) { return this.data.unlocked.includes(id); }
@@ -103,13 +104,12 @@ export class DroneStore {
     const d = getDrone(id);
     if (!d) return false;
     if (this.isUnlocked(id)) return this.equip(id);
-    if (!meta || meta.data.shards < d.cost) return false;
-    meta.data.shards -= d.cost;
-    meta.save();
-    this.data.unlocked.push(id);
-    this.data.active = id;
-    this.save();
-    return true;
+    const before = this.data;
+    return !!meta?.spend(d.cost, {
+      take: () => { this.data = { ...before, active: id, unlocked: [...before.unlocked, id] }; },
+      giveBack: () => { this.data = before; for (const fn of this.listeners) fn(before); },
+      save: () => this.save(),
+    });
   }
 
   exportData() { return { ...this.data }; }
@@ -245,18 +245,16 @@ export class CompanionController {
           pk.vy += ((dy / dist) * (stats.magnetForce ?? 560) - pk.vy) * Math.min(1, dt * 6);
         }
       }
-      // Periodic +5 HP repair (non-Shura)
-      if (!g.difficulty?.oneHit) {
-        this.healCd -= dt;
-        if (this.healCd <= 0) {
-          this.healCd = stats.healCd ?? 11;
-          if (p.hp < p.maxHp) {
-            const heal = stats.heal ?? 5;
-            p.hp = Math.min(p.maxHp, p.hp + heal);
-            g.vfx.addRing(p.x, p.y, 72, "#1ed760", 4, 0.3);
-            g.vfx.addText(p.x, p.y - 34, `+${heal} 生命`, "#1ed760", 14, -46, 0.7);
-            g.audio.playPickup(true);
-          }
+      // Periodic +5 HP repair
+      this.healCd -= dt;
+      if (this.healCd <= 0) {
+        this.healCd = stats.healCd ?? 11;
+        if (p.hp < p.maxHp) {
+          const heal = stats.heal ?? 5;
+          p.hp = Math.min(p.maxHp, p.hp + heal);
+          g.vfx.addRing(p.x, p.y, 72, "#1ed760", 4, 0.3);
+          g.vfx.addText(p.x, p.y - 34, `+${heal} 生命`, "#1ed760", 14, -46, 0.7);
+          g.audio.playPickup(true);
         }
       }
       // Light emerald pulse defense shot

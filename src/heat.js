@@ -308,7 +308,7 @@ export class AbyssHeatSystem {
 
       const p = g.player;
       const hullRank = this.getRank("fragile_hull");
-      if (hullRank > 0 && !g.difficulty?.oneHit) {
+      if (hullRank > 0) {
         p.maxHp = Math.max(30, Math.round(p.maxHp * (1 - hullRank * 0.15)));
         p.hp = Math.min(p.hp, p.maxHp);
       }
@@ -349,7 +349,7 @@ export class AbyssHeatSystem {
     const onHurt = ({ damage } = {}) => {
       if (!this._isActiveInRun()) return;
       const dmgRank = this.getRank("enemy_dmg");
-      if (dmgRank > 0 && damage > 0 && g.player.hp > 0 && !g.difficulty?.oneHit) {
+      if (dmgRank > 0 && damage > 0 && g.player.hp > 0) {
         const extra = Math.max(1, Math.round(damage * dmgRank * 0.2));
         g.player.hp = Math.max(0, g.player.hp - extra);
       }
@@ -382,10 +382,10 @@ export class AbyssHeatSystem {
     const onClear = ({ stage } = {}) => {
       if (!this._isActiveInRun()) return;
       const healCut = this.getRank("healing_cut");
-      if (healCut > 0 && !g.difficulty?.oneHit) {
+      if (healCut > 0) {
         g.player.hp = Math.max(1, Math.round(g.player.hp - 20 * healCut * 0.35));
       }
-      if (this.getRank("iron_economy") > 0 && !g.difficulty?.oneHit) {
+      if (this.getRank("iron_economy") > 0) {
         g.player.hp = Math.max(1, g.player.hp - 6);
       }
       const heat = this.getTotalHeat();

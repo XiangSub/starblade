@@ -61,6 +61,10 @@ export class StarbladeGame {
       this.ui.showToast?.(`成就解锁：${ach.name}`, `+${ach.reward} 星尘结晶 · ${ach.desc}`, "#f5c451");
       this.ui.syncMeta?.(this.meta);
     };
+    this.meta.onUnsaved = () => {
+      this.ui.syncMeta?.(this.meta);
+      this.ui.showToast?.("没有买成", "存档没有写进去，星尘没有扣。浏览器可能没有空间了", "#ff6b81");
+    };
 
     this.weapon = getWeapon(this.meta.data.selectedWeapon);
     this.difficulty = getDifficulty(this.meta.data.selectedDifficulty);

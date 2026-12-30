@@ -194,7 +194,7 @@ export const hudSyncMethods = {
       hp: this.world?.down > 0 ? 0 : p.hp, maxHp: p.maxHp,
       energy: p.energy,
       level: this.world?.growth?.level ?? 0, levelFrac: this.world?.growth?.progress ?? 0,
-      shieldReady: p.mods.aegis > 0 && p.shieldReady && !this.difficulty.oneHit,
+      shieldReady: p.mods.aegis > 0 && p.shieldReady,
       revivesLeft: p.revivesLeft,
       shards: this.meta.data.shards,
       runShards: this.runShards,

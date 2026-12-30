@@ -394,7 +394,7 @@ export class WeeklyChallenge {
       return;
     }
 
-    if (!g.difficulty?.oneHit) g.player.hp = Math.min(g.player.maxHp, g.player.hp + 25);
+    g.player.hp = Math.min(g.player.maxHp, g.player.hp + 25);
     // Seed upgrade draft deterministically per stage!
     const draftRng = mulberry32(hashSeed(`${this.spec.weekKey}_DRAFT_${this.stageIdx}`));
     withRandom(draftRng, () => {

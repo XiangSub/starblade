@@ -1,12 +1,12 @@
 // 第一次玩：雨港出生点的教学。整座城一只怪都没有，用木人教走、砍、冲刺、弹反，做到了才下一步。
-// 期间别的界面全部收起来，画面上只有一句话。做完或按回车跳过，街上才开始有人
+// 期间别的界面全部收起来，画面上只有一句话。做完或长按回车跳过，街上才开始有人
 import { arrowTouches } from "./strike-targets.js";
 import { ink } from "../combat-art.js";
 import { keyLabel, settingsStore } from "../settings.js";
 
 const TAU = Math.PI * 2, FONT = '"PingFang SC","Microsoft YaHei",sans-serif', INK = "#050817", CYAN = "#38f2ff", RED = "#ff4d5e", GOLD = "#ffd166";
-const RING = { x: 590, y: 1690, r: 46 }, DUMMY = { x: 830, y: 1735, r: 19 };
-const SWING = { rest: 1.15, warn: 1.05 }, REACH = 150, PARRY_GRACE = 0.12, NEXT_DELAY = 0.75, SKIP_GUARD = 1, ROOM = 340; // ROOM：木人周围多远算学招的空地
+const RING = { x: 590, y: 1690, r: 46 }, DUMMY = { x: 930, y: 1720, r: 19 };
+const SWING = { rest: 1.15, warn: 1.05 }, REACH = 150, PARRY_GRACE = 0.12, NEXT_DELAY = 0.75, SKIP_HOLD = 1.2, ROOM = 340; // ROOM：木人周围多远算学招的空地
 
 const label = action => keyLabel(settingsStore.data.keybinds?.[action] || { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", dash: "Space" }[action]);
 const STEPS = [
@@ -63,6 +63,7 @@ export class FirstLesson {
     this.arrows = new WeakMap();
     this.step = 0; this.count = 0; this.wait = 0; this.age = 0; this.clock = 0; this.wobble = 0; this.arm = 0; this.missed = 0;
     this.dashing = false;
+    this.cancelSkip();
     this.dummy = { ...DUMMY };
   }
 
@@ -70,7 +71,8 @@ export class FirstLesson {
     if (!FirstLesson.neededBy(this.adv.save)) return;
     this.adv.save.lesson = "on";
     this.reset();
-    const [x, y] = this.adv.map.street(DUMMY.x, DUMMY.y);
+    // 近战木人退到下一格，穿过光圈后仍能看清。弓的轻蓄回箭要能从光圈命中。
+    const [x, y] = this.adv.map.street(this.game.weapon.id === "bow" ? 830 : DUMMY.x, DUMMY.y);
     this.dummy = { x, y, r: DUMMY.r };
     document.body.classList.add("lesson-on");
   }
@@ -88,8 +90,9 @@ export class FirstLesson {
     this.game.audio.playSynergy();
   }
 
-  // 回车跳过。标题页也是按回车进来的，所以头一秒不认
-  skip() { if (this.active && this.age > SKIP_GUARD) this.finish(); }
+  // 只接受进入练习后新按下的一次长按。松开、失焦或打开菜单都不累计。
+  startSkip() { this.skipHeld = true; this.skipTime = 0; }
+  cancelSkip() { this.skipHeld = false; this.skipTime = 0; }
 
   _score(x, y, color) {
     if (this.wait > 0) return;
@@ -125,8 +128,13 @@ export class FirstLesson {
     this._score(d.x, d.y - 20, CYAN);
   }
 
-  update(dt) {
-    if (!this.active || this.adv.isModalOpen() || this.adv.down > 0 || dt <= 0) return;
+  update(dt, realDt = dt) {
+    if (!this.active) return;
+    if (this.adv.isModalOpen() || this.adv.down > 0) { this.cancelSkip(); return; }
+    if (this.skipHeld && (this.skipTime += realDt) >= SKIP_HOLD) {
+      this.cancelSkip(); this.finish(); return;
+    }
+    if (dt <= 0) return;
     const p = this.game.player, step = STEPS[this.step];
     this.age += dt;
     this.wobble *= Math.exp(-7 * dt);
@@ -262,25 +270,33 @@ export class FirstLesson {
   _instruction() {
     const step = STEPS[this.step], { player, weapon } = this.game;
     const distance = Math.hypot(this.dummy.x - player.x, this.dummy.y - player.y);
-    const move = STEPS[0].keys;
+    const target = step.id === "save" ? this.adv.map.shrines[0] : step.id === "move" ? RING : this.dummy;
+    const dx = target.x - player.x, dy = target.y - player.y;
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    const key = horizontal ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+    const direction = { left: "向左", right: "向右", up: "向上", down: "向下" }[key];
+    const approach = text => ({ keys: [label(key)], text: direction + text, target });
+    if (step.id === "move" && (dx < -RING.r || Math.abs(dy) > 100)) return approach("回到光圈里");
+    if (step.id === "save") return approach("走到绿色存档点");
+    if (step.id === "dash" && distance > 400) return { keys: [label(key), label("dash")], text: direction + "冲刺，回到木人旁", target };
     if (step.id === "slash") {
+      if (distance > 430) return approach("回到木人旁");
       if (weapon.id === "bow") return { keys: ["按住左键"], text: "瞄准木人，松开射箭", target: this.dummy };
       if (distance > weapon.baseRange * player.rangeMult + this.dummy.r + 8)
-        return { keys: move(), text: "靠近木人", target: this.dummy };
+        return approach("靠近木人");
       if (weapon.id === "chainsaw") {
         const dry = player.chainsawState?.outOfFuel;
-        return { keys: [dry ? "左键" : "按住左键"], text: dry ? "挥动锯身敲击木人" : "对准木人，持续锯击" };
+        return { keys: [dry ? "左键" : "按住左键"], target, text: dry ? "挥动锯身敲击木人" : "对准木人，持续锯击" };
       }
       const verb = { gauntlets: "出拳击打", lance: "瞄准并刺向", hammer: "挥锤击打", anchor: "挥锚击打" }[weapon.id] || "攻击";
-      return { keys: step.keys(), text: verb + "木人" };
+      return { keys: step.keys(), target, text: `对准木人，${verb} ${step.need} 次` };
     }
     if (step.id === "parry") {
-      if (distance >= REACH) return { keys: move(), text: "靠近木人，等它出拳", target: this.dummy };
+      if (distance >= REACH) return approach("靠近木人，等它出拳");
       if (this.arm > 0.84) return { keys: this.missed >= 2 ? [label("parry")] : step.keys(), text: "现在弹反" };
       if (this.missed >= 2) return { keys: [label("parry")], text: "也能用键盘弹反，等红圈变金再按" };
     }
-    const target = step.id === "save" ? this.adv.map.shrines[0] : step.id === "move" ? RING : null;
-    return { keys: step.keys(), text: step.text, target };
+    return { keys: step.keys(), text: step.text, target: step.id === "move" ? RING : null };
   }
 
   _pointer(ctx, w, h, target) {
@@ -302,6 +318,11 @@ export class FirstLesson {
     ctx.scale(size, size);
     ink(ctx, "M-13 -8L0 -3L13 -8L0 8Z", color, INK, 2);
     ink(ctx, "M-7 -12L0 -10L7 -12L0 -6Z", "#fff8e5");
+    if (target === this.dummy && visible && top > 65) {
+      ctx.font = `850 16px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeText("木人", 0, -19);
+      ctx.fillStyle = GOLD; ctx.fillText("木人", 0, -19);
+    }
     ctx.restore();
   }
 
@@ -345,8 +366,13 @@ export class FirstLesson {
     }
     ctx.restore();
     ctx.textAlign = "right"; ctx.font = `600 ${14 * k}px ${FONT}`; ctx.fillStyle = "#b0b8ca";
-    const skip = this.age > SKIP_GUARD ? "    回车  跳过教学" : "";
-    ctx.fillText(`${this.step + 1} / ${STEPS.length}${skip}`, w - 26 * k, h - 26 * k);
+    const edge = w - 26 * k, baseline = h - 26 * k;
+    ctx.fillText(`${this.step + 1} / ${STEPS.length}    长按回车跳过教学`, edge, baseline);
+    if (this.skipHeld) {
+      const width = 116 * k;
+      ctx.fillStyle = "#ffffff44"; ctx.fillRect(edge - width, baseline + 13 * k, width, 3 * k);
+      ctx.fillStyle = GOLD; ctx.fillRect(edge - width, baseline + 13 * k, width * this.skipTime / SKIP_HOLD, 3 * k);
+    }
     ctx.restore();
   }
 }
