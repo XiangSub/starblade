@@ -144,7 +144,7 @@ try {
     return { open: !ov.classList.contains("hidden"), controls: ov.querySelectorAll(".controls-grid .ctrl").length, controlsInTitle: !!document.querySelector("#title-overlay .controls-grid") };
   });
   assert.equal(settings.open, true, "设置打不开");
-  assert.equal(settings.controls, 6, "操作说明未收进设置");
+  assert.equal(settings.controls, 7, "操作说明未收进设置");
   assert.equal(settings.controlsInTitle, false, "标题页仍有满屏键位表");
   await page.click("#btn-settings-close");
 

@@ -21,7 +21,7 @@ export const STEPS = {
 };
 
 const HIT = { katana: "砍一刀", scythe: "砍一刀", daggers: "砍一刀", gauntlets: "打一拳", lance: "刺一枪", hammer: "砸一锤", anchor: "砸一锚" };
-export const hitText = id => `对准木人，${HIT[id] || "攻击一次"}`;
+export const hitText = id => "对准木人，" + (HIT[id] || "攻击一次");
 
 const COMBO = {
   katana: "连砍三刀，第三刀最重", daggers: "连按四下，第四下掷出影钉", scythe: "连砍三刀，第三刀转一整圈", lance: "连刺三枪，第三枪最重",

@@ -1,4 +1,4 @@
-// 体力：冲刺和加速跑共用一条。一段体力正好够冲刺一次，段数就是原来的「冲刺次数」，
+// 体力：冲刺和加速跑共用一条。没在打架的时候跑步不扣，方便赶路。一段体力正好够冲刺一次，段数就是原来的「冲刺次数」，
 // 所以旧的加成不用改：多一次冲刺就是多一段，冷却更短就是恢复更快，写 player.dashes 的地方也照样能用
 export const STAMINA = Object.freeze({
   refill: 1.15, // 恢复一段要几秒，再乘角色自己的 dashCdMult
@@ -26,12 +26,15 @@ function isBusy(game) {
   return p.dashTimer > 0 || p.slashSwingTimer > 0 || p.parryActive > 0 || !!p.lowSliding || !!p.frozen || (game.lmbDown && !!game.weapon?.chargePrimary);
 }
 
+// 附近没有盯上玩家的敌人，才算没在打架
+const isCalm = ({ world, enemies }) => (world ? !world.busyNearby : enemies.length === 0);
+
 export function updateStamina(game, dt) {
-  const p = game.player, held = game.keys.has(RUN_KEY);
-  if (!held) p.winded = false; // 没力气以后要松开再按
+  const p = game.player, held = game.keys.has(RUN_KEY), calm = isCalm(game);
+  if (!held || calm) p.winded = false; // 打架时没力气了，要松开再按
   const wants = held && !p.winded && MOVE_KEYS.some(code => game.keys.has(code)) && !isBusy(game);
-  p.sprinting = wants && p.stamina > (p.sprinting ? 0 : STAMINA.start);
-  if (!p.sprinting) {
+  p.sprinting = wants && p.maxDashes > 0 && (calm || p.stamina > (p.sprinting ? 0 : STAMINA.start));
+  if (!p.sprinting || calm) {
     if (p.stamina < p.maxDashes) p.stamina = Math.min(p.maxDashes, p.stamina + dt / (STAMINA.refill * p.dashCdMult));
     return;
   }

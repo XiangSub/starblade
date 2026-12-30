@@ -91,9 +91,9 @@ try {
     rec.note("finisher");
     const triggered = rec.autoActive;
     // 截取期间打出多次斩击，验证闪点吸附鼓点
-    g.events.emit("slash", { player: g.player, weapon: g.weapon });
-    await sleep(90); g.events.emit("slash", { player: g.player, weapon: g.weapon });
-    await sleep(130); g.events.emit("slash", { player: g.player, weapon: g.weapon });
+    g.events.emit("slash", { player: g.player, weapon: g.weapon, radius: 90, attack: { step: 0, isHeavy: false, aim: 0 } });
+    await sleep(90); g.events.emit("slash", { player: g.player, weapon: g.weapon, radius: 90, attack: { step: 0, isHeavy: false, aim: 0 } });
+    await sleep(130); g.events.emit("slash", { player: g.player, weapon: g.weapon, radius: 90, attack: { step: 0, isHeavy: false, aim: 0 } });
     const during = { active: rec.autoActive, frames: rec.autoFrames, vw: rec.verticalCanvas.width, vh: rec.verticalCanvas.height, slashTimes: rec.slashTimes.slice() };
     await sleep(750);
     rec.finishAutoHighlight();
