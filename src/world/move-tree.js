@@ -18,7 +18,7 @@ export const WEAPON_TREES = {
   daggers: [
     { id: "d1", tier: 1, col: 2, req: [],           cost: 45,  icon: "rapid",     name: "疾风连刺",   desc: "双刃基础暴击率 +10%，起手连斩攻速更凌厉。" },
     { id: "d2", tier: 2, col: 1, req: ["d1"],       cost: 75,  icon: "clash",     name: "影刃飞镖",   desc: "连斩末击额外朝前方甩出 2 枚高速紫影飞镖（各 36 伤害）。" },
-    { id: "d3", tier: 2, col: 3, req: ["d1"],       cost: 75,  icon: "heart",     name: "幻影续航",   desc: "击杀敌军立刻回复 1 次冲刺并恢复 +6 生命。" },
+    { id: "d3", tier: 2, col: 3, req: ["d1"],       cost: 75,  icon: "heart",     name: "幻影续航",   desc: "击杀敌军立刻回复 1 段体力并恢复 +6 生命。" },
     { id: "d4", tier: 3, col: 1, req: ["d2"],       cost: 110, icon: "heavy",     name: "暗影穿心",   desc: "末击必定暴击并附加 +40% 处决伤害加成。" },
     { id: "d5", tier: 3, col: 3, req: ["d3"],       cost: 110, icon: "dodge",     name: "折跃影环",   desc: "完美闪避时原地引爆 15 米紫影切割环（60 伤害）。" },
     { id: "d6", tier: 3, col: 2, req: ["d2", "d3"], cost: 145, icon: "nova",      name: "千刃绝影杀", desc: "末击向周围放射 6 枚穿透星影刃弹（各 42 伤害）。" },
@@ -348,7 +348,7 @@ export class WeaponMoveTree {
       if (!this.adv.active && !g.sandbox) return;
       const wid = g.weapon?.id, p = g.player, e = d?.enemy;
       if (wid === "daggers" && this.has("daggers", "d3")) {
-        p.dashes = Math.min(p.maxDashes, p.dashes + 1);
+        p.stamina = Math.min(p.maxDashes, p.stamina + 1);
         p.hp = Math.min(p.maxHp, p.hp + 6);
       }
       if (wid === "scythe" && this.has("scythe", "s1")) {

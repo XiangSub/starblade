@@ -218,13 +218,13 @@ export const WEAPON_DOJO_STEPS = {
     },
     {
       id: "graze", title: "擦弹 · 相位增环",
-      hint: "贴近身边旋转的紫色弹幕，按空格 / Shift 冲刺擦过，触发子弹时间并多获得 1 枚同场光环。",
+      hint: "贴近身边旋转的紫色弹幕，按空格冲刺擦过，触发子弹时间并多获得 1 枚同场光环。",
       goal: () => "冲刺擦弹 1 次",
       setup(c) {
         const p = c.player; c.dojo._clearArena();
         p.chakramMastery ||= { extraRings: 0, catchEmpowered: false, pendingBoost: false, caughtCount: 0, lastDamageMult: 1 };
         p.chakramMastery.extraRings = 0;
-        p.dashes = p.maxDashes; p.dashRecharge = 0; p.slashCd = 0;
+        p.dashes = p.maxDashes; p.slashCd = 0;
         c.state.ok = false; c.state.t = 0; c.state.grazed = false;
       },
       onEvent(c, type) { if (type === "dodge") c.state.grazed = true; },

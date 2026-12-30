@@ -23,7 +23,7 @@ export const MARKET_ITEMS = [
     icon: "nova",
     color: "#38f2ff",
     cost: 30,
-    desc: "立刻将星核充能至满格，并回满全部冲刺次数。",
+    desc: "立刻将星核充能至满格，并回满体力。",
     buy(g) {
       g.player.energy = 100;
       g.player.dashes = g.player.maxDashes;
@@ -81,7 +81,7 @@ export const MARKET_ITEMS = [
     color: "#f5c451",
     cost: 55,
     once: true,
-    desc: "本局攻速 +22%、冲刺上限 +1、暴击率 +18%。",
+    desc: "本局攻速 +22%、体力 +1 段、暴击率 +18%。",
     buy(g) {
       const p = g.player;
       p.atkSpeedMult += 0.22;

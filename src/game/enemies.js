@@ -123,11 +123,11 @@ export const enemyMethods = {
     this.stats.bestStreak = Math.max(this.stats.bestStreak, this.streak);
     if (this.streak % 3 === 0) {
       const canRefill = p.dashes < p.maxDashes;
-      if (canRefill) p.dashes++;
+      if (canRefill) p.stamina = Math.min(p.maxDashes, p.stamina + 1);
       const bonus = Math.min(500, this.streak * 30);
       this.score += bonus;
       this.vfx.addRing(p.x, p.y, 85, "#77ffcf", 3, 0.24);
-      this.vfx.addText(p.x, p.y + 65, canRefill ? "冲刺 +1" : "+" + bonus, "#77ffcf", 16, 38, 0.6);
+      this.vfx.addText(p.x, p.y + 65, canRefill ? "体力 +1 段" : "+" + bonus, "#77ffcf", 16, 38, 0.6);
     }
     if (!this.sandbox) this.meta.addCareerKill(isBarrelKill);
 

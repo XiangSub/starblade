@@ -98,7 +98,7 @@ const ui = {
         : story ? "进度已自动保存，随时可以离开" : `离开或重开将放弃当前试炼进度 · 局内种子 · ${game.seed}`;
       const build = game.player.relics.map(r => r.name + (r.rank > 1 ? " ×" + r.rank : ""));
       $("pause-build").textContent = learning ? `雨港训练 · 第 ${lesson.step + 1} 步`
-        : goal ? `当前目标：${goal}` : build.length ? build.join("  /  ") : "连续击杀间隔不超过 2 秒，每 3 杀补一次冲刺。";
+        : goal ? `当前目标：${goal}` : build.length ? build.join("  /  ") : "连续击杀间隔不超过 2 秒，每 3 杀补一段体力。";
     }
     $("pause-overlay").classList.toggle("hidden", !open);
     if (open) $("btn-resume").focus({ preventScroll: true });
@@ -418,7 +418,7 @@ const ui = {
 
     setText($("combo-count"), s.combo);
     $("streak").classList.toggle("hidden", s.streak < 2);
-    if (s.streak >= 2) setText($("streak"), s.streak + " 连杀  /  " + (3 - s.streak % 3) + " 杀补冲刺");
+    if (s.streak >= 2) setText($("streak"), s.streak + " 连杀  /  " + (3 - s.streak % 3) + " 杀补体力");
     $("combo-timer").style.width = `${(s.comboFrac * 100).toFixed(1)}%`;
     setText($("hud-score"), String(s.score).padStart(6, "0"));
 
@@ -541,9 +541,9 @@ function renderKeybinds() {
     setText(btn, listening ? "按新键…" : key(id));
     btn.setAttribute("aria-label", label + " " + btn.textContent);
   }
-  const instructions = [
+  const instructions = [ // 和 index.html 操作说明里的行一一对应
     ["up", "left", "down", "right"].map(key).join(" "), "左键", "右键 / " + key("parry"),
-    key("dash"), key("burst") + " / " + key("finisher"), "F / " + key("map") + " / " + key("pause"),
+    key("dash"), "按住 " + key("sprint"), key("burst") + " / " + key("finisher"), "F / " + key("map") + " / " + key("pause"),
   ];
   setOverlay.querySelectorAll(".controls-grid kbd").forEach((el, i) => setText(el, instructions[i]));
 }

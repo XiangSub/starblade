@@ -371,9 +371,9 @@ export class GladiatorContractsMode {
       p.maxHp = this._baseMaxHp; p.hp = this._baseMaxHp;
     }
     if (r.noDash) {
-      p.maxDashes = 0; p.dashes = 0; p.dashRecharge = 0;
+      p.maxDashes = 0; p.dashes = 0;
     } else {
-      p.maxDashes = this._baseMaxDashes; p.dashes = this._baseMaxDashes; p.dashRecharge = 0;
+      p.maxDashes = this._baseMaxDashes; p.dashes = this._baseMaxDashes;
     }
     if (r.noUlt) {
       p.energy = 0;
@@ -422,7 +422,7 @@ export class GladiatorContractsMode {
     if ((g.combo || 0) > st.boutMaxCombo) st.boutMaxCombo = g.combo;
 
     // Continuously enforce active restrictions during the bout!
-    if (r.noDash) { p.maxDashes = 0; p.dashes = 0; p.dashRecharge = 0; g.buffers.dash = 0; }
+    if (r.noDash) { p.maxDashes = 0; p.dashes = 0; g.buffers.dash = 0; }
     if (r.noUlt) { p.energy = 0; g.buffers.ult = 0; }
     if (r.oneHp && p.hp > 1) { p.maxHp = 1; p.hp = 1; }
 

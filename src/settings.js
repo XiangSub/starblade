@@ -9,6 +9,7 @@ export const KEY_ACTIONS = Object.freeze([
   { id: "left", label: "向左移动", code: "KeyA" },
   { id: "right", label: "向右移动", code: "KeyD" },
   { id: "dash", label: "冲刺 / 闪避", code: "Space" },
+  { id: "sprint", label: "加速跑（按住）", code: "ShiftLeft" },
   { id: "parry", label: "弹反", code: "KeyE" },
   { id: "finisher", label: "破防终结", code: "KeyX" },
   { id: "burst", label: "星核爆发", code: "KeyQ" },
@@ -68,7 +69,10 @@ function sanitize(raw) {
     for (const a of KEY_ACTIONS) {
       const code = raw.keybinds[a.id];
       if (typeof code === "string" && code && !used.has(code)) { out.keybinds[a.id] = code; used.add(code); }
-      else { out.keybinds[a.id] = a.code; used.add(a.code); }
+      else { // 后来新加的动作，默认键被玩家占了就挑一个空着的
+        const taken = new Set([...used, ...Object.values(raw.keybinds)]), free = [a.code, ...KEY_ACTIONS.map(o => o.code)].find(c => !taken.has(c)) || a.code;
+        out.keybinds[a.id] = free; used.add(free);
+      }
     }
   }
   return out;
@@ -136,15 +140,16 @@ export function actionLabel(action) {
 }
 
 // 任务和机关数据仍用默认键。一次替换，避免交换 G/M 后把同一处提示改两次。
-const HINT_ACTIONS = { G: "interact", M: "map", J: "journal", C: "active", X: "finisher", Q: "burst", 空格: "dash" };
+const HINT_ACTIONS = { G: "interact", M: "map", J: "journal", C: "active", X: "finisher", Q: "burst", 空格: "dash", Shift: "sprint" };
 export function controlHint(text) {
-  return text.replace(/(按住? ?|\[)([GMJCXQ](?![a-zA-Z])|空格)/g,
+  return text.replace(/(按住? ?|\[)([GMJCXQ](?![a-zA-Z])|空格|Shift(?!\+))/g,
     (_, prefix, key) => prefix + actionLabel(HINT_ACTIONS[key]));
 }
 
 // 把玩家实际按下的物理键映射成游戏内部沿用的规范键码；被换走的旧键返回 "__rebound__"（不触发）
 export function remapKey(code) {
   const kb = settingsStore.data.keybinds;
+  if (code === "ShiftRight" && !Object.values(kb).includes(code)) code = "ShiftLeft"; // 左右 Shift 当一个键用
   for (const a of KEY_ACTIONS) if ((kb[a.id] || a.code) === code) return a.code;
   for (const a of KEY_ACTIONS) if (a.code === code && (kb[a.id] || a.code) !== a.code) return "__rebound__";
   return code;

@@ -725,7 +725,7 @@ export const weapons = [
             cm.catchEmpowered = true;
             cm.caughtCount++;
             if (window.__STARBLADE_MASTERY__?.hasVariant?.("chakram", "catch_dash")) {
-              p.dashes = Math.min(p.maxDashes, p.dashes + 1);
+              p.stamina = Math.min(p.maxDashes, p.stamina + 1);
             }
             game.audio?.playParryWhiff?.();
             game.vfx?.addRing?.(p.x, p.y, 82, "#f5c451", 5, 0.26);

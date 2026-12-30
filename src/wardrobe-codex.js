@@ -933,7 +933,8 @@ export class WardrobeCodexUI {
           <div class="sbx-map-list">
             <span><b>左摇杆</b>：全向移动</span><span><b>右摇杆</b>：360° 瞄准</span>
             <span><b>RT / X(□)</b>：兵器连斩</span><span><b>LT / B(○)</b>：弹反劈弹</span>
-            <span><b>A(✕) / RB</b>：残影冲刺</span><span><b>Y(△) / L3</b>：大招/终结</span>
+            <span><b>A(✕) / RB</b>：残影冲刺</span><span><b>Y(△) / R3</b>：大招/终结</span>
+            <span><b>按一下 L3</b>：加速跑</span>
           </div>
           <button type="button" class="sbx-btn" id="sbx-test-rumble" ${pad.connected ? "" : "disabled"}>测试双马达震动</button>
         </div>

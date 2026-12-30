@@ -40,7 +40,7 @@ export const WEAPON_VARIANTS = {
   ],
   chakram: [
     { lv: 2, id: "parry_ring",   name: "弹反增环", desc: "成功弹反同样获得 +1 枚同场相位光环（上限仍为 3）。" },
-    { lv: 4, id: "catch_dash",   name: "接环瞬冲", desc: "亲手接住返回的光环时立刻恢复 1 次冲刺次数。" },
+    { lv: 4, id: "catch_dash",   name: "接环瞬冲", desc: "亲手接住返回的光环时立刻恢复 1 段体力。" },
     { lv: 6, id: "mirror_throw", name: "双环交叉", desc: "接环增幅状态掷环时额外射出一枚反角度副环。" },
     { lv: 8, id: "wall_shards",  name: "相位折射", desc: "回旋刃撞墙折返时向外散射 2 枚追踪青绿星片。" },
     { lv: 10, id: "tether_beam", name: "风暴电弧", desc: "场上同时存在 3 枚光环时周期电击连线附近的敌人。" },

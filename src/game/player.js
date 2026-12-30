@@ -4,6 +4,7 @@ import { dashSilhouette } from "../world/ronin.js";
 import { fxRandom } from "../rng.js";
 import { getWeapon, getDifficulty } from "../weapons.js";
 import { finishTrial } from "../challenges.js";
+import { withStamina, updateStamina, STAMINA } from "./stamina.js";
 import { tryFinisher } from "../finisher.js";
 import { stepPlayerVelocity, ICE_DASH_EXIT_KEEP } from "../ice-inertia.js";
 import { readMoveInput, startLowSlide, stepLowSlideVelocity } from "../low-slide.js";
@@ -36,7 +37,7 @@ export const playerMethods = {
     const maxDashes = 2 + (thrRank >= 2 ? 1 : 0);
     const dashCdMult = thrRank >= 3 ? 0.76 : thrRank >= 1 ? 0.88 : 1.0;
 
-    return {
+    return withStamina({
       x: this.arenaW * 0.5,
       y: this.arenaH * 0.68,
       vx: 0, vy: 0,
@@ -66,8 +67,6 @@ export const playerMethods = {
       parryFrenzyTimer: 0,
       // Dash state
       maxDashes,
-      dashes: maxDashes,
-      dashRecharge: 0,
       dashTimer: 0,
       dashDirX: 0, dashDirY: 0,
       dashCdMult,
@@ -98,7 +97,7 @@ export const playerMethods = {
       pickedCounts: {},
       relics: [],
       scarf,
-    };
+    });
   },
 
   _updatePlayer(dt, realDt) {
@@ -126,15 +125,7 @@ export const playerMethods = {
       this._resolveParryInstant();
     }
 
-    // Dash charge regen
-    if (p.dashes < p.maxDashes) {
-      p.dashRecharge += dt;
-      const need = 1.15 * p.dashCdMult;
-      if (p.dashRecharge >= need) {
-        p.dashRecharge = 0;
-        p.dashes++;
-      }
-    }
+    updateStamina(this, dt);
 
     // Execute buffered combat inputs (priority: Ult > Parry > Dash > Slash)
     if (this.buffers.ult > 0 && this._tryUlt()) this.buffers.ult = 0;
@@ -185,13 +176,13 @@ export const playerMethods = {
         stepLowSlideVelocity(p, ix, iy, dt, !!p.onIceSheet);
       } else {
         const len = Math.hypot(ix, iy);
-        const maxSpd = 340 * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1);
+        const maxSpd = 340 * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.sprinting ? STAMINA.runSpeed : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1);
         const tvx = len ? (ix / len) * maxSpd : 0;
         const tvy = len ? (iy / len) * maxSpd : 0;
         const nv = stepPlayerVelocity(p.vx, p.vy, tvx, tvy, dt, !!p.onIceSheet);
         p.vx = nv.vx;
         p.vy = nv.vy;
-        if (len && !p.onIceSheet && fxRandom() < 0.22) this.vfx.spawnDust(p.x, p.y + 8);
+        if (len && !p.onIceSheet && fxRandom() < (p.sprinting ? 0.5 : 0.22)) this.vfx.spawnDust(p.x, p.y + 8);
       }
     }
 

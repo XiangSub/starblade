@@ -95,8 +95,8 @@ export const upgrades = [
     tag: "机动拉满",
     icon: "sprint",
     epic: false,
-    desc: "冲刺充能上限 +1 且冷却缩短 22%，在弹幕中随意穿梭触发完美擦弹。",
-    stat: "冲刺次数 +1 · 冷却 -22%",
+    desc: "体力多一段，恢复时间缩短 22%，在弹幕中随意穿梭触发完美擦弹。",
+    stat: "体力 +1 段 · 恢复时间 -22%",
     apply(p) { p.maxDashes += 1; p.dashes = p.maxDashes; p.dashCdMult *= 0.78; },
   },
   {
@@ -105,8 +105,8 @@ export const upgrades = [
     tag: "子弹时间",
     icon: "dodge",
     epic: true,
-    desc: "极限擦弹判定放宽 45%，触发慢放时立刻回满全部冲刺并震开周围敌群。",
-    stat: "慢放延长 · 擦弹回满冲刺",
+    desc: "极限擦弹判定放宽 45%，触发慢放时立刻回满体力并震开周围敌群。",
+    stat: "慢放延长 · 擦弹回满体力",
     apply(p) { p.mods.chrono += 1; },
   },
   {

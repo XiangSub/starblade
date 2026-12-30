@@ -668,7 +668,7 @@ export function computeHeroAnim(game, p, t) {
   const prog = isSlash ? clamp(1 - p.slashSwingTimer / Math.max(0.05, st.swingDur || SWING_TIME), 0, 1) : rawProg;
 
   const lunge = isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
-  let leanGoal = 0.14 * run * moveDir;
+  let leanGoal = (p.sprinting ? 0.3 : 0.14) * run * moveDir; // 加速跑时身子压低往前倾
   if (state === "dash") leanGoal = (0.48 - prog * 0.18) * moveDir;
   else if (isSlash) {
     leanGoal = hold.move === "smash"

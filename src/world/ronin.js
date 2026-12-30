@@ -370,10 +370,14 @@ export function drawRonin(g, game, bloom) {
     g.fillStyle = shade;
     g.fillRect(-51, -51, 102, 102);
     g.restore();
+    const grow = p.stamina < p.maxDashes ? 1.45 : 1; // 体力没满时放大一点，用掉多少看得清
     if (pose.state !== "down") for (let i = 0; i < p.maxDashes; i++) {
       g.save();
-      g.translate((i - (p.maxDashes - 1) / 2) * 17, y + 14);
-      ink(g, "M-6 -1L8 -1L5 2H-9Z", i < p.dashes ? "#53faff" : "#52617d", BLACK, 1.3);
+      g.translate((i - (p.maxDashes - 1) / 2) * 17 * grow, y + 13);
+      g.scale(grow, grow);
+      ink(g, "M-6 -1L8 -1L5 2H-9Z", p.winded ? "#8d3244" : "#52617d", BLACK, 1.3);
+      const left = Math.max(0, Math.min(1, (p.stamina ?? p.dashes) - i)); // 一格是一段体力，跑步时慢慢缩短
+      if (left > 0) { g.beginPath(); g.rect(-9, -2, 17 * left, 5); g.clip(); ink(g, "M-6 -1L8 -1L5 2H-9Z", left < 1 ? "#2fb4c8" : "#53faff"); }
       g.restore();
     }
   }

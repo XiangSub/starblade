@@ -19,7 +19,7 @@ export const GEAR_CATALOG = {
     { id: "cloak_indigo",  name: "雨港青披", cost: 0,   color: "#27506e", swatch: "#367ca8", mid: "#16314a", edge: "#0c1b2e", ribbon: "#38f2ff", trait: "雨港标配防雨披风（基础平衡）" },
     { id: "cloak_phantom", name: "幽影夜帷", cost: 65,  color: "#381c59", swatch: "#6d3aa8", mid: "#211036", edge: "#110720", ribbon: "#c084fc", trait: "移动速度 +6%", speedMult: 1.06 },
     { id: "cloak_ember",   name: "熔炉火氅", cost: 85,  color: "#7a2c16", swatch: "#cc5224", mid: "#4d1a0d", edge: "#240a05", ribbon: "#ffd166", trait: "最大生命 +18", hpBonus: 18 },
-    { id: "cloak_frost",   name: "霜海银羽", cost: 105, color: "#7cc8e8", swatch: "#84d2f2", mid: "#3f7fa6", edge: "#1b3f5c", ribbon: "#e8fbff", trait: "冲刺冷却 -14%", dashCdMult: 0.86 },
+    { id: "cloak_frost",   name: "霜海银羽", cost: 105, color: "#7cc8e8", swatch: "#84d2f2", mid: "#3f7fa6", edge: "#1b3f5c", ribbon: "#e8fbff", trait: "体力恢复时间 -14%", dashCdMult: 0.86 },
   ],
   scabbard: [
     { id: "scab_wood",  name: "黑漆木鞘", cost: 0,   color: "#1b2234", swatch: "#475569", stripe: "#8df3ff", tassel: "#ff4d6a", trait: "传统漆木刀鞘（基础平衡）" },

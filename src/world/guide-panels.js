@@ -108,11 +108,13 @@ export function drawControls(c, w, h, alpha) {
   const keys = settingsStore.data.keybinds;
   const move = [keys.up, keys.left, keys.down, keys.right].map(keyLabel).join("");
   const items = [[move, "移动"], ["左键", "挥刃"], ["右键", "弹反"],
-    [keyLabel(keys.dash), "冲刺"], [keyLabel(keys.map), "地图"], [keyLabel(keys.journal), "委托"]];
+    [keyLabel(keys.dash), "冲刺"], [keyLabel(keys.sprint), "加速跑"], [keyLabel(keys.map), "地图"], [keyLabel(keys.journal), "委托"]];
   c.save();
   c.textBaseline = "middle"; c.font = `800 12px ${FONT}`;
   const widths = items.map(([key]) => Math.min(78, Math.ceil(c.measureText(key).width) + 16));
-  const box = widths.reduce((sum, v) => sum + v + 53, 20);
+  c.font = `700 13px ${FONT}`;
+  const words = items.map(([, action]) => c.measureText(action).width);
+  const box = widths.reduce((sum, v, i) => sum + v + words[i] + 26, 20);
   c.translate(w / 2, h - 129);
   const scale = Math.min(1, (w - 550) / box);
   c.scale(Math.max(0.72, scale), Math.max(0.72, scale));
@@ -123,7 +125,7 @@ export function drawControls(c, w, h, alpha) {
   items.forEach(([key, action], i) => {
     x += keycap(c, key, x, 9, CYAN, widths[i]) + 6;
     c.font = `700 13px ${FONT}`; c.fillStyle = PAPER; c.fillText(action, x, 20);
-    x += 47;
+    x += words[i] + 20;
   });
   c.restore();
 }

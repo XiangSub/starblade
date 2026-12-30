@@ -365,7 +365,7 @@ export const combatMethods = {
   _tryDash() {
     const p = this.player;
     if (p.dashes <= 0 || p.dashTimer > 0) return false;
-    p.dashes--;
+    p.stamina -= 1;
     const onIceDash = !!p.onIceSheet;
     p.dashTimer = onIceDash ? 0.18 * ICE_DASH_DISTANCE_MULT : 0.18;
     p.iceDashBoosted = onIceDash;

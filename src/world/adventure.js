@@ -47,6 +47,7 @@ import { dropOldest, keepCopy } from "../save-history.js";
 import { unifiedSave } from "../unified-save.js";
 import { drawTaskDevice, taskStays } from "./task-art.js";
 import { StrikeTargets } from "./strike-targets.js";
+import { TEACH_TIMES } from "./prompt-board.js";
 import { FirstLesson } from "./first-lesson.js";
 import { TEMPLE_DUELS, heroIdentity } from "../portraits.js";
 
@@ -62,6 +63,7 @@ const TOUGH = { lord: 5.6, foe: 1.6, final: 13 }; // 血量倍数，用 scripts/
 const MAPS = new Map([city, ...regions, ...hiddenRegions].map(m => [m.id, m]));
 const LAIR_RANGE = 1100;
 const CROWD_RANGE = 340, crowdLimit = tier => (tier < 1.15 ? 1 : tier < 1.6 ? 2 : 3); // 这么大一片地方最多站几只，越往后越多
+const STROLL_HINT = 3; // 一口气走这么多秒还没跑过，提醒一次可以加速跑
 const QUIET_START = 160; // 教学刚做完时，这么近的地方先不放怪
 const BOSS_SIGHT = 260, FOE_SIGHT = 400; // 首领和小怪多远看得见人
 const ENTER_GAP = 340; // 首领进场时至少离人这么远
@@ -479,6 +481,8 @@ export class Adventure {
     if (this._showControls()) this.wakeHint = Math.max(0, this.wakeHint - realDt * (p.slashSwingTimer > 0 ? 3.2 : 1));
     const zone = map.area(p.x, p.y); if (zone && zone !== this.zone) { this.zone = zone; this._startAreaEntry(zone); }
     this.usage?.tick(realDt);
+    if (p.sprinting && !(this.save.tips?.sprint >= TEACH_TIMES)) this.save.tips = { ...this.save.tips, sprint: TEACH_TIMES }; // 跑过一次就算会了
+    this.strolled = !p.sprinting && Math.hypot(p.vx, p.vy) > 200 && !this.busyNearby ? (this.strolled || 0) + dt : 0;
     this.atmo = getAtmosphere(map.id, this.zone);
     this.view.fightLevel = this.fighting ? 2 : this.busyNearby ? 1 : 0;
     this.view.update(dt, this.atmo.weather); this.card = Math.max(0, this.card - realDt);
@@ -797,6 +801,7 @@ export class Adventure {
   behind(ctx) { this.view.behind(ctx, this.game.time); if (this.map === city) this._drawResidents(ctx, false); }
   above(ctx) {
     this.lesson.drawAbove(ctx);
+    if (this.strolled > STROLL_HINT) this.game.prompts.offer({ kind: "status", text: "按住 Shift 加速跑", x: this.game.player.x, y: this.game.player.y - 84, teach: "sprint" });
     this.view.above(ctx, this.game.time);
     if (this.lesson.first) return; // 教学时不画机关、名牌这些还用不到的东西
     this.map.play?.above?.(this, ctx, this.game.time);

@@ -41,7 +41,7 @@ export const SHOP_STOCK = [
     color: "#c084fc",
     max: 1,
     costs: [110],
-    desc: "冲刺永久多一次，过桥和追人都更从容。",
+    desc: "体力永久多一段：能多冲刺一次，也跑得更久。",
     apply(adv, game) {
       game.player.maxDashes += 1;
       game.player.dashes = game.player.maxDashes;

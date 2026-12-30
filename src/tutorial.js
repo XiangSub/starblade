@@ -36,7 +36,7 @@ export const TUTORIAL_STEPS = [
     title: "步骤 4/5 · 残影擦弹慢放",
     icon: "dodge",
     color: "#c084fc",
-    hint: "炮台发射的红色三角弹幕临近时，按 空格 (Space) 或 Shift 贴身冲刺擦过，触发子弹时间！",
+    hint: "炮台发射的红色三角弹幕临近时，按空格贴身冲刺擦过，触发子弹时间！",
     goalText: s => `擦弹慢放 ${s.stepDodges} / 1`,
   },
   {

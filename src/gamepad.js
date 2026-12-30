@@ -123,6 +123,8 @@ export class GamepadController {
       g.lmbDown = false;
       this.usingGamepadAttack = false;
     }
+    if (this.wasRunning) g.keys.delete("ShiftLeft");
+    this.running = this.wasRunning = false;
   }
 
   _pressed(pad, idx) {
@@ -237,8 +239,14 @@ export class GamepadController {
       g.audio.unlock();
       g.buffers.ult = 0.16; // Y(Triangle)
     }
-    if (this._pressed(pad, 10) || this._pressed(pad, 11)) {
-      // L3 / R3 -> Finisher (X)
+    // L3：按一下开始加速跑，停下来就结束
+    if (this._pressed(pad, 10)) this.running = !this.running;
+    if (!this.usingVirtualMove) this.running = false;
+    if (this.running) g.keys.add("ShiftLeft");
+    else if (this.wasRunning) g.keys.delete("ShiftLeft");
+    this.wasRunning = this.running;
+    if (this._pressed(pad, 11)) {
+      // R3 -> Finisher (X)
       if ("finisher" in g.buffers) g.buffers.finisher = 0.16;
       else window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyX" }));
     }

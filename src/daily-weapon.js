@@ -22,7 +22,7 @@ export const DAILY_WEAPON_RULES = Object.freeze([
   },
   {
     id: "turbo_furnace", name: "涡轮超频", color: "#ffd166", icon: "sprint",
-    desc: "移速 +25%、冲刺冷却 -28%，敌军移速同步提升 +18%。",
+    desc: "移速 +25%、体力恢复时间 -28%，敌军移速同步提升 +18%。",
     applyPlayer(p) { p.speedMult = +(p.speedMult * 1.25).toFixed(4); p.dashCdMult = +(p.dashCdMult * 0.72).toFixed(4); },
     enemyHpMult: 1.0, enemySpdMult: 1.18,
   },

@@ -31,7 +31,7 @@ export const WAGER_CONDITIONS = Object.freeze([
   { id: "no_hit",      name: "无伤赌约",   mult: 0.80, icon: "parry",     color: "#38f2ff", desc: "全程零受击，受到任意伤害立刻判赌约失败。" },
   { id: "boss_frenzy", name: "狂暴双倍压", mult: 0.70, icon: "heavy",     color: "#ff5a36", desc: "首领生命值 +60%，移动与攻击节奏加快 25%。" },
   { id: "speed_45",    name: "45 秒速斩",  mult: 0.65, icon: "sprint",    color: "#ffd166", desc: "必须在 45 秒倒计时结束前斩杀首领。" },
-  { id: "no_dash",     name: "禁冲刺",     mult: 0.55, icon: "clash",     color: "#fb923c", desc: "本场冲刺次数锁定为 0，纯靠走位与弹反周旋。" },
+  { id: "no_dash",     name: "禁冲刺",     mult: 0.55, icon: "clash",     color: "#fb923c", desc: "本场没有体力，不能冲刺也不能加速跑，纯靠走位与弹反周旋。" },
   { id: "parry_3",     name: "三连弹反令", mult: 0.50, icon: "nova",      color: "#38bdf8", desc: "击败首领前必须累计成功弹反至少 3 次。" },
   { id: "combo_30",    name: "三十连斩令", mult: 0.45, icon: "comet",     color: "#4ade80", desc: "本场最高连击数必须达到 30 以上。" },
   { id: "no_ult",      name: "禁奥义",     mult: 0.40, icon: "lightning", color: "#c084fc", desc: "星核能量锁定为 0，禁止释放 Q 终极奥义。" },
@@ -352,7 +352,7 @@ export class BossWagerMode {
     p.vx = 0; p.vy = 0;
     const cs = this.state.condSet;
     if (cs.has("one_hp")) { p.maxHp = 1; p.hp = 1; p.shieldReady = false; p.revivesLeft = 0; }
-    if (cs.has("no_dash")) { p.maxDashes = 0; p.dashes = 0; p.dashRecharge = 0; }
+    if (cs.has("no_dash")) { p.maxDashes = 0; p.dashes = 0; }
     if (cs.has("no_ult")) { p.energy = 0; g.buffers.ult = 0; }
 
     const frenzy = cs.has("boss_frenzy");
@@ -400,7 +400,7 @@ export class BossWagerMode {
     st.elapsed += dt;
     if ((g.combo || 0) > st.maxCombo) st.maxCombo = g.combo;
 
-    if (cs.has("no_dash")) { p.maxDashes = 0; p.dashes = 0; p.dashRecharge = 0; g.buffers.dash = 0; }
+    if (cs.has("no_dash")) { p.maxDashes = 0; p.dashes = 0; g.buffers.dash = 0; }
     if (cs.has("no_ult")) { p.energy = 0; g.buffers.ult = 0; }
     if (cs.has("one_hp") && p.hp > 1) { p.maxHp = 1; p.hp = 1; }
 

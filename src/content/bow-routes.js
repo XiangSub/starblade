@@ -9,7 +9,7 @@ export const BOW_ROUTES = Object.freeze([
   },
   {
     id: "skirmish", name: "游射", tag: "改『松手放箭』", color: "#7ff2ff",
-    desc: "每次松手放箭都会自动向瞄准反方向后撤滑步 8.4 米（短暂无敌），并立刻刷新一次冲刺。",
+    desc: "每次松手放箭都会自动向瞄准反方向后撤滑步 8.4 米（短暂无敌），并立刻回满体力。",
   },
   {
     id: "trapper", name: "陷阱", tag: "改『插箭』", color: "#a5f3ff",
@@ -177,9 +177,9 @@ const skirmishSteps = [
     },
   },
   {
-    id: "skirmish-3", title: "游射 · 刷新冲刺",
-    hint: "本轮冲刺次数已清零：左键松手放箭，游射路线会立刻把冲刺次数补满。",
-    goal: () => "放箭后冲刺次数回满",
+    id: "skirmish-3", title: "游射 · 回满体力",
+    hint: "本轮体力已清零：左键松手放箭，游射路线会立刻把体力补满。",
+    goal: () => "放箭后体力回满",
     setup(c) { resetCtx(c); c.player.dashes = 0; },
     onEvent(c, type, d) {
       if (type === "bow:shot" && d.weapon?.id === "bow" && d.shot?.route === "skirmish" && c.player.maxDashes > 0 && c.player.dashes >= c.player.maxDashes) c.state.ok = true;

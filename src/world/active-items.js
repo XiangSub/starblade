@@ -13,7 +13,7 @@ export const ACTIVE_ITEMS = [
   { id: "med_stim",       name: "纳米医疗针",   icon: "heart",     color: "#5ef2c2", cost: 30, max: 5, cd: 2.8, desc: "立刻回复 55% 最大生命（至少 +55）并附带 0.5 秒无敌护膜。" },
   { id: "emp_grenade",    name: "超频电磁雷",  icon: "lightning", color: "#f5c451", cost: 35, max: 5, cd: 4.8, desc: "26 米内释放电磁脉冲：清敌弹、麻痹 2.4 秒并造成 75 破韧伤。" },
   { id: "cryo_mine",      name: "液氮霜冻雷",   icon: "frost",     color: "#9be8ff", cost: 30, max: 5, cd: 4.0, desc: "脚下布设液氮冰雷，触发 19 米冰爆（110 伤害 + 冻结缓速）。" },
-  { id: "overdrive_cell", name: "星核过载电池", icon: "comet",     color: "#ff5fa2", cost: 40, max: 4, cd: 5.5, desc: "瞬间补充 +55 能量、补满冲刺，并进入 5 秒狂热攻速状态。" },
+  { id: "overdrive_cell", name: "星核过载电池", icon: "comet",     color: "#ff5fa2", cost: 40, max: 4, cd: 5.5, desc: "瞬间补充 +55 能量、补满体力，并进入 5 秒狂热攻速状态。" },
   { id: "cluster_bomb",   name: "热熔集束炸弹", icon: "bomb",      color: "#ff7a2e", cost: 35, max: 5, cd: 4.2, desc: "朝瞄准方向抛掷集束爆弹，0.45 秒后炸出 145 伤害与强力击退。" },
   { id: "aegis_capsule",  name: "光盾护膜胶囊", icon: "parry",     color: "#ffd166", cost: 40, max: 4, cd: 6.5, desc: "展开 2.2 秒绝对光盾并立刻将周围 18 米内的敌弹震反为金色反击弹。" },
 ];

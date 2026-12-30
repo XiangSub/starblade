@@ -135,7 +135,6 @@ export class SupplyDropManager {
     if (this.infDashTimer > 0) {
       this.infDashTimer = Math.max(0, this.infDashTimer - dt);
       g.player.dashes = g.player.maxDashes;
-      g.player.dashRecharge = 0;
     }
 
     // Periodically drop an orbital supply pod during active battles!

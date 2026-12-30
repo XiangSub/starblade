@@ -18,7 +18,7 @@ export const hudSyncMethods = {
       const supplies = [
         { id: "power", name: "刃芯调校", icon: "blade", stat: "伤害倍率 +0.1",
           desc: "提升本局后续攻击伤害。", apply: p => { p.dmgMult += 0.1; } },
-        { id: "charge", name: "高能补给", icon: "nova", stat: "星核与冲刺回满",
+        { id: "charge", name: "高能补给", icon: "nova", stat: "星核与体力回满",
           desc: "下场战斗可立即释放星核爆发。", apply: p => { p.energy = 100; p.dashes = p.maxDashes; } },
         { id: "speed", name: "脉冲加速", icon: "rapid", stat: "攻速倍率 +0.08",
           desc: "缩短本局武器攻击间隔。", apply: p => { p.atkSpeedMult += 0.08; } },
@@ -206,7 +206,7 @@ export const hudSyncMethods = {
       score: this._totalScore(), streak: this.streak,
       parryCdFrac: p.parryCd / 0.54,
       dashCharges: p.dashes, maxDashes: p.maxDashes,
-      dashCdFrac: p.dashes < p.maxDashes ? 1 - p.dashRecharge / (1.15 * p.dashCdMult) : 0,
+      dashCdFrac: p.stamina < p.maxDashes ? 1 - (p.stamina % 1) : 0,
       ultReady: p.energy >= 100,
       playerHurt: p.hitFlash > 0,
       slashActive: p.slashSwingTimer > 0,

@@ -14,7 +14,8 @@ const EDGE = 18;
 const CORNER = { w: 388, h: 316 }; // 左上角的血条和任务卡
 const MAP_CORNER = { w: 290, h: 215 }; // 右下角的小地图
 const HINT_BAR = 140; // 最下面一行按键说明
-const TEACH_TIMES = 5, TEACH_GAP = 4; // 教学类的话说过几次就够了；几秒内反复冒出来只算一次
+export const TEACH_TIMES = 5; // 教学类的话说过几次就够了；已经会做的，冒险里直接记成这么多次
+const TEACH_GAP = 4; // 几秒内反复冒出来只算一次
 
 const inFight = game => game.enemies.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - game.player.x, e.y - game.player.y) < FIGHT_RANGE);
 const isCovered = game => game.duelIntro?.active || game.world?.lesson?.active || game.world?.mapOpen || game.world?.isModalOpen?.() || game.world?.down > 0;
