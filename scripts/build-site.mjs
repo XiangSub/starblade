@@ -54,10 +54,12 @@ function addGame(source, out, commit, privateKey) {
 // Builds from before the move to Cloudflare carry no build number and still look for updates on GitHub.
 function newestInstaller(releases, { platform, arch }, publicKey) {
   const found = fs.existsSync(releases) ? fs.readdirSync(releases) : [];
-  return found.map(name => path.join(releases, name, manifestName(platform, arch))).filter(file => fs.existsSync(file + ".sig"))
-    .map(file => ({ file, manifest: readSigned(fs.readFileSync(file), fs.readFileSync(file + ".sig", "utf8"), publicKey) }))
+  const newest = found.map(name => path.join(releases, name, manifestName(platform, arch))).filter(file => fs.existsSync(file + ".sig"))
+    .map(file => ({ file, manifest: JSON.parse(fs.readFileSync(file, "utf8")) }))
     .filter(r => Number.isSafeInteger(r.manifest.build))
     .reduce((best, r) => best && !newer(r.manifest.version, best.manifest.version) ? best : r, null);
+  // Only the one about to go out has to carry our signature: check-windows-update.mjs leaves old test versions here.
+  return newest && { file: newest.file, manifest: readSigned(fs.readFileSync(newest.file), fs.readFileSync(newest.file + ".sig", "utf8"), publicKey) };
 }
 
 function addInstaller(out, name, release) {

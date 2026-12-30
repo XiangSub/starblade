@@ -6,8 +6,8 @@ import { ensureMasteryState, getActiveHammerRoute, scheduleQuakeAftershocks, per
 
 export const HAMMER_CONFIG = Object.freeze({
   comboLen: 2,
-  baseDmg: 52,
-  heavyDmg: 94,
+  baseDmg: 38, // 52 时打首领比太刀快一倍多，见 docs/PACING.md
+  heavyDmg: 68,
   baseRange: 112,
   heavyRange: 138,
   baseArc: 2.15,
@@ -30,7 +30,7 @@ export const HAMMER_CONFIG = Object.freeze({
   forgeBeatMin: 0.44,
   forgeBeatMax: 1.25,
   forgeBeat2DmgMult: 1.25,
-  forgeShatterBonusDmg: 92,
+  forgeShatterBonusDmg: 66,
   forgeShatterDuration: 8.0,
   forgeShatterVulnMult: 1.35,
 });

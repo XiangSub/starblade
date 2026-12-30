@@ -26,17 +26,18 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "starblade-site-"));
 const out = path.join(tmp, "site"), releases = path.join(tmp, "release");
 const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
 const key = publicKey.export({ type: "spki", format: "pem" });
+const stranger = crypto.generateKeyPairSync("ed25519").privateKey;
 const feed = "https://ensis.test/";
 let site, files;
 
-function installer(version, platform, arch, file, bytes, extra = { build: 1000 }) {
+function installer(version, platform, arch, file, bytes, extra = { build: 1000 }, signer = privateKey) {
   const data = crypto.randomBytes(bytes), dir = path.join(releases, "v" + version);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, file), data);
   writeSigned(path.join(dir, manifestName(platform, arch)), {
     app: appId, platform, arch, version, file, size: data.length,
     sha512: crypto.createHash("sha512").update(data).digest("base64"), revision: "f".repeat(40), ...extra,
-  }, privateKey);
+  }, signer);
   return data;
 }
 
@@ -58,6 +59,7 @@ async function pages(input, init) {
 
 before(async () => {
   installer("1.0.0", "win32", "x64", "STARBLADE-Setup-1.0.0-win-x64.exe", 1000, {}); // from the GitHub days: no build number
+  installer("2.0.2", "win32", "x64", "STARBLADE-Setup-2.0.2-win-x64.exe", 1000, { build: 1000 }, stranger); // left by check-windows-update.mjs, signed with its own key
   installer("8.9.0", "win32", "x64", "STARBLADE-Setup-8.9.0-win-x64.exe", 1000);
   installer("8.10.0", "win32", "x64", "STARBLADE-Setup-8.10.0-win-x64.exe", 45 * 1024 * 1024 + 7);
   installer("8.10.0", "darwin", "arm64", "STARBLADE-8.10.0-mac-arm64.zip", 26 * 1024 * 1024);
@@ -162,4 +164,6 @@ test("Problems stop the build instead of reaching players", async () => {
   fs.writeFileSync(file, good.subarray(1));
   await assert.rejects(buildSite(options), /does not match its manifest/);
   fs.writeFileSync(file, good);
+  installer("8.11.0", "win32", "x64", "STARBLADE-Setup-8.11.0-win-x64.exe", 1000, { build: 1000 }, stranger);
+  await assert.rejects(buildSite(options), /Bad update signature/);
 });
