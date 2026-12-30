@@ -6,7 +6,7 @@ const timeLeft = e => e.isBoss ? e.staggerTimer : e.stunTimer;
 const broken = e => e.breakDuration > 0 && timeLeft(e) > 0;
 
 export function hitGuard(game, e, kind) {
-  if ((!e.elite && !e.isBoss) || e.hp <= 0 || broken(e)) return;
+  if ((!e.elite && !e.isBoss) || e.hp <= 0 || broken(e) || game.finale?.active) return;
   const parried = kind === "parry";
   const loss = parried ? guardLimit(e) : kind === "light" ? 1 : 3;
   e.guard = (e.guard ?? guardLimit(e)) - loss;

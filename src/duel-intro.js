@@ -69,7 +69,7 @@ export class DuelIntro {
     window.addEventListener("pointerdown", () => { if (this.active) this.skip(); }, true);
   }
   showOpponent(opponent, opts = {}) {
-    if (!opponent || !this.el) return;
+    if (!opponent || !this.el || this.game?.finale?.active) return; // 一照面就打死了，直接看斩杀
     if (this.game?.world?.isModalOpen?.() || document.querySelector(".overlay:not(.hidden)")) return;
     document.getElementById("stage-banner")?.classList.add("hidden");
     const hero = heroIdentity(this.game);

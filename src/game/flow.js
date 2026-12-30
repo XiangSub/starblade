@@ -498,11 +498,15 @@ export const flowMethods = {
   },
 
   _stepPlaying(realDt) {
+    if (this.finale.active) { this.finale.step(realDt); return; } // 首领斩杀时别的都停着
     this.time += realDt;
-    const dt = this.events.emit("before:step", { dt: realDt }).dt;
-    const frozen = this.hitstop > 0;
-    this._simulate(dt);
-    this.events.emit("step", { realDt, dt: frozen ? 0 : dt * this.timeScale });
+    this.simulating = true;
+    try {
+      const dt = this.events.emit("before:step", { dt: realDt }).dt;
+      const frozen = this.hitstop > 0;
+      this._simulate(dt);
+      this.events.emit("step", { realDt, dt: frozen ? 0 : dt * this.timeScale });
+    } finally { this.simulating = false; }
   },
 
   _simulate(realDt) {

@@ -554,6 +554,7 @@ body.hud-minimal .stage-pill #hud-wave,
 body.hud-minimal #sbx-style-feed,
 body.hud-minimal #sbx-streak-banner,
 body.hud-minimal #hud-mask-pill { display:none !important; }
+body.finale-on :is(#hud, #boss-hud, #stage-banner, .sbact-hud, .sbmkt-prompt, .sbdlg-prompt, .sbtg-prompt),
 body.duel-intro-on #boss-hud,
 body.duel-intro-on #stage-banner,
 body.duel-intro-on .sbmkt-prompt,

@@ -353,12 +353,13 @@ function drawBody(g, game, anim, bloom) {
   g.restore();
 }
 
-export function drawRonin(g, game, bloom) {
+// ground：连脚下的影子和体力格一起画。剪影里不要
+export function drawRonin(g, game, bloom, ground = !bloom) {
   const p = game.player, anim = computeHeroAnim(game, p, game.time);
   const { pose } = anim;
   g.save();
   g.translate(p.x + pose.offsetX, p.y + pose.offsetY);
-  if (!bloom) {
+  if (ground) {
     const y = 25;
     g.save();
     g.translate(0, y);

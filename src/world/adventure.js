@@ -924,6 +924,7 @@ export class Adventure {
 
   screen(ctx, w, h) {
     const g = this.game, t = g.time, map = this.map; ctx.save(); ctx.textBaseline = "middle"; drawTimeOfDay(ctx, w, h, this.atmo?.time || "night"); this.phases.drawScreenAtmosphere(ctx, w, h, t); map.play?.screen?.(this, ctx, w, h);
+    if (g.finale.active) { ctx.restore(); return; } // 斩杀首领时只留画面，不画界面
     if (this.lesson.active) this.lesson.drawScreen(ctx, w, h);
     if (!this.mapOpen && !g.duelIntro?.active && !this.guide.introActive && !this.lesson.active) {
       // The compact HUD has no skill bar. Leave the first waypoint visible at 720p.

@@ -28,6 +28,8 @@ export const renderWorldMethods = {
       return;
     }
 
+    if (this.finale.cutting) { this.finale.draw(ctx, w, h); ctx.restore(); return; }
+
     // The city already paints an opaque abyss. Only clear the edges under shake.
     if (this.world) {
       ctx.fillStyle = "#060818";
@@ -100,8 +102,10 @@ export const renderWorldMethods = {
     ctx.save();
     applyCam(ctx);
     this.vfx.drawTexts(ctx);
-    drawGuard(this, ctx);
-    this.events.emit("draw:overlay", { ctx });
+    if (!this.finale.active) {
+      drawGuard(this, ctx);
+      this.events.emit("draw:overlay", { ctx });
+    }
     this.prompts.draw(ctx, this);
     ctx.restore();
 
@@ -119,7 +123,7 @@ export const renderWorldMethods = {
       ctx.restore();
     }
     this.world?.screen(ctx, w, h);
-    if (this.mode === "playing") drawEdgeAlerts(ctx, w, h, this, this.time);
+    if (this.mode === "playing" && !this.finale.active) drawEdgeAlerts(ctx, w, h, this, this.time);
     ctx.restore();
   },
 

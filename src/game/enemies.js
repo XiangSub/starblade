@@ -13,6 +13,7 @@ export const enemyMethods = {
     const bossStaggerMult = e.isBoss && e.staggerTimer > 0 ? 2.5 : 1;
     const thermalProc = p.synergies.has("thermal_shatter") && e.chillTimer > 0 && (triggerChains || e.burnTimer > 0);
     const finalDmg = traitDamage(this, e, Math.round(dmg * bossStaggerMult * (thermalProc ? 1.85 : 1)));
+    if (e.hp <= finalDmg && this.finale.begin(e, () => this.damageEnemy(e, dmg, isCrit, kbX, kbY, triggerChains, isBarrelKill, cause))) return;
     e.hp -= finalDmg;
     this.events.emit("hit", { enemy: e, damage: finalDmg, isCrit, isBarrelKill, cause });
     e.hitFlash = 0.11;
