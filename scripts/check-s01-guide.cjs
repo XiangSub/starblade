@@ -103,7 +103,7 @@ let browser;
     const chartUsesGuide = w._chart.toString().includes("drawGuideMarker") && (await (await fetch("/src/world/map-screen.js")).text()).includes("GUIDE_LEGEND");
     const screenUsesGuide = w.screen.toString().includes("guide.drawScreen") && !w.screen.toString().includes("story.drawScreen");
     // 支线、街头事件只能是主目标下面的一行小字，打首领时收起来
-    const boss = { isBoss: true, alert: true, hp: 1, x: p.x, y: p.y }; w.streetEvents.active = { def: { id: "x", name: "街头", desc: "" }, kind: "duel", nodes: [], color: "#c084fc" };
+    const boss = { isBoss: true, alert: true, hp: 1, x: p.x, y: p.y }; w.streetEvents.active = { def: { id: "x", name: "街头", desc: "" }, kind: "duel", foes: [], color: "#c084fc" };
     const sideLine = { shown: !!w.sideQuests.secondLine, below: w.sideQuests.drawScreen.toString().includes("cardBottom") }; g.enemies.push(boss); sideLine.inBossFight = !!w.sideQuests.secondLine; g.enemies.pop(); w.streetEvents.active = null;
     const streetCardGone = !w.streetEvents.drawScreen.toString().includes("街头事件 ·");
     const tutorial = await import("/src/tutorial.js");
