@@ -1,5 +1,7 @@
 // V0011: Katana Iaijutsu (太刀居合) — Sheath after 0.6s idle -> +60% Range Draw Slash, Guaranteed Crit on Just-Frame Glint!
 // V0012: Katana Lingering Blade (太刀留刃) — Hold attack on 3rd combo hit -> outbound slice, 1.2s stationary spin, then recall slice!
+import { drawSpinBlade } from "../slash-art.js";
+import { heatedColor } from "../weapon-heat-tint.js";
 
 function getIaiState(p) {
   if (!p.iaijutsu) {
@@ -61,44 +63,11 @@ function ensureKatanaHooks(game) {
     const blades = p.lingerBlades;
     if (!blades || !blades.length) return;
     for (const b of blades) {
+      const color = heatedColor(b.phase === "return" ? "#f5c451" : "#38f2ff", game.vfx.heat);
       ctx.save();
-      if (b.phase === "return") {
-        ctx.strokeStyle = isBloom ? "rgba(245,196,81,0.45)" : "rgba(245,196,81,0.32)";
-        ctx.lineWidth = isBloom ? 4 : 1.8;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
       ctx.translate(b.x, b.y);
       ctx.rotate(b.spin);
-
-      // Outer glowing vortex ring
-      ctx.strokeStyle = b.phase === "return" ? "#f5c451" : "#38f2ff";
-      ctx.lineWidth = isBloom ? 10 : 4.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, b.r * 0.85, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Twin opposing crescent blades
-      for (let k = 0; k < 2; k++) {
-        ctx.save();
-        ctx.rotate(k * Math.PI);
-        ctx.strokeStyle = k === 0 ? "#38f2ff" : "#f5c451";
-        ctx.lineWidth = isBloom ? 12 : 5.5;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.arc(0, 0, b.r, -0.85, 0.85);
-        ctx.stroke();
-        if (!isBloom) {
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 2.2;
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
+      drawSpinBlade(ctx, b.r, color, isBloom);
       ctx.restore();
     }
   });
@@ -124,7 +93,6 @@ function updateLingerBlades(game, dt) {
         b.phase = "spin";
         b.spinTimer = 1.2; // Exact V0012 spec: spin stationary for 1.2 seconds!
         b.tickCd = 0.22;
-        game.vfx?.addRing?.(b.x, b.y, b.r * 1.4, "#38f2ff", 5, 0.22);
       } else {
         b.x += (dx / dist) * step;
         b.y += (dy / dist) * step;
@@ -157,7 +125,6 @@ function updateLingerBlades(game, dt) {
       if (b.spinTimer <= 0) {
         b.phase = "return";
         game.audio?.playDash?.(true);
-        game.vfx?.addRing?.(b.x, b.y, b.r * 1.5, "#f5c451", 5, 0.24);
       }
     } else if (b.phase === "return") {
       const dx = p.x - b.x;

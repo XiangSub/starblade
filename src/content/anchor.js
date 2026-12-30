@@ -1,6 +1,7 @@
 // V0111 霜鲸锚基础：三段链锚「抡、甩、砸」，链条放得越长伤害越高；V0115 三条精通路线（重锤/渔网/摆荡）。
 import { anchorRouteStore } from "./anchor-routes.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
+import { METER, slantBar } from "../weapon-heat-tint.js";
 const TAU = Math.PI * 2;
 const ANCHOR_STEPS = ["抡", "甩", "砸"];
 
@@ -336,11 +337,10 @@ function ensureAnchorHooks(game) {
       WEAPON_ART.anchor(ctx, game.time || 0, "#7dd3fc");
       ctx.restore();
       if (!isBloom) {
-        const left = Math.max(0, pl.t);
-        ctx.fillStyle = "rgba(6,12,22,0.72)"; ctx.fillRect(pl.x - 44, pl.y - rr - 20, 88, 8);
-        ctx.fillStyle = "#7dd3fc"; ctx.fillRect(pl.x - 44, pl.y - rr - 20, 88 * Math.min(1, left / pl.max), 8);
-        ctx.font = "900 11px -apple-system, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#e0f2fe";
-        ctx.fillText(`下锚 ${left.toFixed(1)} 秒`, pl.x, pl.y - rr - 8);
+        // 还剩多久收锚：和脚下的热度条同一套斜角细条
+        const x = pl.x - METER.w / 2, y = pl.y - rr - 18;
+        slantBar(ctx, x, y, 0, METER.w, 1.6, "rgba(5,8,18,0.82)");
+        slantBar(ctx, x, y, 0, METER.w * Math.max(0, Math.min(1, pl.t / pl.max)), 0, "#7dd3fc");
       }
       ctx.restore();
     }

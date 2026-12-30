@@ -8,12 +8,22 @@ const COOL = { slow: 0.16, fast: 0.24 }; // 每秒凉多少，越热凉得越快
 export const HOT = 0.66;    // 到这里就算打热了
 export const HOT_DAMAGE = 1.1;
 const EMBER = "#ff3a22";
-const METER = { w: 52, h: 5, drop: 44, underFuel: 74, slant: 3, visibleFrom: 0.05, solidFrom: 0.15 }; // 在脚下的冲刺格下面；链锯那里先让给油量
+export const METER = { w: 52, h: 5, drop: 44, underFuel: 54, slant: 3, visibleFrom: 0.05, solidFrom: 0.15 }; // 在脚下的冲刺格下面；链锯那里先让给油量
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
 
 // 主角的刀光、枪线、箭用这个取颜色：平时是兵器自己的颜色，打热了变红
 export const heatedColor = (color, temp = 0) => (temp >= HOT ? EMBER : color);
+
+// 脚下的斜角细条，热度和链锯的油量共用。from、to 是从左边算起的长度，grow 是往外多画多少
+export function slantBar(ctx, x, y, from, to, grow, color) {
+  const { h, slant } = METER;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + from + slant - grow, y - grow); ctx.lineTo(x + to + slant + grow, y - grow);
+  ctx.lineTo(x + to + grow, y + h + grow); ctx.lineTo(x + from - grow, y + h + grow);
+  ctx.closePath(); ctx.fill();
+}
 
 export class WeaponHeatTintMode {
   constructor(game) {
@@ -68,14 +78,8 @@ export class WeaponHeatTintMode {
   drawMeter(ctx) {
     const { temp, game: g } = this, p = g.player;
     if (temp < METER.visibleFrom || g.world.down > 0) return;
-    const { w, h, slant } = METER, x = p.x - w / 2, y = p.y + (g.weapon.id === "chainsaw" ? METER.underFuel : METER.drop);
-    const bar = (from, to, grow, color) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(x + from + slant - grow, y - grow); ctx.lineTo(x + to + slant + grow, y - grow);
-      ctx.lineTo(x + to + grow, y + h + grow); ctx.lineTo(x + from - grow, y + h + grow);
-      ctx.closePath(); ctx.fill();
-    };
+    const { w } = METER, x = p.x - w / 2, y = p.y + (g.weapon.id === "chainsaw" ? METER.underFuel : METER.drop);
+    const bar = (from, to, grow, color) => slantBar(ctx, x, y, from, to, grow, color);
     ctx.save();
     ctx.globalAlpha = Math.min(1, temp / METER.solidFrom);
     bar(0, w, 1.6, "rgba(5,8,18,0.82)");

@@ -1,6 +1,7 @@
 import { random, fxRandom } from "./rng.js";
 import { remapKey } from "./settings.js";
 import { isReady } from "./world/pacing.js";
+import { nameplate } from "./world/landmark-art.js";
 // Mid-Run Orbital Supply Drop Pods (Touch or Press [G] to Claim Tactical Buffs & Jackpots!)
 
 const SUPPLY_TYPES = [
@@ -220,21 +221,9 @@ export class SupplyDropManager {
         ctx.beginPath(); ctx.arc(0, 0, 5.8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath(); ctx.arc(-1.6, -1.6, 2.2, 0, Math.PI * 2); ctx.fill();
-
-        // Crisp dark-ink pill label (touch-pickup — no misleading [G] prompt!)
-        const tag = `✦ ${pod.type.name}`;
-        ctx.font = '900 11px "PingFang SC","Microsoft YaHei",sans-serif';
-        const tw = ctx.measureText(tag).width;
-        const py = -pod.r - 17;
-        ctx.fillStyle = "rgba(6,10,22,0.88)";
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.roundRect(-tw / 2 - 8, py - 10, tw + 16, 20, 999); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#eef7ff";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(tag, 0, py);
       }
       ctx.restore();
+      if (!isBloom) nameplate(ctx, g, pod.type.name, pod.x, pod.y - pod.r - 17, col);
     }
   }
 }

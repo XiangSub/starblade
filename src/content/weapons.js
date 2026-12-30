@@ -94,6 +94,12 @@ function ensureWeaponMasteryHooks(game) {
     player.gauntletFury = { ki: 0, maxKi: 10, decayTimer: 0, waves: [], detonations: 0, inWaveDmg: false };
   });
 
+  // 影钉只有双匕能用：换了兵器就收走，不然标记一直挂在敌人身上，还写着按左键瞬杀
+  game.events.on("step", () => {
+    const pin = game.player?.shadowPin;
+    if (pin && game.weapon?.id !== "daggers") Object.assign(pin, { proj: null, pinned: null, timer: 0 });
+  });
+
   // V0017: Gauntlets accumulate 1 Fist Ki per consecutive hit; at 10 Ki detonate Bulldozer Shockwave!
   game.events.on("hit", ({ isBarrelKill }) => {
     if (isBarrelKill || game.weapon?.id !== "gauntlets" || !game.player) return;
@@ -196,13 +202,7 @@ function ensureWeaponMasteryHooks(game) {
       ctx.moveTo(-r - 5, 0); ctx.lineTo(r + 5, 0);
       ctx.moveTo(0, -r - 5); ctx.lineTo(0, r + 5);
       ctx.stroke();
-      if (!isBloom) {
-        ctx.rotate(-game.time * 4.5);
-        ctx.font = "900 11px -apple-system, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#e9d5ff";
-        ctx.fillText("影钉 · 左键瞬杀", 0, -r - 10);
-      }
+      if (!isBloom) game.prompts?.offer({ kind: "strike", text: "影钉 · 左键瞬杀", key: "shadow-pin", x: e.x, y: e.y - r - 22, color: "#e9d5ff" });
       ctx.restore();
     }
 
@@ -259,12 +259,7 @@ function ensureWeaponMasteryHooks(game) {
           ctx.beginPath();
           ctx.arc(0, 0, 38, -Math.PI * 0.5, -Math.PI * 0.5 + Math.max(0, lt.stuckTimer / 1.5) * Math.PI * 2);
           ctx.stroke();
-          if (!isBloom) {
-            ctx.font = "900 11px -apple-system, sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillStyle = "#7dd3fc";
-            ctx.fillText(`捡回星矛 (${lt.stuckTimer.toFixed(1)} 秒)`, 0, -44);
-          }
+          if (!isBloom) game.prompts?.offer({ kind: "use", text: "走过去捡回星矛", key: "lance-stuck", teach: "lance-stuck", x: lt.x, y: lt.y - 56, color: "#7dd3fc" });
         }
         ctx.rotate(lt.angle);
         ctx.scale(1.06, 1.06);

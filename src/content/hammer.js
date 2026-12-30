@@ -121,20 +121,8 @@ export function ensureHammerHooks(game) {
         ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
-        // Compact armor-shattered debuff pill below enemy (stays 100% clear of upward damage popups!)
-        const ly = (e.r || 20) + 34;
-        ctx.fillStyle = "rgba(8, 12, 24, 0.84)";
-        ctx.strokeStyle = "#ffd166";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.roundRect(-30, ly - 10, 60, 16, 4);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#ffd166";
-        ctx.font = "bold 10.5px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText("碎甲 +35%", 0, ly + 1.5);
         ctx.restore();
+        game.prompts?.offer({ kind: "weak", text: "碎甲 · 受伤 +35%", key: "shatter", teach: "shatter", x: e.x, y: e.y + (e.r || 20) + 34, color: "#ffd166" });
       }
     }
 
@@ -168,15 +156,8 @@ export function ensureHammerHooks(game) {
       ctx.arc(0, 0, curR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Secondary inner fracture ring + radial molten fissures
+      // 地上的裂纹
       if (!isBloom) {
-        ctx.strokeStyle = "#fff1c2";
-        ctx.globalAlpha = 0.65 * alpha;
-        ctx.lineWidth = sw.isHeavy ? 2.4 : 1.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, curR * 0.68, 0, Math.PI * 2);
-        ctx.stroke();
-
         const cracks = sw.isHeavy ? 8 : 5;
         ctx.strokeStyle = "#ff8c42";
         ctx.globalAlpha = 0.78 * alpha;
@@ -372,7 +353,6 @@ function resolveForgeCadence(game, p, st, target, now) {
     game.vfx?.addFlash?.("#ffd166", 0.30, 0.16);
     game.vfx?.addShake?.(18);
     game.vfx?.addRing?.(target.x, target.y, (target.r || 20) + 128, "#ffd166", 10, 0.44);
-    game.vfx?.addRing?.(target.x, target.y, (target.r || 20) + 76, "#ff6b35", 7, 0.34);
     game.vfx?.spawnSparks?.(target.x, target.y, 38, "#ffd166", null, Math.PI * 2, 160, 520);
     game.vfx?.addText?.(target.x, target.y - (target.r || 20) - 42, hadArmor ? "三拍锻碎 · 护甲直接碎裂!!" : "三拍锻碎 · 破防崩裂!!", "#ffd166", 22, -56, 1.05);
 
@@ -431,11 +411,7 @@ function triggerHammerShockwave(game, p, st, attack, isHeavy) {
   });
   if (st.shockwaves.length > 10) st.shockwaves.shift();
 
-  // Tactile VFX + low-end anvil slam audio
-  game.vfx?.addRing?.(impactX, impactY, radius, isHeavy ? "#ffd166" : "#ff6b35", isHeavy ? 9 : 6, isHeavy ? 0.36 : 0.26);
-  if (isHeavy) {
-    game.vfx?.addRing?.(impactX, impactY, radius * 0.62, "#ff6b35", 6, 0.28);
-  }
+  // 冲击波那一圈由上面的 shockwaves 画，这里不再叠别的圈
   game.vfx?.spawnSparks?.(impactX, impactY, isHeavy ? 32 : 18, isHeavy ? "#ffd166" : "#ff6b35", null, Math.PI * 2, 130, isHeavy ? 460 : 320);
   game.vfx?.addShake?.(isHeavy ? 14 : 7.5, Math.cos(aim), Math.sin(aim));
   game.audio?.playWallSlam?.({ style: "hammer", x: impactX, y: impactY });

@@ -374,6 +374,8 @@ function drawEnemyWeaponShape(ctx, kind, color, accent, isBloom, scale = 1) {
   ctx.restore();
 }
 
+const HELD_HINT_SECONDS = 3;
+
 export function drawAnvilWeapons(game, st, ctx, isBloom) {
   ensureAnvilState(st);
   const p = game.player;
@@ -401,23 +403,7 @@ export function drawAnvilWeapons(game, st, ctx, isBloom) {
     ctx.rotate(d.angle + Math.sin(now * 2.5 + i) * 0.08);
     drawEnemyWeaponShape(ctx, d.kind, d.color, d.accent, isBloom, 1.15);
 
-    if (!isBloom) {
-      ctx.rotate(-(d.angle + Math.sin(now * 2.5 + i) * 0.08));
-      // Render pickup badge cleanly BELOW the golden beacon ring so overhead combat callouts never collide!
-      const label = `[T] 拾取 · ${d.name}`;
-      ctx.font = "bold 11px system-ui";
-      ctx.textAlign = "center";
-      const tw = ctx.measureText(label).width + 14;
-      ctx.fillStyle = "rgba(8, 12, 24, 0.88)";
-      ctx.strokeStyle = "#ffd166";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(-tw * 0.5, 29, tw, 18, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#ffd166";
-      ctx.fillText(label, 0, 41.5);
-    }
+    if (!isBloom) game.prompts?.offer({ kind: "use", text: `[T] 捡起${d.name}`, key: `anvil-drop-${i}`, teach: "anvil-pick", x: drawX, y: drawY + 46, color: "#ffd166" });
     ctx.restore();
   }
 
@@ -433,24 +419,8 @@ export function drawAnvilWeapons(game, st, ctx, isBloom) {
     drawEnemyWeaponShape(ctx, h.kind, h.color, h.accent, isBloom, 1.05);
     ctx.restore();
 
-    if (!isBloom) {
-      ctx.save();
-      ctx.translate(p.x, p.y + (p.r || 16) + 30);
-      const txt = `已拾 ${h.name} · [T]/右键扔出`;
-      ctx.font = "bold 11px system-ui";
-      ctx.textAlign = "center";
-      const tw = ctx.measureText(txt).width + 14;
-      ctx.fillStyle = "rgba(8, 12, 24, 0.88)";
-      ctx.strokeStyle = h.color;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.roundRect(-tw * 0.5, -10, tw, 18, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#ffd166";
-      ctx.fillText(txt, 0, 2.5);
-      ctx.restore();
-    }
+    // 刚捡到时说一次怎么扔，几秒后收起；兵器一直飘在身边，看得到
+    if (!isBloom && now - h.pickedAt < HELD_HINT_SECONDS) game.prompts?.offer({ kind: "use", text: `[T] 或右键扔出${h.name}`, key: "anvil-held", x: p.x, y: p.y + 78, color: "#ffd166" });
   }
 
   // 3. Thrown enemy weapon projectiles spinning through the air!

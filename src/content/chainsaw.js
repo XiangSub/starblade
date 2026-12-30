@@ -1,5 +1,6 @@
 // V0216 咆哮链锯基础 + V0217 燃料 + V0218 锯墙滑行 + V0219 擦弹反击 + V0220 精通三路线（过载/双锯/屠夫）：
 import { hitGuard } from "../finisher.js";
+import { METER, slantBar } from "../weapon-heat-tint.js";
 import { CHAINSAW_WALL_CONFIG, ensureWallSlideState, stepWallSlideProjectiles, updateChainsawWallSlide, drawWallSlideEffects } from "./chainsaw-slide.js";
 import { ensureChainsawCounterState, launchChainsawGrazeCounter, updateChainsawCounter, drawChainsawCounter } from "./chainsaw-counter.js";
 import {
@@ -16,6 +17,7 @@ import {
   drawChainsawMastery,
 } from "./chainsaw-mastery.js";
 
+const LOW_FUEL = 0.28; // 油剩这么多就提醒
 export const CHAINSAW_CONFIG = Object.freeze({
   tickInterval: 0.095,
   bladeLength: 108,
@@ -216,48 +218,13 @@ export function ensureChainsawHooks(game) {
       }
     }
 
-    // 2. Compact Fuel & Mastery gauge cleanly below hero feet (zero overhead overlap!)
-    if (!isBloom) {
-      const gy = (p.r || 16) + 26;
-      const bw = 66;
-      const bloodrush = (st.mastery?.bloodrushTimer || 0) > 0;
-      const fuelCol = st.boomerang ? "#ffd166" : st.outOfFuel ? "#ef4444" : overloading ? "#38f2ff" : st.wallSliding ? "#ffd166" : bloodrush ? "#ff3b5c" : fuelFrac < 0.28 ? "#f59e0b" : "#4ade80";
-
-      // Fuel bar (always visible for Chainsaw!)
-      ctx.fillStyle = "rgba(8, 12, 24, 0.88)";
-      ctx.strokeStyle = fuelCol;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(-bw * 0.5 - 4, gy - 7, bw + 8, 14, 4);
-      ctx.fill();
-      ctx.stroke();
-
-      if (fuelFrac > 0) {
-        ctx.fillStyle = fuelCol;
-        ctx.beginPath();
-        ctx.roundRect(-bw * 0.5, gy - 3, bw * fuelFrac, 6, 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = st.boomerang ? "#fde68a" : st.outOfFuel ? "#fca5a5" : overloading ? "#bae6fd" : st.wallSliding ? "#fde68a" : bloodrush ? "#fda4af" : "#e2f7e8";
-      ctx.font = "bold 10.5px system-ui";
-      ctx.textAlign = "center";
-      const label = st.boomerang
-        ? `回旋第 ${st.boomerang.loopIndex}/2 圈`
-        : st.outOfFuel
-        ? "无油 · 钝器"
-        : overloading
-        ? `过载 · 油 ${Math.round(st.fuel)}% · ×${st.heatMult.toFixed(1)}`
-        : st.wallSliding
-        ? `锯墙滑行 · 油 ${Math.round(st.fuel)}%`
-        : bloodrush
-        ? `屠夫狂奔 · 油 ${Math.round(st.fuel)}%`
-        : (isDual && st.sawing)
-        ? `双锯 · 油 ${Math.round(st.fuel)}% · ×${st.heatMult.toFixed(1)}`
-        : (st.sawing || st.heatMult > 1.05)
-        ? `油 ${Math.round(st.fuel)}% · 锯 ×${st.heatMult.toFixed(1)}`
-        : `油量 ${Math.round(st.fuel)}%`;
-      ctx.fillText(label, 0, gy + 18);
+    // 2. 油量条：和热度条同一套斜角细条。满油又没在锯时不画，快没油才出字
+    if (!isBloom && (st.sawing || st.boomerang || fuelFrac < 0.99)) {
+      const low = fuelFrac < LOW_FUEL, bloodrush = (st.mastery?.bloodrushTimer || 0) > 0, x = -METER.w / 2;
+      const color = st.outOfFuel ? "#ef4444" : low ? "#f59e0b" : overloading ? "#38f2ff" : st.boomerang || st.wallSliding ? "#ffd166" : bloodrush ? "#ff3b5c" : "#4ad9aa";
+      slantBar(ctx, x, METER.drop, 0, METER.w, 1.6, "rgba(5,8,18,0.82)");
+      slantBar(ctx, x, METER.drop, 0, METER.w * fuelFrac, 0, color);
+      if (low) game.prompts?.offer({ kind: "weak", text: `${st.outOfFuel ? "没油了" : "油快没了"} · 打倒敌人或弹反能补油`, key: "saw-fuel", teach: "saw-fuel", x: p.x, y: p.y + 84, color: "#ffd166" });
     }
 
     ctx.restore();

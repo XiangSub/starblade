@@ -23,6 +23,31 @@ function crescent(ctx, span, radius, depth, from = 0, to = 1) {
   ctx.closePath();
 }
 
+const SPIN = { blades: 2, span: 2.15, depth: 0.62, edge: 0.13 };
+// 留在原地打转的刀气：两片一样的月牙，画法和挥出去的刀光相同。画之前要先移到它的位置并转好角度
+export function drawSpinBlade(ctx, radius, color, bloom) {
+  const depth = radius * SPIN.depth;
+  ctx.save();
+  if (!bloom) ctx.globalCompositeOperation = "screen";
+  const glow = ctx.createRadialGradient(0, 0, radius - depth, 0, 0, radius);
+  glow.addColorStop(0, rgba(color, 0));
+  glow.addColorStop(0.55, rgba(color, 0.5));
+  glow.addColorStop(1, color);
+  for (let i = 0; i < SPIN.blades; i++) {
+    ctx.rotate(Math.PI * 2 / SPIN.blades);
+    crescent(ctx, SPIN.span, radius, bloom ? depth * 0.5 : depth);
+    ctx.globalAlpha = bloom ? 0.45 : 0.9;
+    ctx.fillStyle = bloom ? color : glow;
+    ctx.fill();
+    if (bloom) continue;
+    crescent(ctx, SPIN.span, radius + 1, depth * SPIN.edge * 1.6, 0.12, 1);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawSlash(ctx, s, bloom, enhanced) {
   const age = 1 - s.life / s.maxLife;
   const head = Math.min(1, age * SWEEP), tail = Math.max(0, (age - 0.2) * 1.2);
