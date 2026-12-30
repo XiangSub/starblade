@@ -192,6 +192,7 @@ export class BladesmithForge {
     if (!item) return false;
     const rank = this.rankOf(id);
     if (rank >= item.maxRank) return false;
+    const free = this.firstIsFree;
     const cost = this.costOf(item);
     const shards = this.game.meta?.data?.shards || 0;
     if (shards < cost) {
@@ -207,8 +208,9 @@ export class BladesmithForge {
     this.game.audio?.playSynergy?.();
     const p = this.game.player;
     this.game.vfx?.addRing?.(p.x, p.y, 170, item.color, 7, 0.45);
-    this.game.ui?.showToast?.(`锻造完成：${item.name} ${rank + 1} 级`, `永久生效 · ${item.perRankText}`, item.color);
-    this.render();
+    if (free && this.open) this.firstResult = item;
+    else this.game.ui?.showToast?.(`锻造完成：${item.name} ${rank + 1} 级`, `永久生效 · ${item.perRankText}`, item.color);
+    this.render(id);
     return true;
   }
 
@@ -246,6 +248,7 @@ export class BladesmithForge {
 
   toggle(force) {
     const next = typeof force === "boolean" ? force : !this.open;
+    this.firstResult = null;
     this.open = next;
     if (next) {
       this.game.duelIntro?.hide?.();
@@ -253,16 +256,17 @@ export class BladesmithForge {
       this.adv.sideQuests?.toggleBoard?.(false);
       this.adv.shop?.toggle?.(false);
       this.game._clearInputs?.();
-      this.render();
       this.overlay?.classList.add("open");
+      this.render();
     } else {
       this.overlay?.classList.remove("open");
     }
   }
 
-  render() {
+  render(selectedId) {
     if (!this.overlay) return;
     const s = this.adv.save, p = this.game.player;
+    const free = this.firstIsFree, result = this.firstResult;
     const shards = this.game.meta?.data?.shards || 0;
     const movesCount = Object.values(s.moveTree || {}).reduce((n, arr) => n + (Array.isArray(arr) ? arr.length : 0), 0);
     const totalMoves = Object.values(WEAPON_TREES).reduce((n, list) => n + list.length, 0);
@@ -270,7 +274,7 @@ export class BladesmithForge {
     const maxForgeLv = FORGE_UPGRADES.reduce((n, item) => n + item.maxRank, 0);
 
     this.overlay.innerHTML = `
-      <div class="sbsm-panel">
+      <div class="sbsm-panel${free ? " first-forge" : ""}">
         <div class="sbsm-head">
           <div class="sbsm-head-left">
             <img class="sbsm-av" src="${keeperPoster("bladesmith")}" alt="老铁" draggable="false">
@@ -286,15 +290,28 @@ export class BladesmithForge {
         </div>
         <div class="sbsm-summary">
           <span class="sbsm-pill mint">最大生命 ${Math.round(p.maxHp)}</span>
-          <span class="sbsm-pill gold">刃伤倍率 ${(p.dmgMult * 100).toFixed(0)}%</span>
+          <span class="sbsm-pill gold">刃伤倍率 ${Number((p.dmgMult * 100).toFixed(1))}%</span>
+          ${free || result ? "" : `
           <span class="sbsm-pill">已习招式 ${movesCount}/${totalMoves}</span>
           <span class="sbsm-pill">秘宝 ${(s.secrets || []).length}/${CITY_SECRETS.length}</span>
           <span class="sbsm-pill ${s.grapple ? "mint" : "lock"}">${s.grapple ? "已获：电磁抓钩" : "未获：电磁抓钩"}</span>
           <span class="sbsm-pill mint">已获：破墙重击</span>
           <span class="sbsm-pill mint">已获：磁力手</span>
-          <span class="sbsm-pill mint">已获：潜行背刺</span>
+          <span class="sbsm-pill mint">已获：潜行背刺</span>`}
         </div>
+        ${result ? `
+        <section class="forge-result">
+          <div class="forge-label">首次淬火完成</div>
+          <h3>${iconSvg(result.icon)}${result.name}　1 级</h3>
+          <p role="status">${result.perRankText.replace("每级永久", "永久")} · 未消耗星尘</p>
+          <p>下一站 · 向西南走，到码头仓库</p>
+          <div class="forge-actions">
+            <button type="button" id="forge-return">回到雨港</button>
+            <button type="button" id="forge-more">查看星尘价格</button>
+          </div>
+        </section>` : `
         <div class="sbsm-grid">
+          ${free ? '<div class="forge-brief"><strong class="forge-label">首次淬火</strong>任选一项免费升级，之后锻造需要星尘。</div>' : ""}
           ${FORGE_UPGRADES.map(item => {
             const rank = this.rankOf(item.id);
             const maxed = rank >= item.maxRank;
@@ -303,7 +320,7 @@ export class BladesmithForge {
             return `
               <div class="sbsm-card ${maxed ? "maxed" : ""}">
                 <div class="sbsm-top">
-                  <span class="sbsm-name" style="color:${item.color}">${iconSvg(item.icon)}<span>${item.name}</span></span>
+                  <span class="sbsm-name">${iconSvg(item.icon)}<span>${item.name}</span></span>
                   <span class="sbsm-lv">${rank} / ${item.maxRank} 级</span>
                 </div>
                 <p class="sbsm-desc">${item.perRankText}</p>
@@ -311,20 +328,36 @@ export class BladesmithForge {
                   ${Array.from({ length: item.maxRank }, (_, i) => `<span class="sbsm-pip ${i < rank ? "on" : ""}"></span>`).join("")}
                 </div>
                 <div class="sbsm-foot">
-                  <span class="sbsm-bonus">${maxed ? "已锻至满级 · 永久铭刻" : cost ? `下一级消耗 ${cost}✦` : "头一次不收钱"}</span>
-                  <button type="button" class="sbsm-btn ${maxed ? "done" : ""}" data-forge-id="${item.id}" ${!canBuy ? "disabled" : ""}>
-                    ${maxed ? "已满级" : `锻造升级${cost ? ` (${cost}✦)` : ""}`}
+                  <span class="sbsm-bonus">${maxed ? "已满级" : cost ? (canBuy ? "永久生效" : `还差 ${cost - shards} 星尘`) : "永久生效"}</span>
+                  <button type="button" class="sbsm-btn ${maxed ? "done" : ""}" data-forge-id="${item.id}" aria-label="${item.name} · ${maxed ? "已满级" : cost ? `锻造需要 ${cost} 星尘` : "免费淬火"}" ${!canBuy ? "disabled" : ""}>
+                    ${maxed ? "已满级" : cost ? `锻造 · ${cost}✦` : "免费淬火"}
                   </button>
                 </div>
               </div>
             `;
           }).join("")}
-        </div>
+        </div>`}
       </div>
     `;
+    // 连点选项时结果页已经出现，第二下不要误触返回、进入付费列表或移走键盘焦点。
+    if (result) {
+      const panel = this.overlay.querySelector(".sbsm-panel");
+      for (const event of ["mousedown", "click"]) panel.addEventListener(event, e => {
+        if (e.detail > 1) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    }
+    this.overlay.querySelector("#forge-return")?.addEventListener("click", () => this.toggle(false));
+    this.overlay.querySelector("#forge-more")?.addEventListener("click", () => {
+      this.firstResult = null;
+      this.render();
+    });
+    if (this.open) {
+      const target = result ? "#forge-return" : selectedId ? `[data-forge-id="${selectedId}"]:enabled` : "[data-forge-id]:enabled";
+      (this.overlay.querySelector(target) || this.overlay.querySelector("#sbsm-close")).focus({ preventScroll: true });
+    }
     this.overlay.querySelector("#sbsm-close")?.addEventListener("click", () => this.toggle(false));
     this.overlay.querySelectorAll("[data-forge-id]").forEach(btn => {
-      btn.addEventListener("click", () => this.forge(btn.dataset.forgeId));
+      btn.addEventListener("click", e => { if (e.detail <= 1) this.forge(btn.dataset.forgeId); });
     });
   }
 }

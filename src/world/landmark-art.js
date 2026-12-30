@@ -184,6 +184,24 @@ export function launchPad(g, t) {
   g.restore();
 }
 
+// 应急捷径：地上一个检修口，框和跳台、机关同一套暗钢，口里亮两道往下的箭头
+export function shortcutHatch(g, t, color) {
+  stamp(g, "hatch" + color, 84, 62, c => {
+    shadow(c, 14, 36);
+    ink(c, "M-35 -5L-25 -18H25L35 -5V7L25 20H-25L-35 7Z", SHELL, BLACK, 2.7);
+    ink(c, "M-32 -6L-24 -16H24L32 -6L25 -9H-25Z", STEEL);
+    ink(c, "M-26 -4L-19 -11H19L26 -4V5L19 13H-19L-26 5Z", BLACK, color, 1.7);
+    pair(c, () => ink(c, "M29 -3H32V6H29Z", color));
+  });
+  g.save();
+  for (let i = 0; i < 2; i++) {
+    g.globalAlpha = 0.35 + 0.6 * (1 + Math.cos(t * 5 - i * 1.6)) / 2;
+    ink(g, "M-9 -9L0 -3L9 -9V-5L0 1L-9 -5Z", color);
+    g.translate(0, 9);
+  }
+  g.restore();
+}
+
 export function taskPlate(g, done) {
   stamp(g, done ? "complete" : "task", 70, 66, c => {
     const color = done ? MINT : GOLD;

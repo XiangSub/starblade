@@ -268,7 +268,7 @@ body #sbsm-overlay {
   .sbsm-grid { grid-area: 2 / 2; align-content: safe center; min-height: 0; padding: 0 4px 0 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #72798e transparent; }
   .sbsm-card { gap: 10px; padding: 15px 17px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: linear-gradient(120deg,#ffffff12,#ffffff05); }
   .sbsm-card.maxed { border-top: 2px solid var(--signal); background: linear-gradient(120deg,#f4214538,#f421450d); }
-  .sbsm-name { font-size: 16px; }
+  .sbsm-name { font-size: 16px; color: var(--paper); }
   .sbsm-lv { color: var(--coin); font: 800 13px/1 -apple-system, "PingFang SC", sans-serif; }
   .sbsm-desc { color: #c3cbdb; font-size: 13px; }
   .sbsm-pip { height: 5px; border: 0; border-radius: 0; background: #ffffff1f; transform: skewX(-21deg); }
@@ -278,6 +278,26 @@ body #sbsm-overlay {
   .sbsm-btn:hover:not(:disabled) { background: #d5193c; }
   .sbsm-btn:disabled { border-left-color: transparent; background: #191d2d; color: #8a91a5; opacity: 1; }
   .sbsm-btn.done { background: #ffffff12; color: #ff8496; }
+
+  /* 首次免费淬火，选完再主动进入付费列表 */
+  .forge-brief { grid-column:1/-1; display:flex; align-items:center; gap:18px; padding-bottom:8px; font-size:15px; color:#dce1ed; }
+  .forge-label { width:fit-content; padding:5px 22px; color:#fff; background:#df153b; font-size:17px; font-weight:900;
+    clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%); }
+  .sbsm-name .ic { background:none; color:var(--paper); border:0; filter:none; }
+  .sbsm-card:has(button:enabled):is(:hover,:has(:focus-visible)) { border-color:#ff4962; background:linear-gradient(100deg,#ed204531,transparent); }
+  .sbsm-card:has(button:enabled):is(:hover,:has(:focus-visible)) .sbsm-btn { background:#db153d; }
+  .first-forge .sbsm-card { gap:8px; }
+  .forge-result { grid-area:2/2; align-self:center; padding:0 1vw 5vh; }
+  .forge-result h3 { display:flex; gap:.46em; align-items:center; margin:24px 0 12px; color:var(--paper);
+    font-size:clamp(28px,3.1vw,44px); transform:skew(-9deg); font-weight:950; text-shadow:.035em .035em #bb1634; }
+  .forge-result .ic { width:1.04em; height:1.04em; filter:none; }
+  .forge-result p { font-size:17px; color:#d9dfea; margin:0 0 16px; }
+  .forge-result p[role=status] { padding-bottom:30px; margin-bottom:30px; border-bottom:1px solid var(--line); }
+  .forge-actions { display:flex; align-items:center; gap:18px; }
+  .forge-actions button { font:inherit; font-size:14px; padding:12px 24px; cursor:pointer; border:1px solid var(--line); background:none; color:#dfe6f4; }
+  #forge-return { color:white; background:#e4193f; border:0; padding:12px 52px; font-weight:850; font-size:17px;
+    clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%); }
+  .forge-actions button:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:4px; color:white; }
 }
 
 /* ---------- 支线委托 ---------- */

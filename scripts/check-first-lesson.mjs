@@ -120,6 +120,9 @@ try {
       g._render();
       walk("KeyA", () => p.x <= 624);
       until(() => !l.active, 100, "没完成教学");
+      const hint = w.guide.buildObjective().how;
+      if (g.weapon.id === "bow" && !hint.includes("松开射箭")) throw Error("弓箭操作提示没有跟随兵器");
+      if (g.weapon.id === "chainsaw" && !hint.includes("持续锯击")) throw Error("链锯操作提示没有跟随兵器");
       if (w.save.ch1Step !== 1) throw Error("教学已经点亮了雨港存档点，主线却又让玩家点一次");
       g._syncHud(); g._render();
       // 直接跟着路标走，使用方向键和鼠标实打，确认走到就开打、打倒了算数。
@@ -149,7 +152,7 @@ try {
     assert.ok(result.goal === "first_fight" && result.enemies > 0, `教学之后没有接上第一场架：${JSON.stringify(result)}`);
     assert.equal(result.mode, "playing");
     assert.equal(result.errors, 0);
-    console.log(weapon, "教学通过，雨港巡逻剩余", result.patrols);
+    console.log(weapon, "教学通过，已进入第一场战斗", result.goal);
   }
   assert.deepEqual(errors, []);
 } finally {

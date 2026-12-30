@@ -1,8 +1,9 @@
 // V0157 一图三面：每张地图拥有「初到」「事发后」「深夜」三种动态状态——灯光氛围、敌人布置、应急近路、附加悬赏各不相同，再回来绝不重样！
 import { createEnemy } from "../enemies.js";
 import { glow, rgba } from "./city.js";
-import { nameplate } from "./landmark-art.js";
+import { nameplate, shortcutHatch } from "./landmark-art.js";
 import { isColdSpot } from "./pacing.js";
+import { regions, hiddenRegions } from "./region.js";
 
 const TAU = Math.PI * 2;
 
@@ -47,6 +48,8 @@ export const MAP_PHASES = {
 };
 
 const PAD_REACH = 44; // 离捷径这么近时可以按 G
+const PAD_DISTANCES = [92, 124, 156], PAD_ROOM = 84; // 捷径离存档点或城门多远；离其他东西至少这么远
+const placeName = id => id === "city" ? "裂渊城" : [...regions, ...hiddenRegions].find(r => r.id === id)?.name || "城门";
 
 export class MapPhaseSystem {
   constructor(adventure) {
@@ -159,36 +162,26 @@ export class MapPhaseSystem {
     g.enemies = [...kept, ...remixed];
   }
 
+  // 捷径摆在存档点、城门旁边，八个方向里挑一个站得住、又不压着跳台、机关、别的门的位置。towards 是先试的方向
+  _freeSpot(map, at, towards) {
+    const things = [...(map.pads || []), ...(map.shrines || []), ...(map.gates || []), ...(map.task?.at || []), ...this.shortcutPads];
+    const spots = PAD_DISTANCES.flatMap(far => [0, 1, -1, 2, -2, 3, -3, 4].map(i => { const a = towards + i * Math.PI / 4; return { x: at.x + Math.cos(a) * far, y: at.y + Math.sin(a) * far }; }))
+      .filter(o => map.walkable(o.x, o.y, 26)).map(o => ({ ...o, room: Math.min(...things.map(k => Math.hypot(k.x - o.x, k.y - o.y))) }));
+    const best = spots.find(o => o.room >= PAD_ROOM) || spots.sort((a, b) => b.room - a.room)[0];
+    return best ? { x: best.x, y: best.y } : { x: at.x, y: at.y };
+  }
+
+  // 「事发后」从入口存档点通到最远的城门，「深夜」通到最里面的存档点。暗门不算，免得把它暴露了
   _buildShortcuts(map) {
-    // Build 2-way emergency shortcut pads linking entrance/shrines to far sector or exit gates!
-    const shrines = map.shrines || [];
-    const gates = map.gates || [];
-    if (this.phase.id === "aftermath" && shrines.length >= 1 && gates.length >= 1) {
-      const a = shrines[0];
-      const far = gates[gates.length - 1] !== a ? gates[gates.length - 1] : shrines[shrines.length - 1];
-      if (a && far && Math.hypot(a.x - far.x, a.y - far.y) > 260) {
-        const ax = a.x + 92, ay = a.y;
-        const bx = far.x - 92, by = far.y;
-        const pA = map.walkable(ax, ay, 18) ? { x: ax, y: ay } : { x: a.x, y: a.y };
-        const pB = map.walkable(bx, by, 18) ? { x: bx, y: by } : { x: far.x, y: far.y };
-        this.shortcutPads.push(
-          { x: pA.x, y: pA.y, to: pB, label: "事发后应急捷径", color: "#ff9f43" },
-          { x: pB.x, y: pB.y, to: pA, label: "返回入口捷径", color: "#ff9f43" },
-        );
-      }
-    } else if (this.phase.id === "night" && shrines.length >= 2) {
-      const a = shrines[0], b = shrines[shrines.length - 1];
-      if (Math.hypot(a.x - b.x, a.y - b.y) > 260) {
-        const ax = a.x - 92, ay = a.y;
-        const bx = b.x + 92, by = b.y;
-        const pA = map.walkable(ax, ay, 18) ? { x: ax, y: ay } : { x: a.x, y: a.y };
-        const pB = map.walkable(bx, by, 18) ? { x: bx, y: by } : { x: b.x, y: b.y };
-        this.shortcutPads.push(
-          { x: pA.x, y: pA.y, to: pB, label: "暗夜密道折跃", color: "#c084fc" },
-          { x: pB.x, y: pB.y, to: pA, label: "暗夜密道返程", color: "#c084fc" },
-        );
-      }
-    }
+    const shrines = map.shrines || [], gates = (map.gates || []).filter(k => !k.hidden), a = shrines[0], apart = o => Math.hypot(o.x - a.x, o.y - a.y);
+    if (!a) return;
+    const night = this.phase.id === "night", far = (night ? shrines.slice(1) : gates).sort((p, q) => apart(q) - apart(p))[0];
+    if (!far || apart(far) <= 260) return;
+    const color = night ? "#c084fc" : "#ff9f43", start = this._freeSpot(map, a, night ? Math.PI : 0), end = this._freeSpot(map, far, night ? 0 : Math.PI);
+    this.shortcutPads.push(
+      { ...start, to: end, label: night ? "捷径 · 到最里面的存档点" : `捷径 · 到${placeName(far.to)}门口`, color },
+      { ...end, to: start, label: "捷径 · 回入口", color },
+    );
   }
 
   _buildBounties(map) {
@@ -270,16 +263,9 @@ export class MapPhaseSystem {
     for (const pad of this.shortcutPads) {
       if (!v.sees(pad.x, pad.y, 160)) continue;
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.65 + Math.sin(t * 4.5) * 0.16;
-      ctx.drawImage(glow(pad.color), pad.x - 62, pad.y - 62, 124, 124);
+      ctx.translate(pad.x, pad.y);
+      shortcutHatch(ctx, t, pad.color);
       ctx.restore();
-      ctx.strokeStyle = pad.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(pad.x, pad.y, 26, 0, TAU); ctx.stroke();
-      ctx.setLineDash([7, 6]);
-      ctx.beginPath(); ctx.arc(pad.x, pad.y, 17, t * 2, t * 2 + TAU); ctx.stroke();
-      ctx.setLineDash([]);
       nameplate(ctx, this.game, pad.label, pad.x, pad.y - 42, "#ffffff", pad.y + 42);
       if (pad === this.padNear) this.game.prompts.offer({ kind: "use", text: "[G] 走捷径", key: "shortcut", x: pad.x, y: pad.y + 46, color: pad.color });
     }

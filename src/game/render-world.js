@@ -84,7 +84,11 @@ export const renderWorldMethods = {
     }
     if (this.trial?.strike) drawStrike(ctx, this.trial.strike);
     if (this.mode !== "title" && this.player.riposte > 0) drawCharge(ctx, this.player, this.weapon, this.time);
-    this._drawEnemies(ctx, false);
+    // 躲在楼后面的敌人、楼、站在楼前面的人，按这个顺序画
+    const covered = this.world?.coveredEnemies() ?? [];
+    if (covered.length) this._drawTheseEnemies(ctx, covered);
+    this.world?.behind(ctx);
+    this._drawTheseEnemies(ctx, covered.length ? this.enemies.filter(e => !covered.includes(e)) : this.enemies);
     if (this.mode !== "title") this._drawPlayer(ctx, false);
     this._drawBullets(ctx, false);
     this.events.emit("draw", { ctx: ctx, isBloom: false });
@@ -117,6 +121,12 @@ export const renderWorldMethods = {
     this.world?.screen(ctx, w, h);
     if (this.mode === "playing") drawEdgeAlerts(ctx, w, h, this, this.time);
     ctx.restore();
+  },
+
+  _drawTheseEnemies(ctx, list) {
+    const all = this.enemies;
+    this.enemies = list;
+    try { this._drawEnemies(ctx, false); } finally { this.enemies = all; }
   },
 
   _fillBloom(applyCam) {

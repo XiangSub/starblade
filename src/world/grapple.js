@@ -1,9 +1,12 @@
 // V0041 电磁抓钩（鼠标中键）：勾住灯柱、塔吊与轻型敌人，可荡过断桥，也能将轻敌拉入深渊；靶场同样可随时练习！
-import { glow, rgba, clamp } from "./city.js";
+import { glow, rgba, clamp, lerp, HIDING_ALPHA } from "./city.js";
 import { isReady } from "./pacing.js";
 
 const TAU = Math.PI * 2;
 const MAX_RANGE = 490;
+const CRANE_AMBER = "#6a5730", CRANE_STEEL = "#46546b"; // 吊架的漆和钢，压在背景亮度里
+// 点到线段的距离
+const awayFrom = ([x, y], [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - ax - dx * k, y - ay - dy * k); };
 const LOCKED_HINT_RANGE = 150; // 还没拿到抓钩时，走近塔吊才说在哪里拿
 export const HEAVY_TYPES = new Set(["warden", "shellback", "boss", "carrier"]);
 
@@ -379,12 +382,17 @@ export class GrappleHook {
         const tipPt = v.point(cr.x, cr.y, cr.z + 28);
         const pulley = v.point(cr.x, cr.y, cr.z);
 
+        // 吊架只是背景：线条压暗，从主角头顶盖过去时再淡下去；亮的只留能抓的那个圈
+        const chest = [p.x, p.y - 36], covers = Math.min(awayFrom(chest, base, mastTop), awayFrom(chest, counterPt, tipPt)) < 46;
+        cr.alpha = lerp(cr.alpha ?? 1, covers ? HIDING_ALPHA : 1, 0.12);
+        ctx.save();
+        ctx.globalAlpha *= cr.alpha;
         // Tower Mast Ground Footing Pad + Shadow
         ctx.fillStyle = "rgba(0,0,0,0.55)";
         ctx.fillRect(base[0] - 18, base[1] - 14, 36, 28);
         ctx.fillStyle = "#2b354a";
-        ctx.strokeStyle = "#f5c451";
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = CRANE_AMBER;
+        ctx.lineWidth = 2;
         ctx.fillRect(base[0] - 14, base[1] - 10, 28, 20);
         ctx.strokeRect(base[0] - 14, base[1] - 10, 28, 20);
 
@@ -399,8 +407,8 @@ export class GrappleHook {
           ctx.lineTo(p2[0] + nx, p2[1] + ny); ctx.lineTo(p1[0] + nx, p1[1] + ny);
           ctx.closePath(); ctx.fill();
           // X-bracing diagonals in industrial safety amber
-          ctx.strokeStyle = "#f5c451";
-          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = CRANE_AMBER;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
           for (let i = 0; i < segs; i++) {
             const u0 = i / segs, u1 = (i + 1) / segs;
@@ -410,9 +418,9 @@ export class GrappleHook {
             ctx.moveTo(ax + nx, ay + ny); ctx.lineTo(bx - nx, by - ny);
           }
           ctx.stroke();
-          // Heavy steel side chords with bright rim highlight
-          ctx.strokeStyle = "#94a3b8";
-          ctx.lineWidth = 3.6;
+          // Heavy steel side chords
+          ctx.strokeStyle = CRANE_STEEL;
+          ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.moveTo(p1[0] - nx, p1[1] - ny); ctx.lineTo(p2[0] - nx, p2[1] - ny);
           ctx.moveTo(p1[0] + nx, p1[1] + ny); ctx.lineTo(p2[0] + nx, p2[1] + ny);
@@ -423,15 +431,15 @@ export class GrappleHook {
         drawTruss(counterPt, tipPt, 8.5, 6);
 
         // Counterweight Concrete Block at rear of crane jib
-        ctx.fillStyle = "#334155";
-        ctx.strokeStyle = "#f5c451";
+        ctx.fillStyle = "#232d3d";
+        ctx.strokeStyle = CRANE_AMBER;
         ctx.lineWidth = 2;
         ctx.fillRect(counterPt[0] - 13, counterPt[1] - 9, 26, 18);
         ctx.strokeRect(counterPt[0] - 13, counterPt[1] - 9, 26, 18);
 
         // Diagonal Suspension Guy Wires from Mast Peak to Jib Tip & Counterweight
-        ctx.strokeStyle = "rgba(255, 224, 130, 0.78)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(126, 112, 74, 0.6)";
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(mastTop[0], mastTop[1] - 14); ctx.lineTo(tipPt[0], tipPt[1]);
         ctx.moveTo(mastTop[0], mastTop[1] - 14); ctx.lineTo(counterPt[0], counterPt[1]);
@@ -439,25 +447,26 @@ export class GrappleHook {
 
         // Blinking Red Aviation Beacon atop Mast Peak
         const blink = 0.55 + Math.sin(t * 7 + cr.x) * 0.45;
-        ctx.fillStyle = `rgba(255, 74, 100, ${blink.toFixed(2)})`;
-        ctx.beginPath(); ctx.arc(mastTop[0], mastTop[1] - 14, 5, 0, TAU); ctx.fill();
+        ctx.fillStyle = `rgba(190, 58, 78, ${(blink * 0.6).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(mastTop[0], mastTop[1] - 14, 3.5, 0, TAU); ctx.fill();
 
         // Vertical Steel Hoist Cable dropping from Jib Tip -> Magnetic Grapple Pulley Ring
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = CRANE_STEEL;
+        ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(tipPt[0], tipPt[1]); ctx.lineTo(pulley[0], pulley[1]); ctx.stroke();
 
-        // Glowing magnetic grapple pulley ring
+        // 抓钩圈：拿到抓钩才亮，之前只是暗暗一个圈
         ctx.fillStyle = "#10182b";
-        ctx.strokeStyle = this.unlocked ? "#38f2ff" : "#f5c451";
+        ctx.strokeStyle = this.unlocked ? "#38f2ff" : CRANE_AMBER;
         ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.arc(pulley[0], pulley[1], 13, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = this.unlocked ? "#ffffff" : CRANE_STEEL;
         ctx.beginPath(); ctx.arc(pulley[0], pulley[1], 4.5, 0, TAU); ctx.fill();
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.58 + Math.sin(t * 4.5 + cr.x) * 0.16;
-        ctx.drawImage(glow(this.unlocked ? "#38f2ff" : "#f5c451"), pulley[0] - 46, pulley[1] - 46, 92, 92);
+        if (this.unlocked) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha *= 0.58 + Math.sin(t * 4.5 + cr.x) * 0.16;
+          ctx.drawImage(glow("#38f2ff"), pulley[0] - 46, pulley[1] - 46, 92, 92);
+        }
         ctx.restore();
 
         if (!cr.hideLabel && Math.hypot(p.x - cr.x, p.y - cr.y) < (this.unlocked ? 340 : LOCKED_HINT_RANGE) && isReady(this.game, "sideTools")) {

@@ -16,10 +16,10 @@ import { heroIdentity } from "../portraits.js";
 export { nextSealRoute, isRiskyGate } from "./seal-route.js";
 
 export const INTRO_LINES = Object.freeze([
-  { who: "星刃行者", text: "我是从裂渊底下爬出来的最后一名浪人。\n刀还在手里，这座城就不能这么沉下去。" },
+  { who: "星刃行者", text: "我是从裂渊底下爬出来的最后一名浪人。\n只要我还站得住，就不能让这座城沉下去。" },
   { who: "裂渊城", text: "四名暴走首领各守一把钥匙，城心的星渊巨像正在吞掉最后的光。" },
   { who: "目标", text: "集齐四把钥匙，带回八道封印，王座之门就会打开。\n趁巨像还没彻底醒来，斩碎它的核心。" },
-  { who: "今天", text: "今天先去雨港点亮存档点，清掉巡逻，击败雨夜刽子手。\n拿到雨钥匙后，过桥找机修师阿洛。" },
+  { who: "雨港", text: "今天先在雨港跟木人练几招，点亮存档点。\n打退街头混混，去修刀铺找老铁。第一次淬火免费。" },
 ]);
 
 export const GUIDE_LEGEND = Object.freeze([
@@ -85,7 +85,7 @@ const CH1_OUTCOME = {
   save: "倒下后从这里满血起身",
   smith: "刀从此更锋利，之后有材料还能接着锻造",
   luo: "结识机修师阿洛，弄清四把钥匙与王座之门",
-  shop: "多一件装备，再去见首领",
+  shop: "带上装备，去灯笼主街帮忙",
   lantern: "点亮集市存档点，补给与复活点前移",
   duelist: "练熟弹反，首领也会这一招",
   guards: "手下散了，刽子手才会露面",
@@ -96,24 +96,62 @@ const CH1_OUTCOME = {
   lord_forge: "夺得火钥匙与永久能力「电磁抓钩」，解锁城外探索",
 };
 
+const CLOSING = "，。？！、；：）》」"; // 这些标点不能放在一行的开头
 // Wrap by glyph, keeping closing punctuation with the preceding word.
-export function wrapLines(ctx, text, width) {
+function wrapParagraph(ctx, paragraph, width) {
   const lines = [];
-  for (const paragraph of String(text || "").split("\n")) {
-    let line = "";
-    for (const ch of paragraph) {
-      if (line && ctx.measureText(line + ch).width > width && !"，。？！、；：）》」".includes(ch)) {
-        lines.push(line);
-        line = "";
-      }
-      line += ch;
+  let line = "";
+  for (const ch of paragraph) {
+    if (line && ctx.measureText(line + ch).width > width && !CLOSING.includes(ch)) {
+      lines.push(line);
+      line = "";
     }
-    if (line) lines.push(line);
+    line += ch;
   }
-  return lines;
+  return line ? [...lines, line] : lines;
+}
+
+// 两行放得下时在标点后面换行，挑两行最接近一样长的那个标点；没有合适的标点返回 null
+function splitAtPause(ctx, paragraph, width) {
+  let best = null, narrowest = width;
+  for (let i = 0; i < paragraph.length - 1; i++) {
+    if (!"，。？！；".includes(paragraph[i]) || CLOSING.includes(paragraph[i + 1])) continue;
+    const pair = [paragraph.slice(0, i + 1), paragraph.slice(i + 1)], wide = Math.max(...pair.map(line => ctx.measureText(line).width));
+    if (wide <= narrowest) { narrowest = wide; best = pair; }
+  }
+  return best;
+}
+
+// 不把词拆成两行，也不让最后一行只剩一两个字
+export function wrapLines(ctx, text, width) {
+  return String(text || "").split("\n").flatMap(paragraph => {
+    const lines = wrapParagraph(ctx, paragraph, width), paused = lines.length === 2 && splitAtPause(ctx, paragraph, width);
+    if (paused) return paused;
+    if (lines.length < 2 || ctx.measureText(lines.at(-1)).width > width * SHORT_LAST_LINE) return lines;
+    for (let narrow = ctx.measureText(paragraph).width / lines.length; narrow < width; narrow += 10) {
+      const even = wrapParagraph(ctx, paragraph, narrow);
+      if (even.length === lines.length) return even;
+    }
+    return lines;
+  });
+}
+
+// 任务文字底下垫一片边缘化开的暗影，后面有发光招牌也读得清。没有框
+let shade = null;
+function drawShade(ctx, x, y, w, h) {
+  if (!shade) {
+    shade = Object.assign(document.createElement("canvas"), { width: 256, height: 64 });
+    const g = shade.getContext("2d"), across = g.createLinearGradient(0, 0, 256, 0), down = g.createLinearGradient(0, 0, 0, 64);
+    across.addColorStop(0, "rgba(5,8,16,0.86)"); across.addColorStop(0.55, "rgba(5,8,16,0.72)"); across.addColorStop(1, "rgba(5,8,16,0)");
+    down.addColorStop(0, "rgba(0,0,0,0)"); down.addColorStop(0.24, "#000"); down.addColorStop(0.76, "#000"); down.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = across; g.fillRect(0, 0, 256, 64);
+    g.globalCompositeOperation = "destination-in"; g.fillStyle = down; g.fillRect(0, 0, 256, 64);
+  }
+  ctx.drawImage(shade, x, y, w, h);
 }
 
 const LINE_GUARD_SECONDS = 0.6; // 结局的对白刚换句时，收尾还在连点的键不算数
+const SHORT_LAST_LINE = 0.4; // 最后一行不到这么宽就重新分行
 const CARD_OPEN_SECONDS = 8, COMPACT_CARD_HEIGHT = 40, FIGHT_RANGE = 620;
 
 export class GuideSystem {
@@ -227,13 +265,19 @@ export class GuideSystem {
         const cur = adv.story.current;
         const zone = map.area(cur.x, cur.y);
         const zoneName = map.info(zone)?.name || "裂渊城";
+        let hint = cur.hint;
+        if (cur.id === "first_fight") {
+          const attack = g.weapon?.id === "bow" ? "按住左键瞄准，松开射箭。" :
+            g.weapon?.id === "chainsaw" ? "靠近敌人，按住左键持续锯击。" : "按左键连击。";
+          hint = attack + "红圈亮起时按右键弹反，或按空格冲刺躲开。";
+        }
         const spot = adv.story.spot, target = { x: spot.x, y: spot.y }, status = adv.fight.status;
         obj = {
           kind: "main", phase: "chapter1",
           tag: `主线 第一章 · 第 ${cur.step} / ${CHAPTER_1_STEPS.length} 步`,
           title: spot.lord ? `捡起${spot.name}` : cur.title,
           where: `${zoneName}`,
-          how: spot.lord ? PICK_UP(spot) : cur.hint, status,
+          how: spot.lord ? PICK_UP(spot) : hint, status,
           outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
           reward: `+${cur.reward} 星尘`,
           target, distance: adv.fighting || status ? null : dist(target),
@@ -435,6 +479,9 @@ export class GuideSystem {
     if (!obj) return;
     const x = 30, y = 26, width = Math.min(440, w * 0.36), open = this._cardOpen(obj, x, y, width), accent = obj.kind === "free" ? MINT : GOLD;
     ctx.save();
+    ctx.font = `500 14px ${FONT}`;
+    const how = open ? wrapLines(ctx, obj.how, width - 30).slice(0, 2) : [];
+    drawShade(ctx, 0, y - 20, x + width, 58 + how.length * 20);
     ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 6;
     drawGuideMarker(ctx, x + 7, y + 8, obj.kind === "free" ? "shrine" : "main", 6);
     ctx.font = `800 17px ${FONT}`; ctx.fillStyle = "#ffffff"; ctx.fillText(obj.title, x + 24, y + 9, width - 90);
@@ -444,9 +491,8 @@ export class GuideSystem {
     this.cardBottom = y + 24;
     if (open) {
       ctx.font = `500 14px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.82)";
-      const lines = wrapLines(ctx, obj.how, width - 30).slice(0, 2);
-      lines.forEach((line, i) => ctx.fillText(line, x + 24, y + 34 + i * 20));
-      this.cardBottom = y + 34 + lines.length * 20;
+      how.forEach((line, i) => ctx.fillText(line, x + 24, y + 34 + i * 20));
+      this.cardBottom = y + 34 + how.length * 20;
     }
     ctx.restore();
   }

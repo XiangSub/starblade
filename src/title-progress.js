@@ -1,5 +1,6 @@
 // 标题页主按钮下面那一行：上次玩到哪、从头开始、换回备份。旧进度只挪到备份，不直接删
 import { ADVENTURE_SAVE_KEY } from "./crafting.js";
+import { migrateStep, STEP_IDS } from "./world/chapter-ids.js";
 import { playTimeText } from "./world/ending.js";
 import { SEALS_FOR_THRONE } from "./world/seal-route.js";
 
@@ -18,13 +19,14 @@ export function describeProgress(save) {
   if (!save || typeof save !== "object" || Array.isArray(save)) return "";
   const keys = Array.isArray(save.keys) ? save.keys.length : 0;
   const seals = Array.isArray(save.seals) ? save.seals.length : 0;
-  const step = Number.isSafeInteger(save.ch1Step) && save.ch1Step > 0 ? save.ch1Step : 0;
+  // 标题和备份预览使用进城读档时的同一套步骤换算，不提前改写旧存档。
+  const step = migrateStep(save);
   let place;
   if (save.done) place = "主线已完成";
   else if (save.lesson === "on") place = save.introSeen ? "雨港训练" : "雨港开场";
   else if (!keys && !seals && !step && !save.introSeen && !save.met && !save.ch1Done && !save.shrine) return "";
   else if (keys >= KEYS_IN_CITY || seals) place = `封印 ${seals}/${SEALS_FOR_THRONE}`;
-  else if (save.ch1Done) place = `钥匙 ${keys}/${KEYS_IN_CITY}`;
+  else if (save.ch1Done || step === STEP_IDS.length) place = `钥匙 ${keys}/${KEYS_IN_CITY}`;
   else place = `第一章 第 ${step + 1} 步`;
   if (!Number.isFinite(save.clock) || save.clock <= 0) return place;
   return save.clock < 60 ? `${place}，已玩不到 1 分钟` : `${place}，已玩 ${playTimeText(save.clock)}`;

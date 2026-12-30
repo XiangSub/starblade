@@ -102,6 +102,22 @@ try {
   await Promise.all([page.waitForNavigation(), page.click("#btn-swap-save")]); await ready();
   s = await read(); assert.equal(s.save.seals.length, 4, "没有换回旧进度"); assert.equal(s.backup.ch1Step, 2, "换回来以后新局丢了");
 
+  // 旧版第 4 步是阿洛，新版是第 5 步。预览与进城应一致，且预览不能写回存档。
+  await page.evaluate(([key, backup]) => {
+    localStorage.setItem(key, JSON.stringify({ ch1Step: 3, introSeen: true, lesson: "done", keys: ["harbor"] }));
+    localStorage.setItem(backup, JSON.stringify({ ch1Step: 9, keys: ["harbor", "market"] }));
+  }, [SAVE, BACKUP]);
+  await page.reload(); await ready();
+  const legacy = await read();
+  assert.match(legacy.text, /第一章 第 5 步.*换回.*第一章 第 16 步/);
+  assert.equal(legacy.save.ch1Step, 3);
+  assert.equal(legacy.backup.ch1Step, 9);
+  await page.click("#btn-adventure");
+  await page.waitForFunction(() => window.__STARBLADE__.world?.story?.current);
+  assert.equal(await page.evaluate(() => window.__STARBLADE__.world.story.current.id), "luo");
+  await page.evaluate(() => window.__STARBLADE__.returnToTitle());
+  assert.match((await read()).text, /第一章 第 5 步/);
+
   // 存档坏了也打得开标题
   await page.evaluate(key => localStorage.setItem(key, "{坏了"), SAVE); await page.reload(); await ready();
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("btn-adventure")).visibility), "visible");

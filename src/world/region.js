@@ -104,6 +104,7 @@ export function makeRegion(def) {
 }
 
 const LANDMARK_ALPHA = [0.84, 0.50, 0.14], LANDMARK_FADE_SPEED = 3.5; // 平时、附近有敌人、首领战
+const OVERHEAD_ALPHA = 0.28; // 树冠、大钟、灯笼盖到主角头上时淡到这么多，跟城里的房顶一样
 class RegionView extends CityView {
   constructor(map) {
     super(map); this.map = map; const d = this.def = map.def, r = rng(d.seed + 9); this.dust = d.dust; this.signs = [];
@@ -302,7 +303,8 @@ class RegionView extends CityView {
     if (o.z < -120 && !o.big) ctx.globalAlpha *= 0.42;
     else if (o.z < 0 && !o.big) ctx.globalAlpha *= 0.56;
     if (o.big && this.map.play?.fade) ctx.globalAlpha *= this.map.play.fade;
-    const near = Math.hypot(p[0] - this.cam.x, p[1] - this.cam.y); if (near < s) ctx.globalAlpha *= 0.35 + 0.65 * near / s;
+    const at = this.hero || this.cam, near = Math.hypot(p[0] - at.x, p[1] - at.y + 36); // 主角胸口到它中心多远
+    ctx.globalAlpha *= lerp(OVERHEAD_ALPHA, 1, clamp((near - s * 0.85) / (s * 0.3), 0, 1)); // 盖到主角头上就变淡，边上也一样
     ctx.drawImage(o.art, -s, -s, s * 2, s * 2); ctx.restore();
     if (overPrize) ctx.restore();
   }

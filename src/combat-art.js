@@ -13,8 +13,13 @@ export function ink(ctx, d, fill, stroke, width = 1) {
 // Tint the painted silhouette, including moving claws, without whitening the floor.
 // A scratch surface per size class is reused across all hits in the frame.
 const buffers = new Map();
-// 首领一直在挨打，闪得太白就看不出是谁，所以只罩一层淡的
-const FLASH = { foe: { peak: 0.78, fade: 6.6 }, boss: { peak: 0.44, fade: 4 } };
+const FLASH_TIME = 0.11; // 打中时 hitFlash 从这个数往下走
+// 首领一直在挨打：一下一闪，闪完立刻回到本来的颜色。慢慢退的话，砍得快时整个身体一直是白的
+const FLASH = { foe: { peak: 0.73, curve: 1 }, boss: { peak: 0.5, curve: 3 } };
+export const flashAlpha = enemy => {
+  const { peak, curve } = enemy.isBoss ? FLASH.boss : FLASH.foe;
+  return peak * Math.min(1, Math.max(0, enemy.hitFlash) / FLASH_TIME) ** curve;
+};
 export function drawHit(g, enemy, paint) {
   const size = enemy.isBoss ? 768 : 320;
   let ctx = buffers.get(size);
@@ -32,8 +37,7 @@ export function drawHit(g, enemy, paint) {
   ctx.restore();
   ctx.save();
   ctx.globalCompositeOperation = "source-atop";
-  const { peak, fade } = enemy.isBoss ? FLASH.boss : FLASH.foe;
-  ctx.globalAlpha = Math.min(peak, enemy.hitFlash * fade);
+  ctx.globalAlpha = flashAlpha(enemy);
   ctx.fillStyle = "#fff7eb";
   ctx.fillRect(0, 0, size, size);
   ctx.restore();

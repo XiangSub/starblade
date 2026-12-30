@@ -223,9 +223,11 @@ export class LowSlideMode {
     }
   }
 
+  // 真的从弹幕底下钻过去了才报数，平常滑一下不出字
   _offerSlideStatus(p) {
+    if (!p.lowSlideDuckedThisRun) return;
     const ratio = clamp((p.lowSlideTimer || 0) / Math.max(0.1, p.lowSlideMax || LOW_SLIDE_DURATION), 0, 1);
-    const text = p.lowSlideDuckedThisRun > 0 ? `低姿滑行 · 钻弹 ×${p.lowSlideDuckedThisRun}` : "低姿滑行 · 钻弹中";
+    const text = `低姿滑行 · 钻弹 ×${p.lowSlideDuckedThisRun}`;
     this.game.prompts?.offer({ kind: "status", text, key: "low-slide", x: p.x, y: p.y + 78, color: "#e0f7ff", ratio });
   }
 

@@ -147,6 +147,10 @@ export function zoneAt(x, y) {
   if (Math.hypot(x - THRONE.x, y - THRONE.y) < THRONE.r) return "core";
   return PLATES.find(p => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h)?.zone;
 }
+const BODY_SIDE = 44, BODY_UP = 84; // 一个人连斗笠、披风、兵器在画面上占的半边宽和高
+const CAMERA_LEAD = 120; // 镜头最多会比主角往前看这么远
+const GHOST_ALPHA = 0.28, GHOST_SPEED = 12; // 盖住主角的楼淡到多少、每秒变多快
+const LANTERN_Y = 1598; // 集市沿檐灯笼挂在这条线上
 export const HIDING_ALPHA = 0.42; // 站在主角前面、把主角挡住的墙和铁门画这么淡，始终看得见自己在哪
 export const solid = (x, y) => BUILDINGS.some(b => inRect(b, b.d, x, y, 0));
 export const walkable = (x, y, r) => onPlate(x, y, r * 0.6) && !BUILDINGS.some(b => inRect(b, b.d, x, y, r)) && !PROPS.some(p => inRect(p, p.d, x, y, r * 0.8));
@@ -212,6 +216,7 @@ export class CityView {
     [this.abyss, this.abyssCtx] = canvas(2, 2);
     this.W = map?.W || CITY_W; this.H = map?.H || CITY_H; this.props = map ? [] : PROPS;
     this.floorPlates = map ? [] : PLATES;
+    this.isCity = !map;
     if (map) return; // 别的地图自己准备楼、灯和地面
     // 五城区统一采用稀疏斜俯视矮灯柱（总高 <= 42）与每屏 2–3 块主招牌局部柔光+湿润倒影，彻底移除纯顶视圆伞与迷你飞车
     this.lamps = [...CITY_LAMPS];
@@ -278,17 +283,55 @@ export class CityView {
   }
 
   // ---------- 比角色高的一切 ----------
-  above(ctx, time, player = null) {
-    const c = this.cam;
+  // 站在南排建筑正北侧的路灯先画在楼后；其余临街/北侧路灯与沿檐灯笼画在楼体前，避免灯头与灯笼被建筑立面截断
+  _behindBlock(l) { return this.blocks.some(b => l.x >= b.x - 16 && l.x <= b.x + b.w + 16 && l.y < b.y && b.y - l.y < 100); }
+
+  // 画面里的楼，离镜头远的排前面
+  _blocksInView() {
+    const c = this.cam, far = b => Math.hypot(Math.max(b.x - c.x, 0, c.x - b.x - b.w), Math.max(b.y - c.y, 0, c.y - b.y - b.d));
+    return this.blocks.filter(b => b.x < c.x + c.vw * 0.62 && b.x + b.w > c.x - c.vw * 0.62 && b.y < c.y + c.vh * 0.66 && b.y + b.d > c.y - c.vh * 0.66)
+      .sort((p, q) => far(q) - far(p));
+  }
+
+  // 人 a 和楼 b 在画面上叠在一起时谁在前：1 人在楼前面，-1 人被楼挡住，0 没有叠在一起
+  _order(a, b) {
+    const c = this.cam, x2 = b.x + b.w, y2 = b.y + b.d, [rx, ry, s] = this.point(b.x, b.y, b.h), rx2 = rx + b.w * s, ry2 = ry + b.d * s;
+    if (a.x + BODY_SIDE < Math.min(b.x, rx) || a.x - BODY_SIDE > Math.max(x2, rx2) || a.y < Math.min(b.y, ry) || a.y - BODY_UP > Math.max(y2, ry2)) return 0;
+    if (a.x > rx && a.x < rx2 && a.y > ry && a.y < ry2) return -1; // 脚踩的地方被房顶盖住了
+    if (a.y >= y2) return c.y > y2 - CAMERA_LEAD ? 1 : -1;
+    return (a.x >= x2 && c.x > x2 - CAMERA_LEAD) || (a.x <= b.x && c.x < b.x + CAMERA_LEAD) ? 1 : -1;
+  }
+
+  // 每帧画人物之前算一次：有人站在前面的楼（连同更远的楼）要在人物之前画，返回躲在这些楼后面的敌人，他们要更早画。
+  // 不这样分，凡是贴着楼走的人，斗笠和刀光都会被身后的楼切掉。
+  plan(time, hero, foes = [], folk = []) {
+    const blocks = this._blocksInView(), poles = this.lamps.filter(l => l.y <= hero.y && hero.y - l.y < BODY_UP + 40 && Math.abs(l.x - hero.x) < BODY_SIDE + 14);
+    const standing = [hero, ...foes, ...folk, ...poles], last = blocks.findLastIndex(b => standing.some(a => this._order(a, b) > 0));
+    const early = blocks.slice(0, last + 1), ease = clamp((time - (this.plannedAt ?? time)) * GHOST_SPEED, 0, 1);
+    this.plannedAt = time; this.hero = hero;
+    for (const b of blocks) b.alpha = lerp(b.alpha ?? 1, this._order(hero, b) < 0 ? GHOST_ALPHA : 1, ease); // 盖住主角的楼慢慢变淡，不是一下子没了
+    this.early = { blocks: new Set(early), poles: new Set(poles), sunk: new Set(this.lamps.filter(l => l.y <= hero.y && this._behindBlock(l))), lanterns: hero.y >= LANTERN_Y };
+    return foes.filter(e => early.some(b => this._order(e, b) < 0));
+  }
+
+  // 站在主角身后的那一批：远处的楼、身后的路灯和灯笼
+  behind(ctx, time) {
+    const early = this.early;
+    if (!early) return;
+    for (const l of early.sunk) if (!early.poles.has(l)) this._drawLamp(ctx, l);
+    for (const b of early.blocks) this._drawBuilding(ctx, b, time);
+    for (const l of early.poles) this._drawLamp(ctx, l);
+    if (early.lanterns) this._drawMarketLanterns(ctx, time);
+  }
+
+  above(ctx, time) {
+    const early = this.early, drawn = l => early && (early.poles.has(l) || early.sunk.has(l));
+    this.early = null;
     for (const p of this.people) this._drawUmbrella(ctx, p, time);
-    // 站在南排建筑正北侧的路灯先画在楼后；其余临街/北侧路灯与沿檐灯笼画在楼体前，避免灯头与灯笼被建筑立面截断
-    const behindBlock = l => this.blocks.some(b => l.x >= b.x - 16 && l.x <= b.x + b.w + 16 && l.y < b.y && b.y - l.y < 100);
-    for (const l of this.lamps) if (behindBlock(l)) this._drawLamp(ctx, l);
-    const far = b => Math.hypot(Math.max(b.x - c.x, 0, c.x - b.x - b.w), Math.max(b.y - c.y, 0, c.y - b.y - b.d));
-    this.blocks.filter(b => b.x < c.x + c.vw * 0.62 && b.x + b.w > c.x - c.vw * 0.62 && b.y < c.y + c.vh * 0.66 && b.y + b.d > c.y - c.vh * 0.66)
-      .sort((p, q) => far(q) - far(p)).forEach(b => this._drawBuilding(ctx, b, time, player));
-    for (const l of this.lamps) if (!behindBlock(l)) this._drawLamp(ctx, l);
-    this._drawMarketLanterns(ctx, time);
+    for (const l of this.lamps) if (this._behindBlock(l) && !drawn(l)) this._drawLamp(ctx, l);
+    for (const b of this._blocksInView()) if (!early?.blocks.has(b)) this._drawBuilding(ctx, b, time);
+    for (const l of this.lamps) if (!this._behindBlock(l) && !drawn(l)) this._drawLamp(ctx, l);
+    if (!early?.lanterns) this._drawMarketLanterns(ctx, time);
     this._drawTraffic(ctx);
     this._drawAir(ctx, time);
   }
@@ -395,6 +438,8 @@ export class CityView {
     // 王座地刻细纹：暗金与暗紫建筑镶边，绝不刺眼
     for (const [radius, color, w] of [[THRONE.r - 20, "#c89e48", 3], [THRONE.r - 60, "#7b5cc2", 1.5], [170, "#5c7a9c", 1.4], [70, "#c89e48", 2.4]]) { f.strokeStyle = rgba(color, 0.34); f.lineWidth = w; f.beginPath(); f.arc(THRONE.x, THRONE.y, radius, 0, TAU); f.stroke(); }
     f.shadowColor = "rgba(0,0,0,0.9)"; f.shadowBlur = 46; f.fillStyle = "#000"; for (const b of BUILDINGS) f.fillRect(b.x + 3, b.y + 3, b.w - 6, b.d - 6); f.shadowBlur = 0;
+    // 楼变淡时会看见它脚下这块地：照旁边人行道的颜色铺、只暗一点，不能是一个黑洞
+    f.globalAlpha = 0.74; for (const b of BUILDINGS) { f.fillStyle = zoneTheme(b.zone).walk; f.fillRect(b.x, b.y, b.w, b.d); } f.globalAlpha = 1;
     f.globalCompositeOperation = "multiply"; f.fillStyle = "#6c78a6"; f.fillRect(0, 0, CITY_W, CITY_H);
     const softWash = (x, y, color, radius, a) => { f.globalCompositeOperation = "lighter"; f.globalAlpha = a; f.drawImage(glow(color), x - radius, y - radius, radius * 2, radius * 2); };
     // 招牌与路灯正下方的局部湿润反光：只照亮周围一小圈地面，营造雨夜霓虹湿街层次
@@ -746,10 +791,9 @@ export class CityView {
     }
   }
 
-  _drawBuilding(ctx, b, time, player = null) {
-    const pRoof = this.point(b.x, b.y, b.h), rw = b.w * pRoof[2], rh = b.d * pRoof[2];
-    const hidesPlayer = !!(player && player.x > pRoof[0] - 28 && player.x < pRoof[0] + rw + 28 && player.y > pRoof[1] - 32 && player.y < pRoof[1] + rh + 28);
-    if (hidesPlayer) { ctx.save(); ctx.globalAlpha *= 0.28; }
+  _drawBuilding(ctx, b, time) {
+    const pRoof = this.point(b.x, b.y, b.h), rw = b.w * pRoof[2], rh = b.d * pRoof[2], ghost = (b.alpha ?? 1) < 0.99;
+    if (ghost) { ctx.save(); ctx.globalAlpha *= b.alpha; }
     const c = this.cam, x2 = b.x + b.w, y2 = b.y + b.d, faces = [];
     if (c.y < b.y) faces.push([b.x, b.y, x2, b.y, 0.55, b.colsX, 0]); if (c.x < b.x) faces.push([b.x, b.y, b.x, y2, 0.8, b.colsY, 300]); if (c.x > x2) faces.push([x2, b.y, x2, y2, 0.8, b.colsY, 600]); if (c.y > y2) faces.push([b.x, y2, x2, y2, 1, b.colsX, 900]);
     const wTint = b.theme.win || ["", "#326486", "#254d6e", "#5e4e3b"];
@@ -791,7 +835,7 @@ export class CityView {
       const flicker = b.focalSign ? 0.95 : 0.72;
       ctx.save(); ctx.globalAlpha *= flicker; ctx.drawImage(b.sign, p[0] + (w - sw) / 2, p[1] + h - sh - 10, sw, sh); ctx.restore();
     }
-    if (hidesPlayer) ctx.restore();
+    if (ghost) ctx.restore();
   }
 
   _drawUmbrella(ctx, p, time) {
@@ -883,10 +927,11 @@ export class CityView {
   }
 
   _drawMarketLanterns(ctx, time) {
-    if (!this.sees(2400, 1620, 820)) return;
+    // 只有城里的集市挂灯笼，城外的图不能冒出来；镜头在楼北边时，灯笼在楼的另一面，看不到
+    if (!this.isCity || this.cam.y < LANTERN_Y || !this.sees(2400, 1620, 820)) return;
     const strings = [
-      [2020, 1598, 2280, 1598],
-      [2385, 1598, 2670, 1598],
+      [2020, LANTERN_Y, 2280, LANTERN_Y],
+      [2385, LANTERN_Y, 2670, LANTERN_Y],
     ];
     const palette = ["#8c2e54", "#6e2444"];
     const visible = [];

@@ -706,7 +706,6 @@ export class Adventure {
     for (const k of this.drops) drawDrop(ctx, k, t);
     if (map === city) {
       if (!this.lesson.active) this.trialGate.drawCityLandmarks(ctx, t);
-      this._drawResidents(ctx, false);
     }
     for (const e of g.enemies) {
       if (!this.sees(e)) continue; ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = 0.3; const s = e.r * 2.8; ctx.drawImage(glow(e.color), e.x - s, e.y - s, s * 2, s * 2);
@@ -728,9 +727,12 @@ export class Adventure {
       ctx.restore(); const u = unit(e.type); if (u.telegraph && (!e.post || e.alert)) u.telegraph(ctx, e); else if (u.draw && e.state === "windup") this._drawWindup(ctx, e, u);
     }
   }
+  // 人物之前先画的一批：有人站在前面的楼、主角北边的居民。返回被这些楼挡住的敌人，由 _render 更早画
+  coveredEnemies() { const g = this.game; return this.view.plan(g.time, g.player, g.enemies.filter(e => this.sees(e)), this.map === city ? Object.values(FOLK) : []); }
+  behind(ctx) { this.view.behind(ctx, this.game.time); if (this.map === city) this._drawResidents(ctx, false); }
   above(ctx) {
     this.lesson.drawAbove(ctx);
-    this.view.above(ctx, this.game.time, this.game.player);
+    this.view.above(ctx, this.game.time);
     if (this.lesson.active) return; // 教学时不画机关、名牌这些还用不到的东西
     this.map.play?.above?.(this, ctx, this.game.time);
     this.grapple.drawAbove(ctx, this.game.time);

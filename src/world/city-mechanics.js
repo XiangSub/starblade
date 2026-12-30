@@ -489,6 +489,7 @@ export function createCityMechanics() {
       this._drawShortcutsBelow(w, ctx, t);
       this._drawShortcutsAbove(w, ctx, false);
       this._drawSecretsBelow(w, ctx, t);
+      this._drawSecretsAbove(w, ctx, t, false);
       if (!v.sees(2850, 620, 820)) return;
       const activeMachinery = !w._has("forge") || this.forgePowerOn;
 
@@ -593,7 +594,7 @@ export function createCityMechanics() {
       this._drawShortcutsAbove(w, ctx, true);
       this._drawIceAbove(w, ctx, t);
       this._drawCoreAbove(w, ctx, t);
-      this._drawSecretsAbove(w, ctx, t);
+      this._drawSecretsAbove(w, ctx, t, true);
       if (!v.sees(2850, 620, 820)) return;
       const activeMachinery = !w._has("forge") || this.forgePowerOn;
 
@@ -665,8 +666,8 @@ export function createCityMechanics() {
       if (v.sees(FORGE_SWITCH.x, FORGE_SWITCH.y, 140)) {
         const { x, y } = FORGE_SWITCH;
         const pulled = !!w.save.forgeSwitch;
-        const label = pulled ? (w._has("forge") ? "熔炉总闸 · 挥刀或按 G 切换" : "熔炉总闸 · 已启动") : "熔炉总闸 · 挥刀或按 G 拉下";
-        nameplate(ctx, w.game, label, x, y + 45, pulled ? "#8effdc" : "#ffe082", y + 84);
+        const label = pulled ? (w._has("forge") ? "熔炉总闸 · 挥刀或按 G 切换" : "熔炉总闸 · 已启动") : w.switchWorks ? "熔炉总闸 · 挥刀或按 G 拉下" : "熔炉总闸 · 先打退守卫";
+        nameplate(ctx, w.game, label, x, y + 45, pulled ? "#8effdc" : w.switchWorks ? "#ffe082" : "#9aa6bf", y + 84);
       }
       ctx.restore();
     },
@@ -1142,12 +1143,13 @@ export function createCityMechanics() {
       ctx.restore();
     },
 
-    _drawSecretsAbove(w, ctx, t) {
+    // 屋顶的箱子永远在上面；巷子里的藏匣在主角北边就画在身后
+    _drawSecretsAbove(w, ctx, t, inFront) {
       const v = w.view, p = w.game.player;
       const found = w.save.secrets || [];
       ctx.save();
       for (const sec of CITY_SECRETS) {
-        if (!v.sees(sec.x, sec.y, 240)) continue;
+        if (!v.sees(sec.x, sec.y, 240) || (sec.kind === "roof" || sec.y > p.y) !== inFront) continue;
         const done = found.includes(sec.id);
         const near = Math.hypot(p.x - sec.x, p.y - sec.y) < 165;
 

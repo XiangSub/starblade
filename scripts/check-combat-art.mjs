@@ -5,6 +5,13 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { flashAlpha } from "../src/combat-art.js";
+
+// 首领每 0.1 秒挨一下：刚打中要看得见闪，但大半时间得是它本来的颜色
+const beat = Array.from({ length: 6 }, (_, i) => flashAlpha({ isBoss: true, hitFlash: 0.11 - i / 60 }));
+assert.ok(beat[0] >= 0.4, `首领挨打看不见闪：${beat[0]}`); assert.ok(beat.filter(a => a > 0.2).length <= 2, `首领一直是白的：${beat.map(a => a.toFixed(2))}`);
+assert.ok(flashAlpha({ hitFlash: 0.11 }) > 0.6 && flashAlpha({ hitFlash: 0 }) === 0 && flashAlpha({ isBoss: true, hitFlash: 0.3 }) <= 0.5);
+
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const port = process.env.PORT || "18743";
 const server = spawn(process.execPath, ["server.mjs"], {
