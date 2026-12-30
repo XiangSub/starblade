@@ -74,7 +74,7 @@ export class MagnetHand {
     window.addEventListener("keydown", e => {
       if (remapKey(e.code) !== "KeyG" || e.repeat || this.game.mode !== "playing") return;
       if (!this.adv.active && !this.game.sandbox) return;
-      if (this.adv.active && (this.adv.blocksCombatInput || this.adv.lesson?.active)) return;
+      if (this.adv.active && (this.adv.blocksCombatInput || this.adv.lesson?.active || this.adv.lesson?.offer)) return; // 木人旁按 G 是练招
       if (this._hasHigherPriorityInteract()) return;
       this.holdingG = true;
       this.holdTime = 0;

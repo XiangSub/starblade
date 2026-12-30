@@ -181,6 +181,8 @@ export class Adventure {
         e.preventDefault(); e.stopImmediatePropagation(); this._go(this.askGate.to); this.askGate = null;
       } else if (code === "KeyG" && !e.repeat && this.phases.usePad()) {
         e.preventDefault(); e.stopImmediatePropagation();
+      } else if (code === "KeyG" && !e.repeat && this.lesson.tryStart()) {
+        e.preventDefault(); e.stopImmediatePropagation();
       } else if (code === "KeyG" && !e.repeat && this.map === city) {
         if (this.map.play?.nearShortcut) { e.stopImmediatePropagation(); this.map.play.openShortcut(this, this.map.play.nearShortcut); }
         else if (this.map.play?.nearSecret) { e.stopImmediatePropagation(); this.map.play.claimSecret(this, this.map.play.nearSecret); }
@@ -261,7 +263,7 @@ export class Adventure {
   populate() {
     const g = this.game, p = g.player, map = this.map; g.enemies = [];
     if (FirstLesson.neededBy(this.save) && map === city) return;
-    const quiet = this.lesson.age > 0 ? QUIET_START : 0;
+    const quiet = this.lesson.taught ? QUIET_START : 0;
     g.enemies = this.spread(map.patrols.filter(spec => Math.hypot(spec[1] - p.x, spec[2] - p.y) > quiet && !this.fight.reserves(spec))).map(spec => this._patrol(spec));
     for (const k of map.lords) if (!this._has(k.id) && !this._notYet(k.id)) g.enemies.push(...this._squad(k));
   }
@@ -338,7 +340,7 @@ export class Adventure {
 
   // 站在主角南边的人离镜头更近，画在主角前面；北边的画在后面
   _drawResidents(ctx, inFront) {
-    if (this.lesson.active) return;
+    if (this.lesson.first) return;
     const { player, time, enemies } = this.game;
     for (const [id, f] of Object.entries(FOLK)) {
       if (f.y > player.y !== inFront || !this.view.sees(f.x, f.y, 110)) continue;
@@ -760,15 +762,15 @@ export class Adventure {
   // ---------- 画面 ----------
   below(ctx) {
     const g = this.game, t = g.time, v = this.view, map = this.map; v.look(g.camX, g.camY, g.viewW / g.camScale, g.viewH / g.camScale); v.below(ctx, t); this.abyssFall.drawBelow(ctx, t);
-    if (!this.lesson.active) { map.play?.below?.(this, ctx, t); this.grapple.drawBelow(ctx, t); this.wallBreaker.drawBelow(ctx, t); this.magnetHand.drawBelow(ctx, t); this.stealth.drawBelow(ctx, t); this.items.drawBelow(ctx, t); this.phases.drawBelow(ctx, t); this.streetEvents.drawBelow(ctx, t); } if (!this.lesson.active) { this.guide.drawBelow(ctx, t); this.sideQuests.drawBelow(ctx, t); } this.lesson.drawBelow(ctx, t);
-    if (!this.lesson.active) for (const k of map.gates) if (v.sees(k.x, k.y, 120)) this._drawGate(ctx, k, t);
+    if (!this.lesson.first) { map.play?.below?.(this, ctx, t); this.grapple.drawBelow(ctx, t); this.wallBreaker.drawBelow(ctx, t); this.magnetHand.drawBelow(ctx, t); this.stealth.drawBelow(ctx, t); this.items.drawBelow(ctx, t); this.phases.drawBelow(ctx, t); this.streetEvents.drawBelow(ctx, t); } if (!this.lesson.active) { this.guide.drawBelow(ctx, t); this.sideQuests.drawBelow(ctx, t); } this.lesson.drawBelow(ctx, t);
+    if (!this.lesson.first) for (const k of map.gates) if (v.sees(k.x, k.y, 120)) this._drawGate(ctx, k, t);
     for (const s of map.shrines) if (this.lesson.shrineAvailable(s) && v.sees(s.x, s.y, 90)) this._drawShrine(ctx, s, t);
     for (const o of map.pads || []) if (v.sees(o.x, o.y, 60)) this._drawPad(ctx, o, t);
     this._drawTasks(ctx, t, false);
     for (const s of this.strikes) { if (!v.sees(s.x, s.y, s.r)) continue; const k = 1 - s.left / s.delay; ctx.save(); /* 预警不跟地图颜色走，永远是红底白边，哪张图上都看得清 */ ctx.fillStyle = `rgba(255,40,50,${0.16 + k * 0.14})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); ctx.fillStyle = "rgba(255,40,50,0.34)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * k, 0, TAU); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(120,0,12,0.75)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = k > 0.75 ? "#ffffff" : "#ffd9d9"; ctx.stroke(); drawShapeCue(ctx, s.x, s.y, Math.min(18, Math.max(10, s.r * 0.26)), "danger", "#ff5b6e", 1.8); ctx.restore(); }
     for (const k of this.drops) drawDrop(ctx, k, t);
     if (map === city) {
-      if (!this.lesson.active) this.trialGate.drawCityLandmarks(ctx, t);
+      if (!this.lesson.first) this.trialGate.drawCityLandmarks(ctx, t);
     }
     for (const e of g.enemies) {
       if (!this.sees(e)) continue; ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = 0.3; const s = e.r * 2.8; ctx.drawImage(glow(e.color), e.x - s, e.y - s, s * 2, s * 2);
@@ -796,7 +798,7 @@ export class Adventure {
   above(ctx) {
     this.lesson.drawAbove(ctx);
     this.view.above(ctx, this.game.time);
-    if (this.lesson.active) return; // 教学时不画机关、名牌这些还用不到的东西
+    if (this.lesson.first) return; // 教学时不画机关、名牌这些还用不到的东西
     this.map.play?.above?.(this, ctx, this.game.time);
     this.grapple.drawAbove(ctx, this.game.time);
     this.abyssFall.drawAbove(ctx, this.game.time);
