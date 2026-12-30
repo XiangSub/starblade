@@ -16,6 +16,7 @@ import { BOSS_RUSH_ROUNDS, formatSplit } from "./boss-rush.js";
 import { TRACKS } from "./jukebox.js";
 import { formatTime } from "./horde-mode.js";
 import { createBackup, progressOf, readBackup, restoreBackup } from "./save-backup.js";
+import { LABS_OPEN } from "./labs.js";
 
 const BESTIARY = [
   { key: "rusher",   name: "裂爪突击虫",   tier: "先锋近战", color: "#ff3b6b", hp: 54,   spd: 158, tip: "红线蓄力后高速扑击，贴脸按右键弹反可瞬间眩晕并刷新冷却。" },
@@ -707,7 +708,7 @@ export class WardrobeCodexUI {
   _renderJukebox(host) {
     const cur = this.jukebox?.getTrack()?.id || "synthwave";
     const seasonCount = window.__STARBLADE_JUKEBOX_SEASONS__?.getDiagnostics?.().albumsTotal || 3;
-    const labPanels = [
+    const labPanels = !LABS_OPEN ? [] : [
       window.__STARBLADE_REVERB__?.renderPanelHtml?.() || "",
       window.__STARBLADE_WHALE_SONG__?.renderPanelHtml?.() || "",
       window.__STARBLADE_ICE_CRACK__?.renderPanelHtml?.() || "",
@@ -972,7 +973,7 @@ export class WardrobeCodexUI {
           </div>
         `).join("")}
       </div>
-      ${window.__STARBLADE_HIT_FEEDBACK__ ? (() => {
+      ${LABS_OPEN && window.__STARBLADE_HIT_FEEDBACK__ ? (() => {
         const hf = window.__STARBLADE_HIT_FEEDBACK__;
         const tbl = hf.getTable();
         const order = hf.getDiagnostics().order;

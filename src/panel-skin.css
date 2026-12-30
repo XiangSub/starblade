@@ -474,3 +474,15 @@ body :is(#sbdlg-prompt, #sbmkt-prompt, #sbtg-prompt) .ic {
 body :is(#sbdlg-prompt, #sbmkt-prompt, #sbtg-prompt):is(:hover,:focus-visible) {
   background: #d3183c; text-decoration: underline; text-underline-offset: .2em;
 }
+
+/* ---------- 靶场顶上的按钮 ---------- */
+.sandbox-bar { gap: 0; padding: 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; }
+.sandbox-bar button {
+  position: relative; isolation: isolate; padding: 9px 22px; border: 0; border-radius: 0; background: none;
+  color: #e3e8f2; font-size: max(13px, 1.5vh); font-weight: 800;
+}
+.sandbox-bar button::before { content: ""; position: absolute; inset: 0 2px; z-index: -1; background: #090c17e6; border-bottom: 2px solid #c5d3ed66; transform: skewX(-21deg); }
+.sandbox-bar button:hover::before { background: #47172a; border-color: #f42145; }
+.sandbox-bar button:last-child { background: none; color: #fff; }
+.sandbox-bar button:last-child::before { background: #f42145; border-color: #f42145; }
+.sandbox-bar button:last-child:hover::before { background: #ff3856; }

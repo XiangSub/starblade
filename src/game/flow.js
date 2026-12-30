@@ -188,7 +188,7 @@ export const flowMethods = {
       this.pillars = t.pillars;
       this.barrels = t.barrels;
       this.spawnSandboxPack();
-      this.showBanner("训练场", `试刀靶场 · ${this.weapon.name}`, "自由测试 4 把武器、掩体撞柱、油桶连爆、20 种强化与 6 种传奇共鸣");
+      this.showBanner("训练场", `试刀靶场 · ${this.weapon.name}`, "十把兵器随便试，没有输赢");
     } else {
       // Max Luck talent grants 1 bonus starting upgrade (Trial-only!)
       if (isTrialMode(this) && this.meta.getTalentRank("luck") >= 3) {

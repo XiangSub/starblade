@@ -1,6 +1,7 @@
 // V0030 手感实验台：训练场（试刀靶场）里实时拖动顿帧、震屏、击退、吸附等参数，一键导出成配置 JSON。
 // 参数实时生效：顿帧/震屏由 HitFeedbackSystem 读取缩放；震屏额外作用于其余 vfx.addShake；
 // 击退由运行时包装 damageEnemy 缩放冲量；吸附强度覆盖 AimAssistSystem；导出生成可复制/本地保存的 JSON 配置。
+import { LABS_OPEN } from "./labs.js";
 
 export const FEEL_LAB_PARAMS = Object.freeze({
   hitstopScale: Object.freeze({ key: "hitstopScale", label: "顿帧", en: "HITSTOP", min: 0, max: 2, step: 0.05, default: 1, unit: "x", percent: true, desc: "命中顿帧倍率（1.00 = 当前手感）" }),
@@ -302,7 +303,7 @@ export class FeelLabSystem {
   }
   isTrainingActive(game = this.game) {
     if (this.forcePanel) return true;
-    if (!game) return false;
+    if (!game || !LABS_OPEN) return false;
     return !!(game.mode === "playing" && game.sandbox);
   }
   updatePanel(force = false) {

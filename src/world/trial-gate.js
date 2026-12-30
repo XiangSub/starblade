@@ -142,6 +142,8 @@ const RETRO_CARD = {
   desc: "最早那一版：六关，主角和敌人都是几何线条。",
 };
 
+const posterOf = mode => `assets/portraits/duel-trial_${mode.id}.png`;
+
 const GATE_CSS = `
 .sbtg-prompt{
   position:fixed;left:50%;bottom:calc(76px + var(--prompt-lift,0px));transform:translateX(-50%);z-index:25;
@@ -323,6 +325,8 @@ export class TrialGateSystem {
       this.promptEl = document.getElementById("sbtg-prompt");
     }
 
+    for (const type of ["pointerenter", "focus"]) document.getElementById("btn-trial-gate")?.addEventListener(type, () => this._fetchPosters());
+
     if (!document.getElementById("sbtg-overlay")) {
       const ov = document.createElement("div");
       ov.id = "sbtg-overlay";
@@ -377,6 +381,7 @@ export class TrialGateSystem {
     this.lit = lit;
     const valid = kind && this.adv?.active && this.game.mode === "playing" && !this.adv.mapOpen && !this.adv.shop?.open && !this.adv.dialogue?.open && !this.adv.smithy?.open && !this.adv.sideQuests?.boardOpen && this.adv.down <= 0;
     this.nearKind = valid ? kind : null;
+    if (this.nearKind) this._fetchPosters();
     if (this.promptEl) {
       this.promptEl.classList.toggle("show", !!this.nearKind && !this.open);
       if (this.nearKind) {
@@ -385,6 +390,11 @@ export class TrialGateSystem {
         if (this.promptEl.textContent !== text) this.promptEl.querySelector("span").textContent = text;
       }
     }
+  }
+
+  // 网页版的海报要现下载：鼠标移到菜单上、或者走到门边时就先取，点开时已经是齐的
+  _fetchPosters() {
+    this.posters ??= [...TRIAL_MODES, RETRO_CARD].map(m => Object.assign(new Image(), { src: posterOf(m) }));
   }
 
   toggle(force) {
@@ -462,7 +472,7 @@ export class TrialGateSystem {
         <div class="sbtg-grid">
           ${[...TRIAL_MODES, RETRO_CARD].map(m => `
             <button type="button" class="sbtg-card" style="--mode:${m.color}" ${m === RETRO_CARD ? 'id="sbtg-retro-launch"' : `data-trial-mode="${m.id}"`}>
-              <img class="sbtg-art" src="assets/portraits/duel-trial_${m.id}.png" alt="" draggable="false">
+              <img class="sbtg-art" src="${posterOf(m)}" alt="" draggable="false">
               <span class="sbtg-text">
                 <strong>${m.title}</strong>
                 <small>${m.tag}</small>

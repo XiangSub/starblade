@@ -3,6 +3,7 @@
 // 后段冲刺成功则取消剩余收招/刀冷却并进入冲刺；不修改 game.js，运行时包装 _trySlash/_tryDash/_updatePlayer。
 
 import { iconSvg } from "./icons.js";
+import { LABS_OPEN } from "./labs.js";
 
 export const CANCEL_WINDOW_WINDUP_RATIO = 0.4;
 export const CANCEL_WINDOW_MIN_DURATION = 0.12;
@@ -365,7 +366,7 @@ export class CancelWindowSystem {
   }
   isTrainingActive(game = this.game) {
     if (this.forcePanel) return true;
-    if (!game) return false;
+    if (!game || !LABS_OPEN) return false;
     if (game.mode !== "playing") return false;
     if (game.sandbox) return true;
     if (typeof window !== "undefined" && window.__STARBLADE_DOJO__?.active) return true;
