@@ -55,11 +55,20 @@ try {
         }
       }
     }
-    return { waves, foes, stats, sample };
+    // 小怪跑到楼后面看不见人：两秒多就回到玩家附近；玩家自己走远了不追
+    const step = CHAPTER_1_STEPS.find(s => s.id === "first_fight"), HIDE = [803, 1360], back = {};
+    g.world.save.ch1Step = step.step - 1;
+    Object.assign(p, { x: step.x, y: step.y, vx: 0, vy: 0 }); fight.id = step.id; fight.wave = 0; fight._spawn(step.fight);
+    const hide = () => { for (const e of fight.foes) Object.assign(e, { x: HIDE[0], y: HIDE[1], hidden: 0 }); }, wait = seconds => { for (let i = 0; i < seconds * 60; i++) fight._bringBack(1 / 60); };
+    hide(); back.hidden = !map.sight(p.x, p.y, ...HIDE); wait(1.5); back.early = fight.foes.every(e => e.x === HIDE[0]); wait(1);
+    back.seen = fight.foes.map(e => map.sight(p.x, p.y, e.x, e.y) && map.walkable(e.x, e.y, 20) && Math.hypot(e.x - p.x, e.y - p.y) > 110); back.apart = !near(fight.foes[0], fight.foes[1]);
+    hide(); [p.x, p.y] = map.street(step.x + 1100, step.y); wait(4); back.left = fight.foes.every(e => e.x === HIDE[0]); fight.clear();
+    return { waves, foes, stats, sample, back };
   });
   console.log(JSON.stringify(result));
   assert.ok(result.waves > 500 && result.foes > 1000);
   assert.deepEqual(result.stats, {});
+  assert.deepEqual(result.back, { hidden: true, early: true, seen: [true, true], apart: true, left: true }, "小怪卡在楼后面没有回来，或者玩家走远了还追");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

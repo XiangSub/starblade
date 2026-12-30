@@ -179,7 +179,7 @@ export const PLAY = {
   power(map) {
     const lit = w => map.task.at.filter((_, i) => done(w, i)); return {
       enter() { this.t = 2; }, update(w, dt) { const p = w.game.player; if ((this.t -= dt) > 0 || w.down > 0) return; this.t = 2.7; if (lit(w).some(o => Math.hypot(o.x - p.x, o.y - p.y) < 230)) return; for (let i = 0; i < 3; i++) w.strike(p.x + p.vx * 0.35 * i + (random() - 0.5) * 120 * i, p.y + p.vy * 0.35 * i + (random() - 0.5) * 120 * i, 76, 0.9 + i * 0.16, 17, "#8ea2ff"); w.game.audio.playLightning(); },
-      above(w, ctx) { const v = w.view, c = v.cam, p = w.game.player, dark = 0.8 - lit(w).length * 0.075, q = ctx.createRadialGradient(p.x, p.y, 170, p.x, p.y, 560); q.addColorStop(0, "rgba(4,3,18,0)"); q.addColorStop(1, `rgba(4,3,18,${dark})`); ctx.save(); ctx.fillStyle = q; ctx.fillRect(c.x - c.vw / 2, c.y - c.vh / 2, c.vw, c.vh); ctx.globalCompositeOperation = "lighter"; for (const o of lit(w)) if (v.sees(o.x, o.y, 300)) { ctx.globalAlpha = 0.6; ctx.drawImage(glow("#f7f38a"), o.x - 260, o.y - 260, 520, 520); } ctx.restore(); },
+      above(w, ctx) { const v = w.view, c = v.cam, p = w.game.player, dark = 0.8 - lit(w).length * 0.075, q = ctx.createRadialGradient(p.x, p.y, 170, p.x, p.y, 560); q.addColorStop(0, "rgba(4,3,18,0)"); q.addColorStop(1, `rgba(4,3,18,${dark})`); ctx.save(); ctx.fillStyle = q; ctx.fillRect(c.x - c.vw / 2, c.y - c.vh / 2, c.vw, c.vh); ctx.globalCompositeOperation = "lighter"; for (const o of lit(w)) if (v.sees(o.x, o.y, 300)) { ctx.globalAlpha = 0.34; ctx.drawImage(glow("#f7f38a"), o.x - 260, o.y - 260, 520, 520); } ctx.restore(); },
     };
   },
   // 巨兽翻身，所有人都往一边滑
@@ -342,7 +342,7 @@ export const PLAY = {
           ctx.beginPath(); ctx.moveTo(b.ax, b.ay); ctx.lineTo(b.bx, b.by); ctx.stroke();
           if (a > 0.05) { ctx.strokeStyle = `rgba(255,244,200,${0.5 + a * 0.4})`; ctx.lineWidth = 4; ctx.setLineDash([16, 20]); ctx.lineDashOffset = -t * 80; ctx.beginPath(); ctx.moveTo(b.ax, b.ay); ctx.lineTo(b.bx, b.by); ctx.stroke(); ctx.setLineDash([]); }
         }
-        for (const l of state.lamps) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = l.lit > 0 ? 0.85 : 0.18; ctx.drawImage(glow("#ffd166"), l.x - 120, l.y - 120, 240, 240); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.fillStyle = l.lit > 0 ? "#ffd166" : "#5f7480"; ctx.beginPath(); ctx.ellipse(l.x, l.y, 22, 30, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = "#fff4c8"; ctx.lineWidth = 2.5; ctx.stroke(); }
+        for (const l of state.lamps) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = l.lit > 0 ? 0.85 : 0.18; ctx.drawImage(glow("#ffd166"), l.x - 120, l.y - 120, 240, 240); } // 灯本身由 task-art.js 画
         ctx.restore();
       },
       screen(w, ctx, W, H) { if (state.lamps.some(l => l.lit > 0)) notice(ctx, W, H, "灯桥亮了 · 灯灭前跑过去", "#ffd166", 1, w); },

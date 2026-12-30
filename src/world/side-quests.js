@@ -4,10 +4,15 @@ import { remapKey, actionLabel } from "../settings.js";
 import { createEnemy } from "../enemies.js";
 import { iconSvg } from "../icons.js";
 import { FOLK } from "./city-data.js";
-import { glow, FONT } from "./city.js";
+import { FONT, glow } from "./city.js";
+import { nameplate } from "./landmark-art.js";
+import { drawQuestProps, questRing, questRise } from "./quest-art.js";
+import { METER, slantBar } from "../weapon-heat-tint.js";
+import { drawGuideMarker, drawShade } from "./guide.js";
 import { isColdSpot } from "./pacing.js";
 
-const TAU = Math.PI * 2;
+
+const HINT_SECONDS = 9;
 
 export const SIDE_QUESTS = [
   {
@@ -20,7 +25,7 @@ export const SIDE_QUESTS = [
     giver: "luo",
     reward: 55,
     desc: "雨港北巷发来微弱求救信标，沿信号找到躲在暗巷后的受伤信使并带回加密口信。",
-    hint: "前往雨港北街定位脉冲求救信标",
+    hint: "去雨港北街，找到受伤的信使",
     data: { x: 690, y: 1460 },
   },
   {
@@ -33,7 +38,7 @@ export const SIDE_QUESTS = [
     giver: "teahouse",
     reward: 50,
     desc: "阿岚养在茶馆的霓虹瞳黑猫溜进了集市西街，轻步靠近安抚它（别冲刺惊吓）即可带回。",
-    hint: "步行轻靠近集市西街的黑猫并安抚",
+    hint: "去集市西街找那只黑猫，走过去，别冲刺",
     data: { x: 2185, y: 1680 },
   },
   {
@@ -46,7 +51,7 @@ export const SIDE_QUESTS = [
     giver: "skewer",
     reward: 75,
     desc: "护送大虎的悬浮冰鲜货车穿过北侧熔炉吊桥抵达熔炉前街，留神桥头劫匪拦截！",
-    hint: "贴近悬浮货车护送至熔炉北口",
+    hint: "陪货车走到熔炉北口，离远了它会停下来等你",
     data: { start: { x: 2825, y: 1340 }, dest: { x: 2825, y: 760 } },
   },
   {
@@ -59,7 +64,7 @@ export const SIDE_QUESTS = [
     giver: "watcher",
     reward: 75,
     desc: "林伯的年轻检修学徒被困在水厂南口，带她安全走过西侧冰桥返回雨港大道。",
-    hint: "引领水厂检修学徒安全抵达雨港大道",
+    hint: "带学徒走到雨港大道，离远了她会停下来等你",
     data: { start: { x: 700, y: 920 }, dest: { x: 650, y: 1620 } },
   },
   {
@@ -72,7 +77,7 @@ export const SIDE_QUESTS = [
     giver: "bladesmith",
     reward: 70,
     desc: "一伙暴走劫掠小队霸占了雨港东南卸货码头，彻底清剿据点内的 3 名精英守卫。",
-    hint: "清剿雨港东南码头的 3 名劫掠小队",
+    hint: "去雨港东南的码头，打倒 3 个劫掠者",
     data: { x: 1020, y: 2020, squad: [["hound", -70, -35], ["rusher", 70, -30], ["shooter", 0, 60]] },
   },
   {
@@ -85,7 +90,7 @@ export const SIDE_QUESTS = [
     giver: "engineer",
     reward: 75,
     desc: "熔炉西侧浇铸场竖起了两座敌军电磁干扰塔，挥刀劈碎两座红光中继柱！",
-    hint: "挥刀摧毁熔炉西侧的 2 座信号干扰塔",
+    hint: "去熔炉区西边，砍断两座干扰塔",
     data: { towers: [{ x: 2480, y: 625 }, { x: 2670, y: 550 }] },
   },
   {
@@ -98,7 +103,7 @@ export const SIDE_QUESTS = [
     giver: "shopkeeper",
     reward: 80,
     desc: "一名高速数据飞贼顺走了老陈的供货账本并沿集市环路逃窜，拦下并击倒他夺回账本！",
-    hint: "追捕并击倒集市环路上的高速数据飞贼",
+    hint: "飞贼在集市绕圈跑，截住他，打倒他",
     data: {
       start: { x: 2825, y: 1740 },
       loop: [[2825, 1740], [2825, 1520], [2280, 1700], [2825, 1960]],
@@ -114,7 +119,7 @@ export const SIDE_QUESTS = [
     giver: "skewer",
     reward: 60,
     desc: "劫匪溃逃时把三箱星火香料遗落在雨港天桥与集市沿线，把全部 3 只发光货箱捡回来。",
-    hint: "沿雨港天桥与集市大街回收 3 只失窃香料箱",
+    hint: "沿天桥和集市大街，捡回 3 箱香料",
     data: { crates: [{ x: 1580, y: 1720 }, { x: 1860, y: 1720 }, { x: 2620, y: 1745 }] },
   },
   {
@@ -127,7 +132,7 @@ export const SIDE_QUESTS = [
     giver: "engineer",
     reward: 85,
     desc: "熔炉主干道三座高压阀需按 ①蓝 → ②金 → ③红 顺序挥刀开启，顺序错误会重置！",
-    hint: "按 ①蓝 → ②金 → ③红 顺序开启熔炉三座压力阀",
+    hint: "按 ①蓝、②金、③红 的顺序砍开三个阀门",
     data: {
       valves: [
         { x: 2780, y: 585, order: 1, label: "① 蓝阀", color: "#38f2ff" },
@@ -146,10 +151,10 @@ export const SIDE_QUESTS = [
     giver: "fortune",
     reward: 90,
     desc: "冰封水厂三座星象地砖需在 14 秒限时内连续踏亮形成共振，利用冲刺一口气串联三点！",
-    hint: "在 14 秒内连续踏亮冰封水厂三座星象地砖",
+    hint: "14 秒内踩亮水厂的三块星象地砖",
     data: {
       limit: 14,
-      nodes: [{ x: 500, y: 585 }, { x: 700, y: 470 }, { x: 700, y: 740 }],
+      nodes: [{ x: 450, y: 585 }, { x: 700, y: 470 }, { x: 700, y: 740 }],
     },
   },
 ];
@@ -493,7 +498,8 @@ export class SideQuestSystem {
       const n = rt.nodes.filter(o => o.lit).length;
       return rt.timer > 0 ? `共振 ${n}/3 · 余 ${rt.timer.toFixed(1)} 秒` : `踏亮 ${n}/3`;
     }
-    return q.category;
+    const to = this.waypoint, p = this.game.player; // 找人、追贼没有件数，写还有多远
+    return to ? `还有 ${Math.round(Math.hypot(to.x - p.x, to.y - p.y) / 10)} 米` : q.category;
   }
 
   update(dt) {
@@ -590,124 +596,77 @@ export class SideQuestSystem {
     }
   }
 
-  drawBelow(ctx, t) {
-    const q = this.activeQuest, rt = this.rt, v = this.adv.view;
-    if (!q || !rt || this.adv.map?.id !== "city") return;
+  // 这条支线在地上摆的东西，名牌写清楚要做什么
+  _placed() {
+    const q = this.activeQuest, rt = this.rt, color = q.color;
+    switch (q.objectiveType) {
+      case "clear_outpost": return [{ kind: "outpost", x: rt.x, y: rt.y, color, name: "劫掠者哨卡" }];
+      case "destroy_relay": return rt.towers.filter(o => o.hp > 0).map(o => ({ kind: "jammer", x: o.x, y: o.y, color, ring: 32, name: "干扰塔 · 砍断", life: o.hp / o.maxHp }));
+      case "collect_stolen": return rt.crates.filter(o => !o.taken).map(o => ({ kind: "cargo", x: o.x, y: o.y, color, ring: 32, name: "香料箱" }));
+      case "puzzle_sequence": return rt.valves.map(o => ({ kind: "valve", x: o.x, y: o.y, color: o.color, on: o.lit, label: String(o.order), ring: o.lit ? 0 : 32, name: o.lit ? "" : `${o.label} · 砍开` }));
+      case "puzzle_harmony": return rt.nodes.map(o => ({ kind: "starTile", x: o.x, y: o.y, color, on: o.lit, name: o.lit ? "" : "星象地砖 · 踩亮" }));
+      default: return [];
+    }
+  }
 
-    const pulse = 1 + Math.sin(t * 5) * 0.14;
+  get _showing() { return this.activeQuest && this.rt && this.adv.map?.id === "city"; }
+
+  drawAbove(ctx) { if (this._showing) drawQuestProps(ctx, this.game, this._placed(), true); }
+
+  drawBelow(ctx, t) {
+    if (!this._showing) return;
+    const q = this.activeQuest, rt = this.rt, v = this.adv.view, p = this.game.player, items = this._placed();
+    drawQuestProps(ctx, this.game, items, false);
+    for (const o of items) {
+      if (!o.name || !v.sees(o.x, o.y, 120)) continue;
+      const top = o.y - questRise(o.kind);
+      nameplate(ctx, this.game, o.name, o.x, top, "#ffffff", o.y + 40);
+      if (o.life < 1) { slantBar(ctx, o.x - METER.w / 2, top + 13, 0, METER.w, 1.6, "rgba(5,8,18,0.82)"); slantBar(ctx, o.x - METER.w / 2, top + 13, 0, METER.w * o.life, 0, "#ff5a48"); }
+    }
     if (q.objectiveType === "find_beacon" || q.objectiveType === "find_quiet") {
       if (!v.sees(rt.x, rt.y, 120)) return;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.drawImage(glow(q.color), rt.x - 84, rt.y - 84, 168, 168);
-      ctx.globalCompositeOperation = "source-over";
-      ctx.strokeStyle = q.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(rt.x, rt.y, 28 * pulse, 0, TAU); ctx.stroke();
-      drawPasserby(ctx, q.objectiveType === "find_quiet" ? "cat" : "courier", rt.x, rt.y, t, this.adv.game.player.x < rt.x ? -1 : 1);
-      ctx.restore();
+      const cat = q.objectiveType === "find_quiet";
+      if (cat) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(glow(q.color), rt.x - 52, rt.y - 62, 104, 104); ctx.restore(); } // 黑猫在暗地上，身后垫一点光才看得见
+      questRing(ctx, rt.x, rt.y, cat ? 24 : 32, q.color, t);
+      drawPasserby(ctx, cat ? "cat" : "courier", rt.x, rt.y, t, p.x < rt.x ? -1 : 1);
     } else if (q.objectiveType === "escort_follow" || q.objectiveType === "escort_vip") {
-      if (v.sees(rt.dest.x, rt.dest.y, 120)) {
-        ctx.save();
-        ctx.strokeStyle = q.color; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.arc(rt.dest.x, rt.dest.y, 44 * pulse, 0, TAU); ctx.stroke();
-        ctx.restore();
-      }
+      if (v.sees(rt.dest.x, rt.dest.y, 120)) { questRing(ctx, rt.dest.x, rt.dest.y, 46, q.color, t); nameplate(ctx, this.game, "终点", rt.dest.x, rt.dest.y - 22, q.color, rt.dest.y + 34); }
       if (v.sees(rt.x, rt.y, 140)) {
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.drawImage(glow(q.color), rt.x - 90, rt.y - 90, 180, 180);
-        ctx.globalCompositeOperation = "source-over";
-        ctx.strokeStyle = rt.moving ? "#5ef2c2" : "#ffd166";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(rt.x, rt.y, 56, 0, TAU); ctx.stroke();
+        questRing(ctx, rt.x, rt.y, 46, rt.moving ? "#5ef2c2" : "#ffd166", t); // 绿圈在走，黄圈是离太远停下来等你
         drawPasserby(ctx, q.objectiveType === "escort_follow" ? "cart" : "apprentice", rt.x, rt.y, t, rt.dest.x < rt.x ? -1 : 1);
-        ctx.restore();
-      }
-    } else if (q.objectiveType === "clear_outpost") {
-      if (v.sees(rt.x, rt.y, 160)) {
-        ctx.save();
-        ctx.strokeStyle = "#ff5a48"; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
-        ctx.beginPath(); ctx.arc(rt.x, rt.y, 110, 0, TAU); ctx.stroke();
-        ctx.restore();
-      }
-    } else if (q.objectiveType === "destroy_relay") {
-      for (const tw of rt.towers) {
-        if (tw.hp <= 0 || !v.sees(tw.x, tw.y, 120)) continue;
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.drawImage(glow("#ff5a48"), tw.x - 84, tw.y - 84, 168, 168);
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "#2b161b"; ctx.strokeStyle = "#ff7a2e"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(tw.x, tw.y, 22, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#ff4d5a";
-        ctx.fillRect(tw.x - 24, tw.y - 36, 48 * (tw.hp / tw.maxHp), 6);
-        ctx.restore();
-      }
-    } else if (q.objectiveType === "collect_stolen") {
-      for (const c of rt.crates) {
-        if (c.taken || !v.sees(c.x, c.y, 100)) continue;
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.drawImage(glow(q.color), c.x - 64, c.y - 64, 128, 128);
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "#4d2c19"; ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.roundRect(c.x - 16, c.y - 14, 32, 28, 6); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
-    } else if (q.objectiveType === "puzzle_sequence") {
-      for (const va of rt.valves) {
-        if (!v.sees(va.x, va.y, 110)) continue;
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = va.lit ? 0.95 : 0.45;
-        ctx.drawImage(glow(va.color), va.x - 72, va.y - 72, 144, 144);
-        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-        ctx.fillStyle = va.lit ? va.color : "#141a2b";
-        ctx.strokeStyle = va.color; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(va.x, va.y, 24, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.font = `900 13px ${FONT}`;
-        ctx.fillStyle = va.lit ? "#0a0d18" : "#fff";
-        ctx.fillText(String(va.order), va.x, va.y);
-        ctx.restore();
-      }
-    } else if (q.objectiveType === "puzzle_harmony") {
-      for (const n of rt.nodes) {
-        if (!v.sees(n.x, n.y, 110)) continue;
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = n.lit ? 0.95 : 0.48;
-        ctx.drawImage(glow(q.color), n.x - 74, n.y - 74, 148, 148);
-        ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-        ctx.strokeStyle = n.lit ? "#5ef2c2" : q.color; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(n.x, n.y, 28, 0, TAU); ctx.stroke();
-        ctx.restore();
       }
     }
   }
 
-  drawScreen(ctx) {
-    const q = this.activeQuest;
-    if (!q || this.adv.map?.id !== "city" || this.adv.mapOpen || this.adv.down > 0) return;
-    const x = 22;
-    const y = (this.adv.guide?.cardBottom ?? 176) + 8;
-    const bw = 276, bh = 54;
-    ctx.save();
-    ctx.fillStyle = "rgba(8,14,28,0.88)";
-    ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 11); ctx.fill();
-    ctx.strokeStyle = q.color;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+  // 主目标下面那一行写什么：正在发生的街头事件优先，其次是在追踪的支线。首领战时不写
+  get secondLine() {
+    const ev = this.adv.streetEvents?.active, q = this.activeQuest;
+    if (this.adv.fighting) return null;
+    if (ev) return { title: ev.def.name, color: ev.color, progress: this.adv.streetEvents.getProgressText(), hint: ev.def.desc };
+    return q && this.adv.map?.id === "city" ? { title: q.title, color: q.color, progress: this.progressText, hint: q.hint } : null;
+  }
 
-    ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.font = `800 11px ${FONT}`;
-    ctx.fillStyle = q.color;
-    ctx.fillText(`支线 · ${q.category} · ${this.progressText}`, x + 12, y + 17, bw - 24);
-    ctx.font = `700 12.5px ${FONT}`;
-    ctx.fillStyle = "#eef4ff";
-    ctx.fillText(`${q.title} — ${q.hint}`, x + 12, y + 37, bw - 24);
+  // 名字、进度，展开时多说一句怎么做。和主目标同一套样式，没有框
+  drawScreen(ctx) {
+    const line = this.secondLine, guide = this.adv.guide;
+    if (!line || !guide || guide.introActive || this.adv.isModalOpen() || this.adv.down > 0) return;
+    const x = 30, y = (guide.cardBottom ?? 50) + 14, open = this._hintOpen(line.title);
+    ctx.save();
+    drawShade(ctx, 0, y - 16, 440, open ? 62 : 42);
+    ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 6;
+    drawGuideMarker(ctx, x + 7, y + 5, "optional", 4.5, line.color);
+    ctx.font = `700 14px ${FONT}`; ctx.fillStyle = "#e6edf8"; ctx.fillText(line.title, x + 24, y + 6);
+    const wide = ctx.measureText(line.title).width;
+    ctx.font = `700 12px ${FONT}`; ctx.fillStyle = line.color; ctx.fillText(line.progress, x + 34 + wide, y + 6, 180);
+    if (open) { ctx.font = `500 13px ${FONT}`; ctx.fillStyle = "rgba(255,255,255,0.72)"; ctx.fillText(line.hint, x + 24, y + 27, 390); }
     ctx.restore();
+  }
+
+  // 刚换成这一条时多说一句怎么做，几秒后收起
+  _hintOpen(title) {
+    const now = this.game.time;
+    if (this.hintFor !== title || now < this.hintSince) { this.hintFor = title; this.hintSince = now; }
+    return now - this.hintSince < HINT_SECONDS;
   }
 
   toggleBoard(force) {

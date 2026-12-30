@@ -153,11 +153,13 @@ export class PerfectParrySystem {
       const parryMultBefore = p ? p.parryDmgMult : 1;
       if (perfect && p) p.parryDmgMult = (Number(parryMultBefore) || 1) * self.config.counterDamageMult;
       self._resolvingPerfect = perfect;
+      if (p) p.perfectParrying = perfect; // 喊什么、圈多大由 combat.js 一处决定，不再各画一遍
       let success = false;
       try {
         success = orig.apply(this, args);
       } finally {
         self._resolvingPerfect = false;
+        if (p) p.perfectParrying = false;
         if (p) p.parryDmgMult = parryMultBefore;
       }
       if (success) {
@@ -204,8 +206,6 @@ export class PerfectParrySystem {
         self._closeWindow();
         if (perfect && this.vfx) {
           this.vfx.addFlash?.("#fff3c4", 0.36, 0.18);
-          this.vfx.addRing?.(p.x, p.y, 210, "#fff3c4", 7, 0.34);
-          this.vfx.addText?.(p.x, p.y - 48, "完美弹反 ×2", "#fff3c4", 20, -64, 0.8);
         }
         try { this.events?.emit?.(perfect ? "perfectParry" : "parryResolved", { player: p, record: rec, perfect }); } catch {}
         return success;

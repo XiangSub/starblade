@@ -8,6 +8,7 @@ const START = 270, STAY = 760; // 走到多近开打；开打后离多远算走�
 const GAP = 0.8, WAKE = 0.55; // 两批之间歇多久；冒出来以后多久才动手
 const RING = [150, 235]; // 出现在离玩家多远的圈里，不贴脸
 const SPOTS = 16;
+const LOST = 2.2; // 小怪这么久看不见玩家，就翻过屋顶重新落到玩家附近；不然会卡在楼后面，「还剩 1 个」却找不到
 const RESIDENTS = Object.values(FOLK);
 const SPACE = 78; // 约一个人的高度，避免出场时叠在路人、油桶和同伴身上
 const CLEAR = 420, SETTLE = 60; // 要打架的地方，平时的巡逻先不放；打完这么久以后再回来
@@ -49,7 +50,7 @@ export class StoryFight {
     if (adv.down > 0) { this._dismiss(); return; }
     this.foes = this.foes.filter(e => e.hp > 0 && g.enemies.includes(e));
     if (this.running) {
-      if (this.foes.length) return;
+      if (this.foes.length) { this._bringBack(dt); return; }
       this.running = false; this.wave++; this.wait = GAP;
       if (this.wave >= step.fight.waves.length) this._won(step);
       return;
@@ -59,6 +60,28 @@ export class StoryFight {
   }
 
   clear() { this._dismiss(); this.reset(); }
+
+  _bringBack(dt) {
+    const { step, adv, game: g } = this, p = g.player;
+    if (Math.hypot(p.x - step.x, p.y - step.y) > STAY) return; // 玩家自己走开了就不追
+    for (const e of this.foes) {
+      e.hidden = adv.map.sight(p.x, p.y, e.x, e.y) ? 0 : (e.hidden || 0) + dt;
+      if (e.hidden < LOST) continue;
+      const spot = this._spot(Math.atan2(e.y - p.y, e.x - p.x), 0, this._taken(e), e.r);
+      if (!spot) continue;
+      g.vfx.addRing(e.x, e.y, 58, e.color, 4, 0.36);
+      Object.assign(e, spot, { vx: 0, vy: 0, safeX: undefined, hidden: 0, state: "idle", stateTimer: WAKE });
+      this._land(e);
+    }
+  }
+
+  // 路人、存档点、油桶和同伴站着的地方
+  _taken(except = null) {
+    const { adv, game: g } = this;
+    return [...RESIDENTS, ...adv.map.shrines, ...g.barrels.filter(b => b.hp > 0), ...this.foes.filter(e => e !== except)];
+  }
+
+  _land(e) { this.game.vfx.addRing(e.x, e.y, 58, e.color, 4, 0.36); this.game.vfx.spawnSparks(e.x, e.y, 8, e.color); }
 
   // 巡逻的这个位置要留给还没打的架
   reserves([, x, y]) {
@@ -82,7 +105,7 @@ export class StoryFight {
   _spawn({ waves, hp = 1 }) {
     const { adv, game: g } = this, p = g.player, types = waves[this.wave], alone = types.length === 1, turn = Math.atan2(p.vy || 0, p.vx || 1);
     // 整批先找好落脚点，玩家退入死巷时稍等再试，不能生成半批或把几只叠到同一个街口。
-    const occupied = [...RESIDENTS, ...adv.map.shrines, ...g.barrels.filter(b => b.hp > 0)];
+    const occupied = this._taken();
     const spots = [];
     for (let i = 0; i < types.length; i++) {
       const spot = this._spot(turn + (i / types.length) * Math.PI * 2, i, occupied, alone ? 26 : 21);
@@ -94,7 +117,7 @@ export class StoryFight {
       const { x, y } = spots[i], t = adv.map.tier(x, y);
       const e = createEnemy(type, x, y, t * t * (g.difficulty.hpMult || 1) * hp, { speedMult: (g.difficulty.speedMult || 1) * (0.94 + t * 0.11), warm: true });
       Object.assign(e, { alert: true, state: "idle", stateTimer: WAKE + i * 0.18, fight: this.id, champion: alone });
-      g.vfx.addRing(x, y, 58, e.color, 4, 0.36); g.vfx.spawnSparks(x, y, 8, e.color);
+      this._land(e);
       return e;
     });
     g.enemies.push(...this.foes);

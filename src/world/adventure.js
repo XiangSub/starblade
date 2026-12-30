@@ -7,7 +7,7 @@ import { random } from "../rng.js";
 // 战斗沿用原来的引擎，这里负责地图切换、敌人的岗位、首领、难度、目标、存档和地图界面。
 import { createEnemy } from "../enemies.js";
 import { unit } from "../registry.js";
-import { city, glow, rgba } from "./city.js";
+import { city, glow, rgba, HIDING_ALPHA } from "./city.js";
 import { THRONE, FOLK } from "./city-data.js";
 import { FORGE_SWITCH, CITY_SECRETS } from "./city-mechanics.js";
 import { regions, hiddenRegions, openRegion } from "./region.js";
@@ -43,7 +43,7 @@ import { GuideSystem, drawGuideMarker, isRiskyGate } from "./guide.js";
 import { drawMapScreen } from "./map-screen.js";
 import { drawFallen, drawZoneBanner } from "./announce.js";
 import { Ending } from "./ending.js";
-import { drawPrizeBalloon, drawStarFlower } from "./task-art.js";
+import { drawTaskDevice, taskStays } from "./task-art.js";
 import { StrikeTargets } from "./strike-targets.js";
 import { FirstLesson } from "./first-lesson.js";
 import { TEMPLE_DUELS } from "../portraits.js";
@@ -701,7 +701,7 @@ export class Adventure {
     if (!this.lesson.active) for (const k of map.gates) if (v.sees(k.x, k.y, 120)) this._drawGate(ctx, k, t);
     for (const s of map.shrines) if (this.lesson.shrineAvailable(s) && v.sees(s.x, s.y, 90)) this._drawShrine(ctx, s, t);
     for (const o of map.pads || []) if (v.sees(o.x, o.y, 60)) this._drawPad(ctx, o, t);
-    if (map.task) map.task.at.forEach((o, i) => { if (v.sees(o.x, o.y, 100)) this._drawTask(ctx, o, (this.save.tasks[map.id] || []).includes(i), t); });
+    this._drawTasks(ctx, t, false);
     for (const s of this.strikes) { if (!v.sees(s.x, s.y, s.r)) continue; const k = 1 - s.left / s.delay; ctx.save(); /* 预警不跟地图颜色走，永远是红底白边，哪张图上都看得清 */ ctx.fillStyle = `rgba(255,40,50,${0.16 + k * 0.14})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); ctx.fillStyle = "rgba(255,40,50,0.34)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * k, 0, TAU); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(120,0,12,0.75)"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = k > 0.75 ? "#ffffff" : "#ffd9d9"; ctx.stroke(); drawShapeCue(ctx, s.x, s.y, Math.min(18, Math.max(10, s.r * 0.26)), "danger", "#ff5b6e", 1.8); ctx.restore(); }
     for (const k of this.drops) drawDrop(ctx, k, t);
     if (map === city) {
@@ -741,6 +741,9 @@ export class Adventure {
     this.magnetHand.drawAbove(ctx, this.game.time);
     this.stealth.drawAbove(ctx, this.game.time);
     this.items.drawAbove(ctx, this.game.time);
+    this._drawTasks(ctx, this.game.time, true);
+    this.streetEvents.drawAbove(ctx);
+    this.sideQuests.drawAbove(ctx);
     if (this.map === city) {
       this.trialGate.drawCityLabels(ctx);
       if (this.blocksCombatInput || this.fighting || this.game.duelIntro?.active) return;
@@ -798,12 +801,22 @@ export class Adventure {
     launchPad(ctx, t);
     ctx.restore();
   }
-  _drawTask(ctx, o, done, t) {
+  // 任务物件按前后分两次画，挡住主角时变淡；打勾的铁板贴在地上，永远在脚下
+  _drawTasks(ctx, t, inFront) {
+    const { map, view } = this, p = this.game.player, finished = this.save.tasks[map.id] || [];
+    map.task?.at.forEach((o, i) => {
+      const done = finished.includes(i), flat = done && !taskStays(map.id), lamp = map.play?.state?.lamps?.[i]; // 引魂灯会灭，灭了灯桥也没了
+      if (!view.sees(o.x, o.y, 100) || (!flat && o.y + 20 > p.y) !== inFront) return;
+      ctx.save();
+      if (inFront && Math.abs(o.x - p.x) < 52 && o.y - p.y < 104) ctx.globalAlpha *= HIDING_ALPHA;
+      this._drawTask(ctx, o, done, t, lamp ? lamp.lit > 0 : done);
+      ctx.restore();
+    });
+  }
+  _drawTask(ctx, o, done, t, on = done) {
     ctx.save();
     ctx.translate(o.x, o.y);
-    if (!done && this.map.id === "park") drawPrizeBalloon(ctx, t);
-    else if (!done && this.map.id === "garden") drawStarFlower(ctx, t);
-    else taskPlate(ctx, done);
+    done && !taskStays(this.map.id) ? taskPlate(ctx, true) : drawTaskDevice(ctx, this.map.id, t, on);
     ctx.restore();
   }
   _drawShrine(ctx, s, t) {
@@ -856,6 +869,7 @@ export class Adventure {
       if (!minimal) drawZoneThreatBadge(this, ctx, w, h);
       this.streetEvents.drawScreen(ctx, w, h);
       this.guide.drawScreen(ctx, w, h);
+      this.sideQuests.drawScreen(ctx);
       this._arrow(ctx, w, h);
     }
     const z = map.info(this.zone); if (!this.lesson.active && this.talkAt < 0 && !this.ambientFolk && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {

@@ -4,6 +4,7 @@ import { random, fxRandom } from "../rng.js";
 import { createEnemy } from "../enemies.js";
 import { glow } from "./city.js";
 import { nameplate, plate } from "./landmark-art.js";
+import { drawQuestProp, drawQuestProps, questRing, questRise } from "./quest-art.js";
 import { FOLK } from "./city-data.js";
 import { isColdSpot, isReady } from "./pacing.js";
 import { STREET_DUELS } from "../portraits.js";
@@ -17,6 +18,16 @@ const RESCUED = {
   ev_broken_drone: { kind: "drone", label: "故障快递机" }, ev_elder_umbrella: { kind: "elder", label: "拾伞老人" },
 };
 const PERSON_LABEL_RISE = 84;
+
+// 捡东西、拆装置、守点的事件：地上摆的是什么，名牌怎么写
+const PLACED = {
+  ev_stolen_cargo: { kind: "cargo", label: "被劫的货箱" }, ev_dropped_data: { kind: "blackbox", label: "黑匣子" }, ev_train_drop: { kind: "parcel", label: "空投包裹" },
+  ev_lost_blueprint: { kind: "blueprint", label: "零件图纸" }, ev_energy_cells: { kind: "cell", label: "星核电池", color: "#38f2ff" },
+  ev_power_blackout: { kind: "breaker", label: "短路箱 · 砍开" }, ev_jammer_tower: { kind: "jammer", label: "干扰柱 · 砍断" }, ev_illegal_turret: { kind: "turret", label: "违章炮桩 · 砍掉" },
+  ev_hacked_billboard: { kind: "billboard", label: "失控广告桩 · 砍掉", color: "#38f2ff" }, ev_mine_sweep: { kind: "mine", label: "遥控星雷 · 砍爆" },
+  ev_grid_surge: { kind: "beacon", label: "稳压信标 · 守住" }, ev_drone_swarm: { kind: "beacon", label: "通讯信标 · 守住" }, ev_siren_lockdown: { kind: "beacon", label: "屏蔽信标 · 守住" },
+  ev_cryo_leak: { kind: "valve", label: "泄压阀 · 守住", mark: "!" }, ev_ember_squall: { kind: "beacon", label: "避风信标 · 守住" },
+};
 
 export const OBJECTIVE_KINDS = ["rescue", "bounty", "recover", "sabotage", "survive", "duel"];
 
@@ -180,15 +191,14 @@ export class StreetEventSystem {
     } else if (def.kind === "recover") {
       const s2 = this._findSpot(spot.x, spot.y, 90, 160);
       ev.nodes.push(
-        { x: spot.x, y: spot.y, done: false, label: "遗落目标 #1" },
-        { x: s2.x, y: s2.y, done: false, label: "遗落目标 #2" },
+        { x: spot.x, y: spot.y, done: false, label: PLACED[def.id].label },
+        { x: s2.x, y: s2.y, done: false, label: PLACED[def.id].label },
       );
     } else if (def.kind === "sabotage") {
       const s2 = this._findSpot(spot.x, spot.y, 90, 160);
-      const isBlackout = def.id === "ev_power_blackout";
       ev.nodes.push(
-        { x: spot.x, y: spot.y, done: false, label: isBlackout ? "短路配电箱 #1" : "违章装置 #1" },
-        { x: s2.x, y: s2.y, done: false, label: isBlackout ? "短路配电箱 #2" : "违章装置 #2" },
+        { x: spot.x, y: spot.y, done: false, label: PLACED[def.id].label },
+        { x: s2.x, y: s2.y, done: false, label: PLACED[def.id].label },
       );
     } else if (def.kind === "survive") {
       ev.holdTime = 0;
@@ -313,6 +323,17 @@ export class StreetEventSystem {
     }
   }
 
+  // 地上要画的东西。抢匪团伙那里是被翻倒的货箱，只是布景
+  _placed(ev) {
+    const put = PLACED[ev.def.id], color = put?.color || ev.color;
+    if (ev.def.id === "ev_alley_muggers") return [{ kind: "cargo", x: ev.x - 30, y: ev.y, color }, { kind: "cargo", x: ev.x + 26, y: ev.y + 16, color }];
+    if (!put) return [];
+    const spots = ev.kind === "survive" ? [ev] : ev.nodes.filter(n => !n.done);
+    return spots.map(({ x, y }) => ({ kind: put.kind, x, y, color, label: put.mark, ring: ev.kind === "survive" ? 0 : 32 }));
+  }
+
+  drawAbove(ctx) { if (this.active) drawQuestProps(ctx, this.game, this._placed(this.active), true); }
+
   drawBelow(ctx, t) {
     const ev = this.active;
     if (!ev) return;
@@ -320,59 +341,26 @@ export class StreetEventSystem {
     ctx.save();
     if (ev.kind === "survive" && v.sees(ev.x, ev.y, 180)) {
       const pct = Math.min(1, ev.holdTime / ev.holdNeed);
-      ctx.fillStyle = "rgba(56, 242, 255, 0.14)";
+      ctx.fillStyle = "rgba(56, 242, 255, 0.08)";
       ctx.beginPath(); ctx.arc(ev.x, ev.y, 110, 0, TAU); ctx.fill();
-      ctx.strokeStyle = "rgba(56, 242, 255, 0.4)";
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(56, 242, 255, 0.34)";
+      ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(ev.x, ev.y, 110, 0, TAU); ctx.stroke();
       ctx.strokeStyle = "#5ef2c2";
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(ev.x, ev.y, 110, -Math.PI * 0.5, -Math.PI * 0.5 + TAU * pct); ctx.stroke();
+      nameplate(ctx, this.game, PLACED[ev.def.id].label, ev.x, ev.y - 96, "#ffffff", ev.y + 40);
     }
+    drawQuestProps(ctx, this.game, this._placed(ev), false);
 
-    // Bespoke world props for signature events: Lost Child lantern, Neon Gang pursuit hover-bike, Muggers crates, Blackout arcs!
-    if (ev.def.id === "ev_neon_gang") {
-      for (const foe of ev.foes) {
-        if (foe.hp <= 0 || !v.sees(foe.x, foe.y, 140)) continue;
-        ctx.save();
-        ctx.translate(foe.x, foe.y);
-        ctx.rotate(Math.atan2(foe.vy || 0.01, foe.vx || 1));
-        ctx.globalCompositeOperation = "lighter";
-        ctx.fillStyle = "rgba(255,90,120,0.45)";
-        ctx.fillRect(-34, -4, 22, 8);
-        ctx.strokeStyle = "#38f2ff"; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.roundRect(-18, -11, 36, 22, 7); ctx.stroke();
-        ctx.restore();
-      }
-    } else if (ev.def.id === "ev_alley_muggers" && v.sees(ev.x, ev.y, 140)) {
-      ctx.save();
-      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
-      ctx.beginPath(); ctx.arc(ev.x, ev.y, 64, 0, TAU); ctx.stroke();
-      ctx.restore();
-    }
-
+    const person = RESCUED[ev.def.id];
     for (const nd of ev.nodes) {
       if (nd.done || !v.sees(nd.x, nd.y, 160)) continue;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.68 + Math.sin(t * 5 + nd.x) * 0.2;
-      ctx.drawImage(glow(ev.color), nd.x - 56, nd.y - 56, 112, 112);
-      if (ev.def.id === "ev_power_blackout") {
-        ctx.strokeStyle = "#38f2ff"; ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(nd.x, nd.y);
-        ctx.lineTo(nd.x + Math.cos(t * 19 + nd.x) * 26, nd.y + Math.sin(t * 23 + nd.y) * 26);
-        ctx.stroke();
+      if (person) {
+        questRing(ctx, nd.x, nd.y, 30, ev.color, t);
+        drawPasserby(ctx, person.kind, nd.x, nd.y, t, this.game.player.x < nd.x ? -1 : 1);
       }
-      ctx.restore();
-      const person = RESCUED[ev.def.id], labelY = nd.y - (person ? PERSON_LABEL_RISE : 34);
-      ctx.strokeStyle = ev.color;
-      if (person) drawPasserby(ctx, person.kind, nd.x, nd.y, t, this.game.player.x < nd.x ? -1 : 1);
-      else {
-        ctx.fillStyle = "rgba(10, 14, 28, 0.88)"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(nd.x, nd.y, 20, 0, TAU); ctx.fill(); ctx.stroke();
-      }
-      nameplate(ctx, this.game, nd.label, nd.x, labelY, "#ffffff", nd.y + 40);
+      nameplate(ctx, this.game, nd.label, nd.x, nd.y - (person ? PERSON_LABEL_RISE : questRise(PLACED[ev.def.id].kind)), "#ffffff", nd.y + 40);
     }
     ctx.restore();
   }
@@ -409,27 +397,11 @@ export class StreetEventSystem {
         const ny = h * 0.5 + (nd.y - g.camY) * g.camScale;
         if (nx < -80 || nx > w + 80 || ny < -80 || ny > h + 80) continue;
         ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.drawImage(glow("#ff9f43"), nx - 64, ny - 64, 128, 128);
-        ctx.drawImage(glow("#38f2ff"), nx - 44, ny - 44, 88, 88);
-        ctx.strokeStyle = "#7cf8ff";
-        ctx.lineWidth = 2.6;
-        for (let k = 0; k < 3; k++) {
-          const ang = g.time * 9 + k * 2.1 + nd.x;
-          const mx = nx + Math.cos(ang) * 18 + Math.sin(ang * 3) * 6;
-          const my = ny + Math.sin(ang) * 18 + Math.cos(ang * 2) * 6;
-          const ex = nx + Math.cos(ang + 0.25) * 34;
-          const ey = ny + Math.sin(ang + 0.25) * 34;
-          ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(mx, my); ctx.lineTo(ex, ey); ctx.stroke();
-        }
+        ctx.translate(nx, ny); ctx.scale(g.camScale, g.camScale);
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; ctx.drawImage(glow("#38f2ff"), -46, -72, 92, 92); ctx.restore();
+        drawQuestProp(ctx, "breaker", 0, 0, g.time, ev.color);
         ctx.restore();
-        ctx.fillStyle = "#181d33";
-        ctx.strokeStyle = "#ffb347";
-        ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(nx, ny, 19, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#38f2ff";
-        ctx.beginPath(); ctx.arc(nx, ny, 6, 0, TAU); ctx.fill();
-        plate(ctx, this.game, { text: nd.label, color: "#8df7ff" }, () => ({ x: nx, y: ny - 33 })); // 这里已经是屏幕坐标
+        plate(ctx, this.game, { text: nd.label, color: "#8df7ff" }, () => ({ x: nx, y: ny - questRise("breaker") * g.camScale })); // 这里已经是屏幕坐标
       }
       ctx.restore();
     }

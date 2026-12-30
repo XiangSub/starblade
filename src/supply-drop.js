@@ -2,14 +2,15 @@ import { random, fxRandom } from "./rng.js";
 import { remapKey } from "./settings.js";
 import { isReady } from "./world/pacing.js";
 import { nameplate } from "./world/landmark-art.js";
+import { drawQuestProp, questRing, questRise } from "./world/quest-art.js";
 // Mid-Run Orbital Supply Drop Pods (Touch or Press [G] to Claim Tactical Buffs & Jackpots!)
 
 const SUPPLY_TYPES = [
-  { id: "overcharge", name: "超载电池",   color: "#38f2ff", desc: "星核 100% 满能 + 6 秒无限冲刺!" },
-  { id: "fury",       name: "狂暴血清",   color: "#ff3b6b", desc: "10 秒伤害 +65% · 攻速 +40%!" },
-  { id: "medbay",     name: "纳米修复舱", color: "#1ed760", desc: "恢复 +35 生命并清空附近弹幕!" },
-  { id: "vault",      name: "星尘金库",   color: "#f5c451", desc: "喷涌 +35 额外星尘结晶!" },
-  { id: "emp",        name: "轨道电磁",   color: "#c084fc", desc: "全图电磁震荡眩晕全部敌军!" },
+  { id: "overcharge", name: "超载电池", prop: "cell",   color: "#38f2ff", desc: "星核 100% 满能 + 6 秒无限冲刺!" },
+  { id: "fury",       name: "狂暴血清", prop: "serum",  color: "#ff3b6b", desc: "10 秒伤害 +65% · 攻速 +40%!" },
+  { id: "medbay",     name: "急救箱",   prop: "medkit", color: "#1ed760", desc: "恢复 +35 生命并清空附近弹幕!" },
+  { id: "vault",      name: "星尘箱",   prop: "cargo",  color: "#f5c451", desc: "喷涌 +35 额外星尘结晶!" },
+  { id: "emp",        name: "电磁炸弹", prop: "bomb",   color: "#c084fc", desc: "全图电磁震荡眩晕全部敌军!" },
 ];
 
 export class SupplyDropManager {
@@ -175,55 +176,11 @@ export class SupplyDropManager {
         ctx.globalAlpha = 0.45;
         ctx.beginPath(); ctx.arc(0, 0, pod.r * pulse, 0, Math.PI * 2); ctx.stroke();
       } else {
-        ctx.lineJoin = "round";
-        // Ground contact shadow & restrained beacon ring
-        ctx.fillStyle = "rgba(3,6,14,0.56)";
-        ctx.beginPath(); ctx.ellipse(2, 10, pod.r * 1.15, pod.r * 0.66, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = col;
-        ctx.globalAlpha = 0.38;
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([7, 6]);
-        ctx.beginPath(); ctx.arc(0, 0, (pod.r + 12) * pulse, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.globalAlpha = 1;
-
-        // Bold-ink armored hexagonal supply drop capsule
-        const hex = (rad, rot) => {
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const a = (i / 6) * Math.PI * 2 + rot;
-            const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-        };
-        const rot = g.time * 0.55;
-        hex(pod.r, rot);
-        ctx.fillStyle = "#162238";
-        ctx.fill();
-        ctx.lineWidth = 5.2;
-        ctx.strokeStyle = "#050817";
-        ctx.stroke();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = col;
-        ctx.stroke();
-        // Cel-shaded armored top hatch
-        hex(pod.r * 0.62, rot);
-        ctx.fillStyle = "#263a5c";
-        ctx.fill();
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = "#050817";
-        ctx.stroke();
-        // Central glowing supply core
-        ctx.fillStyle = "#050817";
-        ctx.beginPath(); ctx.arc(0, 0, 8.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = col;
-        ctx.beginPath(); ctx.arc(0, 0, 5.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(-1.6, -1.6, 2.2, 0, Math.PI * 2); ctx.fill();
+        questRing(ctx, 0, 0, 32, col, g.time);
+        drawQuestProp(ctx, pod.type.prop, 0, 0, g.time, col);
       }
       ctx.restore();
-      if (!isBloom) nameplate(ctx, g, pod.type.name, pod.x, pod.y - pod.r - 17, col);
+      if (!isBloom) nameplate(ctx, g, pod.type.name, pod.x, pod.y - questRise(pod.type.prop), col, pod.y + 40);
     }
   }
 }

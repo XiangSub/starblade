@@ -347,8 +347,8 @@ export const combatMethods = {
       this.vfx.impact(p.x, p.y, p.aimAngle, "#ffda73", true);
       this.vfx.addShake(15);
       this.vfx.addFlash("#f5c451", 0.30, 0.16);
-      this.vfx.addRing(p.x, p.y, p.mods.parryNova > 0 ? 220 : 145, "#f5c451", 8, 0.36);
-      this.vfx.addText(p.x, p.y - 36, chronoParry ? "✦ 时停弹反!! ✦" : "弹反!!", "#f5c451", 23, -68, 0.85);
+      this.vfx.addRing(p.x, p.y, p.mods.parryNova > 0 ? 220 : p.perfectParrying ? 210 : 145, "#f5c451", 8, 0.36);
+      this.vfx.addText(p.x, p.y - 36, chronoParry ? "✦ 时停弹反!! ✦" : p.perfectParrying ? "完美弹反 ×2" : "弹反!!", "#f5c451", 23, -68, 0.85);
       if (p.mods.parryNova > 0) {
         for (const e of this.enemies.slice().reverse()) {
           if (e.hp <= 0) continue;

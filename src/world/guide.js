@@ -7,6 +7,7 @@ import { regions } from "./region.js";
 import { nextCrossing } from "./crossings.js";
 import { CHAPTER_1_STEPS } from "./story-ch1.js";
 import { nextSealRoute, wantsMoreSeals } from "./seal-route.js";
+import { taskRise } from "./task-art.js";
 import { freeGoal, hiddenPlace } from "./free-goals.js";
 import { folkPortrait } from "./folk.js";
 import { unit } from "../registry.js";
@@ -138,7 +139,7 @@ export function wrapLines(ctx, text, width) {
 
 // 任务文字底下垫一片边缘化开的暗影，后面有发光招牌也读得清。没有框
 let shade = null;
-function drawShade(ctx, x, y, w, h) {
+export function drawShade(ctx, x, y, w, h) {
   if (!shade) {
     shade = Object.assign(document.createElement("canvas"), { width: 256, height: 64 });
     const g = shade.getContext("2d"), across = g.createLinearGradient(0, 0, 256, 0), down = g.createLinearGradient(0, 0, 0, 64);
@@ -449,8 +450,8 @@ export class GuideSystem {
     const k = (t * 0.8) % 1;
     ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(target.x, target.y, 24 + k * 42, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = 1;
-    const tall = obj.phase === "map_task" && !obj.destination && ["park", "garden"].includes(adv.map.id);
-    drawGuideMarker(ctx, target.x, target.y - (tall ? 63 : 44) + Math.sin(t * 4) * 5, "main", 10);
+    const rise = /_task$/.test(obj.phase) && !obj.destination ? taskRise(adv.map.id) : 44;
+    drawGuideMarker(ctx, target.x, target.y - rise + Math.sin(t * 4) * 5, "main", 10);
     ctx.restore();
   }
 
@@ -477,7 +478,7 @@ export class GuideSystem {
     if (adv.mapOpen || adv.shop?.open || adv.down > 0 || adv.dialogue?.open || adv.smithy?.open || adv.sideQuests?.boardOpen) return;
     const obj = this.buildObjective();
     if (!obj) return;
-    const x = 30, y = 26, width = Math.min(440, w * 0.36), open = this._cardOpen(obj, x, y, width), accent = obj.kind === "free" ? MINT : GOLD;
+    const x = 30, y = 26, width = Math.min(440, w * 0.36), open = this.cardOpen = this._cardOpen(obj, x, y, width), accent = obj.kind === "free" ? MINT : GOLD;
     ctx.save();
     ctx.font = `500 14px ${FONT}`;
     const how = open ? wrapLines(ctx, obj.how, width - 30).slice(0, 2) : [];

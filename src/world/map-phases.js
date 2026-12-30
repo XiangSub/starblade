@@ -1,7 +1,7 @@
 // V0157 一图三面：每张地图拥有「初到」「事发后」「深夜」三种动态状态——灯光氛围、敌人布置、应急近路、附加悬赏各不相同，再回来绝不重样！
 import { createEnemy } from "../enemies.js";
-import { glow, rgba } from "./city.js";
 import { nameplate, shortcutHatch } from "./landmark-art.js";
+import { drawQuestProp, questRing, questRise } from "./quest-art.js";
 import { isColdSpot } from "./pacing.js";
 import { regions, hiddenRegions } from "./region.js";
 
@@ -164,7 +164,7 @@ export class MapPhaseSystem {
 
   // 捷径摆在存档点、城门旁边，八个方向里挑一个站得住、又不压着跳台、机关、别的门的位置。towards 是先试的方向
   _freeSpot(map, at, towards) {
-    const things = [...(map.pads || []), ...(map.shrines || []), ...(map.gates || []), ...(map.task?.at || []), ...this.shortcutPads];
+    const things = [...(map.pads || []), ...(map.shrines || []), ...(map.gates || []), ...(map.task?.at || []), ...this.shortcutPads, ...this.bountyNodes];
     const spots = PAD_DISTANCES.flatMap(far => [0, 1, -1, 2, -2, 3, -3, 4].map(i => { const a = towards + i * Math.PI / 4; return { x: at.x + Math.cos(a) * far, y: at.y + Math.sin(a) * far }; }))
       .filter(o => map.walkable(o.x, o.y, 26)).map(o => ({ ...o, room: Math.min(...things.map(k => Math.hypot(k.x - o.x, k.y - o.y))) }));
     const best = spots.find(o => o.room >= PAD_ROOM) || spots.sort((a, b) => b.room - a.room)[0];
@@ -194,10 +194,9 @@ export class MapPhaseSystem {
       anchors.push({ x: map.shrines[1].x + 68, y: map.shrines[1].y });
       if (map.shrines[2]) anchors.push({ x: map.shrines[2].x - 68, y: map.shrines[2].y });
     }
-    this.bountyNodes = anchors.map((pt, i) => {
-      const [x, y] = map.walkable(pt.x, pt.y, 18) ? [pt.x, pt.y] : map.street(pt.x, pt.y);
-      return { id: `${key}:${i}`, x, y, done: false };
-    });
+    // 摆在做完的机关、存档点旁边，不压在它上面
+    this.bountyNodes = [];
+    for (const [i, pt] of anchors.entries()) this.bountyNodes = [...this.bountyNodes, { id: `${key}:${i}`, ...this._freeSpot(map, pt, i * Math.PI), done: false }];
   }
 
   get activeBountyText() {
@@ -273,22 +272,9 @@ export class MapPhaseSystem {
     // 2. Phase Secondary Bounty Objective Beacons
     for (const nd of this.bountyNodes) {
       if (nd.done || !v.sees(nd.x, nd.y, 160)) continue;
-      // 悬赏与机关共用坐标。主目标没完成前不再叠一层发光方框和名牌。
-      const index = this.adv.map.task?.at.findIndex(o => Math.hypot(o.x - nd.x, o.y - nd.y) < 48) ?? -1;
-      if (index >= 0 && !this.adv.save.tasks[this.adv.map.id]?.includes(index)) continue;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.72 + Math.sin(t * 5 + nd.x) * 0.2;
-      ctx.drawImage(glow(this.phase.color), nd.x - 64, nd.y - 64, 128, 128);
-      ctx.restore();
-      ctx.save();
-      ctx.translate(nd.x, nd.y);
-      ctx.rotate(t * 1.8);
-      ctx.strokeStyle = this.phase.color;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(-14, -14, 28, 28);
-      ctx.restore();
-      nameplate(ctx, this.game, "可选 · " + this.phase.name + "悬赏", nd.x, nd.y - 34, this.phase.color, nd.y + 34);
+      questRing(ctx, nd.x, nd.y, 32, this.phase.color, t);
+      drawQuestProp(ctx, "cargo", nd.x, nd.y, t, this.phase.color);
+      nameplate(ctx, this.game, "悬赏箱 · 走过去拿", nd.x, nd.y - questRise("cargo"), this.phase.color, nd.y + 40);
     }
     ctx.restore();
   }
