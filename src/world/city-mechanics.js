@@ -3,7 +3,7 @@ import { ramCap, grate, breaker, coolant, pylon } from "./machine-art.js";
 import { fxRandom } from "../rng.js";
 // 裂渊城各区专属机关（V0055 熔炉区：冲压机/传送带/蒸汽/熔岩/总闸；后续 V0056 水厂 & V0059 近路铁门均在此扩展）
 import { LAVA, THRONE, KEYS } from "./city-data.js";
-import { glow, rgba, FONT } from "./city.js";
+import { glow, rgba, FONT, HIDING_ALPHA } from "./city.js";
 
 const TAU = Math.PI * 2;
 
@@ -487,7 +487,7 @@ export function createCityMechanics() {
       this._drawIceBelow(w, ctx, t);
       this._drawCoreBelow(w, ctx, t);
       this._drawShortcutsBelow(w, ctx, t);
-      this._drawShortcutsAbove(w, ctx);
+      this._drawShortcutsAbove(w, ctx, false);
       this._drawSecretsBelow(w, ctx, t);
       if (!v.sees(2850, 620, 820)) return;
       const activeMachinery = !w._has("forge") || this.forgePowerOn;
@@ -590,6 +590,7 @@ export function createCityMechanics() {
 
     above(w, ctx, t) {
       const v = w.view;
+      this._drawShortcutsAbove(w, ctx, true);
       this._drawIceAbove(w, ctx, t);
       this._drawCoreAbove(w, ctx, t);
       this._drawSecretsAbove(w, ctx, t);
@@ -984,13 +985,15 @@ export function createCityMechanics() {
       ctx.restore();
     },
 
-    _drawShortcutsAbove(w, ctx) {
+    // 主角南边的铁门离镜头更近，挡在主角前面；北边的画在主角后面
+    _drawShortcutsAbove(w, ctx, inFront) {
       const v = w.view, p = w.game.player;
       const opened = w.save.shortcuts || [];
       ctx.save();
       for (const sg of SHORTCUT_GATES) {
         const mx = (sg.x1 + sg.x2) * 0.5;
-        if (!v.sees(mx, sg.y, 200)) continue;
+        if (sg.y > p.y !== inFront || !v.sees(mx, sg.y, 200)) continue;
+        ctx.globalAlpha = inFront && p.x > sg.x1 - 20 && p.x < sg.x2 + 20 && sg.y - p.y < 110 ? HIDING_ALPHA : 1;
         const isOpen = opened.includes(sg.id);
         const prog = this.shortcutAnim[sg.id] ?? (isOpen ? 1 : 0);
         const fullW = sg.x2 - sg.x1;

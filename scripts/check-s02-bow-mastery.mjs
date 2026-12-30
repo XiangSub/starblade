@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 const root = new URL("../", import.meta.url).pathname;
 const R = await import("../src/content/bow-routes.js");
 const B = await import("../src/content/bow.js");
+const PERFECT = B.BOW_BASE_DAMAGE * B.BOW_PERFECT_DAMAGE_MULT, SNIPE = PERFECT * B.BOW_SNIPER_PERFECT_DAMAGE_MULT;
 assert.equal(R.BOW_ROUTES.length, 3);
 assert.deepEqual(R.BOW_ROUTES.map(r => r.id), ["sniper", "skirmish", "trapper"]);
 assert.deepEqual(R.BOW_ROUTES.map(r => r.name), ["狙击", "游射", "陷阱"]);
@@ -118,7 +119,7 @@ try {
       return g.weapon.onPrimaryUp(g);
     };
 
-    // 2.1 基础路线：完美箭仍为 2 倍 92、不狙击/不滑步
+    // 2.1 基础路线：完美箭仍为 2 倍、不狙击/不滑步
     freshBow(null);
     const baseFull = shoot(1.25);
     g.bullets = [];
@@ -369,10 +370,10 @@ try {
   assert.ok(result.routes.sniper.shot.arrowLife > result.routes.base.perfect.arrowLife, "狙击箭射程/存续应更远");
   assert.equal(result.routes.sniper.shot.arrowSniper, true);
   assert.equal(result.routes.sniper.hitSet, 3, "狙击箭应贯穿三敌");
-  assert.deepEqual(result.routes.sniper.hp, [4862, 4862, 4862], `狙击箭三敌各扣 138：${result.routes.sniper.hp}`);
+  assert.deepEqual(result.routes.sniper.hp, Array(3).fill(5000 - SNIPE), `狙击箭三敌各扣 ${SNIPE}：${result.routes.sniper.hp}`);
   assert.equal(result.routes.sniper.op?.route, "sniper");
   assert.equal(result.routes.sniper.op?.op, "sniper_shot");
-  assert.equal(result.routes.sniper.op?.damage, 138);
+  assert.equal(result.routes.sniper.op?.damage, SNIPE);
   assert.equal(result.routes.sniper.light.perfect, false);
   assert.equal(result.routes.sniper.light.sniper, false, "未拉满不应触发狙击");
   assert.equal(result.routes.sniper.light.damageMult, +B.evaluateBowDraw(0.5).damageMult.toFixed(4), "未拉满狙击伤害倍率不应被额外加成");
@@ -404,7 +405,7 @@ try {
   assert.equal(sk.slide1.dashes, sk.maxDashes);
   assert.equal(sk.skSecond.route, "skirmish");
   assert.equal(sk.skSecond.perfect, true);
-  assert.equal(sk.skSecond.damage, 92);
+  assert.equal(sk.skSecond.damage, PERFECT);
   assert.equal(sk.skSecond.slides, 2, "游射可连续滑步");
   assert.equal(sk.skSecond.slideLog, 2);
   assert.ok(sk.skSecond.dist2 > 150, `连续游射位移不足：${sk.skSecond.dist2}`);

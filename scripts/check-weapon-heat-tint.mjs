@@ -41,8 +41,10 @@ try {
     setHeat(0); res.bar = [strokes()]; setHeat(0.4); res.bar.push(strokes()); g.world.down = 1; res.bar.push(strokes()); g.world.down = 0;
     // 连着打中会热，停手会凉，伤害跟着变
     const foe = createEnemy("rusher", q.x + 60, q.y, 1e4), hurt = () => { const was = foe.hp; g.damageEnemy(foe, 100, false, 0, 0); return was - foe.hp; };
-    foe.alert = true; g.enemies = [foe]; heat.reset(); res.damage = [hurt()]; let hits = 1; while (!heat.hot && hits < 40) { hurt(); hits++; } res.hits = hits; res.damage.push(hurt());
+    foe.alert = true; g.enemies = [foe]; heat.reset(); res.damage = [hurt()]; let hits = 1; while (!heat.hot && hits < 40) { step(12, true); hurt(); hits++; } res.hits = hits; res.damage.push(hurt());
     let t = 0; while (heat.hot && t < 1200) { step(1); t++; } res.coolSeconds = t / 120; while (heat.temp > 0 && t < 3600) { step(1); t++; } res.coldSeconds = t / 120; res.shared = [g.vfx.heat, q.weaponHeat];
+    // 弓一秒才一箭，也要几箭就打热；一箭同时打中一排只算一下
+    g.selectWeapon("bow"); g.weapon = WEAPONS.find(o => o.id === "bow"); heat.reset(); res.arrows = 0; while (!heat.hot && res.arrows < 30) { for (let i = 0; i < 4; i++) hurt(); res.arrows++; step(60, true); g.enemies = [foe]; foe.x = q.x + 60; foe.y = q.y; }
     setHeat(1); g.startRun(false, false, "campaign", 5); res.afterRestart = g.vfx.heat; return res;
   });
   for (const w of out.weapons) {
@@ -55,6 +57,7 @@ try {
   assert.equal(out.damage[0], 100); assert.equal(out.damage[1], Math.round(100 * HOT_DAMAGE));
   assert.ok(out.hits >= 5 && out.hits <= 12, `要连着打中几下才热：${out.hits}`);
   assert.ok(out.coolSeconds > 0.8 && out.coldSeconds < 8, `停手后凉得不对：${out.coolSeconds} / ${out.coldSeconds}`);
+  assert.ok(out.arrows >= 3 && out.arrows <= 6, `弓一秒一箭，要 ${out.arrows} 箭才打热`);
   assert.deepEqual(out.shared, [0, 0]); assert.equal(out.afterRestart, 0, "重新开局还带着上一局的热度");
   assert.deepEqual(errors, []);
   console.log(`ok 十把兵器打热后外形不变、范围变红；连中 ${out.hits} 下打热，停手 ${out.coolSeconds.toFixed(1)} 秒退热`);

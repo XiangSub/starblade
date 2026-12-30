@@ -51,6 +51,7 @@ export class AbyssFall {
     }
 
     // 2. Player dashing / knocked back / persistently pushing off an open abyss edge!
+    if (p.rounded) return false; // 贴着桥角绕上桥了，不是往深渊里冲
     if (this.adv.hop || this.adv.down > 0 || this.adv.travel || this.playerFall || this._recoverCd > 0) return false;
     const spd = Math.hypot(p.vx || 0, p.vy || 0);
     const ux = spd > 10 ? p.vx / spd : Math.cos(p.aimAngle || 0);

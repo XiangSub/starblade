@@ -1,6 +1,6 @@
 import { fxRandom } from "../rng.js";
 // V0043 破墙重击：长按左键蓄力末击打出金色破墙重击，击碎全城 5 处带裂纹标记的封锁墙打开新路，并可在靶场练习！
-import { glow, FONT } from "./city.js";
+import { glow, FONT, HIDING_ALPHA } from "./city.js";
 import { isReady } from "./pacing.js";
 
 const TAU = Math.PI * 2;
@@ -263,6 +263,74 @@ export class WallBreaker {
       }
     }
     ctx.restore();
+    this._drawWalls(ctx, false);
+  }
+
+  // 站在主角南边的墙离镜头更近，画在主角前面；北边的画在后面，人才不会被身后的墙盖住
+  _drawWalls(ctx, inFront) {
+    const p = this.game.player, v = this.adv.view, broken = this.adv.save.brokenWalls || [];
+    if (this.adv.map.id !== "city") return;
+    for (const bw of BREAKABLE_WALLS) {
+      const [cx, cy] = wallCenter(bw), foot = bw.dir === "h" ? bw.y : bw.y2;
+      if (foot > p.y !== inFront || broken.includes(bw.id) || !v.sees(cx, cy, 220)) continue;
+      const half = bw.dir === "h" ? (bw.x2 - bw.x1) / 2 : 13, hidesHero = inFront && Math.abs(p.x - cx) < half + 20 && foot - p.y < 90;
+      ctx.save(); if (hidesHero) ctx.globalAlpha *= HIDING_ALPHA;
+      this._drawWall(ctx, bw, cx, cy);
+      ctx.restore();
+    }
+  }
+
+  _drawWall(ctx, bw, cx, cy) {
+    const p = this.game.player, v = this.adv.view;
+    const flash = (this.wallFlash[bw.id] || 0) > 0;
+    const nearby = isReady(this.game, "sideTools") && Math.hypot(p.x - cx, p.y - cy) < 185;
+    const wallH = 38;
+
+    // Draw explicit 3D wall block spanning wall-to-wall across the alley!
+    const xA = bw.dir === "h" ? bw.x1 : bw.x - 13;
+    const xB = bw.dir === "h" ? bw.x2 : bw.x + 13;
+    const yA = bw.dir === "h" ? bw.y - 12 : bw.y1;
+    const yB = bw.dir === "h" ? bw.y + 12 : bw.y2;
+
+    // Front vertical face (yB -> yB - wallH) so silhouette pops unmistakably even directly overhead!
+    const bL = v.point(xA, yB, 0), bR = v.point(xB, yB, 0);
+    const tL = v.point(xA, yB - wallH, 26), tR = v.point(xB, yB - wallH, 26);
+    const topBL = v.point(xA, yA - wallH, 26), topBR = v.point(xB, yA - wallH, 26);
+
+    // Masonry side/front face (quiet dark industrial masonry when idle; illuminates only when nearby/flashing)
+    ctx.fillStyle = flash ? "#5a432a" : "#181e2c";
+    ctx.beginPath();
+    ctx.moveTo(bL[0], bL[1]); ctx.lineTo(bR[0], bR[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(tL[0], tL[1]);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = nearby || flash ? "#58627a" : "#070b14";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Top concrete cap
+    ctx.fillStyle = flash ? "#725838" : "#222a3c";
+    ctx.beginPath();
+    ctx.moveTo(tL[0], tL[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(topBR[0], topBR[1]); ctx.lineTo(topBL[0], topBL[1]);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = nearby || flash ? bw.color : "#323d52";
+    ctx.lineWidth = nearby || flash ? 1.6 : 1.0;
+    ctx.stroke();
+    const fx = (bL[0] + bR[0] + tL[0] + tR[0]) * 0.25;
+    const fy = (bL[1] + bR[1] + tL[1] + tR[1]) * 0.25;
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.strokeStyle = flash ? "#fff3b5" : nearby ? bw.color : "rgba(86,104,130,0.42)";
+    ctx.lineWidth = nearby || flash ? 2.0 : 1.2;
+    ctx.beginPath();
+    ctx.moveTo(4, -16); ctx.lineTo(-4, -4); ctx.lineTo(3, -2); ctx.lineTo(-5, 16);
+    ctx.moveTo(0, 5); ctx.lineTo(8, 1); ctx.lineTo(12, 5);
+    ctx.stroke();
+    ctx.restore();
+
+    // Contextual pill prompt placed cleanly away from the wall face!
+    if (nearby) {
+      const msg = `${bw.name} · 长按左键蓄力末击破墙`;
+      this.game.prompts.offer({ kind: "use", text: msg, x: fx, y: p.y < cy ? bL[1] + 33 : tL[1] - 21, color: "#ffe699" });
+    }
   }
 
   drawAbove(ctx, t) {
@@ -287,64 +355,8 @@ export class WallBreaker {
       }
     }
 
-    // 2. 3D Extruded Reinforced Marked Breakable Passage Walls in Abyss City
-    if (this.adv.map.id === "city") {
-      const v = this.adv.view, broken = this.adv.save.brokenWalls || [];
-      for (const bw of BREAKABLE_WALLS) {
-        if (broken.includes(bw.id)) continue;
-        const [cx, cy] = wallCenter(bw);
-        if (!v.sees(cx, cy, 220)) continue;
-        const flash = (this.wallFlash[bw.id] || 0) > 0;
-        const nearby = isReady(this.game, "sideTools") && Math.hypot(p.x - cx, p.y - cy) < 185;
-        const wallH = 38;
-
-        // Draw explicit 3D wall block spanning wall-to-wall across the alley!
-        const xA = bw.dir === "h" ? bw.x1 : bw.x - 13;
-        const xB = bw.dir === "h" ? bw.x2 : bw.x + 13;
-        const yA = bw.dir === "h" ? bw.y - 12 : bw.y1;
-        const yB = bw.dir === "h" ? bw.y + 12 : bw.y2;
-
-        // Front vertical face (yB -> yB - wallH) so silhouette pops unmistakably even directly overhead!
-        const bL = v.point(xA, yB, 0), bR = v.point(xB, yB, 0);
-        const tL = v.point(xA, yB - wallH, 26), tR = v.point(xB, yB - wallH, 26);
-        const topBL = v.point(xA, yA - wallH, 26), topBR = v.point(xB, yA - wallH, 26);
-
-        // Masonry side/front face (quiet dark industrial masonry when idle; illuminates only when nearby/flashing)
-        ctx.fillStyle = flash ? "#5a432a" : "#181e2c";
-        ctx.beginPath();
-        ctx.moveTo(bL[0], bL[1]); ctx.lineTo(bR[0], bR[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(tL[0], tL[1]);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = nearby || flash ? "#58627a" : "#070b14";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Top concrete cap
-        ctx.fillStyle = flash ? "#725838" : "#222a3c";
-        ctx.beginPath();
-        ctx.moveTo(tL[0], tL[1]); ctx.lineTo(tR[0], tR[1]); ctx.lineTo(topBR[0], topBR[1]); ctx.lineTo(topBL[0], topBL[1]);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = nearby || flash ? bw.color : "#323d52";
-        ctx.lineWidth = nearby || flash ? 1.6 : 1.0;
-        ctx.stroke();
-        const fx = (bL[0] + bR[0] + tL[0] + tR[0]) * 0.25;
-        const fy = (bL[1] + bR[1] + tL[1] + tR[1]) * 0.25;
-        ctx.save();
-        ctx.translate(fx, fy);
-        ctx.strokeStyle = flash ? "#fff3b5" : nearby ? bw.color : "rgba(86,104,130,0.42)";
-        ctx.lineWidth = nearby || flash ? 2.0 : 1.2;
-        ctx.beginPath();
-        ctx.moveTo(4, -16); ctx.lineTo(-4, -4); ctx.lineTo(3, -2); ctx.lineTo(-5, 16);
-        ctx.moveTo(0, 5); ctx.lineTo(8, 1); ctx.lineTo(12, 5);
-        ctx.stroke();
-        ctx.restore();
-
-        // Contextual pill prompt placed cleanly away from the wall face!
-        if (nearby) {
-          const msg = `${bw.name} · 长按左键蓄力末击破墙`;
-          this.game.prompts.offer({ kind: "use", text: msg, x: fx, y: p.y < cy ? bL[1] + 33 : tL[1] - 21, color: "#ffe699" });
-        }
-      }
-    }
+    // 2. 主角北边的墙已经在 drawBelow 画过；南边的离镜头更近，现在盖到主角前面
+    this._drawWalls(ctx, true);
 
     // 3. Flying shattered masonry debris chunks
     for (const d of this.debris) {

@@ -147,9 +147,23 @@ export function zoneAt(x, y) {
   if (Math.hypot(x - THRONE.x, y - THRONE.y) < THRONE.r) return "core";
   return PLATES.find(p => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h)?.zone;
 }
+export const HIDING_ALPHA = 0.42; // 站在主角前面、把主角挡住的墙和铁门画这么淡，始终看得见自己在哪
 export const solid = (x, y) => BUILDINGS.some(b => inRect(b, b.d, x, y, 0));
 export const walkable = (x, y, r) => onPlate(x, y, r * 0.6) && !BUILDINGS.some(b => inRect(b, b.d, x, y, r)) && !PROPS.some(p => inRect(p, p.d, x, y, r * 0.8));
 export const isAbyss = (x, y) => !onPlate(x, y, 0) || (x >= 616 && x <= 738 && y >= 1096 && y <= 1158);
+
+const CORNER_REACH = 60; // 一步超过这么远的是传送或瞬移，不是在走路，不绕拐角
+// 被拐角绊住、旁边不到半个身子就有路时，用原来的速度往旁边让，绕过去。返回新位置，绕不过去返回 null。
+// 半个身子照 Celeste 的比例：人宽 8，冲刺和起跳各让 4（NoelFB/Celeste 的 Player.cs）。
+function roundCorner(walkable, x, y, r, dx, dy) {
+  const sideways = Math.abs(dx) >= Math.abs(dy), step = Math.hypot(dx, dy), lean = sideways ? dy : dx;
+  const sides = Math.abs(lean) > step * 0.25 ? [Math.sign(lean)] : [1, -1]; // 斜着推时只往推的那边让，不往回走
+  for (let gap = 1; gap <= r; gap += 2) for (const side of sides) {
+    const gx = sideways ? 0 : side * gap, gy = sideways ? side * gap : 0, k = Math.min(1, step / gap);
+    if (walkable(x + dx + gx, y + dy + gy, r) && walkable(x + gx * k, y + gy * k, r)) return [x + gx * k, y + gy * k];
+  }
+  return null;
+}
 
 // 给定「哪里能走、哪里挡子弹、哪些点一定站得住」，得到一张地图的全部碰撞能力。
 // 地面有斜边、弯边的地图再给一个 nudge：把出界的点推回边缘内侧，人就顺着边滑，不会粘住。
@@ -157,15 +171,19 @@ export function physics(walkable, solid, anchors, nudge = null) {
   const street = (x, y) => anchors.reduce((a, p) => Math.hypot(p[0] - x, p[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? p : a);
   return {
     walkable, solid, street,
-    // 撞墙时沿墙滑动，返回是否碰到东西。safeX、safeY 记住上一个能站的位置。
+    // 撞墙时沿墙滑动，返回是否碰到东西。safeX、safeY 记住上一个能站的位置，rounded 记住这一下是不是绕过了拐角。
     collide(o, r) {
+      o.rounded = false;
       if (walkable(o.x, o.y, r)) { o.safeX = o.x; o.safeY = o.y; return false; }
       if (o.safeX === undefined) [o.safeX, o.safeY] = street(o.x, o.y);
-      const along = nudge?.(o.x, o.y, r);
+      const dx = o.x - o.safeX, dy = o.y - o.safeY, along = nudge?.(o.x, o.y, r);
       if (along && walkable(along[0], along[1], r)) [o.x, o.y] = along;
       else if (walkable(o.safeX, o.y, r)) o.x = o.safeX;
       else if (walkable(o.x, o.safeY, r)) o.y = o.safeY;
       else { o.x = o.safeX; o.y = o.safeY; }
+      const step = Math.hypot(dx, dy), moved = Math.hypot(o.x - o.safeX, o.y - o.safeY);
+      const around = step < CORNER_REACH && moved < step * 0.3 ? roundCorner(walkable, o.safeX, o.safeY, r, dx, dy) : null;
+      if (around) { [o.x, o.y] = around; o.rounded = true; }
       o.safeX = o.x; o.safeY = o.y;
       return true;
     },

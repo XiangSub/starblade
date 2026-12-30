@@ -1,6 +1,8 @@
 // 兵器打热：连着打中就升温，停手就凉。热了以后兵器扫过的范围变红，脚下的小条显示打到多热，满了伤害再高一点。
 // 只给攻击范围上色，不在兵器上另外画东西：以前弓打热了前面会长出一把刀
 const GAIN = { hit: 0.09, crit: 0.14, parry: 0.24, saw: 0.05, slam: 0.22, bigSlam: 0.36 };
+const BOW_SHARE = 3;        // 弓一秒才一箭，一箭顶三刀，不然永远打不热
+const SAME_BLOW = 0.05;     // 这么短的时间里打中好几个，只算一下
 const HOLD = 0.7;           // 打中以后多久才开始凉
 const COOL = { slow: 0.16, fast: 0.24 }; // 每秒凉多少，越热凉得越快
 export const HOT = 0.66;    // 到这里就算打热了
@@ -18,11 +20,12 @@ export class WeaponHeatTintMode {
     this.game = game;
     this.temp = 0;
     this.hold = 0;
+    this.lastBlow = 0;
     window.__STARBLADE_WEAPON_TINT__ = this;
     const on = (name, fn) => game.events.on(name, fn);
     for (const name of ["start", "title"]) on(name, () => this.reset());
     on("before:hit", d => { if (this.hot && game.world?.active) d.damage *= HOT_DAMAGE; });
-    on("hit", ({ isCrit }) => this.add(isCrit ? GAIN.crit : GAIN.hit));
+    on("hit", ({ isCrit }) => this._struck(isCrit));
     on("hammer:slam", ({ slam }) => this.add(slam?.isHeavy || slam?.armorShattered ? GAIN.bigSlam : GAIN.slam));
     on("chainsaw:tick", () => this.add(GAIN.saw));
     on("chainsaw:wall_slide", () => this.add(GAIN.saw));
@@ -32,7 +35,14 @@ export class WeaponHeatTintMode {
 
   get hot() { return this.temp >= HOT; }
 
-  reset() { this.temp = this.hold = 0; this._share(); }
+  reset() { this.temp = this.hold = this.lastBlow = 0; this._share(); }
+
+  _struck(isCrit) {
+    const { game: g } = this, since = g.time - this.lastBlow;
+    if (since >= 0 && since < SAME_BLOW) return;
+    this.lastBlow = g.time;
+    this.add((isCrit ? GAIN.crit : GAIN.hit) * (g.weapon.id === "bow" ? BOW_SHARE : 1));
+  }
 
   add(amount) {
     const wasHot = this.hot, { game: g } = this, p = g.player;
