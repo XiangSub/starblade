@@ -32,7 +32,7 @@ export const combatMethods = {
     p.slashCd = (isHeavy ? w.heavyCd : w.cd) / effAtkSpd;
     p.slashSwingTimer = isHeavy ? 0.22 : 0.13;
 
-    const aim = p.aimAngle;
+    let aim = p.aimAngle;
     const riposte = p.riposte > 0 ? releaseRiposte(this, aim) : null;
     const attack = { step, isHeavy, aim, riposte, rangeMult: 1, damageMult: 1, forceCrit: false, chargedFinisher: false };
     if (swapChain) {
@@ -42,6 +42,7 @@ export const combatMethods = {
     }
     this.events.emit("before:slash", { player: p, weapon: w, attack });
     w.onSlash?.(this, attack);
+    aim = attack.aim; // 影步追击和影钉换位后按转身方向判定命中
     const radius = (isHeavy ? w.heavyRange : w.baseRange) * p.rangeMult * (riposte?.range ?? 1) * attack.rangeMult;
     this.events.emit("slash", { player: p, weapon: w, attack, radius });
     const pull = riposte && w.style === "scythe";
@@ -242,7 +243,7 @@ export const combatMethods = {
 
   _tryParry() {
     const p = this.player;
-    if (p.parryCd > 0) return false;
+    if (p.parryCd > 0 || p.guard?.broken > 0) return false;
     p.parryActive = 0.25 * p.parryWindowMult + p.parryWindowBonus;
     p.parryCd = 0.54;
     this.vfx.addRing(p.x, p.y, 76, "#f5c451", 4, 0.24, 24);
@@ -298,69 +299,84 @@ export const combatMethods = {
       if (d <= 122 + e.r) {
         success = true;
         parriedEnemies.push(e);
-        const a = Math.atan2(e.y - p.y, e.x - p.x);
-        if (e.type === "bomber") {
-          e.vx = Math.cos(a) * 920;
-          e.vy = Math.sin(a) * 920;
-          e.parriedBomb = true;
-          e.stateTimer = Math.min(e.stateTimer, 0.35);
-          this.vfx.addText(e.x, e.y - 30, "炸弹踢飞!", "#f5c451", 19, -58, 0.75);
-          continue;
-        }
-        if (e.isBoss) {
-          e.staggerTimer = 3.5;
-          e.state = "idle";
-          e.stateTimer = 1.0;
-          this.vfx.addText(e.x, e.y - 68, "破防 2.5×!", "#f5c451", 25, -45, 1.25);
-        } else {
-          e.stunTimer = 1.9;
-          e.state = "idle";
-          e.stateTimer = 1.2;
-        }
-        this.damageEnemy(e, Math.round(78 * p.dmgMult * p.parryDmgMult), true, Math.cos(a) * 560, Math.sin(a) * 560, true);
-        hitGuard(this, e, "parry");
+        this._interruptFoe(e);
       }
     }
 
-    if (success) {
-      p.parryCd = 0;
-      p.parryActive = 0;
-      p.invuln = Math.max(p.invuln, 0.36);
-      p.energy = Math.min(100, p.energy + 18 * p.energyGainMult * (1 + p.mods.ultStorm * 0.45));
-      if (p.mods.vamp > 0) p.hp = Math.min(p.maxHp, p.hp + 5 * p.mods.vamp);
-      if (p.mods.parryClock > 0) {
-        p.parryFrenzyTimer = 4.0 + p.mods.parryClock;
-        this.slowMoTimer = Math.max(this.slowMoTimer, 0.52);
-        this.audio.setSlowMo(true);
-      }
-      if (chronoParry) {
-        p.dashes = p.maxDashes;
-        this.slowMoTimer = Math.max(this.slowMoTimer, 0.65);
-        this.audio.setSlowMo(true);
-      }
-      this.stats.parries++;
-      this.meta.addCareerParry();
-      if (this.stats.parries >= 8) this.meta.unlockAchievement("parry_god");
-      this._addCombo(3, 18);
-      this.hitstop = Math.max(this.hitstop, 0.072);
-      this.events.emit("parry", { player: p, enemies: parriedEnemies, bullets: parriedBullets });
-      this.audio.playParry();
-      this.vfx.impact(p.x, p.y, p.aimAngle, "#ffda73", true);
-      this.vfx.addShake(15);
-      this.vfx.addFlash("#f5c451", 0.30, 0.16);
-      this.vfx.addRing(p.x, p.y, p.mods.parryNova > 0 ? 220 : p.perfectParrying ? 210 : 145, "#f5c451", 8, 0.36);
-      this.vfx.addText(p.x, p.y - 36, chronoParry ? "✦ 时停弹反!! ✦" : p.perfectParrying ? "完美弹反 ×2" : "弹反!!", "#f5c451", 23, -68, 0.85);
-      if (p.mods.parryNova > 0) {
-        for (const e of this.enemies.slice().reverse()) {
-          if (e.hp <= 0) continue;
-          if (Math.hypot(e.x - p.x, e.y - p.y) <= 220 + e.r) {
-            const a = Math.atan2(e.y - p.y, e.x - p.x);
-            this.damageEnemy(e, Math.round(54 * p.mods.parryNova * p.dmgMult), true, Math.cos(a) * 440, Math.sin(a) * 440, false);
-          }
+    if (success) this._rewardCounter(parriedEnemies, parriedBullets, chronoParry ? "✦ 时停弹反!! ✦" : p.perfectParrying ? "完美弹反 ×2" : "弹反!!");
+    return success;
+  },
+
+  // 敌人出手的瞬间被打断：小怪晕住，首领破防
+  _interruptFoe(e) {
+    const p = this.player;
+    const a = Math.atan2(e.y - p.y, e.x - p.x);
+    if (e.type === "bomber") {
+      e.vx = Math.cos(a) * 920;
+      e.vy = Math.sin(a) * 920;
+      e.parriedBomb = true;
+      e.stateTimer = Math.min(e.stateTimer, 0.35);
+      this.vfx.addText(e.x, e.y - 30, "炸弹踢飞!", "#f5c451", 19, -58, 0.75);
+      return;
+    }
+    if (e.isBoss) {
+      e.staggerTimer = 3.5;
+      e.state = "idle";
+      e.stateTimer = 1.0;
+      this.vfx.addText(e.x, e.y - 68, "破防 2.5×!", "#f5c451", 25, -45, 1.25);
+    } else {
+      e.stunTimer = 1.9;
+      e.state = "idle";
+      e.stateTimer = 1.2;
+    }
+    this.damageEnemy(e, Math.round(78 * p.dmgMult * p.parryDmgMult), true, Math.cos(a) * 560, Math.sin(a) * 560, true);
+    hitGuard(this, e, "parry");
+  },
+
+  // 弹反或别的右键正好赶上敌人出手，都拿同一份回报。招式树、合约、成就这些都听 parry 事件
+  _rewardCounter(enemies, bullets, label) {
+    const p = this.player;
+    p.parryCd = 0;
+    p.parryActive = 0;
+    p.invuln = Math.max(p.invuln, 0.36);
+    p.energy = Math.min(100, p.energy + 18 * p.energyGainMult * (1 + p.mods.ultStorm * 0.45));
+    if (p.mods.vamp > 0) p.hp = Math.min(p.maxHp, p.hp + 5 * p.mods.vamp);
+    if (p.mods.parryClock > 0) {
+      p.parryFrenzyTimer = 4.0 + p.mods.parryClock;
+      this.slowMoTimer = Math.max(this.slowMoTimer, 0.52);
+      this.audio.setSlowMo(true);
+    }
+    if (p.synergies.has("chrono_parry")) {
+      p.dashes = p.maxDashes;
+      this.slowMoTimer = Math.max(this.slowMoTimer, 0.65);
+      this.audio.setSlowMo(true);
+    }
+    this.stats.parries++;
+    this.meta.addCareerParry();
+    if (this.stats.parries >= 8) this.meta.unlockAchievement("parry_god");
+    this._addCombo(3, 18);
+    this.hitstop = Math.max(this.hitstop, 0.072);
+    this.events.emit("parry", { player: p, enemies, bullets });
+    this.audio.playParry();
+    this.vfx.impact(p.x, p.y, p.aimAngle, "#ffda73", true);
+    this.vfx.addShake(15);
+    this.vfx.addFlash("#f5c451", 0.30, 0.16);
+    this.vfx.addRing(p.x, p.y, p.mods.parryNova > 0 ? 220 : p.perfectParrying ? 210 : 145, "#f5c451", 8, 0.36);
+    this.vfx.addText(p.x, p.y - 36, label, "#f5c451", 23, -68, 0.85);
+    if (p.mods.parryNova > 0) {
+      for (const e of this.enemies.slice().reverse()) {
+        if (e.hp <= 0) continue;
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= 220 + e.r) {
+          const a = Math.atan2(e.y - p.y, e.x - p.x);
+          this.damageEnemy(e, Math.round(54 * p.mods.parryNova * p.dmgMult), true, Math.cos(a) * 440, Math.sin(a) * 440, false);
         }
       }
     }
-    return success;
+  },
+
+  counterFoes(foes, label, bullets = []) {
+    for (const e of foes) this._interruptFoe(e);
+    this._rewardCounter(foes, bullets, label);
   },
 
   _tryDash() {

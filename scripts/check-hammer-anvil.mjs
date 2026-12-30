@@ -141,9 +141,9 @@ async function main() {
       snp.hp = snp.maxHp = 1500; snp.stateTimer = 999;
       g.enemies = [snp];
       g.enemyGrid.rebuild(g.enemies);
-      g.spawnBullet(g.player.x + 52, g.player.y, Math.PI, 400, 18, "#f5c451", 9, false, true);
+      g.spawnBullet(g.player.x + 52, g.player.y, Math.PI, 40, 18, "#f5c451", 9, false, true); // 锤子落地要 0.1 秒，子弹放慢些
       g.player.parryCd = 0;
-      g._tryParry();
+      { const { quakeState } = await import("/src/content/hammer-quake.js"); quakeState(g.player).readyAt = -Infinity; g.player.slashSwingTimer = 0; g.weapon.rightClick(g); for (let i = 0; i < 9; i++) { g.hitstop = 0; g._stepPlaying(1 / 60); } } // 震地震落金弹
       const bulletDrop = st.droppedWeapons[st.droppedWeapons.length - 1];
       const bulletDropName = bulletDrop?.name || null;
 
@@ -151,7 +151,7 @@ async function main() {
       for (let i = 0; i < 18; i++) { g.hitstop = 0; g._stepPlaying(1 / 60); }
       if (!st.heldWeapon) g.weapon.onTKey(g);
       const heldBeforeRmb = st.heldWeapon?.name || null;
-      g.weapon.onRightClick(g, { short: true, duration: 0.12 });
+      g.weapon.rightClick(g);
       const thrownByRmb = st.heldWeapon === null && st.thrownWeapons.length > 0;
 
       return {

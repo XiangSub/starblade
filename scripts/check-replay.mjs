@@ -26,6 +26,9 @@ export async function checkReplay(page) {
     clock.advance(probe, 0);
     check(clock.ticks === 12, "Short stall dropped ticks");
 
+    // Fields sorted by name: state that is created on first use may join an object earlier or later, which changes nothing in play.
+    const plain = (_, value) => value instanceof Set || value instanceof Map ? [...value]
+      : value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value;
     function replay(seed, hz) {
       g.keys.clear();
       g.startRun(false, false, "campaign", seed);
@@ -42,8 +45,7 @@ export async function checkReplay(page) {
         if (i === 150) g.buffers.parry = 0.14;
       });
       const offTrace = g.events.on("step", () => {
-        log.push(JSON.stringify([g.player, g.enemies, g.bullets, g.pickups, g.stats, g.score, g.time],
-          (_, value) => value instanceof Set ? [...value] : value instanceof Map ? [...value] : value));
+        log.push(JSON.stringify([g.player, g.enemies, g.bullets, g.pickups, g.stats, g.score, g.time], plain));
       });
       try {
         for (let frame = 0; frame < hz * 3; frame++) {

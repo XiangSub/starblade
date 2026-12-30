@@ -337,6 +337,9 @@ export class GuideSystem {
             g.weapon?.id === "chainsaw" ? "靠近敌人，按住左键持续锯击。" : "按左键连击。";
           hint = attack + "红圈亮起时按右键弹反，或按空格冲刺躲开。";
         }
+        if (g.weapon?.id === "daggers" && cur.id === "first_fight") hint = "靠近敌人按右键影步，闪到背后立刻按左键追击。";
+        if (g.weapon?.id === "daggers" && cur.id === "docks") hint = "按空格闪开枪弹，瞄准枪手按右键影步，绕到背后出刀。";
+        if (g.weapon?.id === "daggers" && cur.id === "duelist") hint = "剑客拔刀前刀会发亮，趁他出手按右键影步，看破后接左键。";
         const spot = adv.story.spot, target = { x: spot.x, y: spot.y }, status = adv.fight.status;
         obj = {
           kind: "main", phase: "chapter1",
@@ -344,7 +347,7 @@ export class GuideSystem {
           title: spot.lord ? `捡起${spot.name}` : goal.title,
           where: `${zoneName}`,
           how: spot.lord ? PICK_UP(spot) : hint, status,
-          outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
+          outcome: g.weapon?.id === "daggers" && cur.id === "duelist" ? "看破拔刀，绕到背后反击" : CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
           reward: `+${cur.reward} 星尘`,
           target, distance: adv.fighting || status ? null : dist(target),
         };

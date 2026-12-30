@@ -120,7 +120,19 @@ export class LessonDemo {
     if (this.t >= (this.landedAt || LEAD + COMBO_LIMIT + 1) + AFTER.combo) this.lesson.endDemo();
   }
 
-  _parry() { this._punch(0.92); }
+  _parry() { if (this.game.weapon.isGuarding) this._brace(); else this._punch(0.92); }
+
+  // 太刀：按住右键架着刀，等拳头砸上来
+  _brace() {
+    const g = this.game, l = this.lesson, hit = LEAD + PUNCH.raise;
+    this._slow();
+    this._aim(l.dummy);
+    this.pressing = g.rmbDown = this.t >= LEAD && this.t < hit + AFTER.punch * 0.6;
+    if (!this.fired) l.arm = Math.min(1, Math.max(0, this.t - LEAD) / PUNCH.raise);
+    if (!this.fired && this.t >= hit) { this.fired = true; l.block(); }
+    if (this.t >= hit + AFTER.punch) l.endDemo();
+  }
+
   _perfect() { this._punch(1); } // 圈要完全贴到身上
 
   _punch(ready) {

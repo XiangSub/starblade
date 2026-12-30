@@ -104,10 +104,10 @@ export function drawSubtitle(c, { x, y, width, name, text, full = text, accent }
   c.restore();
 }
 
-export function drawControls(c, w, h, alpha) {
+export function drawControls(c, w, h, alpha, rightName = "弹反") {
   const keys = settingsStore.data.keybinds;
   const move = [keys.up, keys.left, keys.down, keys.right].map(keyLabel).join("");
-  const items = [[move, "移动"], ["左键", "挥刃"], ["右键", "弹反"],
+  const items = [[move, "移动"], ["左键", "挥刃"], ["右键", rightName],
     [keyLabel(keys.dash), "冲刺"], [keyLabel(keys.sprint), "加速跑"], [keyLabel(keys.map), "地图"], [keyLabel(keys.journal), "委托"]];
   c.save();
   c.textBaseline = "middle"; c.font = `800 12px ${FONT}`;

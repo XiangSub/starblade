@@ -1,3 +1,4 @@
+// 街头事件只在赶路时碰上：快到主线地点、主线打起来、首领在附近时都不冒；没动过手的事件会给主线让路。
 // 街头事件和支线：要捡、要砍、要守的东西都有自己的样子和名牌，不压在油桶、摆设上；进度一直看得到；每个事件都做得完。
 // 城外每张图的任务物件也各有各的样子（道岔、沉箱、决斗旗……），金色菱形不能被它挡住。
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-quest-props.mjs
@@ -38,7 +39,7 @@ const out = await page.evaluate(async ROOM => {
     else for (const [i, nd] of ev.nodes.entries()) { stand(nd.x + 30, nd.y); for (let k = 0; k < 40 && !nd.done; k++) { g.enemies = []; g.buffers.slash = 0.14; step(2); } if (!i) row.after = sq.secondLine?.progress; }
     step(2); row.finished = se.active !== ev && se._ensureSave().eventsDone === done + 1; events.push(row);
   }
-  se.active = null; se.cooldown = 999;
+  se.active = null; se.cooldown = 999; const idle = sq.secondLine;
   const quests = SIDE_QUESTS.map(q => {
     sq.accept(q.id); const placed = sq._placed(), blocks = [...BARRELS.map(([x, y]) => [x, y, "油桶"]), ...SHRINES.map(o => [o.x, o.y, "存档点"])];
     const crowded = placed.flatMap(o => [...blocks.filter(([x, y]) => Math.hypot(x - o.x, y - o.y) < ROOM).map(b => b[2]), ...PROPS.filter(k => o.x > k.x - 14 && o.x < k.x + k.w + 14 && o.y > k.y - 6 && o.y < k.y + k.d + 14).map(() => "摆设")]);
@@ -54,7 +55,15 @@ const out = await page.evaluate(async ROOM => {
     const d = c.getImageData(0, 0, 260, 260).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) { n++; top = Math.min(top, Math.floor(i / 4 / 260)); }
     tasks.push({ name, label: task.label, painted: n, code: cv.toDataURL().length + ":" + n, gap: Math.round(taskRise(id) - (160 - top)) });
   }
-  return { looks, events, quests, idle: sq.secondLine, tasks };
+  // 街头事件给主线让路
+  const { CHAPTER_1_STEPS } = await import("/src/world/story-ch1.js"), { createEnemy } = await import("/src/enemies.js"), lantern = CHAPTER_1_STEPS.findIndex(o => /灯笼主街/.test(o.title));
+  Object.assign(w.save, { ch1Done: false, ch1Step: lantern, keys: [], ch1Fights: w.save.ch1Fights || [] });
+  const step1 = CHAPTER_1_STEPS[lantern], tryStart = (x, y, foes = []) => { w.fight.reset(); se.active = null; se.cooldown = 0; se.walkDist = 9999; g.enemies = foes; stand(x, y); se._lastPos = null; se.update(0.01); const got = !!se.active; se.active = null; return got; };
+  const boss = Object.assign(createEnemy("rusher", 900, 1500), { isLord: true });
+  const way = { onTheRoad: tryStart(700, 1750), atTheSpot: tryStart(step1.x - 200, step1.y), bossNear: tryStart(700, 1750, [boss]) };
+  stand(700, 1750); g.enemies = []; const ev = se.triggerEvent(STREET_EVENTS.find(e => e.id === "ev_stolen_cargo")); w.fight.running = true; se.update(0.01); way.gaveWay = se.active !== ev;
+  w.fight.running = false; const ev2 = se.triggerEvent(STREET_EVENTS.find(e => e.id === "ev_stolen_cargo")); ev2.nodes[0].done = true; w.fight.running = true; se.update(0.01); way.keptStarted = se.active === ev2; w.fight.running = false; se.active = null;
+  return { looks, events, quests, idle, tasks, way };
 }, ROOM);
 await browser.close(); server.close();
 console.log(out.events.map(e => `${e.name} ${e.kinds} ${e.before} → ${e.after}`).join("\n"));
@@ -80,5 +89,6 @@ for (const q of out.quests) {
 assert.ok(out.tasks.length >= 13 && out.tasks.every(o => o.painted > 900), "城外每张图的任务物件都要画出来");
 assert.equal(new Set(out.tasks.map(o => o.code)).size, out.tasks.length, "不能两张图的任务物件一模一样");
 assert.deepEqual(out.tasks.filter(o => o.gap < 4).map(o => `${o.name} ${o.gap}`), [], "金色菱形被任务物件挡住了");
+assert.deepEqual(out.way, { onTheRoad: true, atTheSpot: false, bossNear: false, gaveWay: true, keptStarted: true }, "街头事件跟主线挤在一起了");
 assert.equal(out.idle, null, "没有事件和支线时，左上角不该多一行");
 console.log("PASS: 街头事件和支线的东西都认得出、看得到进度、做得完");

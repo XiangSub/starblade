@@ -389,6 +389,16 @@ const ui = {
     $("level-row").classList.toggle("hidden", !s.level); // 只有冒险里有等级
     if (s.level) { setText($("level-text"), `${s.level} 级`); $("level-fill").style.width = `${(s.levelFrac * 100).toFixed(1)}%`; }
 
+    // 当前兵器的状态（架刀的防御值这些）：用到才显示，用完淡出
+    const state = s.weaponState, stateEl = $("weapon-state");
+    stateEl.classList.toggle("on", !!state);
+    if (state) {
+      stateEl.classList.toggle("low", !!state.low); stateEl.classList.toggle("bright", !!state.bright);
+      if (stateEl.dataset.icon !== state.icon) { stateEl.dataset.icon = state.icon; $("weapon-state-icon").innerHTML = iconSvg(state.icon); }
+      setText($("weapon-state-label"), state.label);
+      $("weapon-state-fill").style.width = `${(state.frac * 100).toFixed(1)}%`;
+    }
+
     const vitalCard = document.querySelector("#hud .vital-card");
     if (vitalCard) {
       vitalCard.classList.toggle("low-hp", lowHp);
@@ -424,6 +434,7 @@ const ui = {
     setText($("hud-score"), String(s.score).padStart(6, "0"));
 
     $("slot-slash").classList.toggle("active", s.slashActive);
+    setText($("slot-parry").querySelector(".skill-name"), s.rightName);
     $("slot-parry").classList.toggle("active", s.parryActive);
     $("cd-parry").style.height = `${Math.max(0, Math.min(100, s.parryCdFrac * 100)).toFixed(0)}%`;
     $("cd-dash").style.height = s.dashCharges === 0 ? `${Math.max(0, Math.min(100, s.dashCdFrac * 100)).toFixed(0)}%` : "0%";
@@ -546,6 +557,7 @@ function renderKeybinds() {
     ["up", "left", "down", "right"].map(key).join(" "), "左键", "右键 / " + key("parry"),
     key("dash"), "按住 " + key("sprint"), key("burst") + " / " + key("finisher"), "F / " + key("map") + " / " + key("pause"),
   ];
+  setText(setOverlay.querySelectorAll(".controls-grid .ctrl span")[2], game.weapon.rightName || "弹反劈弹破防");
   setOverlay.querySelectorAll(".controls-grid kbd").forEach((el, i) => setText(el, instructions[i]));
 }
 function syncSettingsUi() {

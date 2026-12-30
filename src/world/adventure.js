@@ -961,7 +961,7 @@ export class Adventure {
     const banEl = document.getElementById("stage-banner");
     if (banEl) banEl.style.visibility = this.mapOpen ? "hidden" : "";
     document.body.classList.toggle("fallen", this.down > 0);
-    if (this._showControls()) drawControls(ctx, w, h, Math.min(1, this.wakeHint));
+    if (this._showControls()) drawControls(ctx, w, h, Math.min(1, this.wakeHint), g.weapon.rightName);
     if (this.reviveFlash > 0) {
       ctx.save();
       ctx.strokeStyle = `rgba(94,242,194,${this.reviveFlash * 0.7})`;

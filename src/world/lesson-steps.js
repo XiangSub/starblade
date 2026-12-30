@@ -20,6 +20,25 @@ export const STEPS = {
   graze: { keys: () => [label("dash")], text: "子弹飞到身边再冲刺，贴着它闪开", done: "擦身闪过，时间变慢" },
 };
 
+// 基础影步只练穿到背后，进阶练习才要求踩准金圈。
+export const SHADOW_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "靠近木人，用影步闪到背后", now: "影步穿过木人", done: "影步成功" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，用影步看破出拳", now: "现在用影步", done: "看破成功" },
+};
+
+export const QUAKE_STEPS = {
+  parry: { keys: () => ["按住右键"], text: "靠近木人蓄力，松手砸地", now: "松手", done: "震地成功" },
+  perfect: { keys: () => ["按住右键"], text: "先蓄着力，圈变金再松手", now: "现在松手", done: "看破成功" },
+};
+export const LEAP_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "靠近木人，蹬它一脚往后跳", now: "蹬开它", done: "后撤成功" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，趁它出拳蹬开", now: "现在蹬", done: "看破成功" },
+};
+// 右键不是弹反的兵器，木人出拳那两步教它自己的
+export const RIGHT_STEPS = { daggers: SHADOW_STEPS, hammer: QUAKE_STEPS, bow: LEAP_STEPS };
+
+export const guardText = id => (id === "katana" ? "按住右键架刀，挡住木人的拳头" : STEPS.parry.text);
+
 const HIT = { katana: "砍一刀", scythe: "砍一刀", daggers: "砍一刀", gauntlets: "打一拳", lance: "刺一枪", hammer: "砸一锤", anchor: "砸一锚" };
 export const hitText = id => "对准木人，" + (HIT[id] || "攻击一次");
 

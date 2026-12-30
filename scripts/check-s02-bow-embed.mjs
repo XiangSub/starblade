@@ -15,7 +15,7 @@ assert.equal(B.BOW_MAX_EMBEDDED, 30);
 assert.equal(typeof B.bowOnArrowHit, "function");
 assert.equal(typeof B.bowOnArrowWall, "function");
 assert.equal(typeof B.performBowKick, "function");
-assert.equal(typeof B.bow.onRightClick, "function");
+assert.equal(typeof B.bow.rightClick, "function");
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const port = process.env.PORT || String(14711 + Math.floor(Math.random() * 20));
@@ -66,6 +66,7 @@ try {
       const c = g.canvas, rect = c.getBoundingClientRect();
       c.dispatchEvent(new MouseEvent("mousedown", { button: 2, clientX: rect.left + 800, clientY: rect.top + 360, bubbles: true }));
       window.dispatchEvent(new MouseEvent("mouseup", { button: 2, bubbles: true }));
+      g.hitstop = 0; g._stepPlaying(1 / 60);
     };
     const embedInfo = () => p.bowState.embedded.map(e => ({ id: e.id, type: e.type, enemyId: e.enemyId, x: +e.x.toFixed(1), y: +e.y.toFixed(1), perfect: e.perfect }));
 
@@ -96,8 +97,8 @@ try {
       kicks: p.bowState.kicks, kickLog: p.bowState.kickLog.length, kickEvents, embedEvents,
       kickCd: p.bowState.kickCd,
     };
-    // 冷却中再次右键
-    rightShort();
+    // 冷却中再踢一脚
+    doKick(g);
     const cdKick = g.lastBowKick ? { ...g.lastBowKick } : null;
     // 冷却结束再射一箭并踢
     adef.update(g, 0.7);

@@ -393,6 +393,14 @@ export function drawRonin(g, game, bloom, ground = !bloom) {
     ink(g, "M-6 0L0 -11L7 0L0 11Z", ICE, GOLD, 2);
     g.restore();
   }
+  if (!bloom && !(p.parryActive > 0) && game.weapon.isGuarding?.(game)) {
+    const strong = p.guard.value / 100, tremble = strong < 0.4 ? Math.sin(game.time * 60) * 1.6 : 0; // 快撑不住时刀在抖
+    g.save();
+    g.rotate(p.aimAngle);
+    g.beginPath(); g.arc(tremble, 0, 40, -1.05, 1.05);
+    g.strokeStyle = strong < 0.4 ? "#ff4d67" : ICE; g.lineWidth = 1.6 + strong * 3; g.globalAlpha *= 0.45 + strong * 0.4; g.stroke();
+    g.restore();
+  }
   if (p.plungeZ > 0) g.translate(0, -p.plungeZ);
   if (p.lowSliding) {
     const slideFace = (p.lowSlideDirX ?? Math.cos(p.aimAngle || 0)) >= 0 ? 1 : -1;
@@ -422,7 +430,7 @@ export function drawHeroFigure(g, game, time) {
 const dashFrames = new WeakMap();
 export function dashSilhouette(game, color) {
   const p = game.player, last = dashFrames.get(game);
-  if (last && last.player === p && last.color === color && p.dashTimer <= last.remaining) {
+  if (p.dashTimer > 0 && last && last.player === p && last.color === color && p.dashTimer <= last.remaining) {
     last.remaining = p.dashTimer;
     return last.canvas;
   }
@@ -432,7 +440,9 @@ export function dashSilhouette(game, color) {
   ctx.save();
   ctx.translate(120, 120);
   ctx.scale(0.625, 0.625);
-  drawBody(ctx, game, computeHeroAnim(game, p, game.time), false);
+  const anim = computeHeroAnim(game, p, game.time);
+  if (game.weapon.id === "daggers" && !p.dashTimer) anim.pose.turn = anim.face;
+  drawBody(ctx, game, anim, false);
   ctx.restore();
   ctx.globalCompositeOperation = "source-in";
   ctx.fillStyle = color;

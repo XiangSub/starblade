@@ -111,10 +111,17 @@ try {
       }
       if (p.x < l.dummy.x - 130) walk("KeyD", () => p.x > l.dummy.x - 110);
       if (p.x > l.dummy.x + 130) walk("KeyA", () => p.x < l.dummy.x + 110);
-      until(() => l.arm > 0.86, 190, "木人不出拳");
+      // 双刀第一次只需穿到背后，不能仍要求等到金圈。计数、体力和星核都不应被教学消耗。
+      const shadow = g.weapon.id === "daggers";
+      if (shadow) {
+        if (!l._instruction().text.includes("影步") || l._ready) throw Error("双刀仍在等弹反");
+      } else until(() => l.arm > 0.86, 190, "木人不出拳");
+      const side = Math.sign(p.x - l.dummy.x), energy = p.energy, parries = g.stats.parries;
       g._render();
       mouse("mousedown", 2); tick(2); mouse("mouseup", 2);
-      until(() => l.wait > 0, 23, "弹反没计数");
+      until(() => l.wait > 0, 23, "兵器右键没计数");
+      if (shadow && (side === Math.sign(p.x - l.dummy.x) || p.shadowStep.charges !== 2 ||
+          p.energy !== energy || g.stats.parries !== parries)) throw Error("影步未穿身或错误结算实战资源");
       if (p.parryCd !== 0) throw Error("弹反成功没有刷新冷却");
       until(() => l.stepId === "save", 80, "没有进入存档教学");
       g._render();

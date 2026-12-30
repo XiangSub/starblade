@@ -523,7 +523,7 @@ export class WeaponSheatheMode {
     if (st.sawFreeFuelT > 0) st.sawFreeFuelT = Math.max(0, st.sawFreeFuelT - dt);
 
     // 任意进攻/拉弓/链锯/弹反动作，立即无缝取消收械
-    const activeAction = p.slashSwingTimer > 0 || p.parryActive > 0
+    const activeAction = p.slashSwingTimer > 0 || p.parryActive > 0 || !!this.game.weapon?.isGuarding?.(this.game)
       || !!p.bowState?.drawing || !!p.chainsawState?.sawing;
     if (activeAction && (st.phase === "stowed" || st.phase === "sheathing")) {
       this._beginDraw(p, wid, true);

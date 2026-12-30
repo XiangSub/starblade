@@ -2,6 +2,7 @@
 // V0012: Katana Lingering Blade (太刀留刃) — Hold attack on 3rd combo hit -> outbound slice, 1.2s stationary spin, then recall slice!
 import { drawSpinBlade } from "../slash-art.js";
 import { heatedColor } from "../weapon-heat-tint.js";
+import { GUARD, freshGuard, guardHit, onPrecise, updateGuard } from "./katana-guard.js";
 
 function getIaiState(p) {
   if (!p.iaijutsu) {
@@ -23,8 +24,10 @@ function ensureKatanaHooks(game) {
     if (player) {
       player.lingerBlades = [];
       player.iaijutsu = { idle: 0, ready: false, flashTimer: 0, lastDraw: null };
+      player.guard = freshGuard();
     }
   });
+  game.events.on("parry", () => { if (game.weapon.id === "katana") onPrecise(game); });
 
   game.events.on("draw", ({ ctx, isBloom }) => {
     if (game.mode !== "playing") return;
@@ -183,11 +186,23 @@ export const katana = {
   speedMult: 1.0,
   style: "arc",
 
+  rightName: "架刀",
+  onHurt: guardHit, // 架着刀的时候，先挡再算伤害
+  isGuarding: game => !!game.player.guard?.up,
+  moveMult: ({ player: { guard: s } }) => (s?.up ? 0.5 : s?.broken > 0 ? 0.35 : 1),
+  // 血条旁边显示的状态：满着又没在用就不显示
+  status({ player: { guard: s } }) {
+    if (!s || (s.value >= GUARD.max && !s.up && s.flash <= 0)) return null;
+    const frac = s.value / GUARD.max, low = s.value < GUARD.half, label = s.broken > 0 ? "被打崩" : "架刀";
+    return { icon: "parry", label, frac, low, bright: s.flash > 0 };
+  },
+
   update(game, dt) {
     ensureKatanaHooks(game);
     const p = game.player;
     if (!p) return;
 
+    updateGuard(game, dt);
     updateLingerBlades(game, dt);
 
     const st = getIaiState(p);

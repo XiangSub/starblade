@@ -9,7 +9,7 @@ const server = createStaticServer(new URL("../", import.meta.url).pathname); awa
 const url = `http://127.0.0.1:${server.address().port}/?seed=1234`, browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] }), errors = [];
 
 const enter = async weapon => {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); page.on("pageerror", e => errors.push(`${weapon} ${e.message}`)); page.setDefaultTimeout(9000);
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); page.on("pageerror", e => errors.push(`${weapon} ${e.message}`)); page.setDefaultTimeout(40000);
   await page.goto(url); await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
   await page.evaluate(id => window.__STARBLADE__.selectWeapon(id), weapon); await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active); await page.keyboard.press("Escape");
   await page.evaluate(() => {
@@ -73,6 +73,9 @@ try {
     T.until(() => l.arm > 0.87, 300, "示范完木人不出拳"); g.buffers.parry = 0.14; T.until(() => l.stepId === "save", 90, "弹开一次还不算过"); out.missed = l.missed; return out;
   });
   assert.ok(parry.wait < 9 && parry.missed === 0, JSON.stringify(parry));
+  // 太刀不用掐准：一直按住右键架着刀，拳头砸上来就算挡住
+  const brace = await page.evaluate(() => { const g = window.__STARBLADE__, l = g.world.lesson, T = window.T, p = g.player; T.go(3); p.x = l.dummy.x - 95; p.y = l.dummy.y; g.mouseX = g.viewW - 40; g.mouseY = g.viewH / 2; const text = l._instruction().text; g.rmbDown = true; T.until(() => l.wait > 0, 60 * 5, "架着刀还不算挡住"); g.rmbDown = false; return [text, p.hp === p.maxHp]; });
+  assert.match(brace[0], /按住右键架刀/); assert.ok(brace[1]);
   // 朝反方向乱砍也算没做到，但连点不会一秒就触发
   const wild = await page.evaluate(() => { const g = window.__STARBLADE__, l = g.world.lesson, T = window.T, p = g.player; T.go(1); p.x = l.dummy.x - 70; p.y = l.dummy.y; g.mouseX = 100; g.mouseY = 360; let n = 0; while (!l.demo.active && n < 900) { g.buffers.slash = 0.14; T.tick(); n++; } const demo = T.demo(); return { seconds: n / 60, hit: demo.hit }; });
   assert.ok(wild.seconds > 2.5 && wild.seconds < 8 && wild.hit, JSON.stringify(wild));

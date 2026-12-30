@@ -336,7 +336,7 @@ try {
     await shootDojo(0.5);
     let guard = 0;
     while (!(g.player.bowState?.embedded?.length >= 1) && guard++ < 120) await sleep(6);
-    g.weapon.onRightClick(g, { short: true });
+    g.weapon.rightClick(g);
     await waitFor(() => dojo.stepIndex >= 4, 1800);
     await shootDojo(0.86); await waitFor(() => dojo.completed, 3000);
     out.tutorials.trapperDone = snapshotDone("trapper");

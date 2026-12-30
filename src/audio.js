@@ -730,6 +730,25 @@ export class SoundEngine {
     return info;
   }
 
+  // 架刀挡住：金属相碰。越累声音越闷（tired 0 到 1）
+  playGuard(tired = 0) {
+    if (!this.ctx || this.muted) return;
+    const bright = 1 - tired * 0.45;
+    this._tone(1850 * bright, 1240 * bright, 0.16, "triangle", 0.2);
+    this._tone(2760 * bright, 2300 * bright, 0.1, "sine", 0.1 * bright);
+    this._subThump(170 - tired * 50, 60, 0.12, 0.34 + tired * 0.2);
+  }
+
+  // 战锤蓄力每上一级响一声，越来越高；砸下去是闷雷
+  playQuakeCharge(level) { if (this.ctx && !this.muted) this._tone(220 * level, 330 * level, 0.16, "triangle", 0.16); }
+  playQuake(level) {
+    if (!this.ctx || this.muted) return;
+    this._subThump(120 - level * 20, 26, 0.3 + level * 0.12, 0.6 + level * 0.14);
+    this.zzfx(0.7 + level * 0.25, 0.05, 90 - level * 14, 0.01, 0.06, 0.28 + level * 0.1, 4, 2.2, -2, 0, 0, 0, 0, 1.2);
+  }
+
+  playGuardReady() { if (this.ctx && !this.muted) this._tone(1320, 1760, 0.14, "sine", 0.07); }
+
   playParryWhiff() {
     this.zzfx(0.35, 0.05, 520, 0.004, 0.01, 0.07, 1, 1.2, -10, 0, 0, 0, 0, 0.1);
   }

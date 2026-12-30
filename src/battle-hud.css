@@ -81,3 +81,14 @@ body.fallen .hud,body.fallen .sbact-hud,body.fallen #stage-banner,body.fallen .t
 #ending-overlay .btn-primary:hover{background:#ff3856}
 #ending-overlay .btn-ghost{background:#1b2340}
 #ending-overlay .btn-ghost:hover{background:#2a3560}
+
+/* 当前兵器的状态：在血条正上方，不占位置。用到才淡入，快撑不住时变红，恢复满时亮一下 */
+.weapon-state{position:absolute;left:0;bottom:calc(100% + 28px);display:flex;align-items:center;gap:7px;width:190px;color:#d6f1ff;font-size:12px;font-weight:800;opacity:0;transition:opacity .35s;pointer-events:none;text-shadow:0 1px 4px #000}
+.weapon-state.on{opacity:1;transition-duration:.08s}
+.weapon-state .ic{width:15px;height:15px}
+.weapon-state-track{flex:1;height:4px;background:rgba(255,255,255,.2)}
+#weapon-state-fill{height:100%;background:#8fe3ff}
+.weapon-state.low{color:#ff8296}
+.weapon-state.low #weapon-state-fill{background:#ff4d67}
+.weapon-state.bright #weapon-state-fill{background:#fff;box-shadow:0 0 10px #bfeaff}
+.hud .vital-bars{position:relative}

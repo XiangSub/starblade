@@ -231,6 +231,10 @@ export class GamepadController {
       g.audio.unlock();
       g.buffers.parry = 0.16; // LT / LB / B(Circle)
     }
+    const guardHeld = this._held(pad, 6) || this._held(pad, 4) || this._held(pad, 1);
+    if (guardHeld) g.rmbDown = true;
+    else if (this.wasGuarding) g.rmbDown = false;
+    this.wasGuarding = guardHeld;
     if (this._pressed(pad, 0) || this._pressed(pad, 5)) {
       g.audio.unlock();
       g.buffers.dash = 0.14; // A(Cross) / RB

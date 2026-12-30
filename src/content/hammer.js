@@ -3,6 +3,7 @@ import { hitGuard } from "../finisher.js";
 import { ensureAnvilState, onAnvilParry, tryPickupDroppedWeapon, throwHeldEnemyWeapon, updateAnvilWeapons, drawAnvilWeapons } from "./hammer-anvil.js";
 import { ensureCounterState, performHammerGrazeCounter, updateHammerCounters, drawHammerCounters } from "./hammer-counter.js";
 import { ensureMasteryState, getActiveHammerRoute, scheduleQuakeAftershocks, performHammerThrow, igniteHammerEnchant, triggerEnchantOnSlam, updateHammerMastery, drawHammerMastery, HAMMER_MASTERY_CONFIG } from "./hammer-mastery.js";
+import { QUAKE, pressQuake, quakeStatus, rewardCombo, updateQuake } from "./hammer-quake.js";
 
 export const HAMMER_CONFIG = Object.freeze({
   comboLen: 2,
@@ -501,18 +502,11 @@ export const hammer = {
     return null;
   },
 
-  onRightClick(game, opts = {}) {
-    if (!opts.short) return null;
-    ensureHammerHooks(game);
-    const p = game.player;
-    if (!p || game.mode !== "playing") return null;
-    const st = getHammerState(p);
-    // Avoid throwing on the exact same click that just succeeded a parry
-    if ((game.time || 0) - (st._lastParryTime ?? -9) < 0.24) return null;
-    if (st.heldWeapon) return throwHeldEnemyWeapon(game, st);
-    if (getActiveHammerRoute() === "throw") return performHammerThrow(game, st);
-    return null;
-  },
+  rightClick: game => pressQuake(game, getHammerState(game.player)),
+  rightName: "震地",
+  status: quakeStatus,
+  // 抡着锤子蓄力和刚砸完都走不快
+  moveMult({ player: { quake: s } }) { return s?.charging ? QUAKE.slow : s?.drop > 0 || s?.recover > 0 ? 0.25 : 1; },
 
   onSlash(game, attack) {
     ensureHammerHooks(game);
@@ -547,6 +541,7 @@ export const hammer = {
     // V0214: Graze Riposte summons the Forge Master Phantom behind hero to drop a colossal remote hammer!
     const phantomStrike = attack.riposte ? performHammerGrazeCounter(game, st, { aim: attack.aim }) : null;
     const totalHits = hitCount + barrelHits + wave.shockHits + (phantomStrike ? 1 : 0);
+    rewardCombo(game, attack, hitCount + wave.shockEnemies.length);
 
     // V0212: Pick primary target for blacksmith forge rhythm — direct melee smash takes priority over shockwave splash!
     const primaryPool = directTargets.filter(e => e && e.hp > 0);
@@ -620,6 +615,7 @@ export const hammer = {
     const p = game.player;
     if (!p) return;
     const st = getHammerState(p);
+    updateQuake(game, dt, st);
 
     // Advance shockwave visual rings
     for (let i = st.shockwaves.length - 1; i >= 0; i--) {

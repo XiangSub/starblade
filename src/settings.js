@@ -10,7 +10,7 @@ export const KEY_ACTIONS = Object.freeze([
   { id: "right", label: "向右移动", code: "KeyD" },
   { id: "dash", label: "冲刺 / 闪避", code: "Space" },
   { id: "sprint", label: "加速跑（按住）", code: "ShiftLeft" },
-  { id: "parry", label: "弹反", code: "KeyE" },
+  { id: "parry", label: "兵器右键", code: "KeyE" },
   { id: "finisher", label: "破防终结", code: "KeyX" },
   { id: "burst", label: "星核爆发", code: "KeyQ" },
   { id: "active", label: "主动道具", code: "KeyC" },

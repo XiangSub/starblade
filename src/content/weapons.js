@@ -1,4 +1,5 @@
 // Shared Weapon Mastery Hooks (V0013–V0017) — zero edits to game.js!
+import { STEP, sharpen, shadowStep, drawStep, isOpen } from "./dagger-step.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 function getPinState(p) {
   if (!p.shadowPin) p.shadowPin = { proj: null, pinned: null, timer: 0, lastWarp: null };
@@ -160,6 +161,8 @@ function ensureWeaponMasteryHooks(game) {
     if (game.mode !== "playing") return;
     const p = game.player;
     if (!p) return;
+
+    if (p.shadowStep?.trail) drawStep(ctx, p.shadowStep.trail, isBloom);
 
     // V0013: Shadow Pin projectile & pinned enemy tether/mark
     const pin = p.shadowPin;
@@ -354,7 +357,7 @@ export const weapons = [
     color: "#c084fc",
     heavyColor: "#38f2ff",
     tag: "影钉瞬杀 · 4 段连击",
-    desc: "超高速 4 段交叉影斩（移速 +14%、暴击 +16%）；第 4 段掷出影钉钉住敌人，再按左键直接瞬移背刺必暴补刀！",
+    desc: "右键影步穿到敌后，立即接左键必暴。可存两次，背刺加快恢复。连斩第四下掷出影钉，再按左键瞬移追击。",
     comboLen: 4,
     baseDmg: 17,
     heavyDmg: 34,
@@ -371,6 +374,16 @@ export const weapons = [
     critBonus: 0.16,
     speedMult: 1.14,
     style: "twin",
+
+    rightClick: shadowStep,
+    rightName: "影步",
+    // 用掉过才显示，回满就淡出
+    status({ player: { shadowStep: s } }) {
+      if (!s || (s.flash <= 0 && s.follow <= 0 && s.charges >= STEP.charges)) return null;
+      if (s.follow > 0) return { icon: "rapid", label: "左键追击", frac: s.follow / STEP.follow, bright: true };
+      const frac = (s.charges + s.t / STEP.refill) / STEP.charges;
+      return { icon: "dodge", label: `影步 ${s.charges}`, frac, low: s.charges < 1, bright: s.flash > 0 };
+    },
 
     update(game, dt) {
       ensureWeaponMasteryHooks(game);
@@ -421,6 +434,7 @@ export const weapons = [
       ensureWeaponMasteryHooks(game);
       const p = game.player;
       const pin = getPinState(p);
+      sharpen(game, attack);
 
       // 1. If an enemy is currently Shadow-Pinned -> Instant Shadow Blink Backstab!
       if (pin.pinned && pin.pinned.hp > 0 && pin.timer > 0) {
@@ -433,6 +447,7 @@ export const weapons = [
         // Blink right in front of the pinned enemy along aim so the cleave slices straight through them!
         const destX = Math.max(48, Math.min(game.arenaW - 48, target.x - Math.cos(approach) * (target.r + 18)));
         const destY = Math.max(48, Math.min(game.arenaH - 48, target.y - Math.sin(approach) * (target.r + 18)));
+        if (!isOpen(game, destX, destY)) return;
         p.x = destX;
         p.y = destY;
         p.invuln = Math.max(p.invuln || 0, 0.24);

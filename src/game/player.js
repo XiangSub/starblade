@@ -1,5 +1,7 @@
+import { stepGlides } from "../content/glide.js";
 import { onHeroLoss } from "../content/elite-traits.js";
 // V0096 玩家实体、移动输入、受击复活与连击风格（从 src/game.js 拆分）
+import { updateStep } from "../content/dagger-step.js";
 import { dashSilhouette } from "../world/ronin.js";
 import { fxRandom } from "../rng.js";
 import { getWeapon, getDifficulty } from "../weapons.js";
@@ -127,10 +129,12 @@ export const playerMethods = {
     }
 
     updateStamina(this, dt);
+    if (p.shadowStep) updateStep(this, dt); // 切走双刀也照常计时
 
     // Execute buffered combat inputs (priority: Ult > Parry > Dash > Slash)
     if (this.buffers.ult > 0 && this._tryUlt()) this.buffers.ult = 0;
-    if (this.buffers.parry > 0 && this._tryParry()) this.buffers.parry = 0;
+    // 有自己右键招式的兵器走自己的，别的先用弹反
+    if (this.buffers.parry > 0 && (this.weapon.rightClick ? this.weapon.rightClick(this) : this._tryParry())) this.buffers.parry = 0;
     if (this.buffers.dash > 0 && this._tryDash()) this.buffers.dash = 0;
     if (this.buffers.finisher > 0 && tryFinisher(this)) {
       this.buffers.finisher = 0;
@@ -180,7 +184,7 @@ export const playerMethods = {
         stepLowSlideVelocity(p, ix, iy, dt, !!p.onIceSheet);
       } else {
         const len = Math.hypot(ix, iy);
-        const maxSpd = 340 * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.sprinting ? STAMINA.runSpeed : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1);
+        const maxSpd = 340 * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.sprinting ? STAMINA.runSpeed : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1) * (this.weapon.moveMult?.(this) ?? 1);
         const tvx = len ? (ix / len) * maxSpd : 0;
         const tvy = len ? (iy / len) * maxSpd : 0;
         const nv = stepPlayerVelocity(p.vx, p.vy, tvx, tvy, dt, !!p.onIceSheet);
@@ -193,6 +197,7 @@ export const playerMethods = {
     p.x = Math.max(30, Math.min(this.arenaW - 30, p.x + p.vx * dt));
     p.y = Math.max(30, Math.min(this.arenaH - 30, p.y + p.vy * dt));
     this.world?.collide(p, p.r);
+    stepGlides(this, dt);
     // Smooth circle collision with Cyber Pillars
     for (const pl of this.pillars) {
       const pdx = p.x - pl.x, pdy = p.y - pl.y;
@@ -250,6 +255,7 @@ export const playerMethods = {
   damagePlayer(dmg, fromX, fromY) {
     const p = this.player;
     if (p.invuln > 0 || this.mode !== "playing") return;
+    if (this.weapon.onHurt) { dmg = this.weapon.onHurt(this, dmg, fromX, fromY); if (dmg <= 0) return; }
 
     if (p.mods.aegis > 0 && p.shieldReady) {
       p.shieldReady = false;

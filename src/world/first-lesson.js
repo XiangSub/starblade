@@ -6,7 +6,7 @@ import { arrowTouches } from "./strike-targets.js";
 import { ink } from "../combat-art.js";
 import { drawDummy } from "./dummy-art.js";
 import { LessonDemo } from "./lesson-demo.js";
-import { STEPS, FIRST_STEPS, WEAPON_STEPS, DRILL_STEPS, label, hitText, comboText } from "./lesson-steps.js";
+import { STEPS, RIGHT_STEPS, FIRST_STEPS, WEAPON_STEPS, DRILL_STEPS, label, hitText, comboText, guardText } from "./lesson-steps.js";
 import { PERFECT_PARRY_CONFIG } from "../perfect-parry.js";
 
 const TAU = Math.PI * 2, FONT = '"PingFang SC","Microsoft YaHei",sans-serif', INK = "#050817", CYAN = "#38f2ff", RED = "#ff4d5e", GOLD = "#ffd166";
@@ -71,6 +71,29 @@ export class FirstLesson {
   // 这一步要去的地方
   get target() { return this.stepId === "save" ? this.adv.map.shrines[0] : this.stepId === "move" ? RING : this.dummy; }
   get _punching() { return this.stepId === "parry" || this.stepId === "perfect"; }
+  // 兵器自己的右键教法，没有就是弹反
+  get _ownRight() { return this._punching ? RIGHT_STEPS[this.game.weapon.id] : null; }
+  get _tip() { return (this._ownRight || STEPS)[this.stepId]; }
+
+  // 木人只在出拳练习中成为右键的目标。示范也走相同的落点检查。
+  get punchingDummy() {
+    if (!this.active || !this._ownRight || this.wait > 0 || this.adv.isModalOpen()) return null;
+    const p = this.game.player, d = this.dummy;
+    return Math.hypot(d.x - p.x, d.y - p.y) < REACH ? { ...d, isDummy: true } : null;
+  }
+
+  countered() {
+    const ready = this._ready;
+    this.deflect();
+    if (this.demo.active) return;
+    if (this.stepId === "perfect" && !ready) {
+      this.game.vfx.addText(this.dummy.x, this.dummy.y - 52, "早了一点", GOLD, 18, -30, 0.7);
+      this._miss();
+      return;
+    }
+    this._score(this.dummy.x, this.dummy.y, GOLD);
+  }
+
   get _ready() { return this._punching && this.arm > GOLD_AT[this.stepId]; }
   get _hasPost() { return this.adv.map?.id === "city" && !FirstLesson.neededBy(this.adv.save); }
   get _nearPost() { const p = this.game.player; return this._hasPost && Math.hypot(p.x - POST.x, p.y - POST.y) < LEAVE; }
@@ -290,7 +313,9 @@ export class FirstLesson {
     this.clock += dt;
     this.arm = Math.max(0, Math.min(1, (this.clock - SWING.rest) / SWING.warn));
     if (this.clock < SWING.rest + SWING.warn) return;
-    if (p.parryActive > 0) {
+    if (this.stepId === "parry" && !(p.parryActive > 0) && g.weapon.isGuarding?.(g)) { // 架着刀等着，拳头砸上来也算挡住
+      this.block(); this._score((d.x + p.x) / 2, (d.y + p.y) / 2 - 16, GOLD);
+    } else if (p.parryActive > 0) {
       const held = 0.25 * p.parryWindowMult + p.parryWindowBonus - p.parryActive, early = this.stepId === "perfect" && held > PERFECT_PARRY_CONFIG.windowSec;
       this.deflect();
       if (early) { g.vfx.addText(p.x, p.y - 62, "早了一点", GOLD, 22, -30, 0.9); this._miss(); return; }
@@ -300,6 +325,12 @@ export class FirstLesson {
       const a = Math.atan2(p.y - d.y, p.x - d.x);
       p.vx += Math.cos(a) * 320; p.vy += Math.sin(a) * 320; g.audio.playWallSlam();
     }
+  }
+
+  block() {
+    const g = this.game, p = g.player, d = this.dummy;
+    this.arm = 0; this.clock = 0; this.wobble = 0.6;
+    g.hitstop = Math.max(g.hitstop, 0.04); g.audio.playGuard(); g.vfx.addShake(4); g.vfx.spawnSparks((d.x + p.x) / 2, (d.y + p.y) / 2 - 20, 16, "#bfeaff");
   }
 
   deflect() {
@@ -378,7 +409,7 @@ export class FirstLesson {
 
   // 提示跟随当前步骤和实际兵器。走远时先引回目标，避免一直等木人挥拳。
   _instruction() {
-    const id = this.stepId, step = STEPS[id], { player, weapon } = this.game;
+    const id = this.stepId, step = this._tip, { player, weapon } = this.game;
     const distance = Math.hypot(this.dummy.x - player.x, this.dummy.y - player.y);
     const { target } = this;
     const dx = target.x - player.x, dy = target.y - player.y;
@@ -404,12 +435,13 @@ export class FirstLesson {
     if (id === "graze" && distance < ORB.near) return { keys: [label({ left: "right", right: "left", up: "down", down: "up" }[key])], text: "离木人远一点，看清子弹", target };
     if (id === "graze" && distance > ORB.far) return approach("回到木人旁");
     if (this._punching) {
-      if (distance >= REACH) return approach("靠近木人，等它出拳");
+      if (distance >= REACH) return approach(this._ownRight && id === "parry" ? "靠近木人" : "靠近木人，等它出拳");
       const keys = this.missed >= 2 ? [...step.keys(), label("parry")] : step.keys(); // 两次没成，把键盘的按法也列出来
       if (this._ready) return { keys, text: step.now };
+      if (this._ownRight) return { keys, text: step.text };
       if (id === "parry" && this.missed >= 2) return { keys, text: "按哪个都行，等红圈变金的那一下" };
     }
-    return { keys: step.keys(), text: step.text, target: id === "move" ? RING : null };
+    return { keys: step.keys(), text: id === "parry" ? guardText(weapon.id) : step.text, target: id === "move" ? RING : null };
   }
 
   // 提示里的按键。示范时跟着主角的动作亮起来
@@ -447,7 +479,7 @@ export class FirstLesson {
 
   drawScreen(ctx, w, h) {
     if (!this.active || this.adv.isModalOpen() || this.adv.down > 0) return;
-    const step = STEPS[this.stepId], done = this.wait > 0, cy = h * 0.82;
+    const step = this._tip, done = this.wait > 0, cy = h * 0.82;
     const tip = this._instruction();
     const keys = done ? [] : this._caps(tip.keys);
     const parryNow = !done && this._ready;

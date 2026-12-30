@@ -1,6 +1,7 @@
 // V0116 冰弦弓基础；V0117 插箭踢爆；V0118 四箭种；V0119 擦弹六矢；V0120 狙击/游射/陷阱三路线。
 import { bowRouteStore } from "./bow-routes.js";
 import { heatedColor } from "../weapon-heat-tint.js";
+import { pressLeap, updateLeap, rewardPrecision, drawSpeed, spendDraw, leapStatus } from "./bow-leap.js";
 const TAU = Math.PI * 2;
 
 export const BOW_DRAW_TIME = 0.8;
@@ -273,6 +274,7 @@ export function bowOnArrowHit(game, arrow, enemy) {
     return null;
   }
   const st = getBowState(p);
+  rewardPrecision(game, arrow);
   if (arrowType === "ice") {
     enemy.chillTimer = Math.max(enemy.chillTimer || 0, arrow.bowPerfect ? 2.2 : 1.6);
   }
@@ -762,6 +764,7 @@ export function fireBowShot(game, opts = {}) {
     };
   }
   for (const a of arrows) game.bullets.push(a);
+  spendDraw(p);
   const primary = info.arrow;
   st.drawing = false;
   st.drawTime = 0;
@@ -812,7 +815,7 @@ export const bow = {
   color: "#7dd3fc",
   heavyColor: "#fff3b0",
   tag: "拉弓蓄弦 · 插箭踢爆",
-  desc: "左键拉弓松手射箭，弦越满越快；拉满瞬间为完美箭，伤害翻倍并穿透。按 [T] 轮换冰/散/钩/回箭种；插箭右键踢爆；擦弹慢半拍连射六矢。精通三路线：狙击完美箭、游射后撤滑步、陷阱自动引爆冰霜领域。",
+  desc: "左键拉弓松手射箭，弦越满越快；拉满瞬间为完美箭，伤害翻倍并穿透。按 [T] 轮换冰/散/钩/回箭种；右键往身前蹬一脚、往后跳开，插着的箭跟着爆，接着的一箭拉得特别快；擦弹慢半拍连射六矢。精通三路线：狙击完美箭、游射后撤滑步、陷阱自动引爆冰霜领域。",
   comboLen: 2,
   baseDmg: BOW_BASE_DAMAGE,
   heavyDmg: BOW_BASE_DAMAGE * 2,
@@ -845,10 +848,12 @@ export const bow = {
     const st = getBowState(p);
     st.drawing = false; st.drawTime = 0;
   },
-  onRightClick(game, opts = {}) {
-    if (!opts.short) return null;
-    return performBowKick(game, opts);
+  rightClick(game) {
+    const st = getBowState(game.player);
+    return pressLeap(game, () => st.embedded.length > 0 && performBowKick(game).ok);
   },
+  rightName: "后撤",
+  status: leapStatus,
   onTKey(game) {
     return cycleBowArrowType(game, 1);
   },
@@ -858,6 +863,7 @@ export const bow = {
     const p = game.player;
     if (!p) return;
     const st = getBowState(p);
+    updateLeap(game, dt);
     if ((st.kickCd || 0) > 0) st.kickCd = Math.max(0, st.kickCd - dt);
     if ((st.counterCd || 0) > 0) st.counterCd = Math.max(0, st.counterCd - dt);
     if ((st.pendingSlowMo || 0) > 0) {
@@ -1052,7 +1058,7 @@ export const bow = {
       const firstDrawSpd = p.sheathe?.bowFirstDraw ? 2.0 : 1.0;
       // 攻速与初拔迅矢只让拉弓变快，拉满后的完美窗口照常走，不会跟着缩短
       st.drawTime = before < BOW_DRAW_TIME
-        ? Math.min(BOW_DRAW_TIME, before + Math.max(0, dt) * (p.moveMods?.bowDraw || 1) * p.atkSpeedMult * firstDrawSpd)
+        ? Math.min(BOW_DRAW_TIME, before + Math.max(0, dt) * (p.moveMods?.bowDraw || 1) * p.atkSpeedMult * Math.max(firstDrawSpd, drawSpeed(p)))
         : Math.min(BOW_MAX_DRAW_HOLD, before + Math.max(0, dt));
       if (guard && before < BOW_DRAW_TIME && st.drawTime >= BOW_DRAW_TIME) p.invuln = Math.max(p.invuln || 0, guard); // 蓄满那一刻短暂无敌
     } else {

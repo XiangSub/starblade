@@ -3,7 +3,7 @@ import { random, fxRandom } from "../rng.js";
 // V0159 目标轮换与 30 种街头事件：6 大目标类型严格保证连续 3 次任务绝不重复同一种目标，30 种事件优先推送玩家未见过的！
 import { createEnemy } from "../enemies.js";
 import { glow } from "./city.js";
-import { nameplate, plate } from "./landmark-art.js";
+import { nameplate } from "./landmark-art.js";
 import { drawQuestProp, drawQuestProps, questRing, questRise } from "./quest-art.js";
 import { FOLK } from "./city-data.js";
 import { isColdSpot, isReady } from "./pacing.js";
@@ -18,6 +18,8 @@ const RESCUED = {
   ev_broken_drone: { kind: "drone", label: "故障快递机" }, ev_elder_umbrella: { kind: "elder", label: "拾伞老人" },
 };
 const PERSON_LABEL_RISE = 84;
+const STORY_ROOM = 760; // 离主线要去的地方、离首领这么近时不冒街头事件
+const RETRY_SECONDS = 12; // 事件没做成，过这么久才会再碰上
 
 // 捡东西、拆装置、守点的事件：地上摆的是什么，名牌怎么写
 const PLACED = {
@@ -258,6 +260,27 @@ export class StreetEventSystem {
     return `${ev.kind === "sabotage" ? "挥刀击碎" : "回收"} ${done} / ${ev.nodes.length}`;
   }
 
+  // 主线的架打起来了，或者首领就在附近
+  get _storyFight() {
+    const { game: g, adv: w } = this, p = g.player;
+    return !!w.fight?.running || g.enemies.some(e => (e.isBoss || e.isLord) && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < STORY_ROOM);
+  }
+
+  // 主线的地方快到了也算忙：街头事件只在赶路时碰上，不跟主线挤在一起
+  get _storyBusy() {
+    const spot = this.adv.story?.spot, p = this.game.player;
+    return this._storyFight || (!!spot && Math.hypot(spot.x - p.x, spot.y - p.y) < STORY_ROOM);
+  }
+
+  // 主线打起来时，还没动过手的事件悄悄收走，连同它叫来的怪
+  _giveWay(ev) {
+    const touched = ev.holdTime > 0 || ev.nodes.some(n => n.done) || ev.foes.some(e => e.hp < e.maxHp);
+    if (touched || !this._storyFight) return false;
+    this.game.enemies = this.game.enemies.filter(e => !ev.foes.includes(e));
+    this.active = null; this.cooldown = RETRY_SECONDS;
+    return true;
+  }
+
   update(dt) {
     const g = this.game, p = g.player, w = this.adv;
     if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - dt);
@@ -271,7 +294,7 @@ export class StreetEventSystem {
 
     // Auto-trigger next unseen non-repeating Street Event as player roams the streets!
     if (!this.active) {
-      if (isReady(g, "streetEvents") && this.cooldown <= 0 && this.walkDist >= 620 && !w.fighting && w.down <= 0 && !w.hop && !w.mapOpen && !w.shop?.open) {
+      if (isReady(g, "streetEvents") && this.cooldown <= 0 && this.walkDist >= 620 && !w.fighting && w.down <= 0 && !w.hop && !w.mapOpen && !w.shop?.open && !this._storyBusy) {
         this.triggerEvent();
       }
       return;
@@ -279,10 +302,11 @@ export class StreetEventSystem {
 
     const ev = this.active;
     ev.t += dt;
+    if (this._giveWay(ev)) return;
     // Cancel cleanly if player walks far away (> 980px) or times out (75s)
     if (ev.t > 75 || Math.hypot(p.x - ev.x, p.y - ev.y) > 980) {
       this.active = null;
-      this.cooldown = 12;
+      this.cooldown = RETRY_SECONDS;
       return;
     }
 
@@ -378,14 +402,15 @@ export class StreetEventSystem {
       const sy = h * 0.5 + (p.y - g.camY) * g.camScale;
       const flick = 0.94 + Math.sin(g.time * 28) * 0.04;
       ctx.save();
-      const grad = ctx.createRadialGradient(sx, sy, 95 * flick, sx, sy, 390 * flick);
-      grad.addColorStop(0, "rgba(3,5,14,0.02)");
-      grad.addColorStop(0.55, "rgba(3,5,14,0.52)");
-      grad.addColorStop(1, "rgba(2,4,10,0.82)");
+      // 停电是气氛，不能让人看不见冲过来的怪：亮圈要够大，最暗的地方也要看得出轮廓
+      const reach = Math.hypot(w, h), grad = ctx.createRadialGradient(sx, sy, reach * 0.09 * flick, sx, sy, reach * 0.4 * flick);
+      grad.addColorStop(0, "rgba(3,5,14,0)");
+      grad.addColorStop(0.55, "rgba(3,5,14,0.32)");
+      grad.addColorStop(1, "rgba(2,4,10,0.6)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Punch bright sparking breaker boxes, jagged cyan electric arcs & 100% crisp labels ON TOP of the blackout darkness!
+      // 短路箱在暗里也要亮着，盖在暗影上面再画一次。名牌在街上那层，不重复
       for (const nd of ev.nodes) {
         if (nd.done) continue;
         const nx = w * 0.5 + (nd.x - g.camX) * g.camScale;
@@ -396,7 +421,6 @@ export class StreetEventSystem {
         ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; ctx.drawImage(glow("#38f2ff"), -46, -72, 92, 92); ctx.restore();
         drawQuestProp(ctx, "breaker", 0, 0, g.time, ev.color);
         ctx.restore();
-        plate(ctx, this.game, { text: nd.label, color: "#8df7ff" }, () => ({ x: nx, y: ny - questRise("breaker") * g.camScale })); // 这里已经是屏幕坐标
       }
       ctx.restore();
     }

@@ -4,7 +4,8 @@ import { ADVENTURE_SAVE_KEY } from "./crafting.js";
 import { describeProgress } from "./title-progress.js";
 import { progressOf, createBackup, readBackup, restoreBackup } from "./save-backup.js";
 import { downloadSave, pickSaveFile } from "./save-file.js";
-import { findBroken, keepCopy, readHistory, restoreCopy } from "./save-history.js";
+import { PRE_UPDATE_KEY } from "./new-era.js";
+import { findBroken, isSound, keepCopy, readHistory, restoreCopy } from "./save-history.js";
 import { levelOf } from "./world/level.js";
 
 const byId = id => document.getElementById(id);
@@ -50,16 +51,20 @@ export class SaveManager {
     byId("saves-now").textContent = broken ? "上次的冒险存档坏了，读不出来。选一份恢复，或者重新开始。坏掉的那份会另外留着，不会删。" :
       now ? `现在的进度：${now}${saved ? `，${when(saved)} 保存` : ""}` : "这个浏览器里还没有冒险进度。";
     byId("saves-now").classList.toggle("warn", broken);
-    const copies = readHistory().filter(o => o.raw !== raw), rescue = broken && copies.length > 0; // 坏了又有备份时，主按钮是「恢复」
+    const prior = localStorage.getItem(PRE_UPDATE_KEY);
+    const hasPrior = prior !== raw && isSound(prior);
+    const copies = readHistory().filter(o => o.raw !== raw && o.raw !== prior);
+    if (hasPrior) copies.unshift({ raw: prior, label: "升级前的进度" });
+    const rescue = broken && copies.length > 0; // 坏了又有备份时，主按钮是「恢复」
     byId("saves-actions").replaceChildren(
       el("button", { type: "button", id: "btn-saves-play", className: rescue ? "" : "saves-main", textContent: broken ? "重新开始" : now ? "继续" : "新建冒险", onclick: () => (broken ? this._ask("重新开始？会从开场放起。坏掉的那份另外留着，星尘和涂装不受影响。", "重新开始", () => this._reload(() => localStorage.removeItem(ADVENTURE_SAVE_KEY))) : this._play()) }),
       el("button", { type: "button", id: "btn-saves-download", textContent: "下载到本地", disabled: broken, onclick: () => this._download() }),
       el("button", { type: "button", id: "btn-saves-import", textContent: "从本地导入", onclick: () => this._import() }),
     );
     byId("saves-copies").replaceChildren(...copies.map((copy, i) => el("li", {},
-      el("span", { textContent: `${when(copy.at)}　${describe(copy.raw) || "刚开始"}${copy.who ? ` · ${copy.who}` : ""}` }),
-      el("button", { type: "button", className: rescue && i === 0 ? "saves-main" : "", textContent: "恢复", onclick: () => this._ask(`换成 ${when(copy.at)} 的进度（${describe(copy.raw) || "刚开始"}）？${now ? `现在的进度（${now}）会留在这个列表里，可以再换回来。` : ""}`, "换成这份", () => this._reload(() => restoreCopy(copy, { who: this._who() }))) }))));
-    byId("saves-copies-title").textContent = copies.length ? "自动留的备份" : "还没有自动备份。有进展时会自己留，最多三份。";
+      el("span", { textContent: `${copy.label || when(copy.at)}　${describe(copy.raw) || "刚开始"}${copy.who ? ` · ${copy.who}` : ""}` }),
+      el("button", { type: "button", className: rescue && i === 0 ? "saves-main" : "", textContent: "恢复", onclick: () => this._ask(`换成${copy.label || when(copy.at) + " 的进度"}（${describe(copy.raw) || "刚开始"}）？${now ? `现在的进度（${now}）会留在这个列表里，可以再换回来。` : ""}`, "换成这份", () => this._reload(() => restoreCopy(copy, { who: this._who() }))) }))));
+    byId("saves-copies-title").textContent = hasPrior ? "升级前的进度与自动备份" : copies.length ? "自动留的备份" : "还没有自动备份。有进展时会自己留，最多三份。";
     byId("saves-message").textContent = this.message;
     const ask = byId("saves-ask");
     ask.classList.toggle("hidden", !this.asking);
