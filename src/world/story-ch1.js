@@ -138,7 +138,7 @@ export class StoryChapter1 {
       return;
     }
     this.adv._persist();
-    if (this.current.boss) this.adv.enterLord(this.current.boss, doneStep.id === "switch"); // 总闸一拉，监工当场就醒
+    if (this.current.boss) this.adv.enterLord(this.current.boss);
     g.audio?.playPickup?.(true);
     g.vfx?.addRing?.(p.x, p.y, 130, "#f5c451", 5, 0.35);
     g.vfx?.addText?.(p.x, p.y - 58, `主线推进 · +${doneStep.reward}✦`, "#f5c451", 19, -40, 1.1); // 下一步写什么由左上角的目标卡说

@@ -281,11 +281,9 @@ export function createCityMechanics() {
       g.vfx?.addRing?.(FORGE_SWITCH.x, FORGE_SWITCH.y, 200, "#e66a24", 5, 0.42);
       g.vfx?.spawnSparks?.(FORGE_SWITCH.x, FORGE_SWITCH.y, 16, "#f0a040", null, TAU, 110, 300);
 
-      // Pull Master Switch -> Awaken Forge Area Boss immediately!
-      const lord = g.enemies.find(e => e.squad === "forge" && e.isLord && e.hp > 0);
-      if (lord) {
-        w._raise(lord);
-        g.showBanner("熔炉总闸已启动", "熔心监工苏醒!", "击败首领夺取火钥匙与「电磁抓钩」");
+      // 监工在自己的炉膛里等着，不会当场冲过来：先让玩家回满血再过去
+      if (!w._has("forge")) {
+        g.showBanner("熔炉总闸已启动", "熔心监工醒了", "他在东南边的炉膛里等你。血不满先去旁边的存档点");
       } else {
         g.showBanner("熔炉总闸已启动", "工业炉膛全速运转", "冲压机与传送带全面启动");
       }

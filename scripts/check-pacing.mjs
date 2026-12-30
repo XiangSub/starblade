@@ -72,14 +72,14 @@ try {
   const poor = await page.evaluate(() => { const { g, w, step, stand } = window.t; g.meta.data.shards = 0; stand(w.story.current.x, w.story.current.y + 40); step(5); window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG", bubbles: true })); const direct = w.smithy.open, open = [...document.querySelectorAll("[data-forge-id]")].filter(b => !b.disabled).length; document.querySelector('[data-forge-id="blade"]').click(); const rank = w.save.smithy.blade, again = w.smithy.forge("blade"); w.smithy.toggle(false); step(200); return { direct, open, rank, again, next: w.story.current.id }; });
   assert.ok(poor.direct, "主线来淬火时，按 G 没有直接进铺子"); assert.ok(poor.open > 0, "没钱时老铁的按钮全是灰的"); assert.deepEqual([poor.rank, poor.again, poor.next], [1, false, "docks"], "没钱就卡在老铁这里，或者白打了不止一次");
 
-  // 总闸没轮到时在旁边挥刀拉不动；轮到了一拉，监工当场就醒
+  // 总闸没轮到时在旁边挥刀拉不动；轮到了一拉，监工在炉膛里等着，走过去才开打
   page = await open({ ch1Plan: 2, ch1Step: 13, met: true, keys: ["harbor", "market"], shrine: "forge", visitedShrines: ["harbor", "market", "forge"] });
   const lever = await page.evaluate(async () => {
     const { g, w, p, step, stand } = window.t, { FORGE_SWITCH } = await import("/src/world/city-mechanics.js"), out = { step: w.story.current.id }, swing = () => { stand(FORGE_SWITCH.x, FORGE_SWITCH.y + 50); for (let i = 0; i < 40; i++) { g.buffers.slash = 0.1; step(1); } };
     swing(); out.early = !!w.save.forgeSwitch; w.save.ch1Fights = [...w.save.ch1Fights, "forge_elite"]; w.story._stepAt = undefined; step(200); out.turn = w.story.current.id; swing(); out.pulled = w.save.forgeSwitch; step(200);
-    const lord = g.enemies.filter(e => e.key?.id === "forge"); out.lords = lord.length; out.awake = !!lord[0]?.alert; return out;
+    const lord = g.enemies.filter(e => e.key?.id === "forge"); out.lords = lord.length; out.rushed = !!lord[0]?.alert; for (let i = 0; i < 300; i++) { stand(lord[0].post[0][0] - 180, lord[0].post[0][1]); step(1); } out.awake = !!lord[0].alert; return out;
   });
-  assert.deepEqual(lever, { step: "forge_elite", early: false, turn: "switch", pulled: true, lords: 1, awake: true }, `总闸不对：${JSON.stringify(lever)}`);
+  assert.deepEqual(lever, { step: "forge_elite", early: false, turn: "switch", pulled: true, lords: 1, rushed: false, awake: true }, `总闸不对：${JSON.stringify(lever)}`);
 
   // 打到一半倒下，或者走开：站起来接着打没打完的那一批，原来的收走
   page = await open({ ch1Plan: 2, ch1Step: 1, shrine: "harbor", visitedShrines: ["harbor"] });

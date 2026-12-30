@@ -60,7 +60,9 @@ const MAPS = new Map([city, ...regions, ...hiddenRegions].map(m => [m.id, m]));
 const LAIR_RANGE = 1100;
 const CROWD_RANGE = 340, crowdLimit = tier => (tier < 1.15 ? 1 : tier < 1.6 ? 2 : 3); // 这么大一片地方最多站几只，越往后越多
 const QUIET_START = 160; // 教学刚做完时，这么近的地方先不放怪
-const BOSS_SIGHT = 460, FOE_SIGHT = 400; // 首领和小怪多远看得见人
+const BOSS_SIGHT = 260, FOE_SIGHT = 400; // 首领和小怪多远看得见人
+const ENTER_GAP = 340; // 首领进场时至少离人这么远
+const FACE_OFF = 1.2, ARRIVE = 3; // 首领要和人面对面站这么久才动手；刚进图、刚跳到岛上、刚站起来的这几秒不算
 const INTRO_HOLD = 2.8, AFTER_INTRO = 0.45; // 对决画面放着的时候首领和手下都等一等；一跳过就动手
 const TALK = ["你能站在这儿，说明那把刀认你了。", "裂渊底下的东西醒了。城里四个首领各守一把钥匙，拿到哪把，就能开那边的门。", "王座还要八道封印。城里的钥匙拿齐了，再去城外把封印带回来。", "他们不会让你好过的。倒下没关系，看清楚再上。"];
 const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Plan: PLAN, ch1Fights: [], ch1Done: false, xp: 0, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "" });
@@ -224,7 +226,7 @@ export class Adventure {
     this.seen = new Set(map.id === "city" ? this.save.seen : this.save.fog[map.id] || []);
     for (const list of [this.respawns, this.drops, this.strikes, g.bullets, g.hazards, g.mines, g.decoys, g.pickups]) list.length = 0;
     Object.assign(p, { x: at.x, y: at.y, vx: 0, vy: 0, safeX: undefined }); p.invuln = Math.max(p.invuln, 1.2); g.camX = p.x; g.camY = p.y; g.vfx.clearArena();
-    this.fight.reset();
+    this.fight.reset(); this.arrivedAt = g.time;
     this.populate();
     this.placeBarrels();
     g.audio.setBossMode(false); this.abyssFall.reset(); this.stealth.reset(); this.items.resetArena(); this.streetEvents.reset(); this.sideQuests.resetRuntimeForCity(); if (map.id === "city") this.magnetHand.resetCityCrates(); map.play?.enter?.(this); this.phases.enterMap(map); this.usage?.onLoad(map.id === "city" ? (map.area(at.x, at.y) || "harbor") : map.id); this._persist();
@@ -255,13 +257,23 @@ export class Adventure {
   }
   // 主线还没走到他，他就不在街上
   _notYet(id) { return this.map === city && this.story.isWaiting(id); }
-  // 主线走到这个首领了，让他站到自己的地盘上；awake 是一出来就醒着
-  enterLord(id, awake = false) {
+  // 主线走到这个首领了，让他站到自己的地盘上，等玩家走过去
+  enterLord(id) {
     const k = this.map === city && city.lords.find(o => o.id === id);
     if (!k || this._has(id) || this.droppedKey(id) || this.game.enemies.some(e => e.key === k)) return;
     const squad = this._squad(k);
+    for (const e of squad) this._keepAway(e);
     this.game.enemies.push(...squad);
-    if (awake) this._raise(squad[0]);
+    this.arrivedAt = this.game.time;
+  }
+  // 人正好站在他的地盘上时，让他落在几步以外，不在身边凭空冒出来；他会自己走回岗位
+  _keepAway(e) {
+    const g = this.game, p = g.player, from = (x, y) => Math.hypot(x - e.x, y - e.y);
+    if (from(p.x, p.y) >= ENTER_GAP) return;
+    const around = Array.from({ length: 24 }, (_, i) => [p.x + Math.cos(i * TAU / 24) * ENTER_GAP, p.y + Math.sin(i * TAU / 24) * ENTER_GAP]);
+    const spot = around.filter(([x, y]) => this.map.walkable(x, y, e.r) && this.map.sight(p.x, p.y, x, y)).sort((a, b) => from(...a) - from(...b))[0];
+    if (spot) [e.x, e.y] = spot;
+    g.vfx.addRing(e.x, e.y, e.r + 40, e.color, 6, 0.4);
   }
   // 首领倒下后还没捡的钥匙
   droppedKey(id) { return this.drops.find(o => o.lord && o.id === id) || null; }
@@ -412,11 +424,17 @@ export class Adventure {
     let turn = Math.atan2(p.y - e.y, p.x - e.x) - e.angle; turn = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
     const closeSpot = turn < 1.15 ? 120 : 38;
     const inSmoke = this.items?.inSmoke, sight = e.isBoss ? BOSS_SIGHT : FOE_SIGHT;
-    if (this.down <= 0 && (e.hp < e.maxHp || (!this.sheltered && !inSmoke) && (d < closeSpot || (d < sight && (e.isBoss || turn < 0.95) && this.map.sight(e.x, e.y, p.x, p.y))))) { this._raise(e); return true; }
+    const seen = !this.sheltered && !inSmoke && (d < closeSpot || (d < sight && (e.isBoss || turn < 0.95) && this.map.sight(e.x, e.y, p.x, p.y)));
+    if (this.down <= 0 && (e.hp < e.maxHp || (e.isBoss ? this._squaresUp(e, seen, dt) : seen))) { this._raise(e); return true; }
     const [tx, ty] = e.post[e.leg], gap = Math.hypot(tx - e.x, ty - e.y); e.vx = e.vy = 0;
     if (gap < 8) { e.idle = (e.idle || 0) + dt; if (e.idle > 1.3) { e.idle = 0; e.leg = 1 - e.leg; } }
     else { const face = Math.atan2(ty - e.y, tx - e.x) - e.angle; e.angle += Math.atan2(Math.sin(face), Math.cos(face)) * Math.min(1, dt * 5); e.x += (tx - e.x) / gap * 58 * dt; e.y += (ty - e.y) / gap * 58 * dt; if (this.map.collide(e, e.r)) e.leg = 1 - e.leg; }
     return false;
+  }
+  // 首领不会冲到脸上来：玩家走到跟前站定了，或者先动手打他，他才开打
+  _squaresUp(e, seen, dt) {
+    e.watch = seen && this.game.time - this.arrivedAt > ARRIVE ? (e.watch || 0) + dt : 0;
+    return e.watch >= FACE_OFF;
   }
   // 玩家离开首领的地盘，它就不追了；不然会一路跟进集市，没法说话也进不了店
   _leftLair(e) { const p = this.game.player; return !!(e.isLord && e.key) && Math.hypot(p.x - e.key.x, p.y - e.key.y) > LAIR_RANGE; }
@@ -606,7 +624,7 @@ export class Adventure {
   // ---------- 跳板：从一块地飞到另一块 ----------
   _hop(dt) {
     const g = this.game, p = g.player, pads = this.map.pads; if (!this.hop && !pads) return;
-    if (this.hop) { const h = this.hop; h.t = Math.min(1, h.t + dt / h.time); const k = h.t; p.x = h.x + (h.to.x - h.x) * k; p.y = h.y + (h.to.y - h.y) * k; p.vx = p.vy = 0; p.invuln = Math.max(p.invuln, 0.25); this.lift = Math.sin(k * Math.PI); if (k >= 1) { this.hop = null; this.lift = 0; p.safeX = undefined; g.vfx.addRing(p.x, p.y, 90, "#ffffff", 5, 0.3); g.vfx.addShake(5); } return; }
+    if (this.hop) { const h = this.hop; h.t = Math.min(1, h.t + dt / h.time); const k = h.t; p.x = h.x + (h.to.x - h.x) * k; p.y = h.y + (h.to.y - h.y) * k; p.vx = p.vy = 0; p.invuln = Math.max(p.invuln, 0.25); this.lift = Math.sin(k * Math.PI); if (k >= 1) { this.hop = null; this.lift = 0; p.safeX = undefined; this.arrivedAt = g.time; g.vfx.addRing(p.x, p.y, 90, "#ffffff", 5, 0.3); g.vfx.addShake(5); } return; }
     if (this.down > 0) return; const pad = pads.find(o => Math.hypot(p.x - o.x, p.y - o.y) < 40); if (!pad) return;
     this.hop = { x: p.x, y: p.y, to: pad.to, t: 0, time: 0.35 + Math.hypot(pad.to.x - p.x, pad.to.y - p.y) / 1500 }; g.audio.playDash(true); g.vfx.addRing(p.x, p.y, 110, "#bff7ff", 5, 0.3);
   }
@@ -640,7 +658,7 @@ export class Adventure {
   }
   _raise(e) {
     const g = this.game; g.audio.playWarning();
-    for (const o of g.enemies) if (o.post && !o.alert && !o.disguised && (o === e || (e.squad && o.squad === e.squad) || (!o.isBoss && Math.hypot(o.x - e.x, o.y - e.y) < 260))) {
+    for (const o of g.enemies) if (o.post && !o.alert && !o.disguised && (o === e || (e.squad && o.squad === e.squad && !o.isLord) || (!o.isBoss && Math.hypot(o.x - e.x, o.y - e.y) < 260))) {
       o.alert = true; o.state = "idle"; o.stateTimer = o.isBoss ? 1.1 : 0.35 + random() * 0.5; g.vfx.addText(o.x, o.y - o.r - 18, "!", "#ff5a48", 32, -34, 0.7);
       if (o.isLord) { this._holdForIntro(o, o.type); const u = unit(o.type); g.bossCapacity = 0; g.currentBossName = u.name; g.audio.setBossMode(true); g.audio.playBossRoar(); g.vfx.addShake(16); g.showBanner("", u.name, u.title); }
     }
@@ -684,7 +702,7 @@ export class Adventure {
     const g = this.game, p = g.player, map = this.map, at = map.shrines.find(s => s.id === this.save.shrine) || map.start; this.down = 0; this.reviveFlash = 0.65;
     g.hitstop = 0; g.slowMoTimer = 0;
     g.enemies = g.enemies.filter(e => e.post && !(e.squad && map.task?.kind === "duel" && !e.isBoss)); if (map.task?.kind === "duel") for (const o of map.task.at) o.called = false;
-    this.boss = this.entrance = null; g.bullets.length = g.hazards.length = this.strikes.length = 0; g.audio.setBossMode(false); this.score.calmDown(); g.audio.setSlowMo(false); for (const e of g.enemies) this._calm(e);
+    this.boss = this.entrance = null; this.arrivedAt = g.time; g.bullets.length = g.hazards.length = this.strikes.length = 0; g.audio.setBossMode(false); this.score.calmDown(); g.audio.setSlowMo(false); for (const e of g.enemies) this._calm(e);
     for (const r of this.respawns.splice(0)) g.enemies.push(this._patrol(r.spec));
     Object.assign(p, { x: at.x, y: at.y, vx: 0, vy: 0, hp: p.maxHp, invuln: 2, safeX: undefined }); g.camX = p.x; g.camY = p.y; g.audio.playPickup(true);
     g.vfx.addRing(p.x, p.y, 200, "#5ef2c2", 8, 0.55);
