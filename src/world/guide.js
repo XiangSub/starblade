@@ -1,9 +1,10 @@
 import { drawSpeech, objectiveFrame, FONT, GOLD, MINT, CYAN } from "./guide-panels.js";
-import { keyLabel, settingsStore } from "../settings.js";
+import { keyLabel, settingsStore, controlHint } from "../settings.js";
 // V0088 任务与目标指引：开场四句话（可跳过）、唯一主目标卡（含去哪/怎么做/完成后）、
 // 第一章之后自动接第二章「四钥八封」与王座决战；支线与街头事件明确标为可选；路标/小地图/大地图/教学统一图标与说法。
 import { KEYS, THRONE, FOLK } from "./city-data.js";
 import { regions } from "./region.js";
+import { nextCrossing } from "./crossings.js";
 import { nextSealRoute, wantsMoreSeals } from "./seal-route.js";
 import { freeGoal, hiddenPlace } from "./free-goals.js";
 import { folkPortrait } from "./folk.js";
@@ -315,7 +316,9 @@ export class GuideSystem {
           tag: `当前地图目标 · ${map.name}`,
           title: `${map.task.label}（剩余 ${left.length} 处）`,
           where: map.name,
-          how: map.hint || `跟着金色菱形标记前往并完成「${map.task.label}」`,
+          how: map.id === "garden" ? "打败星花旁的看守，再走近花心采下星花。" :
+            map.id === "mirror" ? "打败看守，再靠近金色标记取得真名牌。" :
+            map.info?.()?.hint || map.hint || `跟着金色菱形标记前往并完成「${map.task.label}」`,
           outcome: `完成后首领现身，击败夺取「${map.name}」封印`,
           reward: "封印 ×1",
           target, distance: dist(target),
@@ -332,7 +335,7 @@ export class GuideSystem {
           how: fallen ? `首领倒下了，去捡起掉在地上的「${map.name}」封印` : "地图目标已完成，跟随金色菱形标记找到首领并击败它",
           outcome: `拾取「${map.name}」封印带回裂渊城`,
           reward: "封印 ×1",
-          target, distance: dist(target),
+          target, distance: adv.fighting ? null : dist(target),
         };
       } else {
         const stop = wantsMoreSeals(s) ? nextSealRoute(map.id, s.seals)?.via : null, onward = stop && stop.id !== "city" ? stop : null; // 下一站就在隔壁时直接过去，不用先回城
@@ -352,6 +355,26 @@ export class GuideSystem {
         };
       }
     }
+    if (map.task?.kind === "strike" && (obj.phase === "map_task" || obj.phase === "hidden_task")) {
+      const action = g.weapon?.id === "bow" ? "射中" : g.weapon?.id === "chainsaw" ? "用链锯击中" : "攻击";
+      if (map.id === "park") obj.how = action + "戴金冠的红气球。普通气球能回复生命和能量。";
+      if (map.id === "inkhall") obj.how = action + "金色标记，站在攻击留下的墨痕上躲避墨雨。";
+      if (map.id === "lantern") obj.how = action + "岸边的灯，趁灯亮过桥。灯灭后可以再次点亮。";
+      if (map.id === "power") obj.how = action + "高塔，留在亮处躲避雷击。";
+    }
+    // 跨岛时，眼前能走到的跳台或镜面才是行动目标。保留终点供地图标注。
+    const crossing = nextCrossing(map, adv.hop?.to || p, obj.target);
+    if (crossing) {
+      const mirror = crossing.kind === "mirror";
+      const action = mirror ? "先到镜面" : "先踩跳台";
+      obj.destination = obj.target;
+      obj.target = crossing;
+      obj.distance = dist(crossing);
+      obj.how = mirror ? "站上金色标记下的镜面，按 G 与倒影换位。" :
+        "走上金色标记下的跳台，自动飞到对岸。不要朝深渊冲刺。";
+      obj.title = action + " · " + obj.title;
+    }
+
     // 可选内容只做一行说明，绝不抢主目标卡
     const opt = [], keys = settingsStore.data.keybinds;
     const journal = keyLabel(keys.journal), chart = keyLabel(keys.map);
@@ -362,8 +385,7 @@ export class GuideSystem {
     }
     obj.optional = obj.kind === "free" ? `[${journal}] 全部委托 · [${chart}] 大地图` :
       opt.length ? `可选：${opt.join(" · ")}` : `可选：[${journal}] 支线委托 · 街头事件 · 收集`;
-    obj.how = (obj.how || "").replaceAll("按 G", "按 " + keyLabel(keys.interact))
-      .replaceAll("按空格", "按" + keyLabel(keys.dash));
+    obj.how = controlHint(obj.how || "");
     this.objective = obj;
     return obj;
   }
@@ -380,7 +402,8 @@ export class GuideSystem {
     const k = (t * 0.8) % 1;
     ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(target.x, target.y, 24 + k * 42, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = 1;
-    drawGuideMarker(ctx, target.x, target.y - 44 + Math.sin(t * 4) * 5, "main", 10);
+    const tall = obj.phase === "map_task" && !obj.destination && ["park", "garden"].includes(adv.map.id);
+    drawGuideMarker(ctx, target.x, target.y - (tall ? 63 : 44) + Math.sin(t * 4) * 5, "main", 10);
     ctx.restore();
   }
 

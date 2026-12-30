@@ -69,7 +69,8 @@ export const PLAY = {
           const b = state.balloons[i]; b.x += b.vx * dt; b.y += b.vy * dt;
           if (b.x < 30 * U || b.x > 290 * U) { b.vx *= -1; b.x = Math.max(30 * U, Math.min(290 * U, b.x)); }
           if (b.y < 28 * U || b.y > 172 * U) { b.vy *= -1; b.y = Math.max(28 * U, Math.min(172 * U, b.y)); }
-          const pop = p.slashSwingTimer > 0.06 && Math.hypot(p.x - b.x, p.y - b.y) < 150;
+          const pop = w.strikeTargets?.hits.has(b) ||
+            (p.slashSwingTimer > 0.06 && Math.hypot(p.x - b.x, p.y - b.y) < 150);
           if (!pop) continue;
           state.balloons.splice(i, 1); state.popped++; state.burst = 0.35;
           g.vfx.addRing(b.x, b.y, 110, "#ffd166", 4, 0.28);
@@ -269,7 +270,7 @@ export const PLAY = {
       enter() { state.marks.length = 0; state.rainT = 2.6; state.warn = null; state.slashHeld = false; },
       update(w, dt) {
         const g = w.game, p = g.player;
-        if (p.slashSwingTimer > 0 && !state.slashHeld && w.down <= 0) {
+        if ((w.strikeTargets?.inkAttack || (p.slashSwingTimer > 0 && !state.slashHeld)) && !w.blocksCombatInput) {
           state.slashHeld = true;
           const mx = p.x + Math.cos(p.aimAngle) * 72, my = p.y + Math.sin(p.aimAngle) * 72;
           state.marks.push({ x: mx, y: my, life: 3.0, max: 3.0 });
@@ -320,11 +321,18 @@ export const PLAY = {
       update(w, dt) {
         const g = w.game, p = g.player;
         for (let i = 0; i < state.lamps.length; i++) if (state.lamps[i].lit > 0) state.lamps[i].lit = Math.max(0, state.lamps[i].lit - dt);
-        if (p.slashSwingTimer > 0 && !state.slashHeld && w.down <= 0) {
-          state.slashHeld = true;
-          for (const l of state.lamps) if (Math.hypot(p.x - l.x, p.y - l.y) < 155) { l.lit = 9.0; g.audio?._tone?.(660, 1320, 0.2, "triangle", 0.18); g.vfx?.addRing?.(l.x, l.y, 110, "#ffd166", 5, 0.35); }
+        const swing = p.slashSwingTimer > 0 && !state.slashHeld;
+        state.slashHeld = p.slashSwingTimer > 0;
+        if (w.blocksCombatInput) return;
+        for (const [i, lamp] of state.lamps.entries()) {
+          const contact = w.strikeTargets?.hits.has(map.task.at[i]);
+          if (!contact && !(swing && Math.hypot(p.x - lamp.x, p.y - lamp.y) < 155)) continue;
+          if (lamp.lit < 8.7) {
+            g.audio?._tone?.(660, 1320, 0.2, "triangle", 0.18);
+            g.vfx?.addRing?.(lamp.x, lamp.y, 110, "#ffd166", 5, 0.35);
+          }
+          lamp.lit = 9;
         }
-        if (p.slashSwingTimer <= 0) state.slashHeld = false;
       },
       below(w, ctx, t) {
         ctx.save();

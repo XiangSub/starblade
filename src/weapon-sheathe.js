@@ -2,6 +2,7 @@
 // - 行走脱战自动收械（城内和平探索默认收起武器，行走移速 +8% 更自然轻快）；
 // - 按 [R] 键随时主动收械/拔刃（任何帧均可被冲刺/弹反/攻击打断，零卡手）；
 // - 收械状态下首次出手触发专属拔刃动画 + 每把兵器独有的「初拔首击」战斗属性加成！
+import { remapKey } from "./settings.js";
 import { hitGuard } from "./finisher.js";
 import { getChainsawState } from "./content/chainsaw.js";
 import { getHammerState } from "./content/hammer.js";
@@ -28,7 +29,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.28,
     firstDrawName: "暗影双闪",
     firstDrawColor: "#c084fc",
-    firstDrawDesc: "双鞘瞬拔首击必暴伤害 +30%，触发 1.2s 迅步加速",
+    firstDrawDesc: "双鞘瞬拔首击必暴伤害 +30%，触发 1.2 秒迅步加速",
   },
   scythe: {
     socket: "back_diagonal",
@@ -92,7 +93,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.32,
     firstDrawName: "点火狂锯",
     firstDrawColor: "#ff5a48",
-    firstDrawDesc: "拉绳点火瞬间预热至 1.8× 切割倍率，1.0s 免耗油并补油 +15%",
+    firstDrawDesc: "拉绳点火瞬间预热至 1.8× 切割倍率，1 秒免耗油并补油 +15%",
   },
 });
 
@@ -127,7 +128,7 @@ export function getSheatheState(p, startStowed = false) {
 
 function anyModalOpen(game) {
   if (window.__STARBLADE_HUB__?.open) return true;
-  if (game?.world?.isModalOpen?.()) return true;
+  if (game?.world?.blocksCombatInput) return true;
   if (typeof document !== "undefined") {
     const active = document.activeElement;
     if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return true;
@@ -147,7 +148,7 @@ export class WeaponSheatheMode {
   _bindKey() {
     if (typeof window === "undefined") return;
     window.addEventListener("keydown", e => {
-      if (e.code !== SHEATHE_KEY || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (remapKey(e.code) !== SHEATHE_KEY || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const g = this.game;
       if (!g || g.mode !== "playing" || anyModalOpen(g)) return;
       this.toggleManual();

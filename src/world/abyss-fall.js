@@ -2,6 +2,8 @@
 import { glow, clamp } from "./city.js";
 
 const TAU = Math.PI * 2;
+const PUSH_HOLD = 0.34; // 朝深渊硬推这么久才会掉下去
+const GLIDE_SPEED = 110; // 每秒还能沿着边走这么远，就是在贴边走路，不算硬推
 const FALL_SHARE = 0.05, KNOCKED_SHARE = 0.03, MIN_FALL = 5, MIN_KNOCKED = 3; // 掉一次按最大生命扣这么多；被打飞的那一下已经扣过血，再少扣一点
 
 export class AbyssFall {
@@ -12,6 +14,7 @@ export class AbyssFall {
     this.playerFall = null; // active player fall-and-recover animation
     this.edgeWarn = null; // { ax, ay, nx, ny, dist } when standing near an abyss drop-off
     this.edgePush = 0;    // sustained walk-push timer toward an abyss drop-off
+    this.wasAt = null;    // where the player stood last step, to tell gliding along the rim from pushing off it
     this._recoverCd = 0;
     this.game.events.on("hit", d => {
       if (d?.enemy) d.enemy._abyssKnockedUntil = this.game.time + 0.52;
@@ -56,7 +59,7 @@ export class AbyssFall {
     const overAbyss = map.isAbyss(rawX, rawY) || map.isAbyss(probeX, probeY);
     if (!overAbyss) return false;
 
-    const forcedOff = p.dashTimer > 0 || (p.hitFlash > 0 && spd > 180) || this.edgePush >= 0.34;
+    const forcedOff = p.dashTimer > 0 || (p.hitFlash > 0 && spd > 180) || this.edgePush >= PUSH_HOLD;
     if (!forcedOff) return false;
 
     // Only trigger real fall damage outside god-mode collision fuzzers (invuln > 1e6 skips fall interruption!)
@@ -119,6 +122,8 @@ export class AbyssFall {
 
   update(dt, recoveryDt = dt) {
     const g = this.game, p = g.player, map = this.adv.map;
+    const gliding = this.wasAt && Math.hypot(p.x - this.wasAt.x, p.y - this.wasAt.y) > GLIDE_SPEED * dt;
+    this.wasAt = { x: p.x, y: p.y };
     if (this._recoverCd > 0) this._recoverCd = Math.max(0, this._recoverCd - recoveryDt);
 
     // 1. Update enemy plunge visuals
@@ -171,7 +176,7 @@ export class AbyssFall {
       // Check if player is actively holding movement keys pushing straight into the abyss!
       const ix = (g.keys.has("KeyD") || g.keys.has("ArrowRight") ? 1 : 0) - (g.keys.has("KeyA") || g.keys.has("ArrowLeft") ? 1 : 0);
       const iy = (g.keys.has("KeyS") || g.keys.has("ArrowDown") ? 1 : 0) - (g.keys.has("KeyW") || g.keys.has("ArrowUp") ? 1 : 0);
-      const pushingOut = ix * nx + iy * ny > 0.55 && minDist <= 34;
+      const pushingOut = !gliding && ix * nx + iy * ny > 0.55 && minDist <= 34;
       this.edgePush = pushingOut ? this.edgePush + dt : Math.max(0, this.edgePush - dt * 3);
     } else {
       this.edgeWarn = null;

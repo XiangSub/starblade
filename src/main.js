@@ -658,12 +658,7 @@ soft.addEventListener("change", () => {
 
 const muteOpt = $("mute-audio");
 const syncMute = muted => {
-  game.audio.muted = !!muted;
-  if (game.audio.master && game.audio.ctx) {
-    game.audio.master.gain.setTargetAtTime(muted ? 0 : 0.85, game.audio.ctx.currentTime, 0.02);
-  } else if (game.audio.master) {
-    game.audio.master.gain.value = muted ? 0 : 0.85;
-  }
+  game.audio.setMuted(muted);
   ui.setMuteIcon(muted);
   if (muteOpt) muteOpt.checked = !!muted;
   game.meta.data.muted = !!muted;

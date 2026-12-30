@@ -348,6 +348,7 @@ function performSawTick(game, p, st) {
   const tipY = p.y + Math.sin(aim) * (len * 0.65);
 
   st.totalTicks++;
+  game.world?.strikeTargets?.saw((o, r) => pointInSawCapsule(o.x, o.y, r, p.x, p.y, aim, len, halfW), game.time);
   const lesson = game.world?.lesson, target = lesson?.attackTarget;
   if (target && pointInSawCapsule(target.x, target.y, target.r, p.x, p.y, aim, len, halfW)) lesson.hitDummy();
 

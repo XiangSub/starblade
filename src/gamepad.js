@@ -142,6 +142,12 @@ export class GamepadController {
     const g = this.game;
     if (!g) return;
 
+    if (g.mode === "playing" && g.world?.blocksCombatInput) {
+      this._clearVirtualInputs();
+      this.prevButtons = pad.buttons.map(b => b.pressed || b.value > 0.45);
+      return;
+    }
+
     // Start / Options -> Pause toggle
     if (this._pressed(pad, 9)) {
       if (g.mode === "playing" || g.mode === "paused") g.togglePause();

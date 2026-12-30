@@ -55,9 +55,16 @@ export function makeRegion(def) {
     for (let i = 0; i <= 6 && ok; i++) for (let j = 0; j <= 6; j++) { const v = depth(x + w * i / 6, y + d * j / 6); if (v > minClear) { ok = false; break; } near = Math.max(near, v); }
     if (ok && near > -230 && !blocks.some(b => x < b.x + b.w + 40 && x + w + 40 > b.x && y < b.y + b.d + 40 && y + d + 40 > b.y)) blocks.push({ x, y, w, d, h: def.tall[0] + r() * (def.tall[1] - def.tall[0]), base: -260, theme, text: def.words[blocks.length % def.words.length] });
   }
-  const solid = (x, y) => blocks.some(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.d), walkable = (x, y, rad) => { if (region.closed?.(x, y, rad)) return false; return depth(x, y) > rad * 0.6 + 3 || !!(region.playWalkable && region.playWalkable(x, y, rad)); };
+  const solid = (x, y) => blocks.some(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.d), room = rad => rad * 0.6 + 3, walkable = (x, y, rad) => { if (region.closed?.(x, y, rad)) return false; return depth(x, y) > room(rad) || !!(region.playWalkable && region.playWalkable(x, y, rad)); };
+  // 沿「离边缘越来越远」的方向推回来，等于顺着边滑。距离表是 10 像素一格的台阶，方向要取宽一点才平顺；推得太远说明不是贴边走，交给原来的办法
+  const nudge = (x, y, rad) => {
+    const gx = depth(x + 18, y) - depth(x - 18, y), gy = depth(x, y + 18) - depth(x, y - 18), slope = Math.hypot(gx, gy), from = [x, y];
+    if (slope < 4) return null;
+    for (let i = 0; i < 3 && !walkable(x, y, rad); i++) { const push = room(rad) - depth(x, y) + 0.2; if (push <= 0) return null; x += gx / slope * push; y += gy / slope * push; }
+    return Math.hypot(x - from[0], y - from[1]) < 26 ? [x, y] : null;
+  };
   region.isAbyss = (x, y) => depth(x, y) < -6 && !solid(x, y);
-  Object.assign(region, physics(walkable, solid, spots));
+  Object.assign(region, physics(walkable, solid, spots, nudge));
   const stand = p => { const o = px(p); if (depth(o.x, o.y) > 40) return o; const [x, y] = region.street(o.x, o.y); return { x, y }; };
   region.start = stand(def.gates[0][1]);
   region.shrines = def.shrines.map((p, i) => ({ id: `${def.id}-${i}`, ...stand(p) }));
@@ -280,6 +287,13 @@ class RegionView extends CityView {
   above(ctx, time) { this._thinLandmarks(time); const list = this.decor.filter(o => o.z >= 0 && this.sees(o.x, o.y, 420)); for (const o of list) if (!o.big) this._drawDecor(ctx, o, time); super.above(ctx, time); ctx.save(); ctx.globalAlpha *= this.bigAlpha; for (const o of list) if (o.big) this._drawDecor(ctx, o, time); ctx.restore(); }
   _drawDecor(ctx, o, time) {
     const p = this.point(o.x, o.y, o.z), s = o.size * p[2];
+    // 第二只头奖气球正好位于旋转木马轴心。整座木马淡出，连支撑柱和投影一起处理。
+    const overPrize = this.map.id === "park" && o.kind === "carousel";
+    if (overPrize) {
+      ctx.save();
+      const distance = Math.hypot(o.x - this.cam.x, o.y - this.cam.y);
+      ctx.globalAlpha *= clamp((distance - 250) / 390, 0.07, 1);
+    }
     const hasStem = o.z > 0 && (o.kind === "tree" || o.kind === "mast" || o.kind === "coil" || o.kind === "carousel" || o.kind === "mirror" || o.kind === "eye");
     if (hasStem) { const q = this.point(o.x, o.y, -160); ctx.strokeStyle = "#050812"; ctx.lineWidth = Math.max(6, o.size * 0.11); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.strokeStyle = this.def.stem || this.def.colors[0]; ctx.lineWidth = Math.max(3.2, o.size * 0.065); ctx.stroke(); }
     else if (o.z > 0 && o.kind === "lantern" && !o.big) { const q = this.point(o.x, o.y, 0); ctx.strokeStyle = "#050812"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.strokeStyle = "#3a2e28"; ctx.lineWidth = 2.4; ctx.stroke(); }
@@ -290,6 +304,7 @@ class RegionView extends CityView {
     if (o.big && this.map.play?.fade) ctx.globalAlpha *= this.map.play.fade;
     const near = Math.hypot(p[0] - this.cam.x, p[1] - this.cam.y); if (near < s) ctx.globalAlpha *= 0.35 + 0.65 * near / s;
     ctx.drawImage(o.art, -s, -s, s * 2, s * 2); ctx.restore();
+    if (overPrize) ctx.restore();
   }
 }
 export { FONT };

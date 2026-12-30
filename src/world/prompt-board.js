@@ -1,5 +1,6 @@
 // 画面里的操作提示牌。各处把「现在能做什么」报上来，同一时刻只画最要紧的一块，免得字叠字、盖住主角和敌人。
 // 地名、物件名不走这里，用 landmark-art.js 的 nameplate。
+import { controlHint } from "../settings.js";
 import { plate } from "./landmark-art.js";
 
 // 数字越大越要紧：会送命的 > 马上能打出的一击 > 能按的机关 > 敌人的弱点 > 自己的状态
@@ -66,14 +67,28 @@ export class PromptBoard {
     const hitsHero = Math.abs(x - p.x) < halfWidth + HERO.side && y > p.y - HERO.above && y < p.y + HERO.below;
     const clear = hitsHero ? fit(p.y + HERO.gap) : y;
     const name = this.names.find(o => Math.abs(o.x - x) < o.halfWidth + halfWidth && Math.abs(o.y - clear) < PLATE_GAP);
-    return { x, y: name ? fit(name.y + PLATE_GAP) : clear };
+    const preferred = name ? fit(name.y + PLATE_GAP) : clear;
+    // 岛边的坠落警示常与任务物件同高，优先换到角色另一侧，仍然保留警告。
+    const world = game.world, goal = world?.guide?.objective?.target;
+    if (goal && world.map?.task && Math.abs(goal.x - x) < halfWidth + 32 &&
+        preferred > goal.y - 89 && preferred < goal.y + 43) {
+      const other = fit(p.y + (preferred <= p.y ? HERO.gap : -HERO.gap));
+      if (Math.abs(other - p.y) >= HERO.above && (other <= goal.y - 89 || other >= goal.y + 43) &&
+          !this.names.some(o => Math.abs(o.x - x) < o.halfWidth + halfWidth && Math.abs(o.y - other) < PLATE_GAP)) {
+        return { x, y: other };
+      }
+    }
+    return { x, y: preferred };
   }
 
   draw(ctx, game) {
     const best = game.mode === "playing" && !isCovered(game) ? this.pick(game) : null;
     this.offers = [];
     this.remember(game, best);
-    if (best) plate(ctx, game, best, halfWidth => this.place(game, best, halfWidth));
+    if (best) {
+      best.text = controlHint(best.text);
+      plate(ctx, game, best, halfWidth => this.place(game, best, halfWidth));
+    }
     this.names = [];
   }
 }

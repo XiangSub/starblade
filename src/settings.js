@@ -131,6 +131,17 @@ export class SettingsStore {
 
 export const settingsStore = new SettingsStore();
 
+export function actionLabel(action) {
+  return keyLabel(settingsStore.data.keybinds[action] || DEFAULT_KEYBINDS[action]);
+}
+
+// 任务和机关数据仍用默认键。一次替换，避免交换 G/M 后把同一处提示改两次。
+const HINT_ACTIONS = { G: "interact", M: "map", J: "journal", C: "active", X: "finisher", Q: "burst", 空格: "dash" };
+export function controlHint(text) {
+  return text.replace(/(按住? ?|\[)([GMJCXQ](?![a-zA-Z])|空格)/g,
+    (_, prefix, key) => prefix + actionLabel(HINT_ACTIONS[key]));
+}
+
 // 把玩家实际按下的物理键映射成游戏内部沿用的规范键码；被换走的旧键返回 "__rebound__"（不触发）
 export function remapKey(code) {
   const kb = settingsStore.data.keybinds;

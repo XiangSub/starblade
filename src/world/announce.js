@@ -1,4 +1,5 @@
 // 走进一个区时的地名，和倒下时的整屏
+import { actionLabel } from "../settings.js";
 import { FONT } from "./city.js";
 import { DIM, GOLD, heading, PAPER, quad, RED, slab, slanted, unitOf } from "./slant-art.js";
 
@@ -30,6 +31,6 @@ export function drawFallen(ctx, w, h, { place, progress }) {
   ctx.font = `500 ${19 * u}px ${FONT}`; ctx.fillStyle = DIM; ctx.fillText("物品、钥匙和变强的部分都还在", x + 30 * u, y + 146 * u);
   const width = 420 * u, bar = (color, k) => quad(ctx, color, [[x + 36 * u, y + 186 * u], [x + 36 * u + width * k, y + 186 * u], [x + 30 * u + width * k, y + 198 * u], [x + 30 * u, y + 198 * u]]);
   bar("rgba(255,255,255,0.16)", 1); bar(RED, progress);
-  ctx.font = `800 ${19 * u}px ${FONT}`; ctx.fillStyle = GOLD; ctx.fillText("按空格马上起身", x + 30 * u, y + 232 * u);
+  ctx.font = `800 ${19 * u}px ${FONT}`; ctx.fillStyle = GOLD; ctx.fillText(`按 ${actionLabel("dash")} 马上起身`, x + 30 * u, y + 232 * u);
   ctx.restore();
 }

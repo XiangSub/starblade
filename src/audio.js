@@ -14,6 +14,7 @@ import { CEILING_DRIVE, ceilingCurve } from "./music/levels.js";
 // + layered FM Metallic Parry Clang, Combo Pitch Escalation, and the Original Starblade Theme Engine (V0071).
 
 const nowMs = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
+const BG_FADE_OUT = 0.008, BG_FADE_IN = 0.06, FADE_SETTLE = 9; // 秒；淡到约万分之一再暂停
 const PENTATONIC = [1.0, 1.122, 1.26, 1.498, 1.682, 2.0, 2.245, 2.52];
 
 const DASH_SFX = [0.45, 0.06, 320, 0.005, 0.02, 0.11, 1, 1.5, 16, 0, 0, 0, 0, 0.35, 0, 0, 0, 0.5];
@@ -26,6 +27,9 @@ function riposteSfx(style) {
 export class SoundEngine {
   constructor() {
     this.ctx = null;
+    this._bgSuspended = false;
+    this._bgTimer = null;
+    this.masterLevel = 0.85;
     this.master = null;
     this.sfxGain = null;
     this.bgmGain = null;
@@ -108,7 +112,7 @@ export class SoundEngine {
 
       this.comp = comp;
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.85;
+      this.master.gain.value = this.muted || document.hidden ? 0 : this.masterLevel;
       this.master.connect(comp);
 
       // V0177 环境声淡出总线 + 独立体温心跳/呼吸总线（不被环境淡出吞掉）
@@ -166,21 +170,35 @@ export class SoundEngine {
       this.layers?.configure({ bpm: this.theme?.bpm || 132 });
       this._warmCombatSamples();
     }
-    if (this.ctx && this.ctx.state === "suspended") {
-      this.ctx.resume().catch(() => {});
-    }
+    // 切换区域或音乐模式也会调用 unlock，后台不能因此重新出声。
+    if (document.hidden) this.suspendForBackground();
+    else if (this._bgSuspended) this.resumeFromBackground();
+    else if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
   }
+  // 切出窗口：先把声音收掉再停，直接停会「啪」一声；切回来同样慢慢放出来
   suspendForBackground() {
-    if (this.ctx && this.ctx.state === "running") {
-      this._bgSuspended = true;
-      this.ctx.suspend().catch(() => {});
-    }
+    if (this._bgSuspended || !this.ctx || this.ctx.state === "closed") return;
+    this._bgSuspended = true;
+    this._fadeMaster(0, BG_FADE_OUT);
+    this._bgTimer = setTimeout(() => {
+      this._bgTimer = null;
+      if (this._bgSuspended) this.ctx.suspend().catch(() => {});
+    }, BG_FADE_OUT * FADE_SETTLE * 1000);
   }
   resumeFromBackground() {
-    if (this._bgSuspended && this.ctx && this.ctx.state === "suspended") {
-      this._bgSuspended = false;
-      this.ctx.resume().catch(() => {});
-    }
+    if (!this._bgSuspended || document.hidden) return;
+    this._bgSuspended = false;
+    clearTimeout(this._bgTimer);
+    this._bgTimer = null;
+    // suspend 可能已经提交给音频线程，此时 state 仍可能是 running。
+    this.ctx.resume().catch(() => {});
+    this._fadeMaster(this.muted ? 0 : this.masterLevel, BG_FADE_IN);
+  }
+  _fadeMaster(level, seconds) {
+    const gain = this.master.gain, now = this.ctx.currentTime;
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+    else gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(level, now, seconds);
   }
 
   _applyChannelVolumes(at = null) {
@@ -263,13 +281,20 @@ export class SoundEngine {
     return entry;
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.02);
-    }
+  // 响度预设只决定恢复时的目标。静音和后台状态都优先于它。
+  setMasterLevel(level) {
+    if (this.masterLevel === level) return;
+    this.masterLevel = level;
+    if (this.master && !this.muted && !this._bgSuspended) this._fadeMaster(level, 0.04);
+  }
+
+  setMuted(muted) {
+    this.muted = !!muted;
+    if (this.master && !this._bgSuspended) this._fadeMaster(this.muted ? 0 : this.masterLevel, 0.02);
     return this.muted;
   }
+
+  toggleMute() { return this.setMuted(!this.muted); }
 
   setSlowMo(active) {
     this.slowMoActive = !!active;

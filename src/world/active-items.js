@@ -1,5 +1,5 @@
 // V0046 主动道具槽：按 C 使用，Shift+C 或点击槽位切换，含烟雾、诱饵、医疗针等 8 种战术道具，均可在天桥集市商店购得，靶场无限试用！
-import { remapKey } from "../settings.js";
+import { remapKey, actionLabel } from "../settings.js";
 import { iconSvg } from "../icons.js";
 import { glow } from "./city.js";
 import { dashSilhouette } from "./ronin.js";
@@ -76,7 +76,6 @@ export class ActiveItems {
       const el = document.createElement("div");
       el.id = "sb-active-slot";
       el.className = "sbact-hud";
-      el.title = "点击切换主动道具 · 按 [C] 使用";
       el.addEventListener("click", () => this.cycleEquipped());
       document.body.appendChild(el);
       this.hudEl = el;
@@ -90,8 +89,8 @@ export class ActiveItems {
     window.addEventListener("keydown", e => {
       if (remapKey(e.code) !== "KeyC" || e.repeat || g.mode !== "playing") return;
       if (!this.adv.active && !g.sandbox) return;
-      if (this.adv.active && window.__STARBLADE_ICE_PLUNGE__?.wantsKey) return;
-      if (this.adv.active && (this.adv.mapOpen || this.adv.shop?.open || this.adv.down > 0 || this.adv.travel)) return;
+      if (this.adv.active && (this.adv.blocksCombatInput || this.adv.lesson?.active)) return;
+      if (!e.shiftKey && window.__STARBLADE_ICE_PLUNGE__?.wantsKey) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.shiftKey) this.cycleEquipped();
@@ -181,7 +180,7 @@ export class ActiveItems {
     if ((s.items[s.equippedItem] || 0) <= 0) s.equippedItem = id;
     this.adv._persist();
     this.game.audio?.playPickup?.(true);
-    this.game.ui?.showToast?.(`购入道具：${def.name}`, `当前持有 ×${s.items[id]} · 按 [C] 随时使用`, def.color);
+    this.game.ui?.showToast?.(`购入道具：${def.name}`, `当前持有 ×${s.items[id]} · 按 [${actionLabel("active")}] 随时使用`, def.color);
     this._syncHud();
     return true;
   }
@@ -356,7 +355,7 @@ export class ActiveItems {
     const g = this.game;
     const visible = typeof forceVisible === "boolean"
       ? forceVisible
-      : (g.mode === "playing" && (this.adv.active || g.sandbox) && !this.adv.mapOpen && !this.adv.shop?.open);
+      : (g.mode === "playing" && (this.adv.active || g.sandbox) && !(this.adv.active && (this.adv.blocksCombatInput || this.adv.lesson?.active)));
     this.hudEl.classList.toggle("show", visible);
     if (!visible) return;
 
@@ -364,20 +363,24 @@ export class ActiveItems {
     const def = ACTIVE_ITEMS.find(x => x.id === id) || ACTIVE_ITEMS[0];
     const isSb = g.sandbox && !this.adv.active;
     const cnt = isSb ? "∞" : `×${this.getCount(id)}`;
-    const sub = this.cd > 0 ? `冷却 ${this.cd.toFixed(1)} 秒` : "Shift+C / 点击切换";
-    const sig = `${id}|${cnt}|${sub}`;
+    const key = actionLabel("active");
+    const sub = this.cd > 0 ? `冷却 ${this.cd.toFixed(1)} 秒` : `Shift+${key} / 点击切换`;
+    const sig = `${id}|${cnt}|${key}|${sub}`;
     if (this._lastHudSig === sig) return;
     this._lastHudSig = sig;
+    this.hudEl.title = `点击切换主动道具 · 按 [${key}] 使用`;
     this.hudEl.style.borderColor = this.cd > 0 ? "rgba(148,163,184,.4)" : def.color;
     this.hudEl.innerHTML = `
-      <span class="sbact-key">C</span>
+      <span class="sbact-key"></span>
       <span class="sbact-ic" style="color:${def.color}">${iconSvg(def.icon)}</span>
       <span class="sbact-meta">
         <span class="sbact-name">${def.name}</span>
-        <span class="sbact-sub">${sub}</span>
+        <span class="sbact-sub"></span>
       </span>
       <span class="sbact-cnt" style="color:${cnt === "×0" ? "#ff6b81" : "#5ef2c2"}">${cnt}</span>
     `;
+    this.hudEl.querySelector(".sbact-key").textContent = key;
+    this.hudEl.querySelector(".sbact-sub").textContent = sub;
   }
 
   drawBelow(ctx, t) {

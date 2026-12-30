@@ -1,6 +1,7 @@
 // Independent Overdrive Addon Bootstrapper (Zero edits to game.js/main.js/index.html!)
 // Wires: Companion Drones, 6 Combat Mutators, 5-Round Boss Rush, 4-Track Music Jukebox,
 //        Tab DPS Telemetry, Dual-Stick Gamepad, 7-Tab Cyber Hub, F12 Screenshot & Window Title.
+import { remapKey } from "./settings.js";
 import { GamepadController } from "./gamepad.js";
 import { WardrobeCodexUI } from "./wardrobe-codex.js";
 import { CompanionController, droneStore } from "./companion.js";
@@ -172,14 +173,14 @@ export function initStarbladeAddon() {
     };
     window.__STARBLADE_HOTSWAP__ = hotSwapWeapon;
 
-    const anyUiOpen = () => !!(hub.open || market.open || game.world?.isModalOpen?.() || document.querySelector(".overlay:not(.hidden)"));
+    const anyUiOpen = () => !!(hub.open || market.open || game.world?.blocksCombatInput || document.querySelector(".overlay:not(.hidden)"));
     window.addEventListener("keydown", e => {
       if (e.code === "F12") {
         e.preventDefault();
         captureShot();
-      } else if (e.code === "KeyN" && !e.ctrlKey && !e.metaKey && !e.altKey && !anyUiOpen()) {
+      } else if (remapKey(e.code) === "KeyN" && !e.ctrlKey && !e.metaKey && !e.altKey && !anyUiOpen()) {
         jukebox.nextTrack();
-      } else if (e.code === "KeyV" && !e.repeat && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !anyUiOpen()) {
+      } else if (remapKey(e.code) === "KeyV" && !e.repeat && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !anyUiOpen()) {
         hotSwapWeapon(1);
       }
     });

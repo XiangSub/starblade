@@ -1,5 +1,5 @@
 // V0044 磁力手（按住 G 吸引铁箱与磁锁、轻按 G 磁力反推炮弹与发射铁箱；靶场同样可练！）
-import { remapKey } from "../settings.js";
+import { actionLabel, remapKey } from "../settings.js";
 import { glow, FONT } from "./city.js";
 import { isReady } from "./pacing.js";
 
@@ -74,7 +74,7 @@ export class MagnetHand {
     window.addEventListener("keydown", e => {
       if (remapKey(e.code) !== "KeyG" || e.repeat || this.game.mode !== "playing") return;
       if (!this.adv.active && !this.game.sandbox) return;
-      if (this.adv.active && (this.adv.mapOpen || this.adv.down > 0 || this.adv.travel)) return;
+      if (this.adv.active && (this.adv.blocksCombatInput || this.adv.lesson?.active)) return;
       if (this._hasHigherPriorityInteract()) return;
       this.holdingG = true;
       this.holdTime = 0;
@@ -88,6 +88,7 @@ export class MagnetHand {
       const crate = this.pulledCrate;
       this.holdingG = false;
       this.pulledCrate = null;
+      if (this.game.mode !== "playing" || this.game.world?.blocksCombatInput) return;
       if (crate) {
         this.launchCrate(crate);
       } else if (wasShort) {
@@ -543,7 +544,7 @@ export class MagnetHand {
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(lk.x, lk.y, 26, 0, TAU); ctx.fill(); ctx.stroke();
       ctx.font = `800 12px ${FONT}`; ctx.textAlign = "center"; ctx.fillStyle = "#e8c8ff";
-      ctx.fillText(lk.unlocked ? "磁锁已开" : "靶场磁锁(吸箱/G)", lk.x, lk.y + 42);
+      ctx.fillText(lk.unlocked ? "磁锁已开" : `靶场磁锁(吸箱/${actionLabel("interact")})`, lk.x, lk.y + 42);
     }
     if (this.sandboxCrate) this._drawCrate3D(ctx, null, this.sandboxCrate, t);
     if (this.pulledCrate) this._drawTractorBeam(ctx, p.x, p.y, this.pulledCrate.x, this.pulledCrate.y - 10, t);

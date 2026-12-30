@@ -1,5 +1,5 @@
 // V0054: Skybridge Market Shop — Permanent Adventure Upgrades & Supplies (NO random 3-choice roguelike cards!)
-import { remapKey, keyLabel, settingsStore } from "../settings.js";
+import { remapKey, actionLabel } from "../settings.js";
 // Uses vector icons from icons.js; persists purchases in adventure.save.bought so they carry across deaths & reloads.
 
 import { iconSvg } from "../icons.js";
@@ -280,7 +280,7 @@ export class MarketShop {
           </div>
           <div class="sbmkt-tabs">
             <button type="button" class="sbmkt-tab on" data-sbmkt-tab="gear">永久装备</button>
-            <button type="button" class="sbmkt-tab" data-sbmkt-tab="items">道具（按 C 用）</button>
+            <button type="button" class="sbmkt-tab" data-sbmkt-tab="items">道具</button>
             <button type="button" class="sbmkt-tab" data-sbmkt-tab="tree">兵器招式</button>
             <button type="button" class="sbmkt-tab" data-sbmkt-tab="wardrobe">装备外观</button>
           </div>
@@ -344,7 +344,7 @@ export class MarketShop {
     this.nearKeeper = !!isNear && this.adv.active && this.game.mode === "playing" && !this.adv.mapOpen;
     this.promptEl?.classList.toggle("show", this.nearKeeper && !this.open);
     if (this.nearKeeper && this.promptEl) {
-      const key = keyLabel(settingsStore.data.keybinds.interact);
+      const key = actionLabel("interact");
       const text = `天桥集市商店 · 老陈　[${key}] 或点击进入`;
       if (this.promptEl.textContent !== text) this.promptEl.querySelector("span").textContent = text;
     }
@@ -370,6 +370,7 @@ export class MarketShop {
 
   render() {
     const shards = this.game.meta?.data?.shards ?? 0;
+    this.overlay.querySelector('[data-sbmkt-tab="items"]').textContent = `道具（按 ${actionLabel("active")} 用）`;
     const bal = this.overlay.querySelector("#sbmkt-shards");
     if (bal) bal.textContent = `持有星尘 ✦ ${shards}`;
     this.overlay.querySelectorAll("[data-sbmkt-tab]").forEach(b => b.classList.toggle("on", b.dataset.sbmktTab === this.tab));

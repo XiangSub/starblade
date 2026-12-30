@@ -152,7 +152,8 @@ export const walkable = (x, y, r) => onPlate(x, y, r * 0.6) && !BUILDINGS.some(b
 export const isAbyss = (x, y) => !onPlate(x, y, 0) || (x >= 616 && x <= 738 && y >= 1096 && y <= 1158);
 
 // 给定「哪里能走、哪里挡子弹、哪些点一定站得住」，得到一张地图的全部碰撞能力。
-export function physics(walkable, solid, anchors) {
+// 地面有斜边、弯边的地图再给一个 nudge：把出界的点推回边缘内侧，人就顺着边滑，不会粘住。
+export function physics(walkable, solid, anchors, nudge = null) {
   const street = (x, y) => anchors.reduce((a, p) => Math.hypot(p[0] - x, p[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? p : a);
   return {
     walkable, solid, street,
@@ -160,7 +161,9 @@ export function physics(walkable, solid, anchors) {
     collide(o, r) {
       if (walkable(o.x, o.y, r)) { o.safeX = o.x; o.safeY = o.y; return false; }
       if (o.safeX === undefined) [o.safeX, o.safeY] = street(o.x, o.y);
-      if (walkable(o.safeX, o.y, r)) o.x = o.safeX;
+      const along = nudge?.(o.x, o.y, r);
+      if (along && walkable(along[0], along[1], r)) [o.x, o.y] = along;
+      else if (walkable(o.safeX, o.y, r)) o.x = o.safeX;
       else if (walkable(o.x, o.safeY, r)) o.y = o.safeY;
       else { o.x = o.safeX; o.y = o.safeY; }
       o.safeX = o.x; o.safeY = o.y;
@@ -175,7 +178,12 @@ export function physics(walkable, solid, anchors) {
   };
 }
 const anchors = STREETS.flatMap(([x1, y1, x2, y2]) => Array.from({ length: 40 }, (_, i) => [lerp(x1, x2, i / 39), lerp(y1, y2, i / 39)])).filter(([x, y]) => walkable(x, y, 40));
-export const cityPhysics = physics(walkable, solid, anchors);
+// 王座是圆的，贴着圆边也要滑得动
+const alongThrone = (x, y, r) => {
+  const dx = x - THRONE.x, dy = y - THRONE.y, far = Math.hypot(dx, dy), edge = THRONE.r - r * 0.6 - 0.2;
+  return far > edge && far < edge + 26 ? [THRONE.x + dx / far * edge, THRONE.y + dy / far * edge] : null;
+};
+export const cityPhysics = physics(walkable, solid, anchors, alongThrone);
 
 export class CityView {
   constructor(map) {

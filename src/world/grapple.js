@@ -41,7 +41,7 @@ export class GrappleHook {
     window.addEventListener("mousedown", e => {
       if (e.button !== 1 || this.game.mode !== "playing") return;
       if (!this.adv.active && !this.game.sandbox) return;
-      if (this.adv.active && (this.adv.mapOpen || this.adv.shop?.open || this.adv.down > 0 || this.adv.travel)) return;
+      if (this.adv.active && this.adv.blocksCombatInput) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       this.fire();

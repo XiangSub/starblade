@@ -23,7 +23,7 @@ try {
     // 固定的一套动作：打、放、弹反、擦弹、击杀，各种招式的触发条件都会碰到
     const perform = (weaponId, moves) => {
       w.save.moveTree = { [weaponId]: moves }; seedRun(7); Math.random = chance(); w.start(7); g._loop = () => {}; g.time = 100; w.skipAreaEntry?.(); w.save.ch1Done = true; g.switchWeapon?.(weaponId); if (g.weapon.id !== weaponId) { g.weapon = WEAPONS.find(o => o.id === weaponId); g.weapon.onEquip?.(g); }
-      const p = g.player; w.moveTree.applyPassives(); w.streetEvents.cooldown = 1e9; w.save.keys = []; g.enemies.length = 0; g.bullets.length = 0; g.swapChainTimer = 0; Object.assign(p, { x: HOME[0], y: HOME[1], vx: 0, vy: 0, safeX: undefined, aimAngle: 0, energy: 0, dashes: 0, dashRecharge: 0, slashCd: 0, comboStep: 0, comboReset: 0 }); p.hp = Math.round(p.maxHp * 0.5);
+      const p = g.player; if (p.sheathe) Object.assign(p.sheathe, { phase: "drawn", stow: 0, firstDrawReady: false, firstDrawGrace: 0, firstDrawCd: 99, manualHoldT: 99, bowFirstDraw: false, sawFreeFuelT: 0 }); /* 收刀的首刀加成时有时无，会盖过招式本身的效果 */ w.moveTree.applyPassives(); w.streetEvents.cooldown = 1e9; w.save.keys = []; g.enemies.length = 0; g.bullets.length = 0; g.swapChainTimer = 0; Object.assign(p, { x: HOME[0], y: HOME[1], vx: 0, vy: 0, safeX: undefined, aimAngle: 0, energy: 0, dashes: 0, dashRecharge: 0, slashCd: 0, comboStep: 0, comboReset: 0 }); p.hp = Math.round(p.maxHp * 0.5);
       const foes = [[70, 0], [96, 34], [92, -38], [150, 20], [205, -16]].map(([x, y]) => { const e = createEnemy("rusher", HOME[0] + x, HOME[1] + y, 1, {}); Object.assign(e, { hp: 1e6, maxHp: 1e6, dummy: [HOME[0] + x, HOME[1] + y] }); return e; }); g.enemies.push(...foes);
       const seen = { damage: 0, reach: 0, fast: 0, energy: 0, bolts: 0, chill: 0, stun: 0, push: 0, cleared: 0, heal: 0, dash: 0, swings: 0, perfect: 0, invuln: 0, fuel: 0 };
       const off = [g.events.on("before:slash", () => { seen.swings++; }), g.events.on("slash", d => { if (weaponId !== "hammer") seen.reach += d.radius || 0; }), g.events.on("hammer:slam", d => { seen.reach += d.slam?.shockRadius || 0; })];
@@ -48,7 +48,7 @@ try {
     const NAMES = ["总伤害", "能量", "弹道", "减速", "晕眩", "击退", "清弹", "回血", "冲刺", "出手", "完美箭", "无敌", "油量", "移速", "暴击", "加速", "平均范围"], SLACK = [0.02, 0.05, 0, 3, 3, 0.06, 0, 1, 0, 0, 0, 3, 0.02, 0, 0, 3, 0.02], out = { base: {}, missing: WEAPONS.filter(o => (WEAPON_TREES[o.id] || []).length !== 6).map(o => o.name), rows: [] };
     for (const { id, name } of WEAPONS) {
       if (only && !only.includes(id)) continue;
-      const plain = Array.from({ length: 4 }, () => perform(id, [])), low = NAMES.map((_, i) => Math.min(...plain.map(r => r[i]))), high = NAMES.map((_, i) => Math.max(...plain.map(r => r[i]))); out.base[name] = plain;
+      perform(id, []); /* 第一遍总和后面的不一样，先热身 */ const plain = Array.from({ length: 4 }, () => perform(id, [])), low = NAMES.map((_, i) => Math.min(...plain.map(r => r[i]))), high = NAMES.map((_, i) => Math.max(...plain.map(r => r[i]))); out.base[name] = plain;
       const beyond = (row, i) => { const slack = SLACK[i] < 1 ? Math.abs(high[i]) * SLACK[i] : SLACK[i]; return row[i] > high[i] + slack ? 1 : row[i] < low[i] - slack ? -1 : 0; };
       for (const node of WEAPON_TREES[id] || []) { const [a, b] = [perform(id, [node.id]), perform(id, [node.id])]; out.rows.push([name, node.id, node.name, NAMES.map((n, i) => (beyond(a, i) && beyond(a, i) === beyond(b, i) ? `${n} ${plain[0][i]}→${a[i]}` : "")).filter(Boolean), a]); }
     }

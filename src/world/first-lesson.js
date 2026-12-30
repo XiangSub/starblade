@@ -1,5 +1,6 @@
 // 第一次玩：雨港出生点的教学。整座城一只怪都没有，用木人教走、砍、冲刺、弹反，做到了才下一步。
 // 期间别的界面全部收起来，画面上只有一句话。做完或按回车跳过，街上才开始有人
+import { arrowTouches } from "./strike-targets.js";
 import { ink } from "../combat-art.js";
 import { keyLabel, settingsStore } from "../settings.js";
 
@@ -105,12 +106,9 @@ export class FirstLesson {
     for (let i = g.bullets.length - 1; i >= 0; i--) {
       const arrow = g.bullets[i], prev = this.arrows.get(arrow);
       if (!prev || prev.volley.hit) continue;
-      // 在前一帧与当前帧之间检测，兼容蓄力快箭和贴身射击。
-      const dx = arrow.x - prev.x, dy = arrow.y - prev.y;
-      const t = Math.max(0, Math.min(1, ((d.x - prev.x) * dx + (d.y - prev.y) * dy) / (dx * dx + dy * dy || 1)));
-      const dist = Math.hypot(d.x - prev.x - dx * t, d.y - prev.y - dy * t);
+      const hit = arrowTouches(arrow, prev, d, d.r);
       prev.x = arrow.x; prev.y = arrow.y;
-      if (dist > d.r + arrow.r) continue;
+      if (!hit) continue;
       prev.volley.hit = true;
       if (!arrow.pierce && arrow.bowType !== "return") g._removeBullet(i);
       this.hitDummy();

@@ -31,20 +31,37 @@ function buildIslands(map) {
     }
     return best;
   };
-  const pads = (map.pads || []).map(o => ({ x: o.x, y: o.y, to: o.to, label: "先踩跳台" }));
-  const portals = (map.play?.portals || []).flatMap(([ax, ay, bx, by]) => [[ax, ay, bx, by], [bx, by, ax, ay]].map(([x, y, tx, ty]) => ({ x, y, to: { x: tx, y: ty }, label: "站上镜面按 G" })));
-  return { at, links: [...pads, ...portals].map(link => ({ ...link, from: at(link), into: at(link.to) })) };
+  const pads = (map.pads || []).map(o => ({ x: o.x, y: o.y, to: o.to, kind: "pad" }));
+  const portals = (map.play?.portals || []).flatMap(([ax, ay, bx, by]) => [[ax, ay, bx, by], [bx, by, ax, ay]].map(([x, y, tx, ty]) => ({ x, y, to: { x: tx, y: ty }, kind: "mirror" })));
+  const links = [...pads, ...portals].map(link => ({ ...link, from: at(link), into: at(link.to) }));
+  return { at, links, routes: new Map() };
 }
 
 // 返回该先去的跳台或镜面；目标就在同一块地上时返回 null
 export function nextCrossing(map, from, to) {
-  if (!map.pads?.length && !map.play?.portals?.length) return null;
+  if (!to || (!map.pads?.length && !map.play?.portals?.length)) return null;
   if (!cache.has(map)) cache.set(map, buildIslands(map));
-  const { at, links } = cache.get(map), start = at(from), goal = at(to);
+  const { at, links, routes } = cache.get(map), start = at(from), goal = at(to);
   if (!start || !goal || start === goal) return null;
   // 从目标往回数每块岛还差几跳，再挑脚下这块岛上最近的、能少一跳的
-  const hops = new Map([[goal, 0]]), queue = [goal];
-  for (const id of queue) for (const link of links) if (link.into === id && !hops.has(link.from)) { hops.set(link.from, hops.get(id) + 1); queue.push(link.from); }
-  const useful = links.filter(link => link.from === start && hops.get(link.into) === hops.get(start) - 1), distance = link => Math.hypot(link.x - from.x, link.y - from.y);
-  return useful.length ? useful.reduce((a, b) => (distance(b) < distance(a) ? b : a)) : null;
+  // 同一目标岛上的任务共用一张跳数表。只缓存静态路线，不缓存角色的位置。
+  if (!routes.has(goal)) {
+    const hops = new Map([[goal, 0]]), queue = [goal];
+    for (const id of queue) {
+      for (const link of links) {
+        if (link.into !== id || hops.has(link.from)) continue;
+        hops.set(link.from, hops.get(id) + 1);
+        queue.push(link.from);
+      }
+    }
+    routes.set(goal, hops);
+  }
+  const hops = routes.get(goal);
+  let best = null, nearest = Infinity;
+  for (const link of links) {
+    if (link.from !== start || hops.get(link.into) !== hops.get(start) - 1) continue;
+    const distance = Math.hypot(link.x - from.x, link.y - from.y);
+    if (distance < nearest) { nearest = distance; best = link; }
+  }
+  return best;
 }

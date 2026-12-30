@@ -13,6 +13,12 @@ export class DuelIntro {
     this._mount();
     this._bindSkip();
     game.events.on("start", () => { this.hide(); this.met.clear(); });
+    // 首领已退回岗位时立即撤掉出场画面，不能让它在别的街区继续挡住交谈。
+    game.events.on("step", ({ realDt }) => {
+      if (!this.active) return;
+      this.remaining -= realDt;
+      if (this.remaining <= 0 || (this.bossIntro && game.world && !game.world.fighting)) this.skip();
+    });
     window.__STARBLADE_DUEL__ = this;
   }
   _mount() {
@@ -85,7 +91,10 @@ export class DuelIntro {
     this.el.classList.remove("hidden");
     this.el.classList.add("show");
     clearTimeout(this.hideTimer);
-    this.hideTimer = setTimeout(() => this.skip(), opts.duration || this.duration);
+    const duration = opts.duration || this.duration;
+    this.remaining = duration / 1000;
+    this.bossIntro = !!opts.rememberBoss;
+    this.hideTimer = setTimeout(() => this.skip(), duration);
     if (opts.rememberBoss) this.met.add(opponent.id);
   }
   hasMet(id) { return this.met.has(id); }

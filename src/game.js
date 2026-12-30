@@ -273,6 +273,12 @@ export class StarbladeGame {
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(raw)) e.preventDefault();
       const code = remapKey(raw);
       if (code === "__rebound__") return;
+      if (this.mode === "playing" && this.world?.blocksCombatInput) {
+        // 开场允许任意按键跳过，但不让这次按键同时消耗冲刺或释放技能。
+        const guide = this.world.guide;
+        if (guide?.introActive && guide.isOpening) this.keys.add(code);
+        return;
+      }
       this.keys.add(code);
 
       if (e.repeat && ["KeyP", "Escape", "KeyF", "KeyM", "KeyR", "Digit1", "Digit2", "Digit3"].includes(code)) return;
@@ -308,14 +314,12 @@ export class StarbladeGame {
     window.addEventListener("keyup", e => { const code = remapKey(e.code); this.keys.delete(code); if (e.code !== code) this.keys.delete(e.code); });
     window.addEventListener("blur", () => {
       this.keys.clear();
-      this.weapon?.onPrimaryCancel?.(this);
       this._clearInputs();
       if (this.mode === "playing") this.togglePause();
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         this.keys.clear();
-        this.weapon?.onPrimaryCancel?.(this);
         this._clearInputs();
         if (this.mode === "playing") this.togglePause();
         this.audio?.suspendForBackground?.();
@@ -323,6 +327,7 @@ export class StarbladeGame {
         this.audio?.resumeFromBackground?.();
       }
     });
+    window.addEventListener("pageshow", () => this.audio?.resumeFromBackground?.());
     window.addEventListener("pagehide", () => {
       this.world?._persist?.();
       this.audio?.suspendForBackground?.();
@@ -342,6 +347,7 @@ export class StarbladeGame {
         if (e.button === 0) this.world.guide.advanceIntro();
         return;
       }
+      if (this.world?.blocksCombatInput) return;
       if (e.button === 0) {
         this.lmbDown = true;
         this.mouseDown = true;
@@ -360,14 +366,17 @@ export class StarbladeGame {
       if (e.button === 0) {
         const wasDown = this.lmbDown;
         this.lmbDown = false; this.mouseDown = false;
-        if (wasDown && this.weapon?.chargePrimary) this.weapon.onPrimaryUp?.(this);
+        if (wasDown && this.weapon?.chargePrimary) {
+          if (this.world?.blocksCombatInput) this.weapon.onPrimaryCancel?.(this);
+          else this.weapon.onPrimaryUp?.(this);
+        }
       }
       else if (e.button === 2) {
         const wasDown = this.rmbDown;
         this.rmbDown = false;
         const now = (typeof performance !== "undefined" ? performance.now() : Date.now());
         const duration = Math.max(0, (now - (this.rmbPressAt || 0)) / 1000);
-        if (wasDown && this.mode === "playing" && !this.trial && duration <= 0.32) {
+        if (wasDown && this.mode === "playing" && !this.world?.blocksCombatInput && !this.trial && duration <= 0.32) {
           this.weapon?.onRightClick?.(this, { short: true, duration });
         }
       }
@@ -388,6 +397,7 @@ export class StarbladeGame {
   }
 
   _clearInputs() {
+    if (this.lmbDown && this.weapon?.chargePrimary) this.weapon.onPrimaryCancel?.(this);
     for (const key in this.buffers) this.buffers[key] = 0;
     this.lmbDown = false;
     this.mouseDown = false;

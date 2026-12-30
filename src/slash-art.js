@@ -45,6 +45,8 @@ export function drawSlash(ctx, s, bloom, enhanced) {
     ctx.restore();
     return;
   }
+  // 主层刀身用滤色保留兵器色相，火花和命中闪光叠在一起时不再整片加成白色。
+  ctx.globalCompositeOperation = "screen";
   const glow = ctx.createRadialGradient(0, 0, Math.max(1, R - depth), 0, 0, R);
   glow.addColorStop(0, rgba(s.color, 0));
   glow.addColorStop(0.45, rgba(s.color, 0.5));

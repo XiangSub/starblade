@@ -1,5 +1,6 @@
 // 大地图整屏：和标题、工坊、商店同一套画风（深底、绯红斜切、大斜体标题），字号跟着屏幕高度走。
 // 左边是地图，右边依次是目标、钥匙和封印、图例。地图本身由 Adventure._chart 画，和小地图共用
+import { actionLabel } from "../settings.js";
 import { KEYS } from "./city-data.js";
 import { FONT } from "./city.js";
 import { drawGuideMarker, GUIDE_LEGEND, wrapLines } from "./guide.js";
@@ -80,6 +81,6 @@ export function drawMapScreen(ctx, w, h, adv, regions, extra) {
   let py = goalBlock(ctx, adv.guide.buildObjective(), px, 164 * u, side, u);
   py = progressBlock(ctx, adv, regions, px, py, side, u);
   legendBlock(ctx, px, py, side, u);
-  ctx.font = `600 ${17 * u}px ${FONT}`; ctx.fillStyle = DIM; ctx.fillText("M 或 Esc 关闭", px, h - 40 * u);
+  ctx.font = `600 ${17 * u}px ${FONT}`; ctx.fillStyle = DIM; ctx.fillText(`${actionLabel("map")} 或 Esc 关闭`, px, h - 40 * u);
   ctx.restore();
 }

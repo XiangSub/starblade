@@ -1,6 +1,6 @@
 // V0066 十条支线系统：覆盖 找人 / 护送 / 清据点 / 追赃 / 解谜 五大类共 10 条独立支线，每条目标玩法互不重复，支持对话接取与 [J] 委托日志切换追踪！
 import { drawPasserby } from "./passersby.js";
-import { remapKey } from "../settings.js";
+import { remapKey, actionLabel } from "../settings.js";
 import { createEnemy } from "../enemies.js";
 import { iconSvg } from "../icons.js";
 import { FOLK } from "./city-data.js";
@@ -733,7 +733,7 @@ export class SideQuestSystem {
             <div class="sbsq-title">城里的委托 ${doneCount} / ${SIDE_QUESTS.length}</div>
             <div class="sbsq-sub">一次追踪一条，每做完 3 条最大生命永久 +6</div>
           </div>
-          <button type="button" class="sbsq-close" id="sbsq-close">关闭 [J / ESC]</button>
+          <button type="button" class="sbsq-close" id="sbsq-close">关闭</button>
         </div>
         <div class="sbsq-grid">
           ${SIDE_QUESTS.map(q => {
@@ -759,6 +759,7 @@ export class SideQuestSystem {
         </div>
       </div>
     `;
+    this.overlay.querySelector("#sbsq-close").textContent = `关闭 [${actionLabel("journal")} / ESC]`;
     this.overlay.querySelector("#sbsq-close")?.addEventListener("click", () => this.toggleBoard(false));
     this.overlay.querySelectorAll("[data-sq-id]").forEach(btn => {
       btn.addEventListener("click", () => {

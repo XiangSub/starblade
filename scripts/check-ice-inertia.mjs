@@ -174,6 +174,7 @@ try {
     p.x = 390; p.y = 380; p.vx = 0; p.vy = 0; p.aimAngle = 0; p.slashCd = 0;
     g._trySlash();
     p.comboStep = 0; p.comboReset = 0; p.slashCd = 0;
+    if (p.sheathe) Object.assign(p.sheathe, { phase: "drawn", stow: 0, firstDrawReady: false, firstDrawGrace: 0 }); // 首刀加成也排掉
 
     // 1) 静止出刀
     const dummy1 = createEnemy("rusher", 450, 380, 1);

@@ -1,5 +1,5 @@
 // V0045 潜行与背刺：从巡逻敌视野盲区接近可一击处决（左键或 X）；正面暴露拉响警报将在 1.15 秒后呼叫增援小队（速杀可中断警报）！
-import { remapKey } from "../settings.js";
+import { remapKey, actionLabel } from "../settings.js";
 import { createEnemy } from "../enemies.js";
 import { isReady } from "./pacing.js";
 
@@ -31,7 +31,7 @@ export class StealthSystem {
     const g = this.game;
     window.addEventListener("keydown", e => {
       if (remapKey(e.code) !== "KeyX" || e.repeat || g.mode !== "playing") return;
-      if (!this.adv.active || this.adv.mapOpen || this.adv.shop?.open || this.adv.down > 0) return;
+      if (!this.adv.active || this.adv.blocksCombatInput) return;
       if (this.backstabTarget && this.backstabTarget.hp > 0 && !this.backstabTarget.alert) {
         e.stopImmediatePropagation();
         this.executeBackstab(this.backstabTarget);
@@ -235,7 +235,7 @@ export class StealthSystem {
       ctx.strokeStyle = "#ffe0a2"; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.restore();
 
-      const msg = "潜行背刺 · 左键 / X 一击处决";
+      const msg = `潜行背刺 · 左键 / ${actionLabel("finisher")} 一击处决`;
       this.game.prompts.offer({ kind: "strike", text: msg, x: bt.x, y: bt.y - bt.r - 33, color: "#ffe082" });
     }
 

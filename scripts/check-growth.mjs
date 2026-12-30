@@ -34,7 +34,10 @@ try {
       Object.assign(w.save, JSON.parse(fresh), extra);
       seedRun(7); w.start(7); g._loop = () => {}; g.time = 100; w.skipAreaEntry?.(); w.streetEvents.cooldown = 1e9; hold("katana");
     };
+    // 量之前兵器都拔在手里：收着走会快 8%，第一刀还有加成，混进来就量不准
+    const ready = p => p.sheathe && Object.assign(p.sheathe, { phase: "drawn", stow: 0, peaceTime: 0, firstDrawReady: false, firstDrawGrace: 0, manualHoldT: 9, bowFirstDraw: false, sawFreeFuelT: 0 });
     const calm = () => {
+      ready(g.player);
       const p = g.player;
       g.enemies.length = 0; g.bullets.length = 0; g.keys.clear(); g.lmbDown = g.mouseDown = false; g.buffers.slash = 0;
       Object.assign(p, { x: HOME[0], y: HOME[1], vx: 0, vy: 0, safeX: undefined, aimAngle: 0, slashCd: 0, comboStep: 0, comboReset: 0, slashSwingTimer: 0, parryCd: 0, parryActive: 0, parryFrenzyTimer: 0, invuln: 1e9 });

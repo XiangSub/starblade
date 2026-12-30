@@ -93,7 +93,7 @@ export class Ending {
     this.wait = SETTLE_SECONDS;
     this.lit = 0;
     this._quiet();
-    this.adv.guide.preload(this._lines());
+    this._preload();
   }
 
   // 巨像一倒，警报、子弹、街头事件和附近的敌人一起散掉，台词说「安静下来」时真的安静。委托要找的人留着，不然委托做不完
@@ -110,9 +110,17 @@ export class Ending {
 
   _lines() { return closingLines(this.adv.save.seals.length < regions.length); }
 
+  // 说台词的几秒里先把头像载好，卡片一打开就是齐的
+  _preload() {
+    this.adv.guide.preload(this._lines());
+    this.faces = portraitRow(this.game).map(f => Object.assign(new Image(), { src: f.src }));
+  }
+
   resume() {
     this.hide();
-    if (this.adv.save.endingPending) this.wait = RESUME_SECONDS;
+    if (!this.adv.save.endingPending) return;
+    this.wait = RESUME_SECONDS;
+    this._preload();
   }
 
   hide() {

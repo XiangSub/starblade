@@ -1,8 +1,8 @@
 // V0065 住民与对话系统：8 名裂渊城住民，各有专属矢量肖像头像、3 个分支对话选项，且台词随主线进度（初入→相识→熔炉重燃→终战后）实时演变！
-import { remapKey, keyLabel, settingsStore } from "../settings.js";
+import { remapKey, keyLabel, settingsStore, controlHint } from "../settings.js";
 import { FOLK } from "./city-data.js";
 import { iconSvg } from "../icons.js";
-import { folkPortrait } from "./folk.js";
+import { keeperPoster } from "./keeper-art.js";
 
 export function getStoryStage(save) {
   if (save?.done) return "finale";
@@ -24,9 +24,9 @@ function luoDirections(save) {
 export const NPC_SCRIPTS = {
   luo: {
     greetings: {
-      early:       "你终于从雨港过来了！那把星刃认了你。裂渊城四个区都被暴走首领封死，必须拿齐四把钥匙才能打开城门与王座。",
+      early:       "你从雨港过来的？城里的四把钥匙各开一处城门。要进王座，四把都得拿到，还得从城外带回八道封印。",
       key_hunt:    "熔炉区总闸一关，整座城的备用电路都在发抖。去北边拉下熔炉总闸，干掉熔心监工把「电磁抓钩」拿回来！",
-      after_forge: "漂亮！熔炉重燃了，抓钩也在你手里。接下来顺着城门去城外十二处收集八道封印，裂渊中枢的王座之门就会开启。",
+      after_forge: "熔炉重新点着了！抓钩能带你过断桥。王座还得靠四把钥匙和八道封印才能打开。",
       finale:      "星渊巨像倒下了，整座城的警报第一次停了下来。你随时可以在这儿自由行走，剩下的城外星域和秘宝也在等你。",
     },
     choices: [
@@ -34,9 +34,11 @@ export const NPC_SCRIPTS = {
         label: "问清楚下一步该去哪",
         reply: (stage, _, adv) => {
           if (stage === "finale") return "城里的灯都亮了。看看大地图，去那些你还没走过的地方吧。";
-          if (stage === "after_forge") return adv.save.keys.includes("ice")
-            ? "四把钥匙集齐了。跟着金色标记出城收集封印，集齐八道就能去王座。"
-            : "去冰封水厂，用电磁抓钩飞过断桥，拿到冰钥匙。";
+          if (adv.save.keys.length === 4) return adv.save.seals.length >= 8
+            ? "钥匙、封印都齐了。去城心的王座，斩碎星渊巨像的核心。"
+            : "四把钥匙集齐了。跟着金色标记出城收集封印，集齐八道就能去王座。";
+          if (stage === "after_forge" && !adv.save.keys.includes("ice"))
+            return "去冰封水厂，用电磁抓钩飞过断桥，拿到冰钥匙。";
           return luoDirections(adv.save) + "按 M 打开大地图，金色标记就是主线目标。";
         },
       },
@@ -61,7 +63,7 @@ export const NPC_SCRIPTS = {
   shopkeeper: {
     greetings: {
       early:       "新来的浪人？我是老陈。这里不搞虚头巴脑的随机抽卡——纳米护板、主动道具、兵器招式树、四部位外观，明码标价买完永久归你。",
-      key_hunt:    "听说你在帮阿洛查四把钥匙？建议先买张「全区情报图」，再挑两颗烟雾弹或医疗针带在 C 键槽里保命。",
+      key_hunt:    "听说你在帮阿洛查四把钥匙？建议先买张「全区情报图」，再带点烟雾弹或医疗针，紧要关头按 C 保命。",
       after_forge: "熔炉总闸通电后我的冷链货全到了！抓紧把常用兵器的 6 招分支树点亮，去城外十二处轻松得多。",
       finale:      "大英雄光临寒舍！就算巨像倒了，全城 48 招兵器绝技和 16 件外观装备老陈依旧给你留着。",
     },
@@ -242,54 +244,89 @@ const DLG_CSS = `
 }
 .sbdlg-prompt.show{display:inline-flex}
 .sbdlg-prompt .ic{width:16px;height:16px;color:#5ef2c2}
-.sbdlg-overlay{
-  position:fixed;inset:0;z-index:49;display:none;align-items:flex-end;justify-content:center;padding:0 24px 36px;
-  background:rgba(4,6,16,.55);backdrop-filter:blur(4px);
+.sbdlg-overlay {
+  position:fixed;inset:0;z-index:49;display:none;align-items:flex-end;justify-content:center;
+  background:linear-gradient(#05081755,#05081766 22%,#060914ed 58%,#060914 84%);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+  --signal:#f42145; --line:#c5d3ed38; --paper:#fff9ef;
 }
-.sbdlg-overlay.open{display:flex}
-.sbdlg-box{
-  display:grid;grid-template-columns:184px 1fr;gap:22px;align-items:start;width:min(880px,94vw);
-  padding:18px 22px 18px 16px;max-height:calc(100vh - 72px);overflow:auto;
-  color:#eff6ff;background:linear-gradient(108deg,#16273f 0 20%,#0c1427 20%);
-  border:1px solid #41577a;border-left:4px solid var(--speaker);border-bottom:2px solid var(--speaker);
-  clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);
+.sbdlg-overlay.open { display:flex; }
+body:has(.sbdlg-overlay.open) :is(#hud,#stage-banner,#toast-stack,.skill-bar) { visibility:hidden !important; }
+.sbdlg-box {
+  position:relative;isolation:isolate;
+  display:grid;grid-template-columns:32% minmax(0,1fr);gap:3%;
+  width:min(93vw,156vh);max-height:96vh;align-items:end;
+  color:var(--paper);
 }
-.sbdlg-av{position:relative;background:var(--speaker);padding:0 4px 3px 0;clip-path:polygon(0 0,100% 0,85% 100%,0 100%)}
-.sbdlg-av-svg{width:100%;display:block;clip-path:polygon(0 0,100% 0,85% 100%,0 100%)}
-.sbdlg-role{position:absolute;bottom:9px;left:0;padding:5px 18px 5px 10px;background:#060e1e;color:#eef6ff;
-  clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);font-size:13px;font-weight:800}
-.sbdlg-main{display:flex;flex-direction:column;gap:11px;min-width:0}
-.sbdlg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.sbdlg-name{font-size:16px;font-weight:900;color:#060c1a;background:var(--speaker);padding:4px 18px;
-  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-.sbdlg-stage{font-size:12px;font-weight:800;color:#abc0de}
-.sbdlg-close{border:1px solid #445978;background:#15243c;color:#e2e8f0;border-radius:4px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer}
-.sbdlg-close:hover{border-color:#ff778a;color:#ff9bad}
-.sbdlg-text{font-size:17px;font-weight:600;line-height:1.65;color:#eef4ff;min-height:56px;margin:0}
-.sbdlg-opts{display:flex;flex-direction:column;gap:7px}
-.sbdlg-opt{
-  display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;
-  background:#131f34;border:1px solid #2f435f;color:#e2e8f0;cursor:pointer;
-  font:700 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
-  transition:border-color .14s,background .14s;
+.sbdlg-av {
+  position:relative;align-self:stretch;display:flex;align-items:end;
+  isolation:isolate;pointer-events:none;
 }
-.sbdlg-opt:hover,.sbdlg-opt[aria-pressed=true]{border-color:var(--speaker);background:#20354f;color:#fff}
-.sbdlg-opt:focus-visible,.sbdlg-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.sbdlg-key{
-  flex:none;width:24px;height:24px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;
-  background:#0a1224;border:1px solid #536482;color:var(--speaker);font:900 13px/1 ui-monospace,monospace;
+.sbdlg-av::before,.sbdlg-av::after {
+  content:"";position:absolute;inset:6% 0 0 -13%;z-index:-1;
+  clip-path:polygon(29% 0,100% 0,69% 100%,0 100%);
+  background:radial-gradient(#0a12264d 16%,transparent 18%) 0 0/9px 9px,
+    linear-gradient(160deg,var(--signal) 22%,#a00831 75%);
 }
-.sbdlg-opt[aria-pressed=true] .sbdlg-key{color:#080e20;background:var(--speaker)}
-.sbdlg-done{margin-left:auto;white-space:nowrap;color:#83e8cc;font-size:12px}
+.sbdlg-av::after {
+  clip-path:polygon(100% 0,100% 7%,71% 100%,0 100%,0 97%,70% 97%);
+  background:#ff8797;
+}
+.sbdlg-av-svg {
+  position:absolute;width:116%;height:105%;object-fit:contain;object-position:center bottom;
+  left:-10%;bottom:0;
+}
+.sbdlg-av { mask-image:linear-gradient(#000 72%,transparent 100%); }
+.sbdlg-main { min-width:0; padding:2vh 1vw 5vh; max-height:94vh; overflow:auto; scrollbar-width:thin; }
+.sbdlg-head, .sbdlg-actions, .sbdlg-who { display:flex;align-items:center;gap:1.2vh; }
+.sbdlg-head { flex-wrap:wrap;justify-content:space-between;gap:1vh 2vw;padding-bottom:1.55vh;border-bottom:1px solid var(--line); }
+.sbdlg-name {
+  font-size:max(24px,4vh);font-weight:950;transform:skew(-10deg);letter-spacing:.05em;
+  text-shadow:.04em .04em #bb1634;line-height:1.2;
+}
+.sbdlg-role {
+  font-size:max(13px,1.7vh);font-weight:800;
+  background:var(--speaker);color:#0b0f1d;
+  padding:.27em 1.15em;clip-path:polygon(.55em 0,100% 0,calc(100% - .55em) 100%,0 100%);
+}
+.sbdlg-close {
+  border:1px solid var(--line);background:#070a16a6;color:#e3e8f2;
+  padding:.6em .95em;font:inherit;font-size:max(12px,1.52vh);font-weight:700;cursor:pointer;
+}
+.sbdlg-close:hover { color:#fff;border-color:#fff; }
+.sbdlg-text {
+  font-size:max(17px,2.36vh);line-height:1.65;font-weight:600;color:#f6f3ee;min-height:3.3em;
+  margin:1.95vh 0 2.7vh;text-shadow:0 2px 5px #000;text-wrap:pretty;
+}
+.sbdlg-opts { display:flex;flex-direction:column;gap:.65vh; }
+.sbdlg-opt {
+  display:flex;align-items:center;gap:1em;text-align:left;cursor:pointer;
+  border:0;border-left:3px solid transparent;min-height:5vh;padding:.65vh 1.15vw;
+  font:inherit;font-size:max(14px,1.92vh);font-weight:700;line-height:1.5;
+  background:linear-gradient(98deg,#c3cbea14,transparent);color:#dce2ef;
+}
+.sbdlg-opt:hover, .sbdlg-opts:not(:has(:hover)) .sbdlg-opt:focus-visible,
+.sbdlg-opts:not(:has(:hover,:focus-visible)) .sbdlg-opt[aria-pressed=true] {
+  background:linear-gradient(108deg,#d61a3d,#951134e6 72%,#88112c00);border-left-color:white;color:#fff;
+}
+.sbdlg-opt:focus-visible,.sbdlg-close:focus-visible { outline:2px solid #fff;outline-offset:1px; }
+.sbdlg-key {
+  min-width:1.65em;height:1.55em;display:inline-grid;place-items:center;flex:none;
+  font-size:.88em;font-weight:850;line-height:1;background:#0c0f1d;border:1px solid #ecf2ff88;
+  color:#e9edfa;transform:skew(-9deg);
+}
+.sbdlg-done { margin-left:auto;white-space:nowrap;color:#fff2bf;font-size:.87em; }
+#sbdlg-npc-quest {
+  margin-top:1vh;border-top:1px solid var(--line);padding-top:1.25vh;
+  font-size:max(13px,1.66vh);font-weight:550;color:#ccd4e6;
+}
+#sbdlg-npc-quest .sbdlg-key { min-width:3.25em;color:#7af6ed;border-color:#7af6ed80; }
+#sbdlg-open-smithy .sbdlg-key { color:#ffd166;border-color:#ffd16688; }
+@media (max-width:900px) {
+  .sbdlg-box { grid-template-columns:22% minmax(0,1fr); }
+  .sbdlg-av-svg { object-position:center; }
+}
 `;
-
-const STAGE_LABEL = {
-  early: "初入雨港",
-  key_hunt: "钥匙追猎",
-  after_forge: "熔炉重燃",
-  finale: "裂渊归寂",
-};
 
 export class DialogueSystem {
   constructor(adventure) {
@@ -329,6 +366,9 @@ export class DialogueSystem {
       const ov = document.createElement("div");
       ov.id = "sbdlg-overlay";
       ov.className = "sbdlg-overlay";
+      ov.setAttribute("role", "dialog");
+      ov.setAttribute("aria-modal", "true");
+      ov.setAttribute("aria-labelledby", "sbdlg-name");
       ov.addEventListener("click", e => { if (e.target === ov) this.close(); });
       document.body.appendChild(ov);
       this.overlay = ov;
@@ -341,6 +381,16 @@ export class DialogueSystem {
     window.addEventListener("keydown", e => {
       if (!this.adv.active || this.game.mode !== "playing") return;
       if (this.open) {
+        if (e.code === "Tab" || e.code === "ArrowDown" || e.code === "ArrowUp") {
+          e.preventDefault(); e.stopImmediatePropagation();
+          const tab = e.code === "Tab";
+          const buttons = [...this.overlay.querySelectorAll(tab ? "button" : ".sbdlg-opt")];
+          const from = buttons.indexOf(document.activeElement);
+          const step = (tab ? e.shiftKey : e.code === "ArrowUp") ? -1 : 1;
+          const start = from >= 0 ? from : step > 0 ? -1 : 0;
+          buttons[(start + step + buttons.length) % buttons.length].focus();
+          return;
+        }
         if (remapKey(e.code) === "KeyJ") {
           e.preventDefault(); e.stopImmediatePropagation();
           if (!e.repeat) this.overlay.querySelector("#sbdlg-quests")?.click();
@@ -371,7 +421,7 @@ export class DialogueSystem {
       if (this.nearNpcId) {
         const f = FOLK[this.nearNpcId];
         const key = keyLabel(settingsStore.data.keybinds.interact);
-        const text = `与 ${f.name}（${f.role}）对话 · 按 [${key}] 或点击`;
+        const text = `[${key}] 与${f.name}对话`;
         if (this.promptEl.textContent !== text) {
           this.promptEl.innerHTML = `${iconSvg("clash")}<span></span>`;
           this.promptEl.querySelector("span").textContent = text;
@@ -398,8 +448,8 @@ export class DialogueSystem {
     this.game._clearInputs?.();
     this.game.audio?.playPickup?.(false);
     this.promptEl?.classList.remove("show");
-    this.render();
     this.overlay?.classList.add("open");
+    this.render();
     return true;
   }
 
@@ -434,39 +484,31 @@ export class DialogueSystem {
   render() {
     const id = this.currentId, f = FOLK[id], sc = NPC_SCRIPTS[id];
     if (!f || !sc || !this.overlay) return;
-    const stage = getStoryStage(this.adv.save);
     const npcQuest = this.adv.sideQuests?.getQuestForNpc?.(id);
     const sqActive = npcQuest && this.adv.save.sideQuests?.activeId === npcQuest.id;
     this.overlay.style.setProperty("--speaker", f.hat || "#68f3ff");
     this.overlay.innerHTML = `
       <div class="sbdlg-box">
         <div class="sbdlg-av">
-          <img class="sbdlg-av-svg" src="${folkPortrait(id, f)}" alt="${f.name}" draggable="false">
-          <span class="sbdlg-role">${f.role}</span>
+          <img class="sbdlg-av-svg" src="${keeperPoster(id)}" alt="${f.name}" draggable="false">
         </div>
         <div class="sbdlg-main">
           <div class="sbdlg-head">
-            <div style="display:flex;align-items:center;gap:10px">
-              <span class="sbdlg-name">${f.name}</span>
-              <span class="sbdlg-stage">${STAGE_LABEL[stage]}</span>
+            <div class="sbdlg-who">
+              <span class="sbdlg-role">${f.role}</span>
+              <span class="sbdlg-name" id="sbdlg-name">${f.name}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px">
-              <button type="button" class="sbdlg-close" id="sbdlg-quests" style="border-color:rgba(56,242,255,.5);color:#38f2ff">支线委托 [J]</button>
-              <button type="button" class="sbdlg-close" id="sbdlg-close">离开 [ESC]</button>
+            <div class="sbdlg-actions">
+              <button type="button" class="sbdlg-close" id="sbdlg-quests"></button>
+              <button type="button" class="sbdlg-close" id="sbdlg-close">离开 [Esc]</button>
             </div>
           </div>
-          <p class="sbdlg-text" id="sbdlg-text"></p>
+          <p class="sbdlg-text" id="sbdlg-text" aria-live="polite"></p>
           <div class="sbdlg-opts">
             ${id === "bladesmith" ? `
-              <button type="button" class="sbdlg-opt" id="sbdlg-open-smithy" style="border-color:#ffd166;background:rgba(255,122,46,.16)">
-                <span class="sbdlg-key" style="border-color:#ffd166;color:#ffd166">锻</span>
+              <button type="button" class="sbdlg-opt" id="sbdlg-open-smithy">
+                <span class="sbdlg-key">锻</span>
                 <span>打开老铁修刀铺 · 消耗星尘永久锻造星刃与体质（永久保留）</span>
-              </button>
-            ` : ""}
-            ${npcQuest ? `
-              <button type="button" class="sbdlg-opt" id="sbdlg-npc-quest" style="border-color:${npcQuest.color};background:rgba(56,242,255,.09)">
-                <span class="sbdlg-key" style="border-color:${npcQuest.color};color:${npcQuest.color}">支</span>
-                <span>${sqActive ? `追踪中【${npcQuest.category}】${npcQuest.title}：${npcQuest.hint}` : `接取支线【${npcQuest.category}】${npcQuest.title}（+${npcQuest.reward}✦）`}</span>
               </button>
             ` : ""}
             ${sc.choices.map((c, i) => `
@@ -476,14 +518,17 @@ export class DialogueSystem {
                 ${c.onceKey && this.adv.save.npcGifts?.[c.onceKey] ? '<span class="sbdlg-done">已领取</span>' : ""}
               </button>
             `).join("")}
+            ${npcQuest ? `
+              <button type="button" class="sbdlg-opt" id="sbdlg-npc-quest">
+                <span class="sbdlg-key">可选</span>
+                <span>${sqActive ? `追踪中 · ${npcQuest.title}　查看委托` : `接取支线 · ${npcQuest.title}　+${npcQuest.reward} ✦`}</span>
+              </button>
+            ` : ""}
           </div>
         </div>
       </div>
     `;
-    const keys = settingsStore.data.keybinds;
-    this.overlay.querySelector("#sbdlg-text").textContent = this.currentText.replace(
-      /按(住?) ([MG])(?= )/g, (_, hold, code) => `按${hold} ${keyLabel(code === "M" ? keys.map : keys.interact)}`
-    );
+    this.overlay.querySelector("#sbdlg-text").textContent = controlHint(this.currentText);
     this.overlay.querySelector("#sbdlg-quests").textContent =
       `支线委托 [${keyLabel(settingsStore.data.keybinds.journal)}]`;
     this.overlay.querySelector("#sbdlg-close")?.addEventListener("click", () => this.close());
@@ -496,13 +541,14 @@ export class DialogueSystem {
       this.adv.sideQuests?.toggleBoard?.(true);
     });
     this.overlay.querySelector("#sbdlg-npc-quest")?.addEventListener("click", () => {
-      if (npcQuest) {
-        this.adv.sideQuests?.accept?.(npcQuest.id);
-        this.close();
-      }
+      if (!sqActive) this.adv.sideQuests.accept(npcQuest.id);
+      this.close();
+      if (sqActive) this.adv.sideQuests.toggleBoard(true);
     });
     this.overlay.querySelectorAll("[data-dlg-opt]").forEach(btn => {
       btn.addEventListener("click", () => this.pickOption(Number(btn.dataset.dlgOpt)));
     });
+    const selected = this.overlay.querySelector('[aria-pressed="true"]') || this.overlay.querySelector(".sbdlg-opt");
+    selected?.focus({ preventScroll: true });
   }
 }

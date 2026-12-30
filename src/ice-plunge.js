@@ -1,4 +1,5 @@
 // V0107 破冰下劈：从平台/跳板滞空或击飞追击敌人时按 [C] 跃起下砸，按实际落差增伤（最高 3.2x），并把冰面砸出持久放射裂纹冰坑。
+import { remapKey } from "./settings.js";
 import { fxRandom } from "./rng.js";
 import { isColdPlace } from "./world/pacing.js";
 
@@ -88,7 +89,7 @@ export class IcePlungeMode {
   }
 
   _handleKeyDown(ev) {
-    if (ev.code !== "KeyC" || ev.repeat) return;
+    if (remapKey(ev.code) !== "KeyC" || ev.repeat || ev.shiftKey || this.game?.world?.blocksCombatInput) return;
     if (this.game?.mode !== "playing" || !isColdPlace(this.game)) return;
     const res = this.tryPlunge();
     if (res.ok) ev.preventDefault();

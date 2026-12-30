@@ -99,7 +99,7 @@ try {
   // 跟着箭头一张图一张图走，走得到暗门跟前，不会来回打转
   const trail = await page.evaluate(() => {
     const w = window.__STARBLADE__.world, path = [];
-    for (let i = 0; i < 8; i++) { const o = w.guide.buildObjective(), gate = w.map.gates.find(k => o.target && k.x === o.target.x && k.y === o.target.y); if (!gate) return [...path, "没有箭头"]; path.push(gate.to); if (gate.hidden) return path; w._load(w._mapOf(gate.to), w._mapOf(gate.to).start); }
+    for (let i = 0; i < 8; i++) { const o = w.guide.buildObjective(), to = o.destination || o.target, gate = w.map.gates.find(k => to && k.x === to.x && k.y === to.y); /* 隔着深渊时先指跳台，终点在 destination */ if (!gate) return [...path, "没有箭头"]; path.push(gate.to); if (gate.hidden) return path; w._load(w._mapOf(gate.to), w._mapOf(gate.to).start); }
     return [...path, "一直没走到"];
   });
   assert.ok(["bellwell", "inkhall", "lantern"].includes(trail.at(-1)), `找暗门的箭头走不通：${trail.join(" → ")}`);

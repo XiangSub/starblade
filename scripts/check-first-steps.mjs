@@ -43,15 +43,29 @@ try {
     // 城外的封印也一样
     for (const id of ["metro", "garden"]) {
       const map = w._mapOf(id); w.save.seals = []; w.save.tasks[id] = (map.task?.at || []).map((_, i) => i); w._load(map, map.start); const lord = g.enemies.find(e => e.isLord);
-      const [x, y] = map.street(map.lords[0].x + 220, map.lords[0].y + 60); Object.assign(lord, { x, y, hp: 1 }); g.damageEnemy(lord, 1e5, true, 0, 0, false); const drop = w.drops.find(d => d.lord), to = w.guide.buildObjective();
-      out.seals.push({ id, drop: drop && [drop.x, drop.y], target: [to.target.x, to.target.y], how: to.how, home: [map.lords[0].x, map.lords[0].y] });
+      const [x, y] = map.street(map.lords[0].x + 220, map.lords[0].y + 60);
+      Object.assign(lord, { x, y, hp: 1 });
+      g.damageEnemy(lord, 1e5, true, 0, 0, false);
+      const drop = w.drops.find(d => d.lord);
+      // 隔岛时先指交通点，实际终点必须仍是掉落点。上岛后直接指封印。
+      const far = w.guide.buildObjective(), end = far.destination || far.target;
+      stand(x, y);
+      const to = w.guide.buildObjective();
+      out.seals.push({ id, end: [end.x, end.y], crossing: far.destination && far.target.kind, drop: drop && [drop.x, drop.y], target: [to.target.x, to.target.y], how: to.how, home: [map.lords[0].x, map.lords[0].y] });
     }
     return out;
   });
   assert.ok(r.barrels[0] > 0 && r.barrels[1] === 0 && r.barrels[2] === r.barrels[0], `教学时木人旁边的油桶：平时、教学中、学完 = ${r.barrels}`);
   for (const c of r.clears) { assert.ok(c.alive > 0, `第 ${c.step} 步那个区没有怪`); assert.ok(c.left <= c.alive, `第 ${c.step} 步要清 ${c.left} 个，可是只有 ${c.alive} 个，得干等`); assert.ok(c.after < c.left || c.left === 0, `第 ${c.step} 步打倒了不算数`); assert.ok(c.done, `第 ${c.step} 步全打完了还不算完成`); }
   for (const k of r.keys) { assert.ok(k.calm > 0, `第 ${k.at} 步还没打就看不到路标`); assert.deepEqual([k.fighting, k.distance], [0, null], `第 ${k.at} 步正打着首领，还标着它原来站的地方`); assert.deepEqual(k.before, k.home, `第 ${k.at} 步打之前应指着首领的地盘`); assert.deepEqual(k.target, k.drop, `第 ${k.at} 步钥匙掉在 ${k.drop}，指引却指着 ${k.target}`); assert.match(k.how, /捡/); }
-  for (const s of r.seals) { assert.ok(s.drop, `${s.id} 的首领倒下没掉封印`); assert.notDeepEqual(s.drop, s.home); assert.deepEqual(s.target, s.drop, `${s.id} 的封印掉在 ${s.drop}，指引却指着 ${s.target}`); assert.match(s.how, /捡/); }
+  for (const s of r.seals) {
+    assert.ok(s.drop, `${s.id} 的首领倒下没掉封印`);
+    assert.notDeepEqual(s.drop, s.home);
+    assert.deepEqual(s.end, s.drop, "跨岛路线偏离封印掉落点");
+    if (s.id === "garden") assert.equal(s.crossing, "pad", "远处封印应先指向跳台");
+    assert.deepEqual(s.target, s.drop, `${s.id} 的封印掉在 ${s.drop}，指引却指着 ${s.target}`);
+    assert.match(s.how, /捡/);
+  }
   assert.deepEqual([r.late.x, r.late.y], [700, 900], "第二章的钥匙掉在别处时指错了");
   assert.deepEqual(errors, []);
   console.log("第一章不卡住：", r.clears.map(c => `第${c.step}步写${c.need}实有${c.alive}`).join("，"), "；三把钥匙都指到掉落的地方。");

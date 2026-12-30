@@ -122,9 +122,7 @@ export class LoudnessManagerEngine {
       a.comp.ratio.setTargetAtTime(prof.ratio, t, 0.04);
       a.comp.attack.setTargetAtTime(prof.attack, t, 0.02);
       a.comp.release.setTargetAtTime(prof.release, t, 0.05);
-      if (a.master && !a.muted) {
-        a.master.gain.setTargetAtTime(prof.masterGain, t, 0.04);
-      }
+      a.setMasterLevel(prof.masterGain);
       if (a.sfxGain) {
         a.sfxGain.gain.setTargetAtTime(0.9 * prof.sfxScale, t, 0.05);
       }

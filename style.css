@@ -847,14 +847,6 @@ body.hud-minimal .vital-card{box-shadow:0 10px 26px rgba(0,0,0,.45)}
 .intro-on .sbact-hud{visibility:hidden}
 
 /* 主线结局的结算卡：首领头像一排排开，没打过的压暗 */
-.ending-box{width:min(720px,94vw)}
-.ending-box .up-sub{margin:4px 0 14px}
-.ending-faces{display:grid;grid-template-columns:repeat(9,1fr);gap:7px}
-.ending-faces img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;border:1.5px solid rgba(245,196,81,.7);background:#0e172c}
-.ending-faces img.hero{border-color:var(--cyan)}
-.ending-faces img.unbeaten{filter:grayscale(1) brightness(.34);border-color:rgba(148,163,184,.3)}
-.ending-stats{grid-template-columns:repeat(3,1fr);margin-top:14px}
-.ending-next{margin:13px 0 0;font-size:13.5px;color:var(--gold);font-weight:700}
 .modal-actions.modal-actions-row{display:grid;margin-top:14px}
 
 /* In-game ink panels. Preserve the forge theme and existing status effects. */

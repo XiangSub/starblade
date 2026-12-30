@@ -219,7 +219,7 @@ export class InputLatencyDebug {
     const g = this.game;
     if (!g || g.mode !== "playing") return false;
     if (window.__STARBLADE_HUB__?.open) return false;
-    if (g.world?.guide?.introActive) return false;
+    if (g.world?.blocksCombatInput) return false;
     if (g.weapon?.chargePrimary) return false; // 冰弦弓蓄力不算点击出刀
     const at = Number.isFinite(Number(opts.at)) ? Number(opts.at) : nowMs();
     this._pending = { at, frame: this.frame, source, weapon: g.weapon?.id || "" };
@@ -241,7 +241,7 @@ export class InputLatencyDebug {
     const g = this.game;
     if (!g || g.mode !== "playing" || !this._pending) return false;
     if (window.__STARBLADE_HUB__?.open) return false;
-    if (g.world?.guide?.introActive) return false;
+    if (g.world?.blocksCombatInput) return false;
     if (!g.weapon || g.weapon.chargePrimary) return false;
     if (!g.player || g.player.slashCd > 0) return false;
     if (g.hitstop > 0) return false;

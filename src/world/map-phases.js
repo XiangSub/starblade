@@ -287,6 +287,9 @@ export class MapPhaseSystem {
     // 2. Phase Secondary Bounty Objective Beacons
     for (const nd of this.bountyNodes) {
       if (nd.done || !v.sees(nd.x, nd.y, 160)) continue;
+      // 悬赏与机关共用坐标。主目标没完成前不再叠一层发光方框和名牌。
+      const index = this.adv.map.task?.at.findIndex(o => Math.hypot(o.x - nd.x, o.y - nd.y) < 48) ?? -1;
+      if (index >= 0 && !this.adv.save.tasks[this.adv.map.id]?.includes(index)) continue;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 0.72 + Math.sin(t * 5 + nd.x) * 0.2;
@@ -299,7 +302,7 @@ export class MapPhaseSystem {
       ctx.lineWidth = 3;
       ctx.strokeRect(-14, -14, 28, 28);
       ctx.restore();
-      nameplate(ctx, this.game, this.phase.name + "悬赏目标", nd.x, nd.y - 34, this.phase.color, nd.y + 34);
+      nameplate(ctx, this.game, "可选 · " + this.phase.name + "悬赏", nd.x, nd.y - 34, this.phase.color, nd.y + 34);
     }
     ctx.restore();
   }

@@ -52,3 +52,25 @@ body.hud-minimal .sbact-hud .sbact-key{min-width:20px;height:20px;border-color:r
 
 /* 倒下时整屏只讲倒下这件事 */
 body.fallen .hud,body.fallen .sbact-hud,body.fallen #stage-banner,body.fallen .toast-stack,body.fallen.low-hp-alert::after{visibility:hidden!important}
+
+/* 通关结算：整屏，和标题、大地图同一套画风。尺寸按屏幕高度走 */
+#ending-overlay{padding:0;justify-content:flex-start;backdrop-filter:none;background:linear-gradient(112deg,transparent 80%,#f42145 80% 80.7%,#4a1024 80.7%),#090c17}
+#ending-overlay .ending-box{zoom:1!important;box-sizing:border-box;width:min(64vw,122vh);max-height:none;margin-left:9vw;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:left}
+#ending-overlay .up-kicker{font-size:clamp(14px,2vh,30px);letter-spacing:.08em;color:#ffcf5c}
+#ending-overlay .up-title{margin:.12em 0 .18em;font-size:clamp(38px,7.4vh,112px);font-weight:900;letter-spacing:-.02em;line-height:1.1;color:#fff9f0;text-shadow:.045em .045em #be1336;transform:skewX(-9deg);transform-origin:left bottom}
+#ending-overlay .up-sub{margin:0 0 3.6vh;font-size:clamp(14px,2vh,30px);color:#dce1ef}
+#ending-overlay .ending-faces{display:grid;grid-template-columns:repeat(9,1fr);gap:clamp(5px,.9vh,14px)}
+#ending-overlay .ending-faces img{width:100%;aspect-ratio:1.12;object-fit:cover;background:#151c2f;clip-path:polygon(16% 0,100% 0,84% 100%,0 100%)}
+#ending-overlay .ending-faces img.hero{background:#f42145}
+#ending-overlay .ending-faces img.unbeaten{filter:grayscale(1) brightness(.32)}
+#ending-overlay .ending-stats{display:grid;grid-template-columns:repeat(6,auto);justify-content:space-between;gap:0 3vh;margin:3.8vh 0 0}
+#ending-overlay .stat-cell{padding:0;border:0;background:none;text-align:left}
+#ending-overlay .stat-cell small{display:block;margin-bottom:.4em;font-size:clamp(12px,1.6vh,24px);font-weight:600;color:#aeb7ca}
+#ending-overlay .stat-cell b{font-size:clamp(20px,3.4vh,52px);font-weight:900;line-height:1.1;color:#fff9f0;white-space:nowrap}
+#ending-overlay .ending-next{margin:3.8vh 0 2.6vh;font-size:clamp(14px,2vh,30px);font-weight:700;color:#ffcf5c}
+#ending-overlay .modal-actions{display:flex;flex-direction:row;justify-content:flex-start;gap:1.6vh;margin:0}
+#ending-overlay .modal-actions button{flex:none;width:auto;min-width:0;padding:1.5vh 4.4vh;border:0;border-radius:0;box-shadow:none;font-size:clamp(14px,2vh,30px);font-weight:900;color:#fff;clip-path:polygon(1.1em 0,100% 0,calc(100% - 1.1em) 100%,0 100%)}
+#ending-overlay .btn-primary{order:-1;background:#f42145}
+#ending-overlay .btn-primary:hover{background:#ff3856}
+#ending-overlay .btn-ghost{background:#1b2340}
+#ending-overlay .btn-ghost:hover{background:#2a3560}
