@@ -39,14 +39,11 @@ function keycap(c, key, x, y, color, max = 84) {
   return w;
 }
 
-export function drawSpeech(c, { width, height, image, name, lines, accent, index, count, opening, street }) {
-  const portrait = street ? 96 : 174;
-  const inset = street ? 14 : 28;
-  const tx = portrait + (street ? 9 : 17);
-  const tagH = street ? 22 : 26, tagY = street ? 11 : 16;
+export function drawSpeech(c, { width, height, image, name, lines, accent, index, count, opening }) {
+  const portrait = 174, inset = 28, tx = portrait + 17, tagH = 26, tagY = 16;
   c.save();
   c.textAlign = "left"; c.textBaseline = "middle";
-  frame(c, width, height, accent, street ? 12 : 20);
+  frame(c, width, height, accent, 20);
 
   // A diagonal crop uses the same actual portrait as the loadout and combat HUD.
   c.save();
@@ -60,7 +57,7 @@ export function drawSpeech(c, { width, height, image, name, lines, accent, index
   slash(c, portrait - inset - 5, 2, inset + 6, height - 4, INK, inset);
   slash(c, portrait - inset, 2, inset + 3, height - 4, accent, inset);
 
-  c.font = `900 ${street ? 14 : 15}px ${FONT}`;
+  c.font = `900 15px ${FONT}`;
   const tagW = Math.ceil(c.measureText(name).width) + 30;
   slash(c, tx - 3, tagY, tagW, tagH, accent);
   c.fillStyle = INK; c.fillText(name, tx + 11, tagY + tagH / 2);
@@ -68,33 +65,42 @@ export function drawSpeech(c, { width, height, image, name, lines, accent, index
     slash(c, tx + tagW + i * 7, tagY, 11, tagH, i ? "#344962" : "#60738e");
   }
   if (count) {
-    const end = width - (street ? 22 : 73);
+    const end = width - 73;
     for (let i = 0; i < count; i++) {
       slash(c, end - (count - i) * 19, tagY + tagH / 2 - 3, 17, 6,
         i <= index ? accent : "#30415d", 3);
     }
-    if (!street) {
-      c.font = `800 13px ${FONT}`; c.textAlign = "right"; c.fillStyle = PAPER;
-      c.fillText(`${index + 1} / ${count}`, width - 24, tagY + tagH / 2);
-      c.textAlign = "left";
-    }
+    c.font = `800 13px ${FONT}`; c.textAlign = "right"; c.fillStyle = PAPER;
+    c.fillText(`${index + 1} / ${count}`, width - 24, tagY + tagH / 2);
+    c.textAlign = "left";
   }
   c.fillStyle = PAPER;
-  c.font = `600 ${street ? 17 : 19}px ${FONT}`;
-  const y = street ? 60 : lines.length === 1 ? 81 : 68;
+  c.font = `600 19px ${FONT}`;
+  const y = lines.length === 1 ? 81 : 68;
   lines.forEach((line, i) => c.fillText(line, tx, y + i * 27, width - tx - 24));
 
-  if (!street) {
-    const top = height - 37;
-    let x = tx;
-    for (const key of ["空格", "回车", "左键"]) x += keycap(c, key, x, top, accent) + 6;
-    c.fillStyle = "#b6c8e2"; c.font = `600 13px ${FONT}`;
-    c.fillText("下一句", x + 3, top + 11);
-    x += 76;
-    x += keycap(c, "Esc", x, top, accent) + 8;
-    c.fillStyle = "#b6c8e2"; c.font = `600 13px ${FONT}`;
-    c.fillText(opening ? "跳过开场" : "跳过对白", x, top + 11);
-  }
+  const top = height - 37;
+  let x = tx;
+  for (const key of ["空格", "回车", "左键"]) x += keycap(c, key, x, top, accent) + 6;
+  c.fillStyle = "#b6c8e2"; c.font = `600 13px ${FONT}`;
+  c.fillText("下一句", x + 3, top + 11);
+  x += 76;
+  x += keycap(c, "Esc", x, top, accent) + 8;
+  c.fillStyle = "#b6c8e2"; c.font = `600 13px ${FONT}`;
+  c.fillText(opening ? "跳过开场" : "跳过对白", x, top + 11);
+  c.restore();
+}
+
+// 路过时听见的话。只是一行字幕，没有框也没有头像，不会让人以为要按键翻页。x 是正中间，full 是整句，边打字边出也不会左右晃
+export function drawSubtitle(c, { x, y, width, name, text, full = text, accent }) {
+  c.save();
+  c.font = `700 19px ${FONT}`; c.textAlign = "left"; c.textBaseline = "middle"; c.lineJoin = "round";
+  const who = `${name}：`, lead = c.measureText(who).width, total = lead + c.measureText(full).width, k = Math.min(1, width / total);
+  c.translate(x - total * k / 2, y); c.scale(k, k);
+  c.strokeStyle = "#050918e0"; c.lineWidth = 5;
+  c.strokeText(who, 0, 0); c.strokeText(text, lead, 0);
+  c.fillStyle = accent; c.fillText(who, 0, 0);
+  c.fillStyle = PAPER; c.fillText(text, lead, 0);
   c.restore();
 }
 

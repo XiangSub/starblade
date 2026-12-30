@@ -50,7 +50,7 @@ try {
       };
       const until = (test, frames, note) => {
         while (!test() && frames-- > 0) tick();
-        if (!test()) throw Error(`${g.weapon.id} ${note} step=${l.stepId} count=${l.count} x=${p.x} y=${p.y}`);
+        if (!test()) throw Error(`${g.weapon.id} ${note} step=${l.stepId} wait=${l.wait} x=${p.x} y=${p.y}`);
       };
       const walk = (code, test) => {
         key(code, true);
@@ -80,22 +80,24 @@ try {
       g._render();
       if (g.weapon.chargePrimary) {
         attack(-1);
-        if (l.count) throw Error("向反方向攻击也算命中");
+        if (l.wait > 0) throw Error("向反方向攻击也算命中");
       }
       if (dry) {
         aim(-1); mouse("mousedown", 0, -1);
         until(() => p.chainsawState.outOfFuel, 450, "链锯没有耗尽燃料");
         mouse("mouseup", 0, -1); tick(40);
-        if (l.count) throw Error("背向木人空转也算命中");
+        if (l.wait > 0) throw Error("背向木人空转也算命中");
       }
       if (g.weapon.id === "bow") {
         const switchArrow = () => { key("KeyT", true); key("KeyT", false); };
         switchArrow();
         attack(1);
-        if (p.bowState.last.arrowType !== "scatter" || l.count !== 1) throw Error("散射没有按一次松弦记一次命中");
+        if (p.bowState.last.arrowType !== "scatter" || !(l.wait > 0)) throw Error("散射命中没有记上");
+        l.step = 0; l._next(); // 再练一次，换一种箭
         switchArrow(); switchArrow();
         attack(1); tick(26);
-        if (p.bowState.last.arrowType !== "return" || l.count !== 2) throw Error("回箭重复计分或漏计");
+        if (p.bowState.last.arrowType !== "return" || l.stepId === "slash" && !(l.wait > 0)) throw Error("回箭漏计");
+        if (l.step > 2) throw Error("回箭重复计分");
         switchArrow();
       }
       for (let i = 0; i < 5 && l.stepId === "slash" && l.wait <= 0; i++) attack(1);
@@ -105,17 +107,15 @@ try {
       if (g.weapon.id === "katana") {
         walk("KeyA", () => p.x < 470);
         tick(160); g._render();
-        if (l.count || l.arm || !l._instruction().target) throw Error("远离木人时还在出拳或丢失了方向");
+        if (l.wait > 0 || l.arm || !l._instruction().target) throw Error("远离木人时还在出拳或丢失了方向");
       }
       if (p.x < l.dummy.x - 130) walk("KeyD", () => p.x > l.dummy.x - 110);
       if (p.x > l.dummy.x + 130) walk("KeyA", () => p.x < l.dummy.x + 110);
-      for (let i = 1; i <= 2; i++) {
-        until(() => l.arm > 0.86, 190, "木人不出拳");
-        g._render();
-        mouse("mousedown", 2); tick(2); mouse("mouseup", 2);
-        until(() => l.count === i, 23, "弹反没计数");
-        if (p.parryCd !== 0) throw Error("弹反成功没有刷新冷却");
-      }
+      until(() => l.arm > 0.86, 190, "木人不出拳");
+      g._render();
+      mouse("mousedown", 2); tick(2); mouse("mouseup", 2);
+      until(() => l.wait > 0, 23, "弹反没计数");
+      if (p.parryCd !== 0) throw Error("弹反成功没有刷新冷却");
       until(() => l.stepId === "save", 80, "没有进入存档教学");
       g._render();
       walk("KeyA", () => p.x <= 624);

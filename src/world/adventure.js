@@ -1,6 +1,5 @@
 import { VIEW_UNITS } from "./art-style.js";
-import { drawControls, drawSpeech } from "./guide-panels.js";
-import { folkPortrait } from "./folk.js";
+import { drawControls, drawSubtitle } from "./guide-panels.js";
 import { gate, launchPad, taskPlate, checkpoint, nameplate } from "./landmark-art.js";
 import { random } from "../rng.js";
 // 冒险模式：裂渊城和它外面的十二个地方。拿四把钥匙开城门，带回足够的封印，才能打开王座。
@@ -147,10 +146,10 @@ export class Adventure {
       }),
       game.events.on("kill", d => { if (this.active) this._onKill(d.enemy); }),
       game.events.on("before:hit", d => { if (this.active) this._guard(d); }),
-      game.events.on("before:hurt", d => { if (this.active) d.damage *= 1 + (this.tier - 1) * 0.6; }),
+      game.events.on("before:hurt", d => { if (this.active) d.damage *= this.lesson.active ? 0 : 1 + (this.tier - 1) * 0.6; }), // 学招的时候不掉血
       game.events.on("before:advance", d => { if (this.active) d.handled = true; }),
     ];
-    window.addEventListener("keyup", e => { if (e.code === "Enter") this.lesson.cancelSkip(); }, true);
+    window.addEventListener("keyup", e => { if (e.code === "Enter") this.lesson.releaseSkip(); }, true);
     window.addEventListener("blur", () => this.lesson.cancelSkip());
     window.addEventListener("keydown", e => {
       if (!this.active || game.mode !== "playing") return;
@@ -198,7 +197,7 @@ export class Adventure {
   get active() { return this.game.world === this; }
   isModalOpen() { return !!(this.mapOpen || this.shop?.open || this.dialogue?.open || this.sideQuests?.boardOpen || this.smithy?.open || this.trialGate?.open || this.guide?.introActive || this.ending?.open); }
   // 菜单、过场和倒地期间仍会收到按键，只有当前界面可以响应。
-  get blocksCombatInput() { return this.isModalOpen() || this.down > 0 || !!this.travel; }
+  get blocksCombatInput() { return this.isModalOpen() || this.down > 0 || !!this.travel || this.lesson.demo.active; }
   get wins() { return this.save.keys.length + this.save.seals.length; }
   get tier() { const p = this.game.player; return this.map.tier(p.x, p.y); }
 
@@ -565,16 +564,16 @@ export class Adventure {
     const g = this.game, s = this.save, p = g.player, luo = FOLK.luo;
     const bossNear = g.enemies.some(e => e.isBoss && e.alert && e.hp > 0 && near(e, 520));
     // 集市商店与住民互斥靠近检测：打开商店自身时不再触发自闭，只屏蔽其他冲突弹窗提示
-    const keeper = FOLK.shopkeeper;
+    const keeper = FOLK.shopkeeper, wanted = this.story.current?.folk; // 几个人挨着站时，先跟主线要找的那个说话
     const canBase = this.down <= 0 && !bossNear;
     const otherForShop = this.mapOpen || this.dialogue?.open || this.smithy?.open || this.sideQuests?.boardOpen || this.trialGate?.open;
     const otherForDlg = this.mapOpen || this.shop?.open || this.smithy?.open || this.sideQuests?.boardOpen || this.trialGate?.open;
-    const keeperDist = (canBase && !otherForShop && keeper && near(keeper, 155)) ? Math.hypot(keeper.x - p.x, keeper.y - p.y) : Infinity;
+    const keeperDist = (canBase && !otherForShop && keeper && near(keeper, 155)) ? (wanted === "shopkeeper" ? 0 : Math.hypot(keeper.x - p.x, keeper.y - p.y)) : Infinity;
     let bestNpcId = null, bestNpcDist = Infinity;
     if (canBase && !otherForDlg) {
       for (const [id, f] of Object.entries(FOLK)) {
         if (id === "shopkeeper" || !near(f, 130)) continue;
-        const d = Math.hypot(f.x - p.x, f.y - p.y);
+        const d = id === wanted ? 0 : Math.hypot(f.x - p.x, f.y - p.y);
         if (d < bestNpcDist) { bestNpcDist = d; bestNpcId = id; }
       }
     }
@@ -902,26 +901,11 @@ export class Adventure {
     ctx.restore();
   }
 
-  _streetLine(ctx, w, h, f, text, index = -1) {
-    const id = Object.keys(FOLK).find(key => FOLK[key] === f);
-    const faces = this.streetFaces ??= new Map();
-    if (!faces.has(id)) {
-      const face = new Image();
-      face.src = folkPortrait(id, f);
-      faces.set(id, face);
-    }
-    const face = faces.get(id);
-    const accent = f.hat || "#5ef2c2";
+  _streetLine(ctx, w, h, f, text, full) {
     const scale = Math.max(1, h / 900);
-    const width = Math.min(696, (w - 72) / scale);
     ctx.save();
-    ctx.translate((w - width * scale) / 2, h - 174 * scale - this._promptLift());
     ctx.scale(scale, scale);
-    drawSpeech(ctx, {
-      width, height: 94, image: face.naturalWidth ? face : null,
-      name: f.name + " · " + f.role, lines: [text], accent, street: true,
-      index, count: index >= 0 ? TALK.length : 0,
-    });
+    drawSubtitle(ctx, { x: w / 2 / scale, y: (h - this._promptLift()) / scale - 142, width: Math.min(860, w / scale - 72), name: f.name, text, full, accent: f.hat || "#5ef2c2" });
     ctx.restore();
   }
 
@@ -957,7 +941,7 @@ export class Adventure {
       if (this.talkAt >= 0 && !this.ambientFolk) {
         const i = Math.min(TALK.length - 1, Math.floor(this.talkAt / 3.6));
         const n = Math.floor((this.talkAt - i * 3.6) * 26);
-        this._streetLine(ctx, w, h, FOLK.luo, TALK[i].slice(0, n), i);
+        this._streetLine(ctx, w, h, FOLK.luo, TALK[i].slice(0, n), TALK[i]);
       } else if (this.ambientFolk) {
         this._streetLine(ctx, w, h, this.ambientFolk, this.ambientFolk.line);
       }

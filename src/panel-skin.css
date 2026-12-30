@@ -491,7 +491,7 @@ body.keeper-ui-skin :is(.sbx-modal, .fd-modal, .mk-modal, .dcr-modal, .bsq-modal
 
 /* 街头交互。对话人、职业与台词已经画在同一行里。 */
 body :is(#sbdlg-prompt, #sbmkt-prompt, #sbtg-prompt) {
-  bottom: calc(max(16px, 2.6vh) + var(--prompt-lift, 0px));
+  bottom: calc(max(58px, 8vh) + var(--prompt-lift, 0px)); /* 让开最下面那一行道具 */
   font-size: max(14px, 1.72vh); font-weight: 750;
   border: 0; border-radius: 0; background: #10162af5; color: #fff9ef;
   padding: .65em 2em; box-shadow: none;

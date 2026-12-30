@@ -328,10 +328,10 @@ export class GuideSystem {
     let obj;
     if (cityMode) {
       if (adv.story?.isActive) {
-        const cur = adv.story.current;
+        const cur = adv.story.current, { goal } = adv.story;
         const zone = map.area(cur.x, cur.y);
         const zoneName = map.info(zone)?.name || "裂渊城";
-        let hint = cur.hint;
+        let hint = goal.hint;
         if (cur.id === "first_fight") {
           const attack = g.weapon?.id === "bow" ? "按住左键瞄准，松开射箭。" :
             g.weapon?.id === "chainsaw" ? "靠近敌人，按住左键持续锯击。" : "按左键连击。";
@@ -341,7 +341,7 @@ export class GuideSystem {
         obj = {
           kind: "main", phase: "chapter1",
           tag: `主线 第一章 · 第 ${cur.step} / ${CHAPTER_1_STEPS.length} 步`,
-          title: spot.lord ? `捡起${spot.name}` : cur.title,
+          title: spot.lord ? `捡起${spot.name}` : goal.title,
           where: `${zoneName}`,
           how: spot.lord ? PICK_UP(spot) : hint, status,
           outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
