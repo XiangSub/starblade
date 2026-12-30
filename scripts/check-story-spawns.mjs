@@ -1,0 +1,67 @@
+// 从不同方向走进每一处主线遭遇，检查整批敌人的落脚点。
+// NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-story-spawns.mjs
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { createStaticServer } from "../server.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const server = createStaticServer(new URL("../", import.meta.url).pathname);
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+let browser;
+try {
+  browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }), errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  await page.addInitScript(() => localStorage.setItem("starblade_adventure_v1", JSON.stringify({ lesson: "done", introSeen: true })));
+  await page.goto(`http://127.0.0.1:${server.address().port}/?seed=2734`);
+  await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
+  await page.click("#btn-adventure");
+  await page.waitForFunction(() => window.__STARBLADE__.world?.map?.id === "city");
+  const result = await page.evaluate(async () => {
+    const { CHAPTER_1_STEPS } = await import("/src/world/story-ch1.js");
+    const { FOLK } = await import("/src/world/city-data.js");
+    const g = window.__STARBLADE__, { fight, map } = g.world, p = g.player;
+    g._loop = () => {};
+    // 在同一帧里连续试站位，不叠放几千次出场特效。
+    g.vfx.addRing = g.vfx.spawnSparks = g.audio.playWarning = g.showBanner = () => {};
+    const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 72;
+    const stats = {}, sample = {}, residents = [...Object.values(FOLK), ...map.shrines];
+    let waves = 0, foes = 0;
+    for (const step of CHAPTER_1_STEPS.filter(s => s.fight)) {
+      for (const radius of [0, 120, 260, 450]) for (let i = 0; i < 16; i++) {
+        const angle = i * Math.PI / 8, vx = Math.cos(angle), vy = Math.sin(angle);
+        const x = step.x - radius * vx, y = step.y - radius * vy;
+        if (!map.walkable(x, y, p.r)) continue;
+        Object.assign(p, { x, y, vx: vx * 120, vy: vy * 120 });
+        for (const [wave, types] of step.fight.waves.entries()) {
+          if (!wave && radius > 270) continue;
+          fight.id = step.id; fight.wave = wave; fight._spawn(step.fight);
+          if (fight.foes.length !== types.length) throw Error("出场数量改变");
+          waves++;
+          for (const [j, e] of fight.foes.entries()) {
+            foes++;
+            const issue = reason => {
+              stats[reason] = (stats[reason] || 0) + 1;
+              sample[reason] ??= [step.id, wave, x, y, e.x, e.y].map(v => typeof v === "number" ? Math.round(v) : v);
+            };
+            if (!map.walkable(e.x, e.y, 20) || !map.sight(x, y, e.x, e.y)) issue("隔墙");
+            if (Math.hypot(e.x - x, e.y - y) < 110) issue("贴脸");
+            if (g.barrels.some(b => b.hp > 0 && near(e, b))) issue("油桶");
+            if (residents.some(o => near(e, o))) issue("住民或存档点");
+            if (fight.foes.slice(0, j).some(o => near(e, o))) issue("同伴");
+          }
+          fight.clear();
+        }
+      }
+    }
+    return { waves, foes, stats, sample };
+  });
+  console.log(JSON.stringify(result));
+  assert.ok(result.waves > 500 && result.foes > 1000);
+  assert.deepEqual(result.stats, {});
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server.close();
+}
