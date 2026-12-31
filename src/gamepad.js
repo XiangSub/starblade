@@ -227,11 +227,12 @@ export class GamepadController {
       this.usingGamepadAttack = false;
     }
 
-    if (this._pressed(pad, 6) || this._pressed(pad, 4) || this._pressed(pad, 1)) {
+    if (this._pressed(pad, 6) || this._pressed(pad, 1)) {
       g.audio.unlock();
-      g.buffers.parry = 0.16; // LT / LB / B(Circle)
+      g.buffers.parry = 0.16; // LT / B(Circle)
     }
-    const guardHeld = this._held(pad, 6) || this._held(pad, 4) || this._held(pad, 1);
+    if (this._pressed(pad, 4)) window.__STARBLADE_HOTSWAP__?.(1); // LB：换背后那把
+    const guardHeld = this._held(pad, 6) || this._held(pad, 1);
     if (guardHeld) g.rmbDown = true;
     else if (this.wasGuarding) g.rmbDown = false;
     this.wasGuarding = guardHeld;

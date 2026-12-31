@@ -47,6 +47,14 @@ export function updateRev(game, dt, st) {
   } else if ((s.rest -= dt) <= 0) s.heat = Math.max(0, s.heat - REV.cool * dt);
 }
 
+// 收在背后的时候一样在散热、在等重新点火
+export function coolRev(s, seconds) {
+  if (!s) return;
+  if (s.stall > 0) { const over = seconds - s.stall; s.stall = Math.max(0, -over); if (over >= 0) s.heat = 0; return; }
+  s.heat = Math.max(0, s.heat - REV.cool * seconds);
+}
+export function roar(game) { roarArt(game); strikeFront(game, REV.roar); }
+
 function heat(game, s, st, more) {
   if (game.player.ult?.free) return; // 暴走的时候不积热
   s.heat += more;

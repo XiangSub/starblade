@@ -295,6 +295,8 @@ export const anchor = {
     return true;
   },
   rightName: "抛锚",
+  onStow: ({ player: { anchorState: s } }) => { if (s) Object.assign(s, { tap: false, rmbHold: 0, rmbHoldConsumed: false }); },
+  onReturn({ player: { anchorState: s } }, seconds) { if (s) { s.hookCd = Math.max(0, s.hookCd - seconds); s.plantCd = Math.max(0, s.plantCd - seconds); s.hook = null; } },
   status({ player: p }) {
     const st = p.anchorState;
     if (st?.plant) return { icon: "anchor", label: "下锚", frac: st.plant.t / st.plant.max, bright: true };

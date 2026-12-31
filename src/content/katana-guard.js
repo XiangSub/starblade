@@ -38,6 +38,14 @@ export function updateGuard(game, dt) {
   if (before < GUARD.max && s.value >= GUARD.max) { s.flash = 0.35; game.audio.playGuardReady(); }
 }
 
+export function restGuard(s, seconds) {
+  if (!s) return;
+  s.broken = Math.max(0, s.broken - seconds);
+  const rest = Math.max(0, seconds - Math.max(0, GUARD.restAfter - s.idle));
+  s.idle += seconds;
+  if (rest > 0) { s.held = 0; s.value = Math.min(GUARD.max, s.value + GUARD.rest * rest); }
+}
+
 function breakGuard(game) {
   const p = game.player, s = p.guard;
   Object.assign(s, { value: 0, up: false, held: 0, idle: 0, broken: GUARD.broken });

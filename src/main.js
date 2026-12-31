@@ -15,7 +15,9 @@ import { settingsStore, KEY_ACTIONS, keyLabel, actionLabel, AUDIO_BUSES } from "
 import { audioSettingsFrom } from "./audio-accessibility.js";
 import { CHARACTERS, characterStore } from "./characters.js";
 import { loadoutMoves } from "./loadout-moves.js";
+import { offHandOf } from "./off-hand.js";
 import { paintLoadout, bindTitleMenu, equipmentIcon } from "./title-menu.js";
+import { LoadoutPreview } from "./loadout-preview.js";
 import { heroPortraitPath, heroIdentity, duelPortraitPath, getDuelOpponent, swapPortrait } from "./portraits.js";
 import { skinStore } from "./skins.js";
 import { DuelIntro } from "./duel-intro.js";
@@ -162,7 +164,7 @@ const ui = {
     const d = meta.data;
     const focused = document.activeElement.closest("#armory-overlay .pick-pill");
     const hero = syncHeroIdentity();
-    if (!$("armory-overlay").classList.contains("hidden")) paintLoadout(hero);
+    if (!$("armory-overlay").classList.contains("hidden") && paintLoadout(hero)) preview.restart();
     const charHost = $("char-picker");
     if (charHost) {
       charHost.innerHTML = CHARACTERS.map(c => `<button type="button" class="pick-pill${c.id === characterStore.data.active ? " active" : ""}" data-char="${c.id}" title="${c.name}" aria-label="${c.name}" aria-pressed="${c.id === hero.character.id}">
@@ -192,11 +194,12 @@ const ui = {
     // Weapon selector pills
     const wpHost = $("weapon-picker");
     if (wpHost) {
+      const offId = offHandOf(game, WEAPONS).id;
       wpHost.innerHTML = WEAPONS.map(w =>
-        `<button type="button" class="pick-pill${w.id === d.selectedWeapon ? " active" : ""}" data-weapon="${w.id}" title="${w.name}" aria-pressed="${w.id === d.selectedWeapon}">${equipmentIcon(w)}<span>${w.name}</span></button>`
+        `<button type="button" class="pick-pill${w.id === d.selectedWeapon ? " active" : w.id === offId ? " off" : ""}" data-weapon="${w.id}" title="${w.name}" aria-label="${w.name}${w.id === d.selectedWeapon ? "，拿在手里" : w.id === offId ? "，背在身后" : ""}" aria-pressed="${w.id === d.selectedWeapon}">${equipmentIcon(w)}<span>${w.name}</span>${w.id === d.selectedWeapon ? "<em>手里</em>" : w.id === offId ? "<em>背后</em>" : ""}</button>`
       ).join("");
       wpHost.querySelectorAll("[data-weapon]").forEach(btn => {
-        btn.addEventListener("click", () => game.selectWeapon(btn.dataset.weapon));
+        btn.addEventListener("click", () => game.selectWeapon(btn.dataset.weapon, true));
       });
       const curW = getWeapon(d.selectedWeapon);
       $("weapon-name").textContent = curW.name;
@@ -483,6 +486,8 @@ game.errorRecovery = new ErrorRecoverySystem(game);
 game.audio.game = game;
 game.settings = settingsStore;
 game.duelIntro = new DuelIntro(game);
+// 选人页右边会动的预览。正在演哪一招，那一行的按键就亮起来
+const preview = new LoadoutPreview(game, $("relic-live"), act => $("weapon-desc").querySelectorAll("span").forEach((row, i) => row.classList.toggle("on", i === act)));
 let lastHeroIdentityKey = "";
 function syncHeroIdentity(force = false) {
   const hero = heroIdentity(game);

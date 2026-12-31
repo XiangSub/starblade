@@ -1,5 +1,6 @@
 // V0104 冰雕保龄：全冻的敌人可以按 [F] 或冲刺撞踢出去，沿路高速滑行撞倒一排敌人，撞墙粉碎并可连锁撞飞其他冰雕。
 import { fxRandom } from "./rng.js";
+import { remapKey } from "./settings.js";
 
 export const BOWLING_KICK_RANGE = 108;
 export const BOWLING_LAUNCH_SPEED = 760;
@@ -116,7 +117,7 @@ export class IceBowlingMode {
   }
 
   _handleKeyDown(ev) {
-    if (ev.code !== "KeyV" || ev.repeat) return;
+    if (remapKey(ev.code) !== "KeyV" || ev.repeat) return;
     if (this.game?.mode !== "playing") return;
     const res = this.kickNearest();
     if (res.ok) ev.preventDefault();

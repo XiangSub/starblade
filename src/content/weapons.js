@@ -3,7 +3,7 @@ import { drawFootRing } from "../foot-ring.js";
 import { STEP, sharpen, shadowStep, drawStep, isOpen } from "./dagger-step.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 import { pressHook, updateHook, rewardKill, drawSouls, hookStatus } from "./scythe-hook.js";
-import { BRACE, pressBrace, updateBrace, braceStatus } from "./lance-brace.js";
+import { BRACE, pressBrace, updateBrace, stowBrace, braceStatus } from "./lance-brace.js";
 import { pressRecall, updateRecall, recallStatus } from "./chakram-recall.js";
 import { pressPunch, punchStatus } from "./gauntlet-punch.js";
 function getPinState(p) {
@@ -92,6 +92,77 @@ const FOOT_RINGS = {
   gauntlets: ({ gauntletFury: s }) => s?.ki > 0 && { frac: s.ki / s.maxKi, color: s.ki >= s.maxKi ? GOLD : "#fb923c", width: 3 }, // 拳劲
 };
 
+// 掷出去的矛：贯穿、插墙、自己飞回来。换成别的兵器也照样走
+function flySpear(game, dt, p, lt) {
+  if (lt.state === "flying") {
+    const px = lt.x, py = lt.y;
+    lt.x += lt.vx * dt;
+    lt.y += lt.vy * dt;
+    game.vfx?.addBeam?.(px, py, lt.x, lt.y, "#38bdf8", 14, 0.14);
+
+    for (const e of game.enemies.slice()) {
+      if (e.hp <= 0 || lt.hitSet.has(e.id)) continue;
+      if (Math.hypot(e.x - lt.x, e.y - lt.y) <= e.r + 24) {
+        lt.hitSet.add(e.id);
+        lt.pierceHits++;
+        const bonus = (e.armor || e.isBoss || e.elite) ? 1.25 : 1;
+        game.damageEnemy(e, Math.round(92 * p.dmgMult * bonus), true, Math.cos(lt.angle) * 420, Math.sin(lt.angle) * 420, true);
+        game.vfx?.impact?.(e.x, e.y, lt.angle, "#f5c451", true);
+      }
+    }
+    // Embed into arena wall when crossing bounds
+    if (lt.x <= 34 || lt.x >= game.arenaW - 34 || lt.y <= 34 || lt.y >= game.arenaH - 34) {
+      lt.x = Math.max(34, Math.min(game.arenaW - 34, lt.x));
+      lt.y = Math.max(34, Math.min(game.arenaH - 34, lt.y));
+      lt.state = "stuck";
+      lt.stuckTimer = 1.5; // Exact V0015 spec: auto-return after 1.5s!
+      game.vfx?.addRing?.(lt.x, lt.y, 110, "#38bdf8", 6, 0.3);
+      game.vfx?.spawnSparks?.(lt.x, lt.y, 18, "#f5c451");
+      game.vfx?.addShake?.(8);
+    }
+  } else if (lt.state === "stuck") {
+    lt.stuckTimer -= dt;
+    // Player can walk/dash over the stuck spear to pick it up immediately!
+    if (Math.hypot(p.x - lt.x, p.y - lt.y) <= 56) {
+      lt.state = "held";
+      lt.pickedUp = true;
+      p.slashCd = 0;
+      p.energy = Math.min(100, p.energy + 12);
+      game.audio?.playUpgradePick?.();
+      game.vfx?.addRing?.(p.x, p.y, 84, "#38bdf8", 5, 0.24);
+      game.vfx?.addText?.(p.x, p.y - 44, "回收星矛! +12能", "#38bdf8", 18, -42, 0.68);
+      return;
+    }
+    if (lt.stuckTimer <= 0) {
+      lt.state = "returning";
+      lt.hitSet = new Set();
+      game.audio?.playDash?.(true);
+    }
+  } else if (lt.state === "returning") {
+    const dx = p.x - lt.x, dy = p.y - lt.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    lt.angle = Math.atan2(dy, dx);
+    const step = 1380 * dt;
+    if (dist <= Math.max(40, step)) {
+      lt.state = "held";
+      lt.autoReturned = true;
+      game.audio?.playParryWhiff?.();
+      game.vfx?.addRing?.(p.x, p.y, 68, "#38bdf8", 4, 0.22);
+      game.vfx?.addText?.(p.x, p.y - 44, "星矛归手!", "#38bdf8", 16, -38, 0.55);
+      return;
+    }
+    lt.x += (dx / dist) * step;
+    lt.y += (dy / dist) * step;
+    for (const e of game.enemies.slice()) {
+      if (e.hp <= 0 || lt.hitSet.has(e.id)) continue;
+      if (Math.hypot(e.x - lt.x, e.y - lt.y) <= e.r + 22) {
+        lt.hitSet.add(e.id);
+        game.damageEnemy(e, Math.round(52 * p.dmgMult), false, (dx / dist) * 260, (dy / dist) * 260, false);
+      }
+    }
+  }
+}
+
 function ensureWeaponMasteryHooks(game) {
   if (game.__WEAPON_MASTERY_HOOKS__ || !game.events?.on) return;
   game.__WEAPON_MASTERY_HOOKS__ = true;
@@ -113,6 +184,8 @@ function ensureWeaponMasteryHooks(game) {
     const pin = game.player?.shadowPin;
     if (pin && game.weapon?.id !== "daggers") Object.assign(pin, { proj: null, pinned: null, timer: 0 });
   });
+
+  game.events.on("step", ({ dt }) => { const p = game.player, lt = p?.lanceThrow; if (lt && lt.state !== "held" && game.weapon?.id !== "lance" && dt > 0) flySpear(game, dt, p, lt); });
 
   // V0017: Gauntlets accumulate 1 Fist Ki per consecutive hit; right-click spends it (gauntlet-punch.js)
   game.events.on("hit", ({ isBarrelKill }) => {
@@ -143,6 +216,7 @@ function ensureWeaponMasteryHooks(game) {
   if (typeof window !== "undefined" && !window.__SB_WEAPON_T_BOUND__) {
     window.__SB_WEAPON_T_BOUND__ = true;
     window.addEventListener("keydown", e => {
+      const game = window.__STARBLADE__; // 只认正式的那一局，选人页的预览可能比它先用到兵器
       if (e.code === "KeyT" && !e.repeat && game.mode === "playing" && game.weapon?.id === "lance") {
         const lt = getLanceThrow(game.player);
         if (lt.state === "held") launchRailgunLance(game, game.player, game.player.aimAngle);
@@ -530,6 +604,7 @@ export const weapons = [
     style: "lance",
     rightClick: game => pressBrace(game, getLanceThrow(game.player)),
     rightName: "架枪",
+    onStow: game => stowBrace(game),
     status: braceStatus,
     moveMult: ({ player: p }) => (p.brace?.up ? BRACE.walk : 1),
 
@@ -545,74 +620,7 @@ export const weapons = [
         else lt.charge = Math.max(0, lt.charge - dt * 2.5);
         return;
       }
-
-      if (lt.state === "flying") {
-        const px = lt.x, py = lt.y;
-        lt.x += lt.vx * dt;
-        lt.y += lt.vy * dt;
-        game.vfx?.addBeam?.(px, py, lt.x, lt.y, "#38bdf8", 14, 0.14);
-
-        for (const e of game.enemies.slice()) {
-          if (e.hp <= 0 || lt.hitSet.has(e.id)) continue;
-          if (Math.hypot(e.x - lt.x, e.y - lt.y) <= e.r + 24) {
-            lt.hitSet.add(e.id);
-            lt.pierceHits++;
-            const bonus = (e.armor || e.isBoss || e.elite) ? 1.25 : 1;
-            game.damageEnemy(e, Math.round(92 * p.dmgMult * bonus), true, Math.cos(lt.angle) * 420, Math.sin(lt.angle) * 420, true);
-            game.vfx?.impact?.(e.x, e.y, lt.angle, "#f5c451", true);
-          }
-        }
-        // Embed into arena wall when crossing bounds
-        if (lt.x <= 34 || lt.x >= game.arenaW - 34 || lt.y <= 34 || lt.y >= game.arenaH - 34) {
-          lt.x = Math.max(34, Math.min(game.arenaW - 34, lt.x));
-          lt.y = Math.max(34, Math.min(game.arenaH - 34, lt.y));
-          lt.state = "stuck";
-          lt.stuckTimer = 1.5; // Exact V0015 spec: auto-return after 1.5s!
-          game.vfx?.addRing?.(lt.x, lt.y, 110, "#38bdf8", 6, 0.3);
-          game.vfx?.spawnSparks?.(lt.x, lt.y, 18, "#f5c451");
-          game.vfx?.addShake?.(8);
-        }
-      } else if (lt.state === "stuck") {
-        lt.stuckTimer -= dt;
-        // Player can walk/dash over the stuck spear to pick it up immediately!
-        if (Math.hypot(p.x - lt.x, p.y - lt.y) <= 56) {
-          lt.state = "held";
-          lt.pickedUp = true;
-          p.slashCd = 0;
-          p.energy = Math.min(100, p.energy + 12);
-          game.audio?.playUpgradePick?.();
-          game.vfx?.addRing?.(p.x, p.y, 84, "#38bdf8", 5, 0.24);
-          game.vfx?.addText?.(p.x, p.y - 44, "回收星矛! +12能", "#38bdf8", 18, -42, 0.68);
-          return;
-        }
-        if (lt.stuckTimer <= 0) {
-          lt.state = "returning";
-          lt.hitSet = new Set();
-          game.audio?.playDash?.(true);
-        }
-      } else if (lt.state === "returning") {
-        const dx = p.x - lt.x, dy = p.y - lt.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        lt.angle = Math.atan2(dy, dx);
-        const step = 1380 * dt;
-        if (dist <= Math.max(40, step)) {
-          lt.state = "held";
-          lt.autoReturned = true;
-          game.audio?.playParryWhiff?.();
-          game.vfx?.addRing?.(p.x, p.y, 68, "#38bdf8", 4, 0.22);
-          game.vfx?.addText?.(p.x, p.y - 44, "星矛归手!", "#38bdf8", 16, -38, 0.55);
-          return;
-        }
-        lt.x += (dx / dist) * step;
-        lt.y += (dy / dist) * step;
-        for (const e of game.enemies.slice()) {
-          if (e.hp <= 0 || lt.hitSet.has(e.id)) continue;
-          if (Math.hypot(e.x - lt.x, e.y - lt.y) <= e.r + 22) {
-            lt.hitSet.add(e.id);
-            game.damageEnemy(e, Math.round(52 * p.dmgMult), false, (dx / dist) * 260, (dy / dist) * 260, false);
-          }
-        }
-      }
+      flySpear(game, dt, p, lt);
     },
 
     onSlash(game, attack) {

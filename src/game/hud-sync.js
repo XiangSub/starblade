@@ -189,6 +189,7 @@ export const hudSyncMethods = {
       ? "首领战"
       : `第 ${this.waveIdx + 1}/${curStage.waves.length} 波`;
 
+    this.offHand.sync();
     this.ui.updateHud({
       stageText: this.world?.place ?? stageText, waveText: this.world?.goal ?? waveText,
       contract: this.contract, stats: this.stats, charged: p.riposte > 0,

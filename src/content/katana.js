@@ -3,7 +3,7 @@
 import { drawFootRing } from "../foot-ring.js";
 import { drawSpinBlade } from "../slash-art.js";
 import { heatedColor } from "../weapon-heat-tint.js";
-import { GUARD, freshGuard, guardHit, onPrecise, updateGuard } from "./katana-guard.js";
+import { GUARD, freshGuard, guardHit, onPrecise, updateGuard, restGuard } from "./katana-guard.js";
 
 function getIaiState(p) {
   if (!p.iaijutsu) {
@@ -168,6 +168,8 @@ export const katana = {
   style: "arc",
 
   rightName: "架刀",
+  onStow: ({ player: { guard: s } }) => { if (s) s.up = false; },
+  onReturn: (game, seconds) => restGuard(game.player.guard, seconds), // 收着的时候一样在恢复
   onHurt: guardHit, // 架着刀的时候，先挡再算伤害
   isGuarding: game => !!game.player.guard?.up,
   moveMult: ({ player: { guard: s } }) => (s?.up ? 0.5 : s?.broken > 0 ? 0.35 : 1),

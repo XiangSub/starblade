@@ -14,7 +14,7 @@ function clearPoster(id) {
 let paintedKey;
 export function paintLoadout(hero) {
   const key = hero.portraitId;
-  if (key === paintedKey) return;
+  if (key === paintedKey) return false;
   paintedKey = key;
   const pilot = clearPoster("pilot-poster");
   pilot.translate(927, 32);
@@ -40,6 +40,7 @@ export function paintLoadout(hero) {
   relic.scale(scale, scale);
   relic.translate(-center, 0);
   drawRelic(relic, id, color);
+  return true;
 }
 
 // The combat icons identify skills. Use equipment silhouettes in the picker.

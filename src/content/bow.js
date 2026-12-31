@@ -866,6 +866,8 @@ export const bow = {
     return pressLeap(game, () => st.embedded.length > 0 && performBowKick(game).ok);
   },
   rightName: "后撤",
+  onStow(game) { this.onPrimaryCancel(game); },
+  swapStrike: game => fireBowShot(game, { force: true, drawTime: 0.5, forcePerfect: false }), // 换到弓：抬手就是一箭，不挥刀
   status: leapStatus,
   onTKey(game) {
     return cycleBowArrowType(game, 1);

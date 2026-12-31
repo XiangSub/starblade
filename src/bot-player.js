@@ -107,7 +107,7 @@ export class BotPlayer {
 
     const target = this._pickTarget();
     const w = g.weapon || { range: 115, chargePrimary: false };
-    const wantDist = w.chargePrimary ? 290 : Math.max(58, (w.range || 115) * 0.68);
+    const wantDist = w.id === "bow" ? 290 : w.id === "chainsaw" ? 62 : Math.max(58, (w.range || 115) * 0.68);
 
     // 2. Threat detection for Parry & Dash-Graze
     let nearestThreat = null, nearestThreatDist = Infinity;
@@ -193,20 +193,18 @@ export class BotPlayer {
     if (target) {
       const dist = Math.hypot(target.x - p.x, target.y - p.y);
       if (w.chargePrimary) {
-        if (this._chargeTicks < 50) {
-          g.lmbDown = true;
-          this._chargeTicks++;
-        } else {
-          g.lmbDown = false;
-          this._chargeTicks = 0;
-          this.metrics.slashInputs++;
-        }
+        // 和真人一样按下、松开：弓拉满再放，链锯贴着就一直按
+        const hold = w.id === "bow" ? this._chargeTicks < 53 : dist < 170;
+        if (hold && !g.lmbDown) { g.lmbDown = true; w.onPrimaryDown(g); this.metrics.slashInputs++; }
+        else if (!hold && g.lmbDown) { g.lmbDown = false; w.onPrimaryUp(g); }
+        this._chargeTicks = hold ? this._chargeTicks + 1 : 0;
       } else if (dist <= (w.range || 115) * 1.18 + (target.r || 18)) {
         g.buffers.slash = 0.14;
         this.metrics.slashInputs++;
       }
-    } else {
+    } else if (g.lmbDown) {
       g.lmbDown = false;
+      if (w.chargePrimary) w.onPrimaryUp(g);
     }
   }
 }

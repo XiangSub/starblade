@@ -53,7 +53,7 @@ try {
     p.invuln = 1e9; p.x = g.arenaW * 0.45; p.y = g.arenaH * 0.5; p.aimAngle = 0;
     adef.update(g, 0);
     // 1) 短按（<0.32s）不触发下锚，只走钩拽逻辑（当前无目标 → no_target）
-    rightDown(); await sleep(160); rightUp(); await sleep(80);
+    g.lastAnchorHook = null; rightDown(); await sleep(160); rightUp(); for (let i = 0; i < 40 && !g.lastAnchorHook; i++) await sleep(25); /* 电脑慢的时候一帧要很久，等到出手为止 */
     const shortPress = { plant: !!p.anchorState.plant, lastHook: g.lastAnchorHook ? { ...g.lastAnchorHook } : null };
     // 2) 长按 >0.45s 把锚砸进地面
     g.lastAnchorPlant = null; p.anchorState.hookCd = 0; // 空抛出去的锚先收回来

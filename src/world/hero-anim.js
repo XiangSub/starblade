@@ -5,6 +5,7 @@
 import { skinStore, getSkin } from "../skins.js";
 import { HOLD, STOW_SOCKET } from "./hero-weapons.js";
 import { spiritGlow } from "../game/spirit.js";
+import { weariness } from "../low-health.js";
 
 export const HERO_ACTION_DEFS = Object.freeze([
   { id: "idle", label: "待机", frames: 6, fps: 8 },
@@ -646,7 +647,7 @@ export function computeHeroAnim(game, p, t) {
   const velLagX = go("velLagX", fwdSpd, 9);
   const velLagY = go("velLagY", vertSpd, 9);
 
-  const breath = Math.sin(t * 2.3);
+  const tired = weariness(p), breath = Math.sin(t * 2.3) * (1 + tired * 1.8); // 残血时喘得重，肩膀起伏大；只是样子，不影响走路和出手
   const stepBob = -Math.abs(Math.sin(st.phase)) * 2.4 * run;
   // 影步穿身要立刻回头。沿用走路时的翻面插值会让命中顿帧停在侧身最薄的一瞬。
   if (weaponId === "daggers" && p.shadowStep?.trail) st.turn = face;
@@ -878,7 +879,7 @@ export function computeHeroAnim(game, p, t) {
     state, frame, frameCount, prog, comboStage: isSlash ? comboStage(game, p) : 0,
     offsetX: Math.sin(t * 74) * shake + Math.cos(p.aimAngle || 0) * lunge,
     offsetY: Math.cos(t * 61) * shake * 0.4 + Math.sin(p.aimAngle || 0) * lunge * 0.7 + 7 * fallen,
-    bobY: stepBob + crouch - (state === "leap" ? bell(prog) * 15 : 0) + breath * 0.7 * (1 - run),
+    bobY: stepBob + crouch + tired * 1.6 * (1 - run) - (state === "leap" ? bell(prog) * 15 : 0) + breath * 0.7 * (1 - run),
     scale: (1 - 0.08 * fallen) * (1 + 0.03 * swapT),
     scaleX: go("stretch", state === "dash" ? 1.12 : 1, 22),
     turn: Math.abs(turn) < 0.18 ? 0.18 * face : turn,

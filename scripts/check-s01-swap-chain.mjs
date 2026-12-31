@@ -1,4 +1,4 @@
-// V0019 换刃连携检查：V / 滚轮瞬切换刃斩、继承前一把连段数、同一把兵器 5 秒内不重复触发、换刃本身仍生效。
+// V0019 换刃连携检查：V / 滚轮和背后那把互换、换刃斩、继承前一把连段数、同一把兵器 5 秒内不重复触发、换刃本身仍生效。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-swap-chain.mjs
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -49,8 +49,9 @@ try {
     (w.guide.skipIntro(), w.lesson.finish()); p.invuln = 1e9; p.x = 1000; p.y = 1900; p.vx = p.vy = 0; p.aimAngle = 0;
     g.enemies = [];
     const out = { cooldownConst: 5.0, steps: [] };
+    const pair = (a, b) => { g.selectWeapon(a); g.meta.setWeapon(a, b); }; // 手里 a，背后 b
     // 清空冷却与连段，先用太刀打两刀进入连段第 2 段（comboStep=2）
-    g.selectWeapon("katana"); p.comboStep = 0; p.comboReset = 0; p.slashCd = 0; p.swapChainCd = {}; g.swapChainLog = []; g.lastSwapSlash = null; g.time = 10;
+    pair("katana", "daggers"); p.comboStep = 0; p.comboReset = 0; p.slashCd = 0; p.swapChainCd = {}; g.swapChainLog = []; g.lastSwapSlash = null; g.time = 10;
     p.slashCd = 0; g._trySlash();
     p.slashCd = 0; g._trySlash();
     const beforeStep = p.comboStep, beforeReset = p.comboReset;
@@ -70,7 +71,7 @@ try {
       comboStepAfter: p.comboStep, comboReset: p.comboReset,
     };
     // 同一把 5 秒内不重复触发：10s 切到重镰触发（重镰进入冷却）；立刻切回双刃（双刃 10s 刚触发过）应被冷却拦下
-    g.time = 10.0;
+    g.time = 10.0; pair("daggers", "scythe");
     const e1 = g.hotSwapWeapon(1);
     g.time = 10.0;
     const e2 = g.hotSwapWeapon(-1);
@@ -92,7 +93,7 @@ try {
       lastSlashAtSuppress,
     };
     // 滚轮切换：正向 / 反向都触发
-    g.enemies = []; g.time = 30; p.comboReset = 0; p.comboStep = 0; p.slashCd = 0;
+    g.enemies = [dummy]; dummy.alert = true; w.busyNearby = true; pair("scythe", "lance"); g.time = 30; p.comboReset = 0; p.comboStep = 0; p.slashCd = 0;
     window.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true }));
     const wheel1 = { weapon: g.weapon.id, entry: g.swapChainLog.at(-1) };
     g.time = 31; p.slashCd = 0;
@@ -100,7 +101,7 @@ try {
     const wheel2 = { weapon: g.weapon.id, entry: g.swapChainLog.at(-1) };
     out.wheel = { wheel1: { weapon: wheel1.weapon, to: wheel1.entry?.to, triggered: wheel1.entry?.triggered, reason: wheel1.entry?.reason }, wheel2: { weapon: wheel2.weapon, to: wheel2.entry?.to, triggered: wheel2.entry?.triggered, reason: wheel2.entry?.reason } };
     // 跨兵器连段继承：太刀第 1 段 → 切换双刃（4 段）继承第 1 段并在第 2 段出手
-    g.selectWeapon("katana"); p.comboStep = 0; p.comboReset = 0; p.slashCd = 0; p.swapChainCd = {}; g.swapChainLog = []; g.time = 50;
+    g.selectWeapon("katana"); p.comboStep = 0; p.comboReset = 0; p.slashCd = 0; p.swapChainCd = {}; g.swapChainLog = []; g.time = 50; g.meta.setWeapon("katana", "daggers");
     p.slashCd = 0; g._trySlash(); // step 0, 下一段 1
     const prevStep = p.comboStep;
     g.hotSwapWeapon(1);

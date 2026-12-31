@@ -504,6 +504,7 @@ export const hammer = {
 
   rightClick: game => pressQuake(game, getHammerState(game.player)),
   rightName: "震地",
+  onStow: ({ player: { quake: s } }) => { if (s) Object.assign(s, { charging: false, drop: 0, t: 0, level: 0 }); },
   status: quakeStatus,
   // 抡着锤子蓄力和刚砸完都走不快
   moveMult({ player: { quake: s } }) { return s?.charging ? QUAKE.slow : s?.drop > 0 || s?.recover > 0 ? 0.25 : 1; },

@@ -64,7 +64,7 @@ try {
       hit("katana", false); // 歇久了的第一刀是居合，另算
       m.普通一刀 = hit("katana", false); m.暴击一刀 = hit("katana", true); m.暴击一箭 = hit("bow", true); m.普通一箭 = hit("bow", false); m.链锯一秒 = hit("chainsaw", false); m.链锯暴击一秒 = hit("chainsaw", true);
       p = calm(); hold("katana"); { const e = dummy(70); p.critChance = 0; p.comboStep = g.weapon.comboLen - 1; p.comboReset = 1; g._trySlash(); m.末击 = Math.round(1e6 - e.hp); }
-      p = calm(); p.energy = 0; dummy(70); g._trySlash(); m.一刀回能 = +p.energy.toFixed(2);
+      p = calm(); p.energy = 0; p.ultHitAt = -Infinity; /* 攒能看离上次打中多久，从头算起才量得准 */ dummy(70); g._trySlash(); m.一刀回能 = +p.energy.toFixed(2);
       p = calm(); { let r = 0; const off = g.events.on("slash", d => { r = d.radius; }); g._trySlash(); off?.(); m.出刀范围 = Math.round(r); }
       m.八秒出刀 = swings(); m.拉弓 = drawFrames(); m.完美窗口 = perfectFrames();
       p = calm(); p.dashes = 0; p.dashRecharge = 0; let f = 0; while (p.dashes < 1 && f < 200) { step(); f++; } m.冲刺回复 = -f;

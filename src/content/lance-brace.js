@@ -46,6 +46,8 @@ export function updateBrace(game, dt) {
   meet(game, s);
 }
 
+export function stowBrace(game) { const s = game.player.brace; if (s?.up) lower(game, s); }
+
 function lower(game, s) {
   s.up = false;
   startCooldown(game, s, BRACE.cooldown);

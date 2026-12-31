@@ -1,3 +1,4 @@
+import { cracks, drawCracks } from "../low-health.js";
 import { characterStore } from "../characters.js";
 import { ink } from "../combat-art.js";
 import { computeHeroAnim, mixHex } from "./hero-anim.js";
@@ -100,11 +101,12 @@ function torso(g, pal, character, ribbon, light) {
   ink(g, "M-10 -17L8 -14L-1 -14Z", ICE);
 }
 
-function shoulderGuard(g, pal, light) {
+function shoulderGuard(g, pal, light, worn) {
   const armor = metalGradient(g, -12, -14, 1, 0, pal.armor.light, pal.armor.mid, pal.armor.dark);
   ink(g, "M-18 -5L-13 -14L-5 -14L-1 -9L-6 -4Z", armor, BLACK, 1.7);
   ink(g, "M-18 -5L-13 -14L-5 -14L-2 -10L-11 -11Z", pal.armor.light);
   ink(g, "M-15 -9L-12 -13H-6M-12 -6L-5 -6", null, light, 1.4);
+  if (worn) drawCracks(g, ink, worn);
 }
 
 const MAIN_SHOULDER = [5, -10];
@@ -320,7 +322,7 @@ function drawBody(g, game, anim, bloom) {
   // 副手与第二件兵器
   if (!bloom) drawArm(g, NEAR_SHOULDER, offWrist, pal, 1, false, offIK);
   if (own) second();
-  if (!bloom) shoulderGuard(g, pal, light);
+  if (!bloom) shoulderGuard(g, pal, light, cracks(p));
 
   if (behindHead) weapon();
   if (!bloom) drawArm(g, MAIN_SHOULDER, mainWrist, pal, 1, false, mainIK);

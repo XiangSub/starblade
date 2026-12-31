@@ -185,7 +185,7 @@ export class KnockbackCollisionSystem {
       const e = list[idx];
       if (!e || e.hp <= 0) continue;
       const launched = this._launchedState(game, e);
-      if (!launched || e.carriedUntil > game.time) continue;
+      if (!launched || e.carriedUntil > game.time || e.bowlingActive) continue; // 滚着的冰雕有自己的撞法（ice-bowling.js），在这里再撞一次会被弹歪
       const prevX = e._kbPrevX, prevY = e._kbPrevY;
       const prev = prevX !== undefined ? { x: prevX, y: prevY } : null;
       const ex = Number(e.x) || 0, ey = Number(e.y) || 0, er = Number(e.r) || 16;
@@ -196,7 +196,7 @@ export class KnockbackCollisionSystem {
       let victim = null, hitInfo = null, bestDist = Infinity;
       for (let j = 0, cLen = candidates.length; j < cLen; j++) {
         const o = candidates[j];
-        if (!o || o === e || o.hp <= 0) continue;
+        if (!o || o === e || o.hp <= 0 || o.bowlingActive) continue;
         if (this._isLocked(game, o)) continue;
         const res = sweptEnemyCollision({
           prevX, prevY, x: ex, y: ey, r: er,

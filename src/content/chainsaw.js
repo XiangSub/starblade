@@ -1,7 +1,7 @@
 // V0216 咆哮链锯基础 + V0217 燃料 + V0218 锯墙滑行 + V0219 擦弹反击 + V0220 精通三路线（过载/双锯/屠夫）：
 import { hitGuard } from "../finisher.js";
 import { METER, slantBar } from "../weapon-heat-tint.js";
-import { pressRev, updateRev, isStalled, revBoost, revStatus, drawRev } from "./chainsaw-rev.js";
+import { pressRev, updateRev, isStalled, revBoost, revStatus, drawRev, coolRev, roar } from "./chainsaw-rev.js";
 import { CHAINSAW_WALL_CONFIG, ensureWallSlideState, stepWallSlideProjectiles, updateChainsawWallSlide, drawWallSlideEffects } from "./chainsaw-slide.js";
 import { ensureChainsawCounterState, launchChainsawGrazeCounter, updateChainsawCounter, drawChainsawCounter } from "./chainsaw-counter.js";
 import {
@@ -433,6 +433,9 @@ export const chainsaw = {
     return pressRev(game, getChainsawState(game.player));
   },
   rightName: "轰油门",
+  onStow(game) { this.onPrimaryUp(game); if (game.player.sawRev) game.player.sawRev.on = false; },
+  onReturn: (game, seconds) => coolRev(game.player.sawRev, seconds),
+  swapStrike: game => { roar(game); return null; }, // 换到链锯：先轰一声震开
   status: revStatus,
 
   onPrimaryDown(game) {

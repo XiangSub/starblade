@@ -107,6 +107,7 @@ function defaultSave() {
     version: 2,
     shards: 80, // Small starter stipend so players can immediately try the Starcore Armory!
     selectedWeapon: "katana",
+    offWeapon: "",
     selectedDifficulty: "normal",
     talents: {
       vitality: 0,
@@ -235,8 +236,9 @@ export class MetaStore {
     this.save();
   }
 
-  setWeapon(id) {
+  setWeapon(id, off = null) {
     this.data.selectedWeapon = id;
+    if (off && off !== id) this.data.offWeapon = off; // 背后那把
     this.save();
   }
 

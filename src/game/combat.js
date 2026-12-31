@@ -55,7 +55,6 @@ export const combatMethods = {
       this.lastSwapSlash = { time: +this.time.toFixed(3), from: swapChain.from, to: w.id, inheritedCombo: swapChain.inheritedCombo, slashStep: step, isHeavy, range: +radius.toFixed(1), savedHitCombo: swapChain.savedHitCombo, savedHitComboAfter: this.combo };
       this.vfx?.addRing?.(p.x, p.y, radius * 1.08, w.heavyColor || color, 7, 0.3);
       this.vfx?.addRing?.(p.x, p.y, radius * 0.62, color, 4, 0.2);
-      this.vfx?.addText?.(p.x, p.y - 54, `换刃连携 · 继承 ${swapChain.inheritedCombo} 段`, w.color || color, 21, -42, 0.88);
       this.vfx?.addFlash?.(w.color || color, 0.16, 0.12);
       this.audio?.playSynergy?.();
     }

@@ -14,8 +14,10 @@ import { BossFinale } from "./boss-finale.js";
 import { hookSpirit } from "./game/spirit.js";
 import { cancelHold, hookUlt } from "./game/ult.js";
 import { heroIdentity } from "./portraits.js";
+import { LowHealth } from "./low-health.js";
+import { OffHand, draw, offHandOf, stow, swapStrike, swapTarget } from "./off-hand.js";
 import { getWeapon, getDifficulty, WEAPONS } from "./weapons.js";
-import { nextWeapon, cooldownLeft, inheritComboStep } from "./swap-chain.js";
+import { cooldownLeft, inheritComboStep } from "./swap-chain.js";
 import { MetaStore } from "./meta.js";
 import { flowMethods } from "./game/flow.js";
 import { playerMethods } from "./game/player.js";
@@ -31,7 +33,8 @@ const DEFAULT_ARENA_H = 860;
 const SHOUT_HEIGHT = 0.02; // 飘字占屏幕高度多少
 
 export class StarbladeGame {
-  constructor(canvas, ui) {
+  // 选人页的活动预览（loadout-preview.js）自带声音和存档的替身，图片和正式游戏共用
+  constructor(canvas, ui, { audio = new SoundEngine(), meta = new MetaStore(), sprites = new SpriteBank() } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.ui = ui;
@@ -39,7 +42,7 @@ export class StarbladeGame {
     this.arenaW = DEFAULT_ARENA_W;
     this.arenaH = DEFAULT_ARENA_H;
 
-    this.audio = new SoundEngine();
+    this.audio = audio;
     this.audio.situations?.bindGame?.(this);
     this.audio.beatSync?.bindGame?.(this);
     this.vfx = new VfxEngine(this.arenaW, this.arenaH);
@@ -57,13 +60,15 @@ export class StarbladeGame {
         texts: this.vfx.textPool,
       };
     }
-    this.sprites = new SpriteBank();
+    this.sprites = sprites;
     this.prompts = new PromptBoard();
     this.simulating = false; // 正在走一步模拟里；检查脚本直接调伤害时不是
     this.finale = new BossFinale(this);
     hookSpirit(this);
+    this.offHand = new OffHand(this, WEAPONS);
+    this.lowHealth = new LowHealth(this);
     hookUlt(this, game => heroIdentity(game).portrait);
-    this.meta = new MetaStore();
+    this.meta = meta;
     this.meta.onAchievement = ach => {
       this.audio.playAchievement();
       this.ui.showToast?.(`成就解锁：${ach.name}`, `+${ach.reward} 星尘结晶 · ${ach.desc}`, "#f5c451");
@@ -159,27 +164,37 @@ export class StarbladeGame {
     requestAnimationFrame(t => this._loop(t));
   }
 
-  selectWeapon(id) {
+  // carry：选人页连着点两把，先点的那把背到身后
+  selectWeapon(id, carry = false) {
     if (this.trial && this.mode === "paused") {
       this.ui.showToast("试炼兵器锁定", "返回标题后可更换兵器");
       return;
     }
+    const before = this.weapon, off = before && offHandOf(this, WEAPONS).id;
+    if (before && before.id !== id) stow(this);
     this.weapon = getWeapon(id);
-    this.meta.setWeapon(this.weapon.id);
+    this.meta.setWeapon(this.weapon.id, before && before.id !== id && (carry || off === id) ? before.id : off === id ? null : off);
     this.weapon?.onEquip?.(this);
+    if (before?.id !== id) draw(this);
     if (this.mode === "playing") this._syncHud();
     else this.ui.syncMeta?.(this.meta);
   }
 
   // V0019：V / 滚轮瞬切兵器时打出一记换刃斩，继承前一把连段数；同一把兵器 5 秒内不重复触发。
-  hotSwapWeapon(dir = 1) {
+  hotSwapWeapon(dir = 1, wheel = false) {
     if (this.mode !== "playing" || this.trial) return null;
     if (typeof window !== "undefined" && window.__STARBLADE_DOJO__?.active) return null;
     if (this.player?.anchorState?.plant || this.player?.anchorState?.swing) return null;
     const p = this.player, cur = this.weapon;
     if (!p || !cur) return null;
-    const next = nextWeapon(WEAPONS, cur.id, dir);
+    const { next, browse } = swapTarget(this, WEAPONS, dir, wheel);
     if (!next || next.id === cur.id) return null;
+    if (browse) { // 没打架，滚轮只是挑一把拿在手里
+      this.selectWeapon(next.id);
+      this.vfx.addText(p.x, p.y - 58, next.name, next.color, 20, -30, 0.7);
+      this.audio.playPickup(true);
+      return { from: cur.id, to: next.id, triggered: false, reason: "browse" };
+    }
     const prevStep = p.comboReset > 0 ? p.comboStep : 0;
     const prevReset = p.comboReset || 0;
     const prevCombo = this.combo;
@@ -201,7 +216,7 @@ export class StarbladeGame {
       p.comboReset = 0;
       p.slashCd = Math.min(p.slashCd, 0.04);
       this.vfx?.addRing?.(p.x, p.y, 88, next.color, 4, 0.22);
-      this.vfx?.addText?.(p.x, p.y - 44, `${next.name} · 换刃冷却 ${cdLeft.toFixed(1)} 秒`, "#9fb2cc", 16, -40, 0.72);
+      this.vfx?.addText?.(p.x, p.y - 44, next.name, "#9fb2cc", 16, -40, 0.72);
       this.audio?.playDash?.(true);
       this.swapChainLog.push(entry); if (this.swapChainLog.length > 60) this.swapChainLog.shift();
       return entry;
@@ -215,7 +230,7 @@ export class StarbladeGame {
     p.swapPending = { from: cur.id, to: next.id, inheritedCombo: prevStep, savedHitCombo: prevCombo, time: now };
     this.swapChainLog.push(entry);
     if (this.swapChainLog.length > 60) this.swapChainLog.shift();
-    const slashed = this._trySlash();
+    const slashed = swapStrike(this);
     if (!slashed) {
       p.swapPending = null;
       entry.reason = "slash_failed";

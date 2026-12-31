@@ -167,9 +167,9 @@ export function initStarbladeAddon() {
     window.__STARBLADE_CAPTURE_SHOT__ = captureShot;
 
     // V0019 换刃连携：输入层只负责转发，换刃斩/连段继承/每把 5 秒冷却在 game.hotSwapWeapon 内统一结算。
-    const hotSwapWeapon = (dir = 1) => {
+    const hotSwapWeapon = (dir = 1, wheel = false) => {
       if (game.mode !== "playing" || game.trial) return null;
-      return game.hotSwapWeapon?.(dir) || null;
+      return game.hotSwapWeapon?.(dir, wheel) || null;
     };
     window.__STARBLADE_HOTSWAP__ = hotSwapWeapon;
 
@@ -181,12 +181,12 @@ export function initStarbladeAddon() {
       } else if (remapKey(e.code) === "KeyN" && !e.ctrlKey && !e.metaKey && !e.altKey && !anyUiOpen()) {
         jukebox.nextTrack();
       } else if (remapKey(e.code) === "KeyV" && !e.repeat && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !anyUiOpen()) {
-        hotSwapWeapon(1);
+        if (!window.__STARBLADE_ICE_BOWLING__?.findKickTarget?.()) hotSwapWeapon(1); // 旁边有冻住的人，这一下是踢冰雕
       }
     });
     window.addEventListener("wheel", e => {
       if (game.mode === "playing" && !anyUiOpen() && Math.abs(e.deltaY) >= 24) {
-        hotSwapWeapon(e.deltaY > 0 ? 1 : -1);
+        hotSwapWeapon(e.deltaY > 0 ? 1 : -1, true);
       }
     }, { passive: true });
 

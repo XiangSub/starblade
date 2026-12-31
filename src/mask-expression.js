@@ -203,40 +203,14 @@ export class MaskExpressionMode {
       g.stroke();
     }
 
-    // 3. LOW-HP CRACKED / BERSERK_CRACKED: Shattered mask fracture lines bleeding crimson-orange light + flickering spark!
+    // 3. 残血：面具从目镜下沿往下巴裂开一道，细的，不压住眼睛；缝里透出一点红光
     if (expr.cracked) {
-      const flicker = 0.65 + Math.sin(t * 26) * 0.35;
-      const depth = expr.crackDepth || 0.8;
-
-      // Deep dark jagged fracture gap splitting across mask plate & cheek
-      if (!isBloom) {
-        g.strokeStyle = "#080306";
-        g.lineWidth = 2.6;
-        g.lineCap = "round";
-        g.lineJoin = "round";
-        g.beginPath();
-        g.moveTo(6, -4.5); g.lineTo(2.5, 0.2); g.lineTo(5.2, 3.8); g.lineTo(1.2, 8.8);
-        g.moveTo(2.5, 0.2); g.lineTo(-4.5, 2.8);
-        g.moveTo(5.2, 3.8); g.lineTo(9.5, 5.2);
-        g.stroke();
-      }
-
-      // Incandescent crimson-orange light bleeding straight through the shattered mask cracks!
-      g.strokeStyle = isBloom ? "#ff4d5a" : "#ff6b35";
-      g.lineWidth = isBloom ? 3.4 : 1.5;
-      g.globalAlpha = clamp(depth * flicker, 0.45, 1);
-      g.beginPath();
-      g.moveTo(6, -4.5); g.lineTo(2.5, 0.2); g.lineTo(5.2, 3.8); g.lineTo(1.2, 8.8);
-      g.moveTo(2.5, 0.2); g.lineTo(-4.5, 2.8);
-      g.moveTo(5.2, 3.8); g.lineTo(9.5, 5.2);
-      g.stroke();
-
-      // Tiny bright fracture spark node at central crack junction
-      g.fillStyle = "#fff1c2";
-      g.globalAlpha = flicker;
-      g.beginPath();
-      g.arc(2.5, 0.2, isBloom ? 3.2 : 1.5, 0, Math.PI * 2);
-      g.fill();
+      const flicker = 0.7 + Math.sin(t * 9) * 0.3, depth = expr.crackDepth || 0.8;
+      const split = new Path2D("M9.4 1.4L6.2 3.2L7.4 5L3.6 9.6L5.2 5.2L3.9 3.9L-1.4 5.6L3.2 2.9L7.6 0.9Z");
+      if (!isBloom) { g.fillStyle = g.strokeStyle = "#080306"; g.lineWidth = 1; g.lineJoin = "round"; g.fill(split); g.stroke(split); }
+      g.strokeStyle = "#ff4d5a"; g.lineWidth = isBloom ? 2.4 : 0.7; g.lineCap = "round";
+      g.globalAlpha = clamp(depth * flicker, 0.4, 1);
+      g.beginPath(); g.moveTo(8.4, 1.4); g.lineTo(5, 3.3); g.lineTo(6.2, 5.1); g.lineTo(4, 8.6); g.moveTo(5, 3.3); g.lineTo(0.4, 4.8); g.stroke();
     }
 
     g.restore();

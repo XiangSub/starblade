@@ -132,6 +132,22 @@
 .loadout-stage canvas { width: 115%; height: 100%; object-fit: contain; }
 #pilot-poster { margin-left: -12%; object-position: center bottom; mask-image: linear-gradient(#000 77%,transparent); }
 #relic-poster { margin-left: -4%; filter: drop-shadow(0 1.4vh 1.2vh #04061688); }
+/* 先看兵器立绘，再斜着划开成活动预览。两张叠在同一格里 */
+#relic-poster, #relic-live { grid-area: 1 / 1; }
+#relic-poster { transition: opacity .3s, transform .45s cubic-bezier(.18,.86,.24,1); }
+.relic-side.live #relic-poster { opacity: 0; transform: translateX(9%); }
+.loadout-stage #relic-live {
+  align-self: center; justify-self: end; width: 104%; height: 84%; opacity: 0;
+  clip-path: polygon(100% 0,100% 0,86% 100%,86% 100%); transition: clip-path .45s cubic-bezier(.18,.86,.24,1), opacity .12s;
+}
+.relic-side.live #relic-live { opacity: 1; clip-path: polygon(14% 0,100% 0,86% 100%,0 100%); }
+.relic-side::before { /* 画面背后露出的一道红边 */
+  content: ""; grid-area: 1 / 1; align-self: center; justify-self: end; width: 104%; height: 84%; background: #f42145; opacity: 0;
+  clip-path: polygon(14% 0,100% 0,86% 100%,0 100%); transform: translate(-.7vh,.55vh); transition: opacity .25s .2s;
+}
+.relic-side.live::before { opacity: 1; }
+.loadout-stage #weapon-desc span.on { color: #fff; }
+.loadout-stage #weapon-desc span.on kbd { background: #ffcf5c; border-color: #ffcf5c; color: #0b0f1e; }
 .pilot-name, .relic-name { position: relative; display: flex; align-items: center; gap: 1.4vh; }
 .pilot-name img { width: 6.9vh; height: 6.9vh; clip-path: polygon(16% 0,100% 0,84% 100%,0 100%); }
 .relic-name { flex-direction: column; align-items: flex-end; gap: 0; }
@@ -174,6 +190,11 @@
 .picker-stage .pick-pill:hover, .picker-stage .pick-pill:focus-visible { --edge-color: white; color: white; }
 .picker-stage .pick-pill.active { --edge-color: #fff; color: #fff; }
 .picker-stage .pick-pill.active::after { background: #e31b43; transform: scale(.92); }
+/* 随身两把：红的拿在手里，金边的背在身后 */
+#weapon-picker .pick-pill.off { --edge-color: #ffcf5c; color: #ffd98a; }
+#weapon-picker .pick-pill em { position: absolute; top: 0; left: 50%; transform: translate(-50%,-38%) skewX(-9deg); padding: .15vh .8vh; background: #e31b43; color: #fff; font-style: normal; font-weight: 800; font-size: max(10px,1.3vh); line-height: 1.35; white-space: nowrap; z-index: 2; }
+#weapon-picker .pick-pill.off em { background: #ffcf5c; color: #0b0f1e; }
+.loadout-stage .carry-hint { margin: -1.7vh 0 1.9vh; color: #c8cbda; font-size: max(11px,1.45vh); line-height: 1.4; }
 .picker-stage img, .picker-stage .pick-pill .ic {
   width: var(--size); height: var(--size); padding: 26%; color: inherit;
 }
