@@ -54,11 +54,11 @@
     "gain": 1.58
    },
    "ice": {
-    "file": "ice-drops.m4a",
-    "bpm": 76,
-    "start": 2,
-    "end": 39.894737,
-    "gain": 2.68
+    "file": "ice-rain.m4a",
+    "bpm": 104.16,
+    "start": 16.51,
+    "end": 62.592,
+    "gain": 1.54
    },
    "core": {
     "file": "title-threshold.m4a",
