@@ -108,6 +108,7 @@ function defaultSave() {
     shards: 80, // Small starter stipend so players can immediately try the Starcore Armory!
     selectedWeapon: "katana",
     offWeapon: "",
+    ultsSeen: [], // 放过哪几招大招，第一次放的时候切入图停得久
     selectedDifficulty: "normal",
     talents: {
       vitality: 0,

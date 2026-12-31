@@ -5,6 +5,7 @@ import { renderUnitImage } from "./content/unit-image.js";
 import { drawRonin } from "./world/ronin.js";
 
 const AIM = 0.5, CUT = 0.36; // 看清动作多久，剪影停多久
+const AFTER_ULT = 0.7, QUICK = 0.12; // 大招的切入图刚收，这么久以内打死的就不再慢慢拉近，直接切剪影
 const SLOW = 0.24, ZOOM = 1.34, SWING_LEFT = 0.35; // 切剪影时这一刀还剩多少没挥完，刀正好在半空
 const NEAR = 260; // 比这近算是当面砍的，镜头对着两个人中间
 const BODY = 2.6, IMAGE = 512, RIM = 3;
@@ -23,7 +24,7 @@ export class BossFinale {
   }
 
   get active() { return !!this.scene; }
-  get cutting() { return this.active && this.scene.t >= AIM; }
+  get cutting() { return this.active && this.scene.t >= this.scene.aim; }
 
   // 打死他这一战就结束的那个首领
   _isLast(e) {
@@ -38,11 +39,12 @@ export class BossFinale {
     if (this.active) return e === this.scene.e;
     if (e.finaleDone || !g.simulating || g.sandbox || g.retroV1 || g.mode !== "playing" || g.world?.down > 0 || p.hp <= 0 || !this._isLast(e)) return false;
     const away = Math.hypot(e.x - p.x, e.y - p.y), close = away - e.r < NEAR;
+    const aim = p.ult?.phase === "on" && p.ult.t < AFTER_ULT ? QUICK : AIM;
     this.scene = {
-      e, strike, t: 0, close, away, angle: Math.atan2(e.y - p.y, e.x - p.x),
+      e, strike, t: 0, aim, close, away, angle: Math.atan2(e.y - p.y, e.x - p.x),
       from: { x: g.camX, y: g.camY, scale: g.camScale },
       to: { x: mix(p.x, e.x, close ? 0.5 : 0.8), y: mix(p.y, e.y, close ? 0.5 : 0.8), scale: g.camScale * ZOOM },
-      swingRate: p.slashSwingTimer > 0 ? p.slashSwingTimer * (1 - SWING_LEFT) / AIM : 0,
+      swingRate: p.slashSwingTimer > 0 ? p.slashSwingTimer * (1 - SWING_LEFT) / aim : 0,
       figures: null,
     };
     g.duelIntro?.hide?.(); // 开场的对决画面还没收完就打死了，别让它挡着
@@ -62,16 +64,16 @@ export class BossFinale {
   step(realDt) {
     const g = this.game, p = g.player, s = this.scene, before = s.t, dt = realDt * SLOW;
     s.t += realDt;
-    if (s.t < AIM) {
-      const k = ease(s.t / AIM);
+    if (s.t < s.aim) {
+      const k = ease(s.t / s.aim);
       g.time += dt;
       p.slashSwingTimer = Math.max(0, p.slashSwingTimer - s.swingRate * realDt);
       g.camX = mix(s.from.x, s.to.x, k); g.camY = mix(s.from.y, s.to.y, k); g.camScale = mix(s.from.scale, s.to.scale, k);
       g.vfx.update(dt, dt);
       return;
     }
-    if (before < AIM) { g.audio.playExecute(); g.audio.playShieldBreak(); }
-    if (s.t >= AIM + CUT) this._finish();
+    if (before < s.aim) { g.audio.playExecute(); g.audio.playShieldBreak(); }
+    if (s.t >= s.aim + CUT) this._finish();
   }
 
   // 回到原来的画面，刚才那一击现在才算
@@ -89,7 +91,7 @@ export class BossFinale {
 
   // ---------- 剪影 ----------
   draw(ctx, w, h) {
-    const g = this.game, s = this.scene, k = Math.min(1, (s.t - AIM) / CUT), look = g.vfx.soft ? CALM : BOLD;
+    const g = this.game, s = this.scene, k = Math.min(1, (s.t - s.aim) / CUT), look = g.vfx.soft ? CALM : BOLD;
     s.figures ||= this._figures(w, h);
     const punch = 1 + (1 - ease(k * 2.4)) * 0.07, long = Math.hypot(w, h);
     const to = (x, y) => [w / 2 + (x - g.camX) * g.camScale, h / 2 + (y - g.camY) * g.camScale];

@@ -1,4 +1,4 @@
-import { ULT, introPlaying } from "./ult.js";
+import { introPlaying } from "./ult.js";
 import { drawCutIn } from "../content/ults/draw.js";
 import { drawWalls } from "../content/warden-wall.js";
 import { drawBlink } from "../content/assassin.js";
@@ -125,7 +125,7 @@ export const renderWorldMethods = {
       ctx.restore();
     }
     this.world?.screen(ctx, w, h);
-    if (introPlaying(this)) drawCutIn(ctx, w, h, this, applyCam, ULT.intro);
+    if (introPlaying(this)) drawCutIn(ctx, w, h, this, applyCam);
     if (this.mode === "playing" && !this.finale.active) drawEdgeAlerts(ctx, w, h, this, this.time);
     ctx.restore();
   },

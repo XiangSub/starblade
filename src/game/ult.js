@@ -3,6 +3,7 @@
 import { characterStore } from "../characters.js";
 import { ultOf } from "../content/ults/table.js";
 import { at, gather, ghost, isHeavy, nearest, stepField, strike } from "../content/ults/parts.js";
+import { SHOW, isFirstCast, playUltVoice } from "../content/ults/show.js";
 import { drawAim, drawAura, drawFalls, drawField, drawSprouts } from "../content/ults/draw.js";
 
 export const ULT = Object.freeze({
@@ -11,7 +12,7 @@ export const ULT = Object.freeze({
   tap: 0.17,
   overhold: 1.4, // 按得比这短算轻按；蓄满以后最多再拖这么久
   perfect: 0.14, // 蓄满前后这么久松手算掐准
-  intro: 0.44,
+  intro: SHOW.intro,
   zoom: 1.16,
   walk: 0.5,
 });
@@ -122,8 +123,9 @@ function open(game) {
   p.energy = 0;
   game.stats.ultimates++;
   p.invuln = Math.max(p.invuln, 0.75);
-  game.audio.playUlt();
-  Object.assign(u, { phase: "intro", t: 0, camScale: game.camScale, face: portraitOf(game) });
+  playUltVoice(game.audio, u.weapon, u.hero);
+  u.first = game.simulating && isFirstCast(game, u.weapon, u.hero);
+  Object.assign(u, { phase: "intro", t: 0, intro: u.first ? SHOW.first : SHOW.intro, camScale: game.camScale, face: portraitOf(game) });
   if (!game.simulating)
     begin(game); // 直接调用（检查脚本）不演切入
   else document.body.classList.add("cut-in"); // 血条和小地图先让开
@@ -145,8 +147,9 @@ export const introPlaying = game => game.player?.ult?.phase === "intro";
 export function stepIntro(game, realDt) {
   const u = game.player.ult;
   u.t += realDt;
-  game.camScale = u.camScale * (1 + (ULT.zoom - 1) * Math.sin(Math.min(1, u.t / ULT.intro) * Math.PI));
-  if (u.t < ULT.intro) return;
+  const near = Math.min(1, u.t / (SHOW.intro / 2), (u.intro - u.t) / (SHOW.intro / 2)); // 拉近和退回的快慢不变，第一次只是中间多停一会儿
+  game.camScale = u.camScale * (1 + (ULT.zoom - 1) * Math.sin((Math.max(0, near) * Math.PI) / 2));
+  if (u.t < u.intro) return;
   game.camScale = u.camScale;
   document.body.classList.remove("cut-in");
   if (game.weapon.id !== u.weapon) {

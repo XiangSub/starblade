@@ -2,6 +2,7 @@
 import { WEAPON_ART } from "../../world/hero-weapons.js";
 import { dashSilhouette, drawRonin } from "../../world/ronin.js";
 import { ink } from "../../combat-art.js";
+import { SHOW, firstHint } from "./show.js";
 
 const TAU = Math.PI * 2,
   INK = "#070914",
@@ -316,11 +317,11 @@ export function drawFalls(ctx, game, u, ground) {
 
 // ---------- 放招那一瞬 ----------
 // 全场压暗，只留主角；一条斜带扫过，里面是角色的眼神和招名
-export function drawCutIn(ctx, w, h, game, applyCam, total) {
+export function drawCutIn(ctx, w, h, game, applyCam) {
   const u = game.player.ult,
-    k = Math.min(1, u.t / total),
-    inn = ease(k * 3.2),
-    out = Math.max(0, (k - 0.8) / 0.2);
+    k = Math.min(1, u.t / u.intro),
+    inn = ease(u.t / SHOW.enter),
+    out = Math.max(0, Math.min(1, 1 - (u.intro - u.t) / SHOW.leave));
   ctx.save();
   ctx.globalAlpha = (game.vfx.soft ? 0.45 : 0.68) * inn * (1 - out);
   ctx.fillStyle = "#04050d";
@@ -396,8 +397,9 @@ export function drawCutIn(ctx, w, h, game, applyCam, total) {
     ctx.font = `800 ${Math.round(h * 0.03)}px ${FONT}`;
     ctx.fillStyle = u.color;
     ctx.lineWidth = h * 0.008;
-    ctx.strokeText(game.weapon.name, 0, -h * 0.088);
-    ctx.fillText(game.weapon.name, 0, -h * 0.088);
+    const line = u.first ? `${game.weapon.name} · ${firstHint(u.def)}` : game.weapon.name;
+    ctx.strokeText(line, 0, -h * 0.088);
+    ctx.fillText(line, 0, -h * 0.088);
     ctx.restore();
   }
   ctx.restore();
