@@ -303,7 +303,7 @@ export const combatMethods = {
       }
     }
 
-    if (success) this._rewardCounter(parriedEnemies, parriedBullets, chronoParry ? "✦ 时停弹反!! ✦" : p.perfectParrying ? "完美弹反 ×2" : "弹反!!");
+    if (success) this._rewardCounter(parriedEnemies, parriedBullets, chronoParry ? "✦ 时停看破!! ✦" : p.perfectParrying ? "看破 · 完美弹反 ×2" : "看破 · 弹反!!");
     return success;
   },
 
@@ -529,6 +529,7 @@ export const combatMethods = {
         this.mines.push({ x: mx, y: my, timer: 0.55 + k * 0.08, dmg: Math.round(92 * p.dmgMult), r: 145 });
       }
     }
+    this.events.emit("ult", { player: p });
     return true;
   },
 };

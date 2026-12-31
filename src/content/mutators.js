@@ -29,7 +29,7 @@ export const mutators = [
     en: "BULLET HELL",
     bonus: 0.50,
     color: "#f5c451",
-    desc: "敌方周期向战场散射额外可劈返金色高能弹球——弹反高手天堂！",
+    desc: "敌方周期向战场散射额外可劈返金色高能弹球——太刀高手的天堂！",
   },
   {
     id: "glass_cannon",

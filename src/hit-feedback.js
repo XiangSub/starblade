@@ -19,7 +19,7 @@ export const HIT_FEEDBACK_TABLE = Object.freeze({
     key: "heavy", label: "重击", en: "HEAVY",
     hitstop: 0.072, shake: 13.0, volume: 0.92, sparks: 20,
     sparkSpeedMin: 180, sparkSpeedMax: 540, color: "#f5c451",
-    desc: "重斩/暴击/弹反反击：长顿帧、强震屏、高音量、大量金色火花。",
+    desc: "重斩/暴击/看破反击：长顿帧、强震屏、高音量、大量金色火花。",
   }),
   kill: Object.freeze({
     key: "kill", label: "击杀", en: "KILL",

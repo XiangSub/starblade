@@ -327,7 +327,7 @@ export const WEAPON_DOJO_STEPS = {
     },
     {
       id: "burst", title: "爆气 · 裂星冲击波",
-      hint: "继续连续命中打满 10 格拳劲，自动引爆裂星冲击波，把整排敌人推着走。",
+      hint: "继续连续命中打满 10 格拳劲，再按右键放出裂星冲击波，把整排敌人推着走。",
       goal: c => `拳劲 ${Math.min(10, c.player.gauntletFury?.ki || 0)} / 10`,
       setup(c) {
         const p = c.player; c.dojo._clearArena(); p.slashCd = 0;
@@ -829,7 +829,7 @@ export class WeaponDojo {
     this.elapsedMs += d * 1000;
     const p = g.player;
     if (p) { p.hp = p.maxHp; p.invuln = Math.max(p.invuln || 0, 1); }
-    if (window.__STARBLADE_COMPANION__) window.__STARBLADE_COMPANION__.fireCd = 2.0;
+    window.__STARBLADE_COMPANION__?.rest();
     const step = this.steps[this.stepIndex];
     if (!step) return;
     const ctx = this._makeCtx();
@@ -877,7 +877,7 @@ export class WeaponDojo {
     const alive = this.targets.filter(e => g.enemies.includes(e));
     this.targets = alive;
     alive.forEach((e, i) => {
-      e.hp = e.maxHp = 999999; e.speed = 0; e.vx = e.vy = 0; e.state = e.stunTimer > 0 ? e.state : "idle"; e.stateTimer = 999; e.knockImmune = true;
+      e.hp = e.maxHp = 999999; e.speed = 0; e.vx = e.vy = 0; e.state = e.acts || e.stunTimer > 0 ? e.state : "idle"; e.stateTimer = 999; e.knockImmune = true;
       if (cfg.anchor && p && step?.anchorTargets !== false) {
         const off = alive.length === 1 ? 0 : (i - (alive.length - 1) / 2) * (cfg.spread || 0.42);
         const a = p.aimAngle + off;

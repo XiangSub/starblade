@@ -4,7 +4,7 @@ import { iconSvg } from "./icons.js";
 export const COMPANION_QUEST_SAVE_KEY = "starblade_companion_quests_v1";
 
 export const COMPANION_QUEST_STATS = Object.freeze({
-  sortie: "出击", kill: "击破敌人", parry: "成功弹反", dodge: "极限擦弹", clear: "通关关卡", bossKill: "击败首领",
+  sortie: "出击", kill: "击破敌人", parry: "成功看破", dodge: "极限擦弹", clear: "通关关卡", bossKill: "击败首领",
 });
 
 export const COMPANION_QUESTS = Object.freeze([
@@ -14,7 +14,7 @@ export const COMPANION_QUESTS = Object.freeze([
     desc: "拦截弹幕与掩护射击的浮游伴侣机。",
     steps: [
       { stat: "sortie", label: "出击就位", target: 1 },
-      { stat: "parry", label: "弹反协防", target: 3 },
+      { stat: "parry", label: "看破协防", target: 3 },
       { stat: "dodge", label: "擦弹规避", target: 4 },
       { stat: "kill", label: "火力掩护", target: 40 },
       { stat: "clear", label: "阵地推进", target: 2 },

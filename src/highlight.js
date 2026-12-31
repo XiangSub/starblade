@@ -118,7 +118,7 @@ export function composeVerticalFrame(ctx, srcCanvas, state = {}) {
   ctx.fillStyle = "#38f2ff"; ctx.fillRect(bx, by, barW * Math.min(1, ((t % (60 / bpm)) / (60 / bpm))), 6);
   for (let i = 0; i <= 4; i++) { ctx.fillStyle = i === 0 ? "#f5c451" : "rgba(180,220,255,0.6)"; ctx.fillRect(bx + barW * i / 4 - 1, by - 6, 2, 18); }
   ctx.fillStyle = "rgba(214,232,250,0.92)"; ctx.font = "800 15px -apple-system,'PingFang SC',sans-serif";
-  ctx.fillText(`连杀 ${state.streak || 0} · 弹反 ${state.parries || 0} · 终结 ${state.finishers || 0} · 拍速 ${Math.round(bpm)}`, W / 2, H * 0.895);
+  ctx.fillText(`连杀 ${state.streak || 0} · 看破 ${state.parries || 0} · 终结 ${state.finishers || 0} · 拍速 ${Math.round(bpm)}`, W / 2, H * 0.895);
   // 斩击闪点：按照对齐后的拍点时间绘制亮斜线与冲击光
   const slashes = state.alignedSlashes || [];
   for (const s of slashes) {

@@ -24,8 +24,8 @@ export const BLACKSMITH_QUEST_STEPS = Object.freeze([
     step: 2, chapter: "sword", weaponHint: "katana", color: "#38f2ff", icon: "parry",
     title: "鞘中听潮",
     speaker: "老铸师 · 铁砧赫菲",
-    story: "「天梯残缆太烫手，寻常铁鞘一插就融。我只好用零下两百度的液态星氮反复制冷，把鞘身淬成霜镜。收刀越静，压在鞘里的星光越烈——这就是居合拔刀斩的由来。去用弹反听一听它的回音吧。」",
-    objectiveType: "parries", target: 2, objectiveText: "在战斗中成功弹反 2 次",
+    story: "「天梯残缆太烫手，寻常铁鞘一插就融。我只好用零下两百度的液态星氮反复制冷，把鞘身淬成霜镜。收刀越静，压在鞘里的星光越烈——这就是居合拔刀斩的由来。去看破对手两次，听一听它的回音吧。」",
+    objectiveType: "parries", target: 2, objectiveText: "在战斗中成功看破 2 次",
     reward: { shards: 30, materials: { quench_oil: 2 } },
   },
   {
@@ -65,8 +65,8 @@ export const BLACKSMITH_QUEST_STEPS = Object.freeze([
     step: 7, chapter: "hammer", weaponHint: "hammer", color: "#ffd166", icon: "parry",
     title: "夺械反击",
     speaker: "老铸师 · 铁砧赫菲",
-    story: "「暴君卫队来拆工坊时嘲笑我们没枪没炮。大师兄迎着光束挥锤一磕，把敌人的重械震飞落地，顺手抄起来反掷回去——铁砧弹反就是这么诞生的。去实战里重演这一手吧。」",
-    objectiveType: "hammer_anvil", target: 1, objectiveText: "用熔锻战锤触发 1 次铁砧弹反落械或投掷",
+    story: "「暴君卫队来拆工坊时嘲笑我们没枪没炮。大师兄迎着光束挥锤一磕，把敌人的重械震飞落地，顺手抄起来反掷回去——铁砧落械就是这么诞生的。去实战里重演这一手吧。」",
+    objectiveType: "hammer_anvil", target: 1, objectiveText: "用熔锻战锤触发 1 次铁砧落械或投掷",
     reward: { shards: 55, materials: { titan_rivet: 1 } },
   },
   {

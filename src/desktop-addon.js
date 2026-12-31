@@ -94,7 +94,7 @@ function hookGameSystems(game, { companion, mutators, bossRush, telemetry, annou
     if (!game.sandbox) quests.advance("dodges", 1);
   });
   events.on("before:advance", event => {
-    event.handled = horde.active || (bossRush.active && bossRush.onStageClearOverride());
+    if (horde.active || (bossRush.active && bossRush.onStageClearOverride())) event.handled = true; // 别人已经接手的不要改回去
   });
   events.on("pick", event => {
     if (!bossRush.active) return;

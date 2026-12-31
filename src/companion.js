@@ -158,6 +158,12 @@ export class CompanionController {
     this.lockTimer = 0;
   }
 
+  // 练招的时候别抢着打靶子，也别把练习用的子弹打掉。每帧叫一次就一直歇着
+  rest(seconds = 2) {
+    this.primaryCd = Math.max(this.primaryCd, seconds);
+    this.secondaryCd = Math.max(this.secondaryCd, seconds);
+  }
+
   _isSuppressedInCh1(cfg) {
     const g = this.game;
     return !!(g?.world?.active && !g.world.save?.ch1Done && cfg?.id === "aegis_pod" && !droneStore._explicitEquip);

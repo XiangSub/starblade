@@ -284,7 +284,7 @@ export class FrostFleetSystem {
     g?.vfx?.addShake?.(10);
     g?.vfx?.addRing?.(e.x, e.y, 104, "#ffd166", 6, 0.30);
     g?.vfx?.spawnSparks?.(e.x, e.y, 18, "#bae6fd", flyAng, 1.2, 120, 320);
-    const txt = reason === "parry" ? "弹反掀翻 · 冰壳击飞!" : "绕后破壳 · 冰壳飞脱!";
+    const txt = reason === "parry" ? "看破掀翻 · 冰壳击飞!" : "绕后破壳 · 冰壳飞脱!";
     g?.vfx?.addText?.(e.x, e.y - 46, txt, "#ffd166", 19, -48, 0.90);
     g?.events?.emit?.("frost:hermit_shell_lost", { enemy: e, reason });
     return true;
@@ -653,7 +653,7 @@ export class FrostFleetSystem {
           g.vfx?.spawnSparks?.(ev.enemy.x + Math.cos(ev.enemy.angle) * 20, ev.enemy.y + Math.sin(ev.enemy.angle) * 20, 10, "#e0f7ff", ev.enemy.angle, 1.0, 120, 260);
           if (!((ev.enemy._blockTxtAt || 0) > (g.time || 0))) {
             ev.enemy._blockTxtAt = (g.time || 0) + 0.38;
-            g.vfx?.addText?.(ev.enemy.x, ev.enemy.y - 44, "正面免疫 · 弹反或绕后!", "#bae6fd", 16, -38, 0.72);
+            g.vfx?.addText?.(ev.enemy.x, ev.enemy.y - 44, "正面免疫 · 看破或绕后!", "#bae6fd", 16, -38, 0.72);
           }
         } else {
           // 绕后或掀翻后打中背部/裸躯 -> 绕后破壳增伤 +35%

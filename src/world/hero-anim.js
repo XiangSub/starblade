@@ -4,6 +4,7 @@
 // 3) 攻击三段连续曲线：起手从上一帧真实握姿平滑蓄势（零单帧跳变）→ 高速挥斩（记录角速度驱动刀身拖影）→ 收招缓冲停顿衔接连段或回跑。
 import { skinStore, getSkin } from "../skins.js";
 import { HOLD, STOW_SOCKET } from "./hero-weapons.js";
+import { spiritGlow } from "../game/spirit.js";
 
 export const HERO_ACTION_DEFS = Object.freeze([
   { id: "idle", label: "待机", frames: 6, fps: 8 },
@@ -123,6 +124,7 @@ function currentAction(game, p, speed) {
   if (p.parryActive > 0) return ["parry", clamp(1 - p.parryActive / PARRY_TIME, 0, 1)];
   if (game.weapon?.isGuarding?.(game)) return ["parry", 0.5]; // 架着刀不动
   if (p.quake?.charging && p.dashTimer <= 0) return ["charge", p.quake.t];
+  if (p.brace?.up && p.dashTimer <= 0) return ["brace", 0.5];
   if (p.glide) return [p.glide.kind, clamp(1 - p.glide.t / p.glide.time, 0, 1)]; // 后跳或者被锚拽过去
   if (p.dashTimer > 0) return ["dash", clamp(1 - p.dashTimer / (p.dashTotal || DASH_TIME), 0, 1)];
   if (p.slashSwingTimer > 0) {
@@ -621,7 +623,7 @@ export function computeHeroAnim(game, p, t) {
   const liveSwingDir = -(p.bladeSide || 1) * face;
   const moveDir = (p.vx || 0) * face < -12 ? -1 : 1;
 
-  const sawing = weaponId === "chainsaw" && !!(p.chainsawState?.sawing && !p.chainsawState?.outOfFuel);
+  const sawing = weaponId === "chainsaw" && !!((p.chainsawState?.sawing && !p.chainsawBlunt) || p.sawRev?.on || p.sawRev?.gap > 0.12);
   const biting = sawing && !!p.chainsawState?.biting;
   const drawingBow = weaponId === "bow" && !!p.bowState?.drawing;
   const bowShots = p.bowState?.shots || 0;
@@ -630,7 +632,7 @@ export function computeHeroAnim(game, p, t) {
   st.bowRecoil = Math.max(0, st.bowRecoil - dt);
   const sawBlend = go("sawBlend", sawing ? 1 : 0, sawing ? 16 : 9);
 
-  const fighting = ["slash", "parry", "charge", "leap", "hurt"].includes(state)
+  const fighting = ["slash", "parry", "charge", "brace", "leap", "hurt"].includes(state)
     || sawing || drawingBow || st.bowRecoil > 0
     || !game.world
     || (game.enemies || []).some(e => e.alert && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 380);
@@ -685,10 +687,11 @@ export function computeHeroAnim(game, p, t) {
   else if (drawingBow) leanGoal = -0.10;
   else if (state === "parry") leanGoal = -0.12;
   else if (state === "charge") leanGoal = -0.16 - rawProg * 0.1;
+  else if (state === "brace") leanGoal = 0.2;
   else if (state === "leap") leanGoal = -0.5 + prog * 0.35; // 蹬出去身子往后仰
   else if (state === "hurt") leanGoal = -0.26;
   const lean = go("lean", leanGoal, isSlash || state === "leap" ? 30 : 14);
-  const crouch = go("crouch", isSlash ? 2.6 : state === "dash" ? 4.0 : state === "parry" ? 2.2 : state === "charge" ? 2.5 + rawProg * 2 : sawBlend * 2.2, 18);
+  const crouch = go("crouch", isSlash ? 2.6 : state === "dash" ? 4.0 : state === "parry" ? 2.2 : state === "charge" ? 2.5 + rawProg * 2 : state === "brace" ? 4.2 : sawBlend * 2.2, 18);
 
   const relaxed = go("relaxed", st.ready > 0 ? 0 : 1, st.ready > 0 ? 11 : 4.2);
   const strideSway = Math.sin(st.phase) * (hold.runSway || 0.08) * runCarry;
@@ -728,7 +731,7 @@ export function computeHeroAnim(game, p, t) {
   if (isSlash) {
     const s = strikeContinuous(
       hold, prog, aim, st.swingDir, st.swingHeavy,
-      st.swingFromAngle, st.swingFromHand, st.swingStage, !!p.chainsawState?.outOfFuel
+      st.swingFromAngle, st.swingFromHand, st.swingStage, !!p.chainsawBlunt
     );
     targetAngle = s.angle;
     targetHand = s.hand;
@@ -744,6 +747,10 @@ export function computeHeroAnim(game, p, t) {
     targetAngle = -2.1 - rawProg * 0.32 + Math.sin(t * 46) * 0.02 * (1 + rawProg * 2);
     targetHand = [4 - rawProg * 3, -13 - rawProg * 3];
     followRate = 16;
+  } else if (state === "brace") { // 枪端平，顶在身前不动
+    targetAngle = aim;
+    targetHand = handAt(aim, hold.reach + 5, 3.5);
+    followRate = 26;
   } else if (state === "dash") {
     targetAngle = (hold.off === "own" ? 2.55 : hold.shoulderCarry ? -2.28 : 2.35) + prog * 0.24;
     targetHand = hold.shoulderCarry ? [4, -4] : [-5 + prog * 4, 1];
@@ -886,7 +893,7 @@ export function computeHeroAnim(game, p, t) {
     weaponScale: (1 - swapT * 0.22) * (sheathePose.socketScale || 1),
     hatTilt: Math.sin(t * 1.6) * 0.03 - lean * 0.35 + Math.sin(st.phase * 2) * 0.02 * run,
     hatLift: breath * 0.3 * (1 - run),
-    glow: Math.max(swapT, sawBlend * 0.6, sheathePose.clashSpark * 0.7, state === "parry" ? bell(prog) : state === "dash" ? 1 - prog * 0.4 : 0),
+    glow: Math.max(swapT, spiritGlow(p) * 1.6, sawBlend * 0.6, sheathePose.clashSpark * 0.7, state === "parry" ? bell(prog) : state === "dash" ? 1 - prog * 0.4 : 0),
     alpha: 1 - 0.12 * fallen,
     downRot: 1.28 * fallen,
   };

@@ -1,12 +1,13 @@
 // V0111 霜鲸锚基础：三段链锚「抡、甩、砸」，链条放得越长伤害越高；V0115 三条精通路线（重锤/渔网/摆荡）。
 import { anchorRouteStore } from "./anchor-routes.js";
+import { getAnchorState, findAnchorHookTarget, performAnchorHook, canSwingTo, visibleToHook, drawHook } from "./anchor-hook.js";
+import { isPressed } from "./right-click.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 import { METER, slantBar } from "../weapon-heat-tint.js";
 const TAU = Math.PI * 2;
 const ANCHOR_STEPS = ["抡", "甩", "砸"];
-
-export const ANCHOR_HOOK_RANGE = 460;
-export const ANCHOR_HOOK_COOLDOWN = 0.8;
+const TAP = 0.32; // 按得比这短算抛锚，再长就是要下锚
+export * from "./anchor-hook.js";
 export const ANCHOR_PLANT_DURATION = 5.0;
 export const ANCHOR_PLANT_HOLD = 0.45;
 export const ANCHOR_PLANT_COOLDOWN = 1.2;
@@ -19,243 +20,8 @@ export const ANCHOR_COUNTER_RADIUS = 185;
 export const ANCHOR_COUNTER_DAMAGE = 36;
 export const ANCHOR_COUNTER_BIND_DURATION = 2.2;
 export const ANCHOR_COUNTER_COOLDOWN = 0.45;
-export const ANCHOR_SWING_DURATION = 0.45;
-export const ANCHOR_SWING_ARC = 1.9;
 export const ANCHOR_SWING_HIT_RADIUS = 58;
 export const ANCHOR_SWING_DAMAGE = 26;
-export const ANCHOR_NET_MAX_TARGETS = 3;
-export const ANCHOR_NET_SPACING = 46;
-export function getAnchorState(p) {
-  if (!p.anchorState) p.anchorState = { stretch: 0, holdTime: 0, chainLen: 1, maxChain: 1, step: 0, last: null, slams: 0, hookCd: 0, hook: null, hookLast: null };
-  const s = p.anchorState;
-  if (s.hookCd == null) s.hookCd = 0;
-  if (s.hook === undefined) s.hook = null;
-  if (!Array.isArray(s.hookLog)) s.hookLog = [];
-  if (s.plant === undefined) s.plant = null;
-  if (s.plantCd == null) s.plantCd = 0;
-  if (!Array.isArray(s.plantLog)) s.plantLog = [];
-  if (s.rmbHold == null) s.rmbHold = 0;
-  if (s.rmbHoldConsumed == null) s.rmbHoldConsumed = false;
-  if (s.grazeChain === undefined) s.grazeChain = null;
-  if (s.counterCd == null) s.counterCd = 0;
-  if (!Array.isArray(s.counterLog)) s.counterLog = [];
-  if (s.counterCount == null) s.counterCount = 0;
-  if (s.swing === undefined) s.swing = null;
-  if (!Array.isArray(s.swingLog)) s.swingLog = [];
-  if (s.swingLast === undefined) s.swingLast = null;
-  return s;
-}
-function rayCircle(px, py, ux, uy, cx, cy, r) {
-  const fx = px - cx, fy = py - cy, b = 2 * (fx * ux + fy * uy), c = fx * fx + fy * fy - r * r;
-  const disc = b * b - 4 * c;
-  if (disc < 0) return null;
-  const sq = Math.sqrt(disc), t1 = (-b - sq) / 2, t2 = (-b + sq) / 2;
-  return t1 > 20 ? t1 : t2 > 20 ? t2 : null;
-}
-// Check each line of the net independently: the first victim can be in
-// front of cover while secondary targets are behind it.
-function visibleToHook(game, e, dx, dy, distance) {
-  const p = game.player, world = game.world;
-  const ux = dx / distance, uy = dy / distance;
-  for (const pl of game.pillars || []) {
-    const t = rayCircle(p.x, p.y, ux, uy, pl.x, pl.y, pl.r);
-    if (t != null && t < distance - e.r) return false;
-  }
-  if (world) {
-    for (let d = 8; d < distance - e.r; d += 8) {
-      const x = p.x + ux * d, y = p.y + uy * d;
-      if (world.solid?.(x, y) || closedGate(world, x, y, 1)) return false;
-    }
-  }
-  return true;
-}
-
-function closedGate(world, x, y, r) {
-  return world.map?.play?.isShortcutClosed?.(world, x, y, r) ||
-    (world.map?.id === "city" && world.wallBreaker?.isWallClosed?.(world, x, y, r));
-}
-
-function canSwingTo(game, x, y) {
-  const { world, player: p, arenaW, arenaH } = game;
-  const margin = Math.max(30, p.r);
-  if (x < margin || y < margin || x > arenaW - margin || y > arenaH - margin) return false;
-  if (world && (!world.map.walkable(x, y, p.r) || closedGate(world, x, y, p.r))) return false;
-  return !game.pillars?.some(pl => Math.hypot(x - pl.x, y - pl.y) < pl.r + p.r - 1e-6);
-}
-
-export function findAnchorHookTarget(game, opts = {}) {
-  const p = game.player;
-  if (!p) return null;
-  const aim = opts.aim ?? p.aimAngle ?? 0;
-  const ux = Math.cos(aim), uy = Math.sin(aim);
-  const range = opts.range ?? ANCHOR_HOOK_RANGE;
-  let enemyHit = null;
-  for (const e of game.enemies || []) {
-    if (!e || e.hp <= 0) continue;
-    const dx = e.x - p.x, dy = e.y - p.y, dist = Math.hypot(dx, dy);
-    if (dist < 1 || dist > range + e.r) continue;
-    const along = dx * ux + dy * uy;
-    if (along < 0) continue;
-    const perp = Math.abs(-dx * uy + dy * ux);
-    if (perp > e.r + 36 || !visibleToHook(game, e, dx, dy, dist)) continue;
-    if (!enemyHit || along < enemyHit.along) enemyHit = { type: "enemy", enemy: e, along, dist };
-  }
-  let pillarHit = null;
-  for (const pl of game.pillars || []) {
-    const t = rayCircle(p.x, p.y, ux, uy, pl.x, pl.y, pl.r);
-    if (t != null && t <= range && (!pillarHit || t < pillarHit.dist)) {
-      const stop = Math.max(20, t - p.r - 8);
-      pillarHit = { type: "pillar", dist: t, x: pl.x, y: pl.y, r: pl.r, targetX: p.x + ux * stop, targetY: p.y + uy * stop };
-    }
-  }
-  if (!pillarHit && game.world?.solid) {
-    for (let d = 26; d <= range; d += 14) {
-      const x = p.x + ux * d, y = p.y + uy * d;
-      if (game.world.solid(x, y)) {
-        const stop = Math.max(18, d - p.r - 10);
-        pillarHit = { type: "pillar", dist: d, x, y, r: 18, targetX: p.x + ux * stop, targetY: p.y + uy * stop };
-        break;
-      }
-    }
-  }
-  if (enemyHit && pillarHit) return enemyHit.along <= pillarHit.dist ? enemyHit : pillarHit;
-  return enemyHit || pillarHit || null;
-}
-export function performAnchorHook(game, opts = {}) {
-  ensureAnchorHooks(game);
-  const p = game?.player;
-  if (!p || game.mode !== "playing") return { ok: false, reason: "not_playing" };
-  const st = getAnchorState(p);
-  if (st.plant) {
-    const rec = { ok: false, reason: "planted", time: game.time };
-    st.hookLast = rec; game.lastAnchorHook = rec;
-    return rec;
-  }
-  if (st.swing) {
-    const rec = { ok: false, reason: "swinging", time: game.time };
-    st.hookLast = rec; game.lastAnchorHook = rec;
-    return rec;
-  }
-  if ((st.hookCd || 0) > 0) {
-    const rec = { ok: false, reason: "cooldown", cd: +st.hookCd.toFixed(3), time: game.time };
-    st.hookLast = rec; game.lastAnchorHook = rec;
-    return rec;
-  }
-  const target = findAnchorHookTarget(game, opts);
-  if (!target) {
-    st.hookCd = 0.25;
-    const rec = { ok: false, reason: "no_target", time: game.time };
-    st.hookLast = rec; game.lastAnchorHook = rec;
-    return rec;
-  }
-  const aim = opts.aim ?? p.aimAngle ?? 0;
-  const ux = Math.cos(aim), uy = Math.sin(aim);
-  const route = anchorRouteStore.getActiveId();
-  const rec = { ok: true, type: target.type, route, time: game.time, fromX: p.x, fromY: p.y };
-  if (target.type === "enemy" && route === "net") {
-    // V0115 渔网路线：右键短按改为撒网，钩住扇形内最多 3 名敌人拉成一排并冰缓
-    const victims = [];
-    for (const e of game.enemies || []) {
-      if (!e || e.hp <= 0) continue;
-      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
-      if (d < 1 || d > (opts.range ?? ANCHOR_HOOK_RANGE) + e.r) continue;
-      const along = dx * ux + dy * uy, perp = Math.abs(-dx * uy + dy * ux);
-      if (along < 0 || perp > e.r + 38 || !visibleToHook(game, e, dx, dy, d)) continue;
-      victims.push({ e, along, d });
-    }
-    victims.sort((a, b) => a.along - b.along);
-    const picks = victims.slice(0, ANCHOR_NET_MAX_TARGETS);
-    const px = -uy, py = ux;
-    const links = [];
-    const moved = [];
-    for (let i = 0; i < picks.length; i++) {
-      const e = picks[i].e;
-      const baseStop = e.r + p.r + 30;
-      const off = (i - (picks.length - 1) / 2) * ANCHOR_NET_SPACING;
-      let tx = p.x + ux * (baseStop + Math.abs(off) * 0.15) + px * off;
-      let ty = p.y + uy * (baseStop + Math.abs(off) * 0.15) + py * off;
-      if (game.arenaW) { tx = Math.max(36, Math.min(game.arenaW - 36, tx)); ty = Math.max(36, Math.min(game.arenaH - 36, ty)); }
-      if (e.isBoss || e.isLord || e.knockImmune) {
-        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1, pull = Math.min(Math.max(0, d - baseStop), 150);
-        if (pull > 0) { e.x -= dx / d * pull; e.y -= dy / d * pull; }
-      } else { e.x = tx; e.y = ty; }
-      if (!e.knockImmune) { e.vx = 0; e.vy = 0; }
-      e.stunTimer = Math.max(e.stunTimer || 0, 0.5);
-      e.chillTimer = Math.max(e.chillTimer || 0, 1.6);
-      moved.push({ id: e.id, x: e.x, y: e.y });
-      links.push({ fromX: p.x, fromY: p.y, toX: e.x, toY: e.y });
-      game.vfx?.addRing(e.x, e.y, e.r + 36, "#7dd3fc", 4, 0.26);
-    }
-    rec.hooked = picks.length; rec.chilled = picks.length; rec.victims = moved; rec.targetIds = picks.map(v => v.e.id);
-    st.hook = { type: "net", t: 0.34, max: 0.34, links };
-    game.audio?.playDash?.(true);
-    game.vfx?.addText?.(p.x, p.y - 48, `霜网 · 一网 ${picks.length} 条!`, "#7dd3fc", 19, -40, 0.85);
-  } else if (target.type === "enemy") {
-    const e = target.enemy;
-    const stop = e.r + p.r + 28;
-    let tx = p.x + ux * stop, ty = p.y + uy * stop;
-    if (game.arenaW) { tx = Math.max(36, Math.min(game.arenaW - 36, tx)); ty = Math.max(36, Math.min(game.arenaH - 36, ty)); }
-    if (e.isBoss || e.isLord || e.knockImmune) {
-      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
-      const pull = Math.min(d - stop, 170);
-      if (pull > 0) { e.x -= dx / d * pull; e.y -= dy / d * pull; }
-    } else { e.x = tx; e.y = ty; }
-    if (!e.knockImmune) { e.vx = 0; e.vy = 0; }
-    e.stunTimer = Math.max(e.stunTimer || 0, 0.45);
-    rec.targetId = e.id; rec.toX = e.x; rec.toY = e.y; rec.targetName = e.type;
-    st.hook = { type: "enemy", t: 0.26, max: 0.26, fromX: p.x, fromY: p.y, toX: e.x, toY: e.y, enemyId: e.id };
-    game.vfx?.addRing(e.x, e.y, e.r + 42, "#7dd3fc", 5, 0.3);
-    game.vfx?.spawnSparks?.(e.x, e.y, 12, "#bae6fd", aim, 0.9, 130, 320);
-    game.vfx?.addText?.(e.x, e.y - e.r - 18, "钩住! 拉住面前", "#7dd3fc", 18, -40, 0.8);
-    game.audio?.playDash?.(true);
-  } else if (route === "swing") {
-    // V0115 摆荡路线：钩柱改为绕柱弧线摆荡
-    const cx = target.x, cy = target.y;
-    const radius = Math.hypot(p.x - cx, p.y - cy);
-    if (radius > 24) {
-      const startAngle = Math.atan2(p.y - cy, p.x - cx);
-      const delta = ANCHOR_SWING_ARC * (opts.swingDir ?? 1);
-      st.swing = {
-        t: 0, dur: ANCHOR_SWING_DURATION, cx, cy, radius, startAngle, delta,
-        hitSet: new Set(), hits: 0, startX: p.x, startY: p.y, time: game.time, arcHitIds: [],
-      };
-      rec.swing = true; rec.cx = cx; rec.cy = cy; rec.radius = +radius.toFixed(1); rec.startAngle = +startAngle.toFixed(3); rec.delta = delta;
-      st.hook = null;
-      game.vfx?.addBeam?.(p.x, p.y, cx, cy, "#7dd3fc", 10, 0.25);
-      game.vfx?.addRing?.(cx, cy, radius * 0.9, "#bae6fd", 5, 0.32);
-      game.vfx?.addText?.(p.x, p.y - 46, "钩柱 · 摆荡!", "#7dd3fc", 19, -40, 0.85);
-      game.audio?.playDash?.(true);
-      st.hookCd = ANCHOR_HOOK_COOLDOWN;
-      st.hookLast = rec; game.lastAnchorHook = rec;
-      st.hookLog.push(rec); if (st.hookLog.length > 30) st.hookLog.shift();
-      return rec;
-    }
-  } else {
-    let tx = target.targetX, ty = target.targetY;
-    if (game.world?.map) {
-      const m = game.world.map;
-      if (!m.walkable(tx, ty, 16)) {
-        const s = m.street?.(tx, ty);
-        if (s) { tx = s[0]; ty = s[1]; }
-      }
-    }
-    if (game.arenaW) { tx = Math.max(24, Math.min(game.arenaW - 24, tx)); ty = Math.max(24, Math.min(game.arenaH - 24, ty)); }
-    const ox = p.x, oy = p.y;
-    p.x = tx; p.y = ty; p.vx = 0; p.vy = 0; p.safeX = tx; p.safeY = ty;
-    p.invuln = Math.max(p.invuln || 0, 0.12);
-    rec.toX = tx; rec.toY = ty; rec.pillarX = target.x; rec.pillarY = target.y;
-    st.hook = { type: "pillar", t: 0.24, max: 0.24, fromX: ox, fromY: oy, toX: tx, toY: ty };
-    game.vfx?.addBeam?.(ox, oy, target.x, target.y, "#7dd3fc", 10, 0.24);
-    game.vfx?.addRing(ox, oy, 64, "#7dd3fc", 4, 0.22);
-    game.vfx?.addRing(tx, ty, 84, "#e0f2fe", 5, 0.28);
-    game.vfx?.addText?.(tx, ty - 48, "锚钩牵引!", "#7dd3fc", 18, -40, 0.8);
-    game.audio?.playDash?.(true);
-  }
-  st.hookCd = ANCHOR_HOOK_COOLDOWN;
-  st.hookLast = rec; game.lastAnchorHook = rec;
-  st.hookLog.push(rec); if (st.hookLog.length > 30) st.hookLog.shift();
-  return rec;
-}
 
 function ensureAnchorHooks(game) {
   if (game.__ANCHOR_HOOKS__ || !game.events?.on) return;
@@ -344,20 +110,7 @@ function ensureAnchorHooks(game) {
       }
       ctx.restore();
     }
-    if (st.hook) {
-      const hk = st.hook, k = Math.max(0, hk.t / hk.max);
-      ctx.save();
-      ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.65)" : `rgba(125,211,252,${0.35 + k * 0.55})`;
-      ctx.lineWidth = isBloom ? 7 : 3.4;
-      if (hk.links?.length) {
-        for (const l of hk.links) { ctx.beginPath(); ctx.moveTo(l.fromX, l.fromY); ctx.lineTo(l.toX, l.toY); ctx.stroke(); ctx.fillStyle = "#e0f2fe"; ctx.beginPath(); ctx.arc(l.toX, l.toY, 6 + k * 4, 0, TAU); ctx.fill(); }
-      } else {
-        ctx.beginPath(); ctx.moveTo(hk.fromX, hk.fromY); ctx.lineTo(hk.toX, hk.toY); ctx.stroke();
-        ctx.fillStyle = "#e0f2fe";
-        ctx.beginPath(); ctx.arc(hk.toX, hk.toY, 7 + k * 5, 0, TAU); ctx.fill();
-      }
-      ctx.restore();
-    }
+    if (st.hook) drawHook(ctx, p, st.hook, isBloom, game.time);
     // 仅在蓄链拉伸出招时补一道冰晶延伸链光（日常持握由主角手部高精霜鲸锚唯一绘制，彻底消除重复简陋叠层）
     const stretch = st.stretch || 0;
     if (stretch > 0.15 && !st.plant) {
@@ -510,7 +263,7 @@ export const anchor = {
   color: "#7dd3fc",
   heavyColor: "#e0f2fe",
   tag: "链锚三段 · 钩拽下锚",
-  desc: "霜鲸骨链铸成的三段链锚：抡、甩、砸，链条放得越长伤害越高。右键短按钩柱/钩敌，长按下锚拖出五秒冰环，擦弹绷链横扫缠敌。精通三路线：重锤改「砸」、渔网改「钩拽」、摆荡改「钩柱」。",
+  desc: "霜鲸骨链铸成的三段链锚：抡、甩、砸，链条放得越长伤害越高。右键抛锚：轻的敌人拽到面前，重的和墙柱就把自己拽过去，抛得越远收得越慢；按住不放是下锚，拖出五秒冰环。擦弹绷链横扫缠敌。精通三路线：重锤改「砸」、渔网改「钩拽」、摆荡改「钩柱」。",
   comboLen: 3,
   baseDmg: 30,
   heavyDmg: 68,
@@ -529,9 +282,23 @@ export const anchor = {
   armorBonus: 0.16,
   style: "anchor",
 
-  onRightClick(game, opts = {}) {
-    if (!opts.short) return null;
-    return performAnchorHook(game, opts);
+  // 准星上有人就马上抛；只有墙柱或者什么都没有，等松手才抛，按住是下锚，免得想下锚时被拽到墙边
+  rightClick(game) {
+    ensureAnchorHooks(game);
+    const p = game.player, st = getAnchorState(p), lesson = game.world?.lesson, dummy = lesson?.punchingDummy;
+    if (p.frozen || p.guard?.broken > 0 || p.dashTimer > 0 || p.glide || st.swing) return false;
+    if (lesson?.active && !dummy) return true;
+    if (dummy) { st.hook = { type: "enemy", t: 0.3, max: 0.3, ends: [dummy] }; game.audio.playDash(true); lesson.countered(); return true; }
+    if (st.hookCd > 0 || st.plant) { game.audio.playParryWhiff(); performAnchorHook(game); return true; }
+    if (findAnchorHookTarget(game)?.type === "enemy") performAnchorHook(game);
+    else st.tap = true;
+    return true;
+  },
+  rightName: "抛锚",
+  status({ player: p }) {
+    const st = p.anchorState;
+    if (st?.plant) return { icon: "anchor", label: "下锚", frac: st.plant.t / st.plant.max, bright: true };
+    return st?.hookCd > 0 ? { icon: "anchor", label: "收锚", frac: 1 - st.hookCd / (st.hookMax || st.hookCd), bright: false } : null;
   },
 
   update(game, dt, realDt) {
@@ -612,14 +379,16 @@ export const anchor = {
       }
     }
     if (st.hook) { st.hook.t -= dt; if (st.hook.t <= 0) st.hook = null; }
-    // 长按右键下锚（短按右键仍由 mouseup 触发钩拽）
-    if (game.rmbDown && !st.plant) {
+    // 按住右键：锚一收回来就下锚
+    if (isPressed(game) && !st.plant) {
       st.rmbHold = (st.rmbHold || 0) + (realDt || dt);
-      if (!st.rmbHoldConsumed && st.rmbHold >= ANCHOR_PLANT_HOLD && (st.plantCd || 0) <= 0) {
+      if (!st.rmbHoldConsumed && st.rmbHold >= ANCHOR_PLANT_HOLD && (st.plantCd || 0) <= 0 && st.hookCd <= 0 && !p.glide && !game.world?.lesson?.active) {
         st.rmbHoldConsumed = true;
         performAnchorPlant(game);
       }
-    } else if (!game.rmbDown) {
+    } else if (!isPressed(game)) {
+      if (st.tap && st.rmbHold < TAP && !st.plant) performAnchorHook(game);
+      st.tap = false;
       st.rmbHold = 0;
       st.rmbHoldConsumed = false;
     }

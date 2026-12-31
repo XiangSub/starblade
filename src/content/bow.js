@@ -1,4 +1,5 @@
 // V0116 冰弦弓基础；V0117 插箭踢爆；V0118 四箭种；V0119 擦弹六矢；V0120 狙击/游射/陷阱三路线。
+import { hitGuard } from "../finisher.js";
 import { bowRouteStore } from "./bow-routes.js";
 import { heatedColor } from "../weapon-heat-tint.js";
 import { pressLeap, updateLeap, rewardPrecision, drawSpeed, spendDraw, leapStatus } from "./bow-leap.js";
@@ -258,9 +259,18 @@ function updateEmbedded(game, st) {
   }
 }
 
+// 箭也削韧性：平常算轻击，踩准满弦和擦弹反击算重击。一次放出去的几支箭扎中同一个人只算一次
+function shakeGuard(game, arrow, enemy) {
+  const shot = arrow.bowAttackId ?? `volley-${arrow.bowVolleyId}`;
+  if (enemy.shakenBy === shot) return;
+  enemy.shakenBy = shot;
+  hitGuard(game, enemy, arrow.bowPerfect ? "heavy" : "light");
+}
+
 export function bowOnArrowHit(game, arrow, enemy) {
   const p = game?.player;
   if (!p || !enemy) return null;
+  shakeGuard(game, arrow, enemy);
   const arrowType = arrow.bowType || "ice";
   if (arrowType === "counter") {
     arrow.bowHits = (arrow.bowHits || 0) + 1;

@@ -118,7 +118,7 @@
         <div class="skill-ic" id="ic-parry"></div>
         <div class="skill-cd" id="cd-parry"></div>
         <span class="skill-key">右键</span>
-        <span class="skill-name">弹反劈弹</span>
+        <span class="skill-name">兵器右键</span>
       </div>
       <div class="skill-slot" id="slot-dash">
         <div class="skill-ic" id="ic-dash"></div>
@@ -243,6 +243,7 @@
               </div>
               <p id="char-desc"></p>
               <p id="char-dodge"></p>
+              <p id="char-passive"></p>
             </div>
             <div class="picker-stage">
               <h3>选择角色</h3>
@@ -421,14 +422,14 @@
               <label class="audio-row"><span>播报</span><input type="range" id="set-vol-announce" min="0" max="100" step="1" value="85"><output id="set-vol-announce-val">85</output></label>
             </div>
             <label class="setting-check"><input type="checkbox" id="set-mono"> 单声道混音（左右耳相同，适合单耳耳机 / 助听设备）</label>
-            <div class="audio-a11y-note">关键预警默认在屏幕边缘用方向箭头与图标（危险三角 / 弹反菱形）提示，可调各轨音量。</div>
+            <div class="audio-a11y-note">关键预警默认在屏幕边缘用方向箭头与图标（危险三角 / 可打断的菱形）提示，可调各轨音量。</div>
           </div>
           <div class="settings-controls">
             <div class="armory-section-title">操作说明</div>
             <div class="controls-grid">
               <div class="ctrl"><kbd>W A S D</kbd><span>全向走位 / 掩体</span></div>
               <div class="ctrl"><kbd>左键</kbd><span>兵器连招重劈</span></div>
-              <div class="ctrl"><kbd>右键</kbd><span>弹反劈弹破防</span></div>
+              <div class="ctrl"><kbd>右键</kbd><span>兵器右键</span></div>
               <div class="ctrl"><kbd>空格</kbd><span>冲刺躲开，用一段体力</span></div>
               <div class="ctrl"><kbd>按住 Shift</kbd><span>加速跑，打架时用体力</span></div>
               <div class="ctrl"><kbd>Q / X 键</kbd><span>星核爆发 / 破防终结</span></div>
@@ -468,7 +469,7 @@
 
     <!-- 靶场提示条 -->
     <div id="sandbox-bar" class="sandbox-bar hidden">
-      <button id="btn-sb-parry" type="button">练弹反</button>
+      <button id="btn-sb-parry" type="button">练看破</button>
       <button id="btn-sb-guard" type="button">练终结</button>
       <button id="btn-sb-reset" type="button">重置场地</button>
       <button id="btn-sb-spawn" type="button">+ 刷一批怪</button>

@@ -464,7 +464,7 @@ export const hammer = {
   color: "#ff6b35",
   heavyColor: "#ffd166",
   tag: "两段重砸 · 三拍碎甲 · 铁砧落锤",
-  desc: "地心熔炉铸造的重型两段战锤：落地爆开熔岩冲击波，砸空有硬直；按节拍连砸三下直接碎甲；弹反震落敌械可拾取投掷；擦弹反击在身后唤出巨匠虚影，隔空落下熔金巨锤！",
+  desc: "地心熔炉铸造的重型两段战锤：落地爆开熔岩冲击波，砸空有硬直；按节拍连砸三下直接碎甲；看破震落敌械可拾取投掷；擦弹反击在身后唤出巨匠虚影，隔空落下熔金巨锤！",
   comboLen: HAMMER_CONFIG.comboLen,
   baseDmg: HAMMER_CONFIG.baseDmg,
   heavyDmg: HAMMER_CONFIG.heavyDmg,

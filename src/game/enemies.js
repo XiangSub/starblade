@@ -9,7 +9,7 @@ export const enemyMethods = {
   damageEnemy(e, dmg, isCrit, kbX, kbY, triggerChains = false, isBarrelKill = false, cause = null) {
     if (!e || e.hp <= 0) return;
     const p = this.player;
-    dmg = this.events.emit("before:hit", { enemy: e, damage: dmg }).damage;
+    dmg = this.events.emit("before:hit", { enemy: e, damage: dmg, cause }).damage;
     const bossStaggerMult = e.isBoss && e.staggerTimer > 0 ? 2.5 : 1;
     const thermalProc = p.synergies.has("thermal_shatter") && e.chillTimer > 0 && (triggerChains || e.burnTimer > 0);
     const finalDmg = traitDamage(this, e, Math.round(dmg * bossStaggerMult * (thermalProc ? 1.85 : 1)));

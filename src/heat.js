@@ -29,7 +29,7 @@ export const HEAT_NEW_CLAUSES = Object.freeze([
   { id: "boss_spiral_vortex", name: "双影旋涡", icon: "comet",     maxRank: 1, tier: "dynasty", bossMove: true,  color: "#c084fc", desc: "【首领变招】首领螺旋弹幕扩为 5 臂漩涡，双子首领扇射与狙击均追加追猎金弹。" },
   // 15 Combat / Arena / Economy Penalty Clauses
   { id: "bullet_haste",       name: "疾弹风暴", icon: "wave",      maxRank: 1, tier: "dynasty", bossMove: false, color: "#f97316", desc: "敌方所有弹幕初速度提升 +22%，压迫走位与擦弹节奏。" },
-  { id: "parry_tight",        name: "苛刻弹反", icon: "parry",     maxRank: 1, tier: "dynasty", bossMove: false, color: "#38f2ff", desc: "玩家弹反判定窗口缩短 25%，要求更精准的格挡时机。" },
+  { id: "parry_tight",        name: "苛刻看破", icon: "parry",     maxRank: 1, tier: "dynasty", bossMove: false, color: "#38f2ff", desc: "弹反窗口缩短 25%，别的兵器右键恢复慢 25%。" },
   { id: "dash_tax",           name: "滞重推进", icon: "sprint",    maxRank: 1, tier: "dynasty", bossMove: false, color: "#94a3b8", desc: "体力恢复时间延长 25%，频繁闪避更吃节奏。" },
   { id: "energy_drain",       name: "能量漏泄", icon: "lightning", maxRank: 1, tier: "dynasty", bossMove: false, color: "#a855f7", desc: "星核能量获取效率降低 25%，奥义积攒明显变慢。" },
   { id: "armor_plates",       name: "铸铁护甲", icon: "heavy",     maxRank: 1, tier: "dynasty", bossMove: false, color: "#cbd5e1", desc: "每波额外为 2 名普通敌军披挂厚重铁甲（需破甲/重击应对）。" },

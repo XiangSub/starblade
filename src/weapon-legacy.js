@@ -573,7 +573,7 @@ export class WeaponLegacyMode {
         <div class="lg-stat"><small>通关次数</small><b id="lg-st-clears">${e.clears}</b></div>
         <div class="lg-stat"><small>累计击杀</small><b id="lg-st-kills">${e.kills}</b></div>
         <div class="lg-stat"><small>斩杀头目</small><b id="lg-st-boss">${e.bossKills}</b></div>
-        <div class="lg-stat"><small>累计弹反</small><b id="lg-st-parry">${e.parries}</b></div>
+        <div class="lg-stat"><small>累计看破</small><b id="lg-st-parry">${e.parries}</b></div>
         <div class="lg-stat"><small>最高连击</small><b id="lg-st-combo">${e.bestCombo}</b></div>
         <div class="lg-stat"><small>最快通关</small><b id="lg-st-fast">${formatLegacySec(e.fastestClearSec)}</b></div>
       </div>

@@ -15,8 +15,8 @@ export const DAILY_WEAPON_RULES = Object.freeze([
     enemyHpMult: 1.0,
   },
   {
-    id: "parry_feast", name: "弹反盛宴", color: "#38f2ff", icon: "parry",
-    desc: "弹反判定窗口 +35%、弹反反击伤害 +60%，普通攻速 -12%。",
+    id: "parry_feast", name: "看破盛宴", color: "#38f2ff", icon: "parry",
+    desc: "弹反窗口与右键恢复 +35%、看破伤害 +60%，普通攻速 -12%。",
     applyPlayer(p) { p.parryWindowMult = +(p.parryWindowMult * 1.35).toFixed(4); p.parryDmgMult = +(p.parryDmgMult * 1.60).toFixed(4); p.atkSpeedMult = +(p.atkSpeedMult * 0.88).toFixed(4); },
     enemyHpMult: 1.0,
   },

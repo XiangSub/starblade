@@ -1,3 +1,4 @@
+import { updateSpirit } from "./spirit.js";
 import { stepGlides } from "../content/glide.js";
 import { onHeroLoss } from "../content/elite-traits.js";
 // V0096 玩家实体、移动输入、受击复活与连击风格（从 src/game.js 拆分）
@@ -129,6 +130,7 @@ export const playerMethods = {
     }
 
     updateStamina(this, dt);
+    updateSpirit(this, dt);
     if (p.shadowStep) updateStep(this, dt); // 切走双刀也照常计时
 
     // Execute buffered combat inputs (priority: Ult > Parry > Dash > Slash)

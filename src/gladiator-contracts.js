@@ -21,7 +21,7 @@ export const GLADIATOR_BOUTS = Object.freeze([
   {
     bout: 3, champion: "弹幕裁决者", enemyType: "shooter", layout: "quad_cover", scale: 1.18,
     color: "#38bdf8", icon: "parry", rewardShards: 26,
-    condText: "弹反至少 1 次",
+    condText: "看破至少 1 次",
     rules: { minParries: 1 },
   },
   {
@@ -33,7 +33,7 @@ export const GLADIATOR_BOUTS = Object.freeze([
   {
     bout: 5, champion: "影步刺客", enemyType: "assassin", layout: "boss_pillars", scale: 1.26,
     color: "#c084fc", icon: "clash", rewardShards: 36,
-    condText: "禁冲刺 · 弹反至少 2 次",
+    condText: "禁冲刺 · 看破至少 2 次",
     rules: { noDash: true, minParries: 2 },
   },
   {
@@ -57,13 +57,13 @@ export const GLADIATOR_BOUTS = Object.freeze([
   {
     bout: 9, champion: "锻炉督军", enemyType: "warden", layout: "boss_pillars", scale: 1.44,
     color: "#ff6b81", icon: "hammer", rewardShards: 64,
-    condText: "1 点生命 · 弹反至少 2 次",
+    condText: "1 点生命 · 看破至少 2 次",
     rules: { oneHp: true, minParries: 2 },
   },
   {
     bout: 10, champion: "地心剑豪", enemyType: "assassin", layout: "furnace", scale: 1.52,
     color: "#ffd166", icon: "chainsaw", rewardShards: 90,
-    condText: "1 血 · 禁冲刺/奥义 · 22 秒 · 2 次弹反",
+    condText: "1 血 · 禁冲刺/奥义 · 22 秒 · 2 次看破",
     rules: { oneHp: true, noDash: true, noUlt: true, timeLimit: 22, minParries: 2 },
   },
 ]);
@@ -96,7 +96,7 @@ export function evaluateBoutCompletion(state, spec) {
     return { ok: false, reason: "违反无伤合约（本场已受击）" };
   }
   if (r.minParries && state.boutParries < r.minParries) {
-    return { ok: false, reason: `弹反次数不足（${state.boutParries}/${r.minParries}）` };
+    return { ok: false, reason: `看破次数不足（${state.boutParries}/${r.minParries}）` };
   }
   if (r.minCombo && state.boutMaxCombo < r.minCombo) {
     return { ok: false, reason: `连击数未达标（${state.boutMaxCombo}/${r.minCombo}）` };
@@ -522,7 +522,7 @@ export class GladiatorContractsMode {
     if (r.noUlt) chips.push(`<span class="gl-h-chip warn">禁奥义</span>`);
     if (r.minParries) {
       const done = st.boutParries >= r.minParries;
-      chips.push(`<span class="gl-h-chip${done ? " ok" : ""}">弹反 ${st.boutParries}/${r.minParries}</span>`);
+      chips.push(`<span class="gl-h-chip${done ? " ok" : ""}">看破 ${st.boutParries}/${r.minParries}</span>`);
     }
     if (r.minCombo) {
       const done = st.boutMaxCombo >= r.minCombo;

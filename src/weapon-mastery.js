@@ -20,13 +20,13 @@ export const WEAPON_VARIANTS = {
   daggers: [
     { lv: 2, id: "chain_pin",    name: "疾影连钉", desc: "影步瞬杀击杀目标后立刻向附近新敌甩出追击影钉。" },
     { lv: 4, id: "dash_clone",   name: "分身影刃", desc: "冲刺起点释放一枚爆裂影刃环切割周围敌人。" },
-    { lv: 6, id: "parry_knives", name: "弹反双星", desc: "弹反成功时额外发射 2 枚自动追踪紫色飞刃。" },
+    { lv: 6, id: "parry_knives", name: "看破双星", desc: "看破成功时额外发射 2 枚自动追踪紫色飞刃。" },
     { lv: 8, id: "frost_blink",  name: "霜影背刺", desc: "影步瞬杀落地对 13 米内敌群施加冰缓冲击环。" },
     { lv: 10, id: "shadow_fan",  name: "幻影绝杀", desc: "每累计 8 次命中自动释放全周 360° 交叉影阵。" },
   ],
   scythe: [
     { lv: 2, id: "vortex_pull",  name: "磁吸旋风", desc: "第 3 击旋风触发范围聚怪，将周围 21 米敌军拉向中心。" },
-    { lv: 4, id: "parry_soul",   name: "续魂弹反", desc: "成功弹反直接叠 +1 层吸魂并刷新 8 秒持续时间。" },
+    { lv: 4, id: "parry_soul",   name: "续魂看破", desc: "成功看破直接叠 +1 层吸魂并刷新 8 秒持续时间。" },
     { lv: 6, id: "soul_clear",   name: "魂爆清弹", desc: "满 3 层吸魂状态下旋风可震碎身周 15 米敌方弹幕。" },
     { lv: 8, id: "reap_nova",    name: "收割余震", desc: "重镰击杀敌人时原地爆发小型猩红灵魂冲击波。" },
     { lv: 10, id: "abyss_wake",  name: "裂渊镰域", desc: "满层吸魂冲刺时在路径引爆灼热裂渊星环。" },
@@ -34,19 +34,19 @@ export const WEAPON_VARIANTS = {
   lance: [
     { lv: 2, id: "kick_recall",  name: "闪电回矛", desc: "空手飞踢命中敌军时立刻将插墙星矛的召回倒计时缩短 0.5 秒。" },
     { lv: 4, id: "wall_emp",     name: "磁爆落点", desc: "投掷星矛钉入墙壁瞬间触发 15 米高压电磁震荡环。" },
-    { lv: 6, id: "parry_rail",   name: "弹反轨道炮", desc: "弹反成功时自动向最近敌人轰出一道穿透细轨激光。" },
+    { lv: 6, id: "parry_rail",   name: "看破轨道炮", desc: "看破成功时自动向最近敌人轰出一道穿透细轨激光。" },
     { lv: 8, id: "catch_shock",  name: "回程震击", desc: "捡回或召回星矛归手瞬间释放电弧震飞贴身敌人。" },
     { lv: 10, id: "twin_rails",  name: "双轨共振", desc: "第 3 击重刺额外向左右 ±14° 射出两道辅轨电磁光束。" },
   ],
   chakram: [
-    { lv: 2, id: "parry_ring",   name: "弹反增环", desc: "成功弹反同样获得 +1 枚同场相位光环（上限仍为 3）。" },
+    { lv: 2, id: "parry_ring",   name: "看破增环", desc: "成功看破同样获得 +1 枚同场相位光环（上限仍为 3）。" },
     { lv: 4, id: "catch_dash",   name: "接环瞬冲", desc: "亲手接住返回的光环时立刻恢复 1 段体力。" },
     { lv: 6, id: "mirror_throw", name: "双环交叉", desc: "接环增幅状态掷环时额外射出一枚反角度副环。" },
     { lv: 8, id: "wall_shards",  name: "相位折射", desc: "回旋刃撞墙折返时向外散射 2 枚追踪青绿星片。" },
     { lv: 10, id: "tether_beam", name: "风暴电弧", desc: "场上同时存在 3 枚光环时周期电击连线附近的敌人。" },
   ],
   gauntlets: [
-    { lv: 2, id: "parry_ki",     name: "弹反聚劲", desc: "成功弹反直接获得 +3 格拳劲！" },
+    { lv: 2, id: "parry_ki",     name: "看破聚劲", desc: "成功看破直接获得 +3 格拳劲！" },
     { lv: 4, id: "aftershock",   name: "碎地余波", desc: "第 3 击重轰后释放一圈震散近身弹幕的烈焰气浪。" },
     { lv: 6, id: "wall_det",     name: "贯墙爆破", desc: "爆气冲击波消散或撞墙时引爆 18 米烈日范围震爆。" },
     { lv: 8, id: "dash_tackle",  name: "冲锋铁山靠", desc: "冲刺擦过或撞击近身敌军时额外 +2 格拳劲。" },
@@ -54,28 +54,28 @@ export const WEAPON_VARIANTS = {
   ],
   anchor: [
     { lv: 2, id: "ice_drag",     name: "寒链拖拽", desc: "投锚命中目标后收链附带寒霜减速冲击波。" },
-    { lv: 4, id: "parry_slam",   name: "弹反沉砸", desc: "弹反成功瞬间下一次重锚砸击范围扩大 25%。" },
+    { lv: 4, id: "parry_slam",   name: "看破沉砸", desc: "看破成功瞬间下一次重锚砸击范围扩大 25%。" },
     { lv: 6, id: "anchor_quake", name: "冰海震潮", desc: "第 3 击重砸落地掀起环状寒潮推开贴身弹幕。" },
     { lv: 8, id: "chain_pull",   name: "回链聚敌", desc: "召回霜鲸锚路径上的小怪向锚点微幅聚拢。" },
     { lv: 10, id: "whale_wake",  name: "深海鲸啸", desc: "蓄满重锚击杀敌军触发冰晶碎裂二次震爆。" },
   ],
   bow: [
     { lv: 2, id: "frost_nock",   name: "速弦凝霜", desc: "满蓄力拉弓耗时缩短，箭矢附带冰霜轨迹。" },
-    { lv: 4, id: "parry_volley", name: "弹反冰齐射", desc: "成功弹反立刻朝目标散射三支寒冰追箭。" },
+    { lv: 4, id: "parry_volley", name: "看破冰齐射", desc: "成功看破立刻朝目标散射三支寒冰追箭。" },
     { lv: 6, id: "pierce_chill", name: "贯霜穿矢", desc: "满蓄重箭穿透首名敌人后维持满额伤害。" },
     { lv: 8, id: "backstep_ice", name: "后跳霜阵", desc: "冲刺拉开身位时在原地留下短暂冰霜减速区。" },
     { lv: 10, id: "aurora_shot", name: "极光箭雨", desc: "满蓄暴击命中时引发小范围极光晶矢落雨。" },
   ],
   hammer: [
     { lv: 2, id: "beat_spark",   name: "合拍溅火", desc: "踩中锻打节拍挥锤时迸发环形熔铁火花。" },
-    { lv: 4, id: "parry_anvil",  name: "弹反铁砧", desc: "成功弹反直接叠满锻锤蓄势与破韧加成。" },
+    { lv: 4, id: "parry_anvil",  name: "看破铁砧", desc: "成功看破直接叠满锻锤蓄势与破韧加成。" },
     { lv: 6, id: "molten_crack", name: "裂地熔缝", desc: "第 3 击重砸沿地面留下一道短暂炽热余烬带。" },
     { lv: 8, id: "heavy_guard",  name: "重锻霸体", desc: "重砸后摇段获得短暂抗打断与小幅减伤。" },
     { lv: 10, id: "forge_nova",  name: "地心轰鸣", desc: "破韧击杀敌军时引爆 16 米熔心震荡波。" },
   ],
   chainsaw: [
     { lv: 2, id: "rev_boost",    name: "瞬转拉锯", desc: "起手连锯更快进入高转数红热切割状态。" },
-    { lv: 4, id: "parry_vent",   name: "弹反泄压", desc: "成功弹反立刻排散过热积蓄并延续高转数。" },
+    { lv: 4, id: "parry_vent",   name: "看破泄压", desc: "成功看破立刻排散过热积蓄并延续高转数。" },
     { lv: 6, id: "oil_spray",    name: "炽油飞溅", desc: "高转锯切命中时向外泼洒灼热火花削弱护盾。" },
     { lv: 8, id: "slide_rip",    name: "滑铲撕裂", desc: "冲刺滑铲贴近目标后首段锯切必触发暴击。" },
     { lv: 10, id: "overrev_saw", name: "狂啸超转", desc: "满转锯切击杀敌人延长超频锯刃并清碎近弹。" },
@@ -155,7 +155,7 @@ export class WeaponMasterySystem {
       const unlocked = (WEAPON_VARIANTS[weaponId] || []).filter(v => v.lv > prevLv && v.lv <= nextLv);
       const vDesc = unlocked.length
         ? `解锁招式变体：${unlocked.map(u => `「${u.name}」`).join("、")}`
-        : `继续击杀与弹反以解锁 ${Math.min(10, nextLv + (nextLv % 2 === 0 ? 2 : 1))} 级招式变体`;
+        : `继续击杀与看破以解锁 ${Math.min(10, nextLv + (nextLv % 2 === 0 ? 2 : 1))} 级招式变体`;
       this.game.audio?.playSynergy?.();
       this.game.ui?.showToast?.(`${w?.name || weaponId} 熟练度升至 ${nextLv} 级!`, vDesc, w?.color || "#38f2ff", "quiet");
       if (this.game.player) {
@@ -283,7 +283,7 @@ export class WeaponMasterySystem {
             <span style="width:18px;height:18px;display:inline-flex">${iconSvg("blade")}</span>
             <span>十大兵器熟练度 · 1–10 级（每两级解锁专属招式变体）</span>
           </div>
-          <span style="font-size:11.5px;color:#94a3b8">击杀 +10 经验 · 弹反 +25 经验</span>
+          <span style="font-size:11.5px;color:#94a3b8">击杀 +10 经验 · 看破 +25 经验</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">
           ${WEAPONS.map(w => {
@@ -302,7 +302,7 @@ export class WeaponMasterySystem {
                 <div style="height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:6px">
                   <div style="width:${pct}%;height:100%;background:${w.color}"></div>
                 </div>
-                <div style="font-size:10.5px;color:#94a3b8;margin-bottom:7px">击杀 ${entry.kills} · 弹反 ${entry.parries} · 经验 ${entry.xp}/${nextCeil}</div>
+                <div style="font-size:10.5px;color:#94a3b8;margin-bottom:7px">击杀 ${entry.kills} · 看破 ${entry.parries} · 经验 ${entry.xp}/${nextCeil}</div>
                 <div style="display:flex;flex-direction:column;gap:4px">
                   ${vars.map(v => {
                     const on = lv >= v.lv;

@@ -29,7 +29,7 @@ export const SYNERGIES = [
     req: ["parryNova", "chrono"],
     icon: "clash",
     color: "#f5c451",
-    desc: "每次弹反齐射 5 道追踪金光，并立刻回满体力与触发子弹时间！",
+    desc: "每次看破齐射 5 道追踪金光，并立刻回满体力与触发子弹时间！",
   },
   {
     id: "comet_reaper",

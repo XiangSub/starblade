@@ -747,6 +747,14 @@ export class SoundEngine {
     this.zzfx(0.7 + level * 0.25, 0.05, 90 - level * 14, 0.01, 0.06, 0.28 + level * 0.1, 4, 2.2, -2, 0, 0, 0, 0, 1.2);
   }
 
+  // 链锯轰油门：低吼着往上拉
+  playRev() {
+    if (!this.ctx || this.muted) return;
+    this._tone(78, 210, 0.3, "sawtooth", 0.2);
+    this._tone(156, 330, 0.22, "square", 0.07);
+    this._subThump(110, 40, 0.2, 0.42);
+  }
+
   playGuardReady() { if (this.ctx && !this.muted) this._tone(1320, 1760, 0.14, "sine", 0.07); }
 
   playParryWhiff() {

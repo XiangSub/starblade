@@ -68,53 +68,42 @@ app.whenReady().then(async () => {
       const tut = window.__STARBLADE_TUTORIAL__;
       const out = {};
 
-      // === V0061: 5-Step Interactive Combat Tutorial ===
+      // === V0061: 工坊里的新手引导。十把兵器用真按键打通的在 check-tutorial.mjs，这里只看五步接得上 ===
       localStorage.removeItem("starblade_tutorial_v1");
       tut.done = false;
       const beforeShards = g.meta.data.shards;
       const titleBtnExists = !!document.getElementById("btn-tutorial");
+      const next = () => { for (let i = 0; i < 60; i++) g._stepPlaying(0.016); }; // 做到以后停一下才换下一招
       tut.start();
       out.v0061_started = tut.active && tut.stepIdx === 0 && titleBtnExists;
 
-      // Step 1: Move through both waypoints
-      for (let i = 0; i < 2; i++) {
-        const wp = tut.waypoints[i];
-        g.player.x = wp.x; g.player.y = wp.y;
-        g._stepPlaying(0.016);
-      }
+      g.player.x = tut.ring.x; g.player.y = tut.ring.y;
+      next();
       out.v0061_step1_move = tut.stepIdx === 1;
 
-      // Step 2: Slash and kill 2 training targets
-      for (const e of g.enemies.slice()) {
-        g.damageEnemy(e, 999, true, 0, 0, false);
-      }
-      g._stepPlaying(0.016);
+      g.damageEnemy(g.enemies[0], 999, true, 0, 0, false);
+      next();
       out.v0061_step2_slash = tut.stepIdx === 2;
 
-      // Step 3: Parry 2 golden orbs
-      for (let k = 0; k < 2; k++) {
-        g.spawnBullet(g.player.x + 30, g.player.y, Math.PI, 200, 8, "#f5c451", 10, false, true);
-        g.player.parryCd = 0;
-        g._tryParry();
-        g._stepPlaying(0.016);
-      }
+      const foe = g.enemies[0];
+      Object.assign(foe, { state: "windup", stateTimer: 1 });
+      g.player.x = foe.x - 80; g.player.y = foe.y;
+      g._tryParry();
+      next();
       out.v0061_step3_parry = tut.stepIdx === 3;
 
-      // Step 4: Graze bullet-time dash
       g.spawnBullet(g.player.x + 28, g.player.y, Math.PI, 200, 8, "#c084fc", 9, false, false);
       g.player.dashes = g.player.maxDashes;
-      g.player.dashCd = 0;
       g._tryDash();
-      for (let i = 0; i < 6; i++) g._stepPlaying(0.016);
+      next();
       out.v0061_step4_graze = tut.stepIdx === 4;
 
-      // Step 5: Break guard on training elite and trigger X Finisher!
       const { hitGuard, tryFinisher } = await import("./src/finisher.js");
       const elite = g.enemies[0];
       g.player.x = elite.x - 45; g.player.y = elite.y;
       hitGuard(g, elite, "parry");
       const finOk = tryFinisher(g);
-      g._stepPlaying(0.016);
+      next();
       out.v0061_step5_finisher = finOk && tut.completed && tut.done && g.meta.data.shards === beforeShards + 50;
 
       // Test Skip button works cleanly too

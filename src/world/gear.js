@@ -29,9 +29,9 @@ export const GEAR_CATALOG = {
   ],
   bracer: [
     { id: "brac_cloth",  name: "麻布缠手", cost: 0,   color: "#86a8cc", swatch: "#c2b08d", trim: "#d6c6a5", trait: "轻便护腕缠带（基础平衡）" },
-    { id: "brac_iron",   name: "重钢反震护手", cost: 70,  color: "#4a5568", swatch: "#7c8ba1", trim: "#ffd166", trait: "弹反窗口 +15%", parryMult: 1.15 },
+    { id: "brac_iron",   name: "重钢反震护手", cost: 70,  color: "#4a5568", swatch: "#7c8ba1", trim: "#ffd166", trait: "弹反窗口与右键恢复 +15%", parryMult: 1.15 },
     { id: "brac_plasma", name: "超频磁感护手", cost: 90,  color: "#1d5b7a", swatch: "#2991b8", trim: "#5ef2c2", trait: "攻击速度 +7%", atkSpdMult: 1.07 },
-    { id: "brac_gold",   name: "星芒金甲护手", cost: 115, color: "#d4a644", swatch: "#e5b84b", trim: "#fff1c2", trait: "弹反额外回复 +10 能量", parryEnergy: 10 },
+    { id: "brac_gold",   name: "星芒金甲护手", cost: 115, color: "#d4a644", swatch: "#e5b84b", trim: "#fff1c2", trait: "看破额外回复 +10 能量", parryEnergy: 10 },
   ],
 };
 

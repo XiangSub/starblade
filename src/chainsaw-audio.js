@@ -289,13 +289,14 @@ export class ChainsawAudioMode {
         return;
       }
       const st = p.chainsawState;
-      const fuelRatio = st ? (st.fuel / Math.max(1, st.maxFuel || 100)) : ((p.chainsawFuel ?? 100) / 100);
-      const sawing = !!(st?.sawing || st?.holding);
+      const rev = p.sawRev, fuelRatio = rev?.stall > 0 ? 0 : st ? (st.fuel / Math.max(1, st.maxFuel || 100)) : ((p.chainsawFuel ?? 100) / 100);
+      const sawing = !!(st?.sawing || st?.holding || rev?.on);
+      const heatMult = Math.max(st?.heatMult || 1, 1 + (rev?.heat || 0) * 1.4); // 越热转得越尖
       const wallSliding = !!st?.wallSliding;
       if (!this.engine.running && (sawing || wallSliding || fuelRatio > 0)) {
-        this.engine.start(fuelRatio, { sawing, wallSliding, heatMult: st?.heatMult || 1 });
+        this.engine.start(fuelRatio, { sawing, wallSliding, heatMult });
       } else {
-        this.engine.updateEngine(fuelRatio, { sawing, wallSliding, heatMult: st?.heatMult || 1 });
+        this.engine.updateEngine(fuelRatio, { sawing, wallSliding, heatMult });
       }
     });
     g.events.on("chainsaw:wall_slide", ev => {

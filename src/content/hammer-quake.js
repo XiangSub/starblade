@@ -3,7 +3,7 @@
 import { throwHeldEnemyWeapon } from "./hammer-anvil.js";
 import { getActiveHammerRoute, performHammerThrow } from "./hammer-mastery.js";
 import { hitGuard } from "../finisher.js";
-import { isPressed, isStriking, clearBullets, inCircle } from "./right-click.js";
+import { isPressed, isStriking, clearBullets, inCircle, freshCooldown, startCooldown, stepCooldown, cooldownStatus, cooldownLeft as leftOf } from "./right-click.js";
 
 export const QUAKE = Object.freeze({
   cooldown: 6, combo: 1.5, // 打完一套左键，冷却少这么多秒
@@ -18,9 +18,9 @@ export const QUAKE = Object.freeze({
 });
 const TAP = 0.22, HOT = "#ff6b35", GOLD = "#ffd166", FULL = QUAKE.levels.at(-1).at;
 
-const fresh = () => ({ charging: false, t: 0, level: 0, drop: 0, readyAt: -Infinity, recover: 0, flash: 0, told: true });
+const fresh = () => ({ ...freshCooldown(), charging: false, t: 0, level: 0, drop: 0, recover: 0 });
 export const quakeState = p => (p.quake ||= fresh());
-export const cooldownLeft = game => Math.max(0, quakeState(game.player).readyAt - game.time);
+export const cooldownLeft = game => leftOf(game, quakeState(game.player));
 
 // 按下右键。手里有捡来的敌械就先扔出去。返回 true 表示这次按键用掉了
 export function pressQuake(game, st) {
@@ -37,8 +37,7 @@ export function pressQuake(game, st) {
 export function updateQuake(game, dt, st) {
   const p = game.player, s = quakeState(p);
   s.recover = Math.max(0, s.recover - dt);
-  s.flash = Math.max(0, s.flash - dt);
-  if (!s.told && cooldownLeft(game) <= 0) { s.told = true; s.flash = 0.35; game.audio.playGuardReady(); }
+  stepCooldown(game, s, dt);
   if (s.drop > 0 && (s.drop -= dt) <= 0) { s.drop = 0; slam(game, st, QUAKE.levels[s.level], s.level, game.world?.lesson?.punchingDummy); }
   if (!s.charging) return;
   if (p.frozen || game.world?.down > 0) { s.charging = false; return; }
@@ -78,7 +77,8 @@ function slam(game, st, power, level, dummy) {
   game.hitstop = Math.max(game.hitstop, 0.035 + level * 0.025);
   game.audio.playQuake(level);
   if (dummy) { game.world.lesson.countered(); return; }
-  s.readyAt = game.time + QUAKE.cooldown; s.told = false;
+  startCooldown(game, s, QUAKE.cooldown);
+  if (level === 2) game.events.emit("precise", { player: p });
   const shaken = clearBullets(game, inCircle(x, y, radius));
   for (const br of game.barrels.slice()) if (br.hp > 0 && Math.hypot(br.x - x, br.y - y) <= radius + br.r) game.hitBarrel(br, 24);
   const reached = game.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= radius + e.r), caught = reached.filter(isStriking);
@@ -102,6 +102,5 @@ export function quakeStatus(game) {
   const s = game.player.quake;
   if (!s) return null;
   if (s.charging) return { icon: "hammer", label: `震地 ${s.level + 1}`, frac: s.t / FULL, bright: s.level === 2 };
-  const left = cooldownLeft(game);
-  return left > 0 || s.flash > 0 ? { icon: "hammer", label: "震地", frac: 1 - left / QUAKE.cooldown, bright: s.flash > 0 } : null;
+  return cooldownStatus(game, s, "hammer", "震地");
 }

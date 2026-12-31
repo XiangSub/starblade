@@ -36,7 +36,7 @@ try {
           if (weaponId === "bow") p.invuln = Math.min(p.invuln, 0.35); if (hold && !g.lmbDown) { g.lmbDown = g.mouseDown = true; g.weapon.onPrimaryDown?.(g); } else if (!hold && g.lmbDown) { g.lmbDown = g.mouseDown = false; g.weapon.onPrimaryUp?.(g); } }
         else { g.mouseDown = f % 90 < 60; g.buffers.slash = 0.1; }
         if (f === 300 && weaponId === "hammer") { for (const e of foes) e.dummy = [HOME[0] + 2000, HOME[1]]; }
-        if (f === 420) { const prey = createEnemy("rusher", p.x + 60, p.y, 1, {}); prey.hp = 1; g.enemies.push(prey); g.damageEnemy(prey, 50, false, 0, 0); }
+        if (f === 180 || f === 300 || f === 420) { /* 多杀几个，击杀类的招式才看得出差别 */ const prey = createEnemy("rusher", p.x + 60, p.y, 1, {}); prey.hp = 1; g.enemies.push(prey); g.damageEnemy(prey, 50, false, 0, 0); }
         for (const e of foes) { seen.push += Math.hypot(e.x - e.dummy[0], e.y - e.dummy[1]); [e.x, e.y] = e.dummy; Object.assign(e, { state: "idle", stateTimer: 9, vx: 0, vy: 0, alert: true }); }
         const bullets = new Set(g.bullets.filter(b => !b.friendly)); g._stepPlaying(1 / 60); g.hitstop = 0; p.x = HOME[0]; p.y = HOME[1];
         for (const b of g.bullets) if (b.friendly) { if (!flying.has(b)) seen.bolts++; if (b.bowPerfect) seen.perfect++; } for (const b of bullets) if (b.life <= 0) seen.cleared++;
@@ -45,7 +45,7 @@ try {
       for (const stop of off) stop?.(); g.lmbDown = g.mouseDown = false;
       return [Math.round(seen.damage), Math.round(seen.energy), seen.bolts, seen.chill, seen.stun, Math.round(seen.push), seen.cleared, Math.round(seen.heal), seen.dash, seen.swings, seen.perfect, seen.invuln, Math.round(seen.fuel), +(p.speedMult || 1).toFixed(3), +(p.critChance || 0).toFixed(3), seen.fast, seen.swings ? Math.round(seen.reach / seen.swings) : 0];
     };
-    const NAMES = ["总伤害", "能量", "弹道", "减速", "晕眩", "击退", "清弹", "回血", "冲刺", "出手", "完美箭", "无敌", "油量", "移速", "暴击", "加速", "平均范围"], SLACK = [0.02, 0.05, 0, 3, 3, 0.06, 0, 1, 0, 0, 0, 3, 0.02, 0, 0, 3, 0.02], out = { base: {}, missing: WEAPONS.filter(o => (WEAPON_TREES[o.id] || []).length !== 6).map(o => o.name), rows: [] };
+    const NAMES = ["总伤害", "能量", "弹道", "减速", "晕眩", "击退", "清弹", "回血", "冲刺", "出手", "完美箭", "无敌", "油量", "移速", "暴击", "加速", "平均范围"], SLACK = [0.01 /* 四次对照之间只差万分之二 */, 0.05, 0, 3, 3, 0.06, 0, 1, 0, 0, 0, 3, 0.02, 0, 0, 3, 0.02], out = { base: {}, missing: WEAPONS.filter(o => (WEAPON_TREES[o.id] || []).length !== 6).map(o => o.name), rows: [] };
     for (const { id, name } of WEAPONS) {
       if (only && !only.includes(id)) continue;
       perform(id, []); /* 第一遍总和后面的不一样，先热身 */ const plain = Array.from({ length: 4 }, () => perform(id, [])), low = NAMES.map((_, i) => Math.min(...plain.map(r => r[i]))), high = NAMES.map((_, i) => Math.max(...plain.map(r => r[i]))); out.base[name] = plain;

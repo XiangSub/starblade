@@ -67,6 +67,8 @@ try {
   // 2) 三条路线各自修改一项操作 + 三条五步教学
   const result = await page.evaluate(async () => {
     const g = window.__STARBLADE__;
+    const { performAnchorHook } = await import("/src/content/anchor.js");
+    const throwAnchor = () => { performAnchorHook(g); if (!g.player.anchorState.swing) for (let i = 0; i < 13; i++) { g.hitstop = 0; g._stepPlaying(1 / 60); } };
     const dojo = window.__STARBLADE_DOJO__;
     const mod = await import("/src/content/anchor.js");
     const adef = mod.anchor;
@@ -123,7 +125,7 @@ try {
       g.enemies = [e1, e2, e3, far];
       p.anchorState.hookCd = 0;
       p.aimAngle = 0;
-      g.weapon.onRightClick(g, { short: true });
+      throwAnchor();
       const rec = g.lastAnchorHook ? { ...g.lastAnchorHook } : null;
       const ids = [e1, e2, e3];
       out.routes.net = {
@@ -140,7 +142,7 @@ try {
       const p = startAnchor("hammer");
       const e1 = mk(p.x + 130, p.y), e2 = mk(p.x + 150, p.y + 34); g.enemies = [e1, e2];
       p.anchorState.hookCd = 0; p.aimAngle = 0;
-      g.weapon.onRightClick(g, { short: true });
+      throwAnchor();
       out.routes.hammerHook = { route: g.lastAnchorHook?.route, hooked: g.lastAnchorHook?.hooked ?? null, e1Dist: +Math.hypot(e1.x - p.x, e1.y - p.y).toFixed(1), e2Dist: +Math.hypot(e2.x - p.x, e2.y - p.y).toFixed(1) };
     }
     // 2.5 摆荡：钩柱绕柱弧线摆荡，途中无敌并撞伤弧线上的敌人
@@ -152,7 +154,7 @@ try {
       const enemy = mk(px + Math.cos(ang) * orbitR, py + Math.sin(ang) * orbitR);
       g.enemies = [enemy];
       p.anchorState.hookCd = 0; p.aimAngle = 0;
-      g.weapon.onRightClick(g, { short: true });
+      throwAnchor();
       const hookRec = g.lastAnchorHook ? { ...g.lastAnchorHook } : null;
       const startX = p.x, startY = p.y;
       await sleep(140);
@@ -177,7 +179,7 @@ try {
       const px = p.x + 230, py = p.y, r = 30;
       g.pillars = [{ x: px, y: py, r, hitFlash: 0 }];
       p.anchorState.hookCd = 0; p.aimAngle = 0;
-      g.weapon.onRightClick(g, { short: true });
+      throwAnchor();
       out.routes.straightHook = { type: g.lastAnchorHook?.type, swing: !!g.lastAnchorHook?.swing, distToPillar: +Math.hypot(p.x - px, p.y - py).toFixed(1), moved: +Math.hypot(p.x - (px - 230), p.y - py).toFixed(1) };
     }
 
@@ -202,7 +204,7 @@ try {
       const p = g.player;
       await aimRight();
       p.anchorState.hookCd = 0; p.anchorState.plantCd = 0;
-      g.weapon.onRightClick(g, { short: true, aim: 0 });
+      performAnchorHook(g, { aim: 0 });
       await sleep(55);
     };
     const finish = async routeId => {

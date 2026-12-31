@@ -9,7 +9,7 @@ const QUEST_POOL = [
   { kind: "kills_scythe",   target: 14, reward: 70, title: "重镰收割",   desc: "使用「裂渊重镰」斩杀 14 名敌军" },
   { kind: "kills_daggers",  target: 16, reward: 70, title: "双影猎手",   desc: "使用「双星影刃」斩杀 16 名敌军" },
   { kind: "kills_lance",    target: 14, reward: 70, title: "磁轨穿刺",   desc: "使用「磁轨星矛」斩杀 14 名敌军" },
-  { kind: "parries",        target: 6,  reward: 75, title: "铁壁反击",   desc: "累计成功弹反 6 次" },
+  { kind: "parries",        target: 6,  reward: 75, title: "铁壁反击",   desc: "累计成功看破 6 次" },
   { kind: "dodges",         target: 4,  reward: 70, title: "子弹时间",   desc: "累计触发 4 次极限擦弹慢放" },
   { kind: "barrels",        target: 3,  reward: 65, title: "爆破专家",   desc: "引爆 3 个高能油桶" },
   { kind: "elites",         target: 4,  reward: 85, title: "精英猎头",   desc: "累计击杀 4 名精英敌" },

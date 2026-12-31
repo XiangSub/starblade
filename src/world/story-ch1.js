@@ -11,12 +11,12 @@ const at = ({ x, y }) => ({ x, y });
 const STEPS = {
   save: { title: "雨港苏醒 · 绑定存档点", hint: "走到金色菱形下的绿色方块旁", ...at(SHRINES[0]), reward: 20 },
   first_fight: {
-    title: "雨夜试刀 · 打退街头混混", hint: "按左键连砍。红圈亮起时按右键弹反，或按空格冲刺躲开", x: 960, y: 1696, reward: 25,
+    title: "雨夜试刀 · 打退街头混混", hint: "按左键连砍。红圈亮起时用右键打断他，或按空格冲刺躲开", x: 960, y: 1696, reward: 25,
     fight: { waves: [["rusher", "rusher"], ["rusher", "harbor_bug"], ["rusher", "harbor_bug", "rusher"]] },
   },
   smith: { title: "修刀铺 · 给刀淬一次火", hint: "到老铁身边按 G，打开锻造，选一样升级。头一次不收钱", ...at(FOLK.bladesmith), folk: "bladesmith", reward: 20 },
   docks: {
-    title: "码头仓库 · 清掉偷货的", hint: "这批人里有放枪的。子弹飞到身前按右键能劈回去，也可以先冲过去砍他", x: 700, y: 2010, reward: 30,
+    title: "码头仓库 · 清掉偷货的", hint: "这批人里有放枪的。按空格闪开子弹，贴近了再打", x: 700, y: 2010, reward: 30,
     fight: { waves: [["rusher", "harbor_bug", "rusher"], ["shooter", "rusher"], ["shooter", "rusher", "harbor_bug"]] },
   },
   luo: { title: "过天桥 · 寻找机修师阿洛", hint: "向东过天桥，在集市西侧找阿洛按 G 对话", ...at(FOLK.luo), folk: "luo", reward: 35 },
@@ -27,7 +27,7 @@ const STEPS = {
     fight: { waves: [["rusher", "market_thief"], ["shooter", "rusher", "market_thief"], ["assassin", "rusher"], ["assassin", "shooter", "market_thief"]] },
   },
   duelist: {
-    title: "街头剑客 · 一对一", hint: "他拔刀前刀会发亮，那一下按右键弹开，他就露出破绽。首领也会这一招", x: 2825, y: 1990, reward: 45,
+    title: "街头剑客 · 一对一", hint: "他拔刀前刀会发亮，那一下用右键打断他，他就露出破绽。首领也会这一招", x: 2825, y: 1990, reward: 45,
     fight: { waves: [["duelist"]], hp: 9 },
   },
   guards: {

@@ -1,6 +1,8 @@
 // Only direct weapon hits, counters and slams affect guard. Secondary damage
 // (e.g. lightning or a finisher itself) must not recursively open windows.
-const GOLD = "#ffcf68";
+import { actionLabel } from "./settings.js";
+
+const GOLD = "#ffcf68", INK = "#070b19";
 const guardLimit = e => e.isTwinBoss ? 12 : e.isBoss ? 20 : 4;
 const timeLeft = e => e.isBoss ? e.staggerTimer : e.stunTimer;
 const broken = e => e.breakDuration > 0 && timeLeft(e) > 0;
@@ -73,11 +75,26 @@ export function tryFinisher(game) {
   return true;
 }
 
+// 破防以后脚下的牌子：够得着就亮金，写着按哪个键；够不着是暗的，叫人靠近
+const SIGN = { half: 11, pad: 10, cap: 16, slant: -0.14, font: '800 14px "PingFang SC","Microsoft YaHei",sans-serif' };
+function drawSign(ctx, x, y, inReach) {
+  const key = inReach ? actionLabel("finisher") : "", text = inReach ? "终结" : "靠近终结";
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.font = SIGN.font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const cap = key ? Math.max(SIGN.cap + 4, ctx.measureText(key).width + 10) : 0, width = cap + ctx.measureText(text).width + SIGN.pad * 2;
+  ctx.save();
+  ctx.transform(1, 0, SIGN.slant, 1, 0, 0);
+  ctx.fillStyle = inReach ? GOLD : INK; ctx.fillRect(-width / 2, -SIGN.half, width, SIGN.half * 2);
+  ctx.fillStyle = inReach ? INK : GOLD; ctx.fillRect(-width / 2 + (cap ? 3 : 0), -(cap ? SIGN.cap / 2 : SIGN.half), cap || 3, cap ? SIGN.cap : SIGN.half * 2);
+  ctx.restore();
+  if (cap) { ctx.fillStyle = GOLD; ctx.fillText(key, (cap - width) / 2 + 3, 1); }
+  ctx.fillStyle = inReach ? INK : GOLD; ctx.fillText(text, cap / 2, 1);
+  ctx.restore();
+}
+
 export function drawGuard(game, ctx) {
   const focus = target(game);
-  ctx.save();
-  ctx.font = "bold 14px system-ui";
-  ctx.textAlign = "center";
   for (const e of game.enemies) {
     if (!e.elite && !e.isBoss) continue;
     const open = broken(e);
@@ -85,16 +102,10 @@ export function drawGuard(game, ctx) {
     const x = e.x - width / 2, y = e.y + e.r + 15;
     const fraction = open ? Math.min(1, timeLeft(e) / e.breakDuration)
       : (e.guard ?? guardLimit(e)) / guardLimit(e);
-    ctx.fillStyle = "#070b19";
+    ctx.fillStyle = INK;
     ctx.fillRect(x - 2, y - 2, width + 4, 8);
     ctx.fillStyle = open ? GOLD : "#9beaff";
     ctx.fillRect(x, y, width * fraction, 4);
-    if (!open || e.finisherUsed) continue;
-    const active = e === focus;
-    ctx.fillStyle = active ? GOLD : "#09101f";
-    ctx.fillRect(e.x - 36, y + 7, 72, 22);
-    ctx.fillStyle = active ? "#09101f" : GOLD;
-    ctx.fillText(active ? "X  终结" : "靠近终结", e.x, y + 23);
+    if (open && !e.finisherUsed) drawSign(ctx, e.x, y + 20, e === focus);
   }
-  ctx.restore();
 }

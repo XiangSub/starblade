@@ -179,7 +179,9 @@ try {
     out.weapons.gauntlets.kiAtStep5 = g.player.gauntletFury?.ki || 0;
     out.weapons.gauntlets.afterKi = dojo.stepIndex;
     iter = 0;
-    while (!dojo.completed && iter++ < 10) await slash({ wait: 45 });
+    while ((g.player.gauntletFury?.ki || 0) < 10 && iter++ < 10) await slash({ wait: 45 });
+    out.weapons.gauntlets.held = !dojo.completed; // 攒满了不会自己放
+    g.player.slashSwingTimer = 0; g.weapon.rightClick(g); for (let i = 0; i < 20 && !dojo.completed; i++) await sleep(20);
     out.weapons.gauntlets.finish = await finishInfo("gauntlets");
     out.gauntletsIter = iter;
 
@@ -281,6 +283,7 @@ try {
   assert.equal(result.weapons.chakram.afterCatch, 4, "回旋刃接环步骤未推进");
   assert.equal(result.weapons.gauntlets.afterHeavy, 3);
   assert.equal(result.weapons.gauntlets.afterKi, 4, "重拳拳劲到 5 格未推进");
+  assert.equal(result.weapons.gauntlets.held, true, "拳劲攒满自己放掉了");
   assert.equal(result.weapons.anchor.afterSlam, 3, "霜鲸锚三段未推进");
   assert.ok(result.weapons.anchor.stretch >= 0.45, `霜鲸锚按住左键未蓄链：${result.weapons.anchor.stretch}`);
   assert.equal(result.weapons.anchor.afterStretch, 4, "霜鲸锚蓄链步骤未推进");

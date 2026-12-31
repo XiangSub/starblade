@@ -224,7 +224,7 @@ function drawBody(g, game, anim, bloom) {
   const armed = !p.chainsawThrown
     && !(weaponId === "lance" && p.lanceThrow && p.lanceThrow.state !== "held")
     && !(weaponId === "hammer" && p.hammerState?.thrownHammer)
-    && !(weaponId === "anchor" && p.anchorState?.plant);
+    && !(weaponId === "anchor" && (p.anchorState?.plant || p.anchorState?.hook));
 
   const scale = FIGURE_SCALE * pose.scale;
   const own = rig.hold.off === "own";
@@ -429,8 +429,9 @@ export function drawHeroFigure(g, game, time) {
 // 冲刺单帧剪影残影
 const dashFrames = new WeakMap();
 export function dashSilhouette(game, color) {
-  const p = game.player, last = dashFrames.get(game);
-  if (p.dashTimer > 0 && last && last.player === p && last.color === color && p.dashTimer <= last.remaining) {
+  const p = game.player, last = dashFrames.get(game), same = last && last.player === p && last.color === color;
+  if (same && last.at === game.time) return last.canvas; // 同一刻要好几个残影（幻影一次追上一群人），姿势都一样，画一遍就够
+  if (same && p.dashTimer > 0 && p.dashTimer <= last.remaining) {
     last.remaining = p.dashTimer;
     return last.canvas;
   }
@@ -447,6 +448,6 @@ export function dashSilhouette(game, color) {
   ctx.globalCompositeOperation = "source-in";
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 240, 240);
-  dashFrames.set(game, { player: p, remaining: p.dashTimer, canvas, color });
+  dashFrames.set(game, { player: p, remaining: p.dashTimer, at: game.time, canvas, color });
   return canvas;
 }

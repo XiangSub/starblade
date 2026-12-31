@@ -31,8 +31,8 @@ export const WAGER_CONDITIONS = Object.freeze([
   { id: "no_hit",      name: "无伤赌约",   mult: 0.80, icon: "parry",     color: "#38f2ff", desc: "全程零受击，受到任意伤害立刻判赌约失败。" },
   { id: "boss_frenzy", name: "狂暴双倍压", mult: 0.70, icon: "heavy",     color: "#ff5a36", desc: "首领生命值 +60%，移动与攻击节奏加快 25%。" },
   { id: "speed_45",    name: "45 秒速斩",  mult: 0.65, icon: "sprint",    color: "#ffd166", desc: "必须在 45 秒倒计时结束前斩杀首领。" },
-  { id: "no_dash",     name: "禁冲刺",     mult: 0.55, icon: "clash",     color: "#fb923c", desc: "本场没有体力，不能冲刺也不能加速跑，纯靠走位与弹反周旋。" },
-  { id: "parry_3",     name: "三连弹反令", mult: 0.50, icon: "nova",      color: "#38bdf8", desc: "击败首领前必须累计成功弹反至少 3 次。" },
+  { id: "no_dash",     name: "禁冲刺",     mult: 0.55, icon: "clash",     color: "#fb923c", desc: "本场没有体力，不能冲刺也不能加速跑，纯靠走位与看破周旋。" },
+  { id: "parry_3",     name: "三连看破令", mult: 0.50, icon: "nova",      color: "#38bdf8", desc: "击败首领前必须累计成功看破至少 3 次。" },
   { id: "combo_30",    name: "三十连斩令", mult: 0.45, icon: "comet",     color: "#4ade80", desc: "本场最高连击数必须达到 30 以上。" },
   { id: "no_ult",      name: "禁奥义",     mult: 0.40, icon: "lightning", color: "#c084fc", desc: "星核能量锁定为 0，禁止释放 Q 终极奥义。" },
 ]);
@@ -56,7 +56,7 @@ export function evaluateWagerCompletion(state, condIds = []) {
   const set = new Set(condIds || []);
   if (set.has("speed_45") && state.elapsed > 45) return { ok: false, reason: "超时未斩杀（限 45 秒）" };
   if (set.has("no_hit") && state.hitsTaken > 0) return { ok: false, reason: "违反无伤赌约（已受击）" };
-  if (set.has("parry_3") && state.parries < 3) return { ok: false, reason: `弹反次数不足（${state.parries}/3）` };
+  if (set.has("parry_3") && state.parries < 3) return { ok: false, reason: `看破次数不足（${state.parries}/3）` };
   if (set.has("combo_30") && state.maxCombo < 30) return { ok: false, reason: `连击数未达标（${state.maxCombo}/30）` };
   return { ok: true };
 }
@@ -479,7 +479,7 @@ export class BossWagerMode {
     if (cs.has("no_dash")) chips.push(`<span class="bw-h-chip warn">禁冲刺</span>`);
     if (cs.has("no_ult")) chips.push(`<span class="bw-h-chip warn">禁奥义</span>`);
     if (cs.has("boss_frenzy")) chips.push(`<span class="bw-h-chip warn">狂暴</span>`);
-    if (cs.has("parry_3")) chips.push(`<span class="bw-h-chip${st.parries >= 3 ? " ok" : ""}">弹反 ${st.parries}/3</span>`);
+    if (cs.has("parry_3")) chips.push(`<span class="bw-h-chip${st.parries >= 3 ? " ok" : ""}">看破 ${st.parries}/3</span>`);
     if (cs.has("combo_30")) chips.push(`<span class="bw-h-chip${st.maxCombo >= 30 ? " ok" : ""}">连击 ${st.maxCombo}/30</span>`);
 
     this.hudEl.innerHTML = `

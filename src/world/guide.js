@@ -6,6 +6,7 @@ import { KEYS, THRONE, FOLK } from "./city-data.js";
 import { regions } from "./region.js";
 import { nextCrossing } from "./crossings.js";
 import { CHAPTER_1_STEPS } from "./story-ch1.js";
+import { fightHint } from "../content/right-hints.js";
 import { nextSealRoute, wantsMoreSeals } from "./seal-route.js";
 import { taskRise } from "./task-art.js";
 import { freeGoal, hiddenPlace } from "./free-goals.js";
@@ -30,7 +31,7 @@ export const GUIDE_LEGEND = Object.freeze([
   { kind: "gate", color: "#b58cff", label: "区域入口 / 城门（紫色三角）" },
   { kind: "shop", color: "#ffb347", label: "商店 / 修刀铺（琥珀六边）" },
   { kind: "danger", color: "#ff5a48", label: "危险预警（红色三角 + !）" },
-  { kind: "parry", color: "#f5c451", label: "可弹反（金色菱形）" },
+  { kind: "parry", color: "#f5c451", label: "可用右键打断（金色菱形）" },
   { kind: "ally", color: "#5ef2c2", label: "友方 / 住民（青色方块 + 十字）" },
 ]);
 
@@ -88,7 +89,7 @@ const CH1_OUTCOME = {
   luo: "结识机修师阿洛，弄清四把钥匙与王座之门",
   shop: "带上装备，去灯笼主街帮忙",
   lantern: "点亮集市存档点，补给与复活点前移",
-  duelist: "练熟弹反，首领也会这一招",
+  duelist: "练熟看破，首领也会这一招",
   guards: "手下散了，刽子手才会露面",
   lord_harbor: "拿到第一把钥匙，开启地铁环线",
   lord_market: "拿到第二把钥匙，再往北就是熔炉区",
@@ -331,15 +332,7 @@ export class GuideSystem {
         const cur = adv.story.current, { goal } = adv.story;
         const zone = map.area(cur.x, cur.y);
         const zoneName = map.info(zone)?.name || "裂渊城";
-        let hint = goal.hint;
-        if (cur.id === "first_fight") {
-          const attack = g.weapon?.id === "bow" ? "按住左键瞄准，松开射箭。" :
-            g.weapon?.id === "chainsaw" ? "靠近敌人，按住左键持续锯击。" : "按左键连击。";
-          hint = attack + "红圈亮起时按右键弹反，或按空格冲刺躲开。";
-        }
-        if (g.weapon?.id === "daggers" && cur.id === "first_fight") hint = "靠近敌人按右键影步，闪到背后立刻按左键追击。";
-        if (g.weapon?.id === "daggers" && cur.id === "docks") hint = "按空格闪开枪弹，瞄准枪手按右键影步，绕到背后出刀。";
-        if (g.weapon?.id === "daggers" && cur.id === "duelist") hint = "剑客拔刀前刀会发亮，趁他出手按右键影步，看破后接左键。";
+        const hint = fightHint(cur.id, g.weapon?.id) || goal.hint;
         const spot = adv.story.spot, target = { x: spot.x, y: spot.y }, status = adv.fight.status;
         obj = {
           kind: "main", phase: "chapter1",
@@ -347,7 +340,7 @@ export class GuideSystem {
           title: spot.lord ? `捡起${spot.name}` : goal.title,
           where: `${zoneName}`,
           how: spot.lord ? PICK_UP(spot) : hint, status,
-          outcome: g.weapon?.id === "daggers" && cur.id === "duelist" ? "看破拔刀，绕到背后反击" : CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
+          outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
           reward: `+${cur.reward} 星尘`,
           target, distance: adv.fighting || status ? null : dist(target),
         };

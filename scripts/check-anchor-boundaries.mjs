@@ -8,8 +8,8 @@ function scene(route) {
   anchorRouteStore.setActive(route);
   return {
     mode: "playing", time: 0, arenaW: 1440, arenaH: 860,
-    player: { x: 320, y: 400, r: 15, vx: 0, vy: 0, aimAngle: 0 },
-    enemies: [], pillars: [{ x: 520, y: 400, r: 35 }],
+    player: { x: 320, y: 400, r: 15, vx: 0, vy: 0, aimAngle: 0, parryWindowMult: 1, parryWindowBonus: 0 },
+    keys: new Set(), enemies: [], pillars: [{ x: 520, y: 400, r: 35 }],
     damageEnemy(e) {
       e.hp = 0;
       this.enemies.splice(this.enemies.indexOf(e), 1);

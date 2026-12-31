@@ -7,7 +7,7 @@ import { heatedColor } from "./weapon-heat-tint.js";
 // procedural jagged lightning arcs, geometric shatter shards, bouncing sparks, shockwaves,
 // directional spring camera shake, chromatic flash, object pooling (V0094), and crisp combat callouts.
 
-const MOVE_NAME_TIMES = 3, KEEP_SAYING = /弹反|破防|轰炸|弹射|抵挡|空投|生命|能量|能$|坠落|解锁|开启|锁着|警报|需|先|阶段|狂暴|破绽|✦/;
+const MOVE_NAME_TIMES = 3, KEEP_SAYING = /看破|弹反|破防|轰炸|弹射|抵挡|空投|生命|能量|能$|坠落|解锁|开启|锁着|警报|需|先|阶段|狂暴|破绽|✦/;
 const MAX_SHOUTS = 2, MAX_TEXTS = 22, CROWDED_TEXTS = 9, BIG_NUMBER = 20; // 飘字上限；挤的时候不再冒小伤害数字
 
 export class VfxEngine {

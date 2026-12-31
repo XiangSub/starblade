@@ -56,8 +56,8 @@ try {
     rightDown(); await sleep(160); rightUp(); await sleep(80);
     const shortPress = { plant: !!p.anchorState.plant, lastHook: g.lastAnchorHook ? { ...g.lastAnchorHook } : null };
     // 2) 长按 >0.45s 把锚砸进地面
-    g.lastAnchorPlant = null;
-    const dummy = createEnemy("rusher", p.x + 120, p.y, 1, {});
+    g.lastAnchorPlant = null; p.anchorState.hookCd = 0; // 空抛出去的锚先收回来
+    const dummy = createEnemy("rusher", p.x, p.y + 120, 1, {}); // 不在准星上，免得先把自己拽过去
     dummy.hp = dummy.maxHp = 100000; dummy.knockImmune = true; dummy.speed = 0;
     g.enemies = [dummy];
     const anchorX = p.x, anchorY = p.y;
@@ -71,7 +71,7 @@ try {
       playerDist: plant ? Math.hypot(p.x - plant.x, p.y - plant.y) : -1,
       playerMoved: Math.hypot(p.x - anchorX, p.y - anchorY),
       plantActiveFlag: !!p.anchorPlantActive,
-      hookBlocked: (() => { const res = adef.onRightClick(g, { short: true }); return res ? res.reason : null; })(),
+      hookBlocked: (() => { const res = anchorMod.performAnchorHook(g); return res ? res.reason : null; })(),
     };
     // 放一个冰环内敌弹与环外敌弹
     g.bullets = [
@@ -124,7 +124,7 @@ try {
     return { shortPress, during, afterTick, hpBefore, after, rec2, rec3, replanted, otherWeapon, shortAfter, e2Near: Math.hypot(e2.x - p.x, e2.y - p.y), anchorX, anchorY };
   });
   assert.equal(r.shortPress.plant, false, "短按右键不应触发下锚");
-  assert.equal(r.shortPress.lastHook?.reason, "no_target", "短按仍应走钩拽（无目标为空钩）");
+  assert.equal(r.shortPress.lastHook?.reason, "no_target", "短按仍应走钩拽（无目标为空钩）" + JSON.stringify(r.shortPress));
   assert.equal(r.during.active, true, "长按右键未把锚砸进地面");
   assert.equal(r.during.lastStart?.type, "plant");
   assert.equal(Math.round(r.during.x), Math.round(r.anchorX), "锚应砸在脚下");

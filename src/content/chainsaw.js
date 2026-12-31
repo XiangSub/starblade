@@ -1,6 +1,7 @@
 // V0216 咆哮链锯基础 + V0217 燃料 + V0218 锯墙滑行 + V0219 擦弹反击 + V0220 精通三路线（过载/双锯/屠夫）：
 import { hitGuard } from "../finisher.js";
 import { METER, slantBar } from "../weapon-heat-tint.js";
+import { pressRev, updateRev, isStalled, revBoost, revStatus, drawRev } from "./chainsaw-rev.js";
 import { CHAINSAW_WALL_CONFIG, ensureWallSlideState, stepWallSlideProjectiles, updateChainsawWallSlide, drawWallSlideEffects } from "./chainsaw-slide.js";
 import { ensureChainsawCounterState, launchChainsawGrazeCounter, updateChainsawCounter, drawChainsawCounter } from "./chainsaw-counter.js";
 import {
@@ -96,7 +97,7 @@ export function refillChainsawFuel(game, st, amount, reason = "kill") {
     game.audio?.playPickup?.(true);
     game.vfx?.addRing?.(p.x, p.y, wasDry ? 96 : 62, wasDry ? "#ffd166" : "#22c55e", wasDry ? 6 : 4, 0.28);
     game.vfx?.spawnSparks?.(p.x, p.y, wasDry ? 18 : 10, wasDry ? "#ffd166" : "#22c55e", null, Math.PI * 2, 90, 260);
-    game.vfx?.addText?.(p.x, p.y - 54, wasDry ? `补油 +${Math.round(gained)} · 重新点火!!` : `${reason === "parry" ? "弹反" : "击杀"}补油 +${Math.round(gained)}`, wasDry ? "#ffd166" : "#4ade80", wasDry ? 19 : 16, -44, 0.85);
+    game.vfx?.addText?.(p.x, p.y - 54, wasDry ? `补油 +${Math.round(gained)} · 重新点火!!` : `${reason === "parry" ? "看破" : "击杀"}补油 +${Math.round(gained)}`, wasDry ? "#ffd166" : "#4ade80", wasDry ? 19 : 16, -44, 0.85);
     game.events?.emit?.("chainsaw:fuel_refill", { player: p, gained, fuel: st.fuel, reason, reignited: wasDry && !st.outOfFuel });
   }
   return gained;
@@ -109,6 +110,7 @@ export function ensureChainsawHooks(game) {
   game.events.on("start", ({ player }) => {
     if (!player) return;
     player.chainsawState = null;
+    player.sawRev = null;
     player.chainsawSawing = false;
     player.chainsawHeat = 0;
     player.chainsawFuel = CHAINSAW_CONFIG.fuelMax;
@@ -150,7 +152,7 @@ export function ensureChainsawHooks(game) {
     const heat = Math.max(0, Math.min(1, (st.heatMult - 1) / (maxRamp - 1)));
     const fuelFrac = Math.max(0, Math.min(1, st.fuel / Math.max(1, st.maxFuel)));
     const len = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * (p.rangeMult || 1);
-    const col = st.outOfFuel ? "#94a3b8" : overloading ? "#38f2ff" : heat > 0.65 ? "#ffd166" : heat > 0.25 ? "#ff5a36" : "#ff3b5c";
+    const col = p.chainsawBlunt ? "#94a3b8" : overloading ? "#38f2ff" : heat > 0.65 ? "#ffd166" : heat > 0.25 ? "#ff5a36" : "#ff3b5c";
 
     // V0218: World-space wall-grind molten trails, contact flare & flying damaging sparks
     drawWallSlideEffects(ctx, isBloom, st);
@@ -158,6 +160,7 @@ export function ensureChainsawHooks(game) {
     drawChainsawCounter(ctx, isBloom, p, st);
     // V0220: World-space mastery effects (overload bursts, dual cross-shear, butcher brackets/aura)
     drawChainsawMastery(ctx, isBloom, game, p, st);
+    if (!st.boomerang) drawRev(ctx, p, len, game.time);
 
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -224,7 +227,7 @@ export function ensureChainsawHooks(game) {
       const color = st.outOfFuel ? "#ef4444" : low ? "#f59e0b" : overloading ? "#38f2ff" : st.boomerang || st.wallSliding ? "#ffd166" : bloodrush ? "#ff3b5c" : "#4ad9aa";
       slantBar(ctx, x, METER.drop, 0, METER.w, 1.6, "rgba(5,8,18,0.82)");
       slantBar(ctx, x, METER.drop, 0, METER.w * fuelFrac, 0, color);
-      if (low) game.prompts?.offer({ kind: "weak", text: `${st.outOfFuel ? "没油了" : "油快没了"} · 打倒敌人或弹反能补油`, key: "saw-fuel", teach: "saw-fuel", x: p.x, y: p.y + 84, color: "#ffd166" });
+      if (low) game.prompts?.offer({ kind: "weak", text: `${st.outOfFuel ? "没油了" : "油快没了"} · 打倒敌人或看破能补油`, key: "saw-fuel", teach: "saw-fuel", x: p.x, y: p.y + 84, color: "#ffd166" });
     }
 
     ctx.restore();
@@ -303,7 +306,7 @@ function performBluntClub(game, p, st) {
 }
 
 function performSawTick(game, p, st) {
-  if (st.outOfFuel || st.fuel <= 0) return;
+  if (st.outOfFuel || st.fuel <= 0 || isStalled(p)) return;
   const aim = p.aimAngle || 0;
   const route = getActiveChainsawRoute();
   const overloading = route === "overload" && (st.mastery?.overloadTimer || 0) > 0;
@@ -333,7 +336,7 @@ function performSawTick(game, p, st) {
   if (st.heatMult > st.maxHeatMult) st.maxHeatMult = st.heatMult;
   const isHotCrit = overloading || st.grindTime >= CHAINSAW_CONFIG.critHeatThreshold;
   const frenzyDmg = p.mods?.comboFrenzy > 0 ? 1 + Math.min(50, game.combo || 0) * 0.012 * p.mods.comboFrenzy : 1;
-  const dmg = Math.max(4, Math.round(CHAINSAW_CONFIG.baseTickDmg * mult * (p.dmgMult || 1) * frenzyDmg));
+  const dmg = Math.max(4, Math.round(CHAINSAW_CONFIG.baseTickDmg * mult * revBoost(p) * (p.dmgMult || 1) * frenzyDmg));
 
   const cands = game.enemyGrid
     ? game.enemyGrid.queryRadius(tipX, tipY, len * 0.75 + halfW + 14, []).slice().reverse()
@@ -387,7 +390,7 @@ export const chainsaw = {
   color: "#ff3b5c",
   heavyColor: "#ff9f1c",
   tag: "按住连锯 · 锯墙滑行 · 双环回旋反击",
-  desc: "地心工坊改装的重型工业链锯：按住左键持续切割并贴身升温（最高 2.8×）；空转掉油、击杀补油、没油变钝器；贴墙/柱高速滑行喷射伤人火花；擦弹蓄能后掷出链锯回旋两圈，接住瞬间加满油。",
+  desc: "地心工坊改装的重型工业链锯：按住左键持续切割并贴身升温（最高 2.8×）；右键轰油门震开眼前的人，按住锯得更狠，烧到头会熄火两秒；空转掉油、击杀补油、没油变钝器；贴墙/柱高速滑行喷射伤人火花；擦弹蓄能后掷出链锯回旋两圈，接住瞬间加满油。",
   comboLen: 1,
   baseDmg: CHAINSAW_CONFIG.baseTickDmg,
   heavyDmg: Math.round(CHAINSAW_CONFIG.baseTickDmg * CHAINSAW_CONFIG.maxRampMult),
@@ -425,6 +428,13 @@ export const chainsaw = {
     return null;
   },
 
+  rightClick(game) {
+    ensureChainsawHooks(game);
+    return pressRev(game, getChainsawState(game.player));
+  },
+  rightName: "轰油门",
+  status: revStatus,
+
   onPrimaryDown(game) {
     ensureChainsawHooks(game);
     const p = game.player;
@@ -437,7 +447,7 @@ export const chainsaw = {
       return;
     }
     if (st.boomerang) return;
-    if (st.outOfFuel || st.fuel <= 0) {
+    if (st.outOfFuel || st.fuel <= 0 || isStalled(p)) {
       st.sawing = false;
       p.chainsawSawing = false;
       if (st.bluntCd <= 0) performBluntClub(game, p, st);
@@ -469,6 +479,7 @@ export const chainsaw = {
     const st = getChainsawState(p);
 
     if (st.bluntCd > 0) st.bluntCd = Math.max(0, st.bluntCd - dt);
+    if (game.mode === "playing") updateRev(game, dt, st);
 
     if (game.mode !== "playing") {
       st.sawing = false;
@@ -496,9 +507,8 @@ export const chainsaw = {
     }
 
     const holding = !!game.lmbDown;
-    if (st.outOfFuel || st.fuel <= 0) {
-      st.fuel = 0;
-      st.outOfFuel = true;
+    if (st.outOfFuel || st.fuel <= 0 || isStalled(p)) {
+      if (st.fuel <= 0) st.outOfFuel = true; // 熄火的时候油还在，只是点不着
       st.sawing = false;
       st.biting = false;
       st.wallSliding = false;
@@ -507,7 +517,7 @@ export const chainsaw = {
       p.chainsawSawing = false;
       p.chainsawBlunt = true;
       p.chainsawWallSlide = false;
-      p.chainsawFuel = 0;
+      p.chainsawFuel = +st.fuel.toFixed(1);
       p.chainsawHeat = 0;
       // Holding LMB while dry swings as a slow heavy blunt iron club!
       if (holding && st.bluntCd <= 0) {

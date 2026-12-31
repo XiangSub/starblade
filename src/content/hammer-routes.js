@@ -185,18 +185,26 @@ const makeForgeShatterStep = (id, title, hint) => ({
   check: c => !!c.state.ok,
 });
 
+const STRIKE = { every: 2.4, show: 1 }; // 陪练的刺客隔这么久出一次手，红线亮这么久
+
 const makeAnvilThrowStep = (id, title, hint) => ({
   id,
   title,
   hint,
-  goal: () => "弹反震落敌械，拾取后按 [T] 投掷",
+  goal: () => "看破震落敌械，拾取后按 [T] 投掷",
   setup(c) {
     resetHero(c);
-    const e = spawnDummy(c, 92, 0, { type: "assassin", frozen: false });
-    e.state = "lunge";
-    e.stateTimer = 0.6;
+    spawnDummy(c, 92, 0, { type: "assassin" }).acts = true; // 会出手，道场别把他按回站着不动
     spawnDummy(c, 260, 0, { type: "warden", armor: true });
-    c.state.dropped = false;
+    c.state.dropped = false; c.state.clock = 0;
+  },
+  update(c, dt) {
+    const p = c.player, e = c.dojo.targets.find(o => o.acts);
+    if (p.quake) p.quake.readyAt = -Infinity; // 练的时候震地不用等
+    if (!e || e.stunTimer > 0) return;
+    c.state.clock = (c.state.clock + dt) % STRIKE.every;
+    e.state = !c.state.dropped && c.state.clock > STRIKE.every - STRIKE.show ? "windup" : "idle";
+    e.windupAngle = e.angle = Math.atan2(p.y - e.y, p.x - e.x);
   },
   onEvent(c, type) {
     if (type === "hammer:anvilDrop") c.state.dropped = true;
@@ -233,7 +241,7 @@ export const HAMMER_BASE_DOJO_STEPS = [
   makeSlamStep(0, false, "铁砧砸 · 一段", "靠近木桩按鼠标左键，打出熔锻战锤第 1 段重砸与落地冲击波。"),
   makeSlamStep(1, true, "熔核裂地 · 二段", "连段第 2 下按左键重砸，释放大范围 18 米熔岩冲击波。"),
   makeForgeShatterStep("hammer-forge", "三拍锻打 · 碎甲", "跟随目标身上的金白节拍环连砸 3 下，直接震碎重甲！"),
-  makeAnvilThrowStep("hammer-anvil", "铁砧弹反 · 拾械投掷", "右键弹反震落敌人武器，走近或按 [T] 拾取后再按 [T] 投掷！"),
+  makeAnvilThrowStep("hammer-anvil", "铁砧看破 · 拾械投掷", "按住右键震地，震断敌人出手就能震落他的兵器，走近或按 [T] 拾取后再按 [T] 投掷！"),
   makePhantomCounterStep("hammer-counter", "巨匠虚影 · 隔空落锤", "冲刺擦过弹幕后按左键，在身后唤出巨匠虚影隔空重砸远处目标！"),
 ];
 

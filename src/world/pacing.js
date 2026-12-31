@@ -14,5 +14,5 @@ export function isReady(game, feature) { const world = game?.world; return !worl
 // 这个位置冷不冷：城里只有水厂冷，城外十二张图都不冷
 export function isColdSpot(map, x, y) { return map.id === "city" && map.area(x, y) === "ice"; }
 
-// 屏息、体温、破冰下劈只在冷的地方有；竞技场不分冷热，保持原样
-export function isColdPlace(game) { return !game?.world || !!game.player?.inCold; }
+// 屏息、体温、破冰下劈只在冷的地方有；竞技场不分冷热，保持原样；新手引导里只教五招，也没有
+export function isColdPlace(game) { return !game?.tutorial?.active && (!game?.world || !!game.player?.inCold); }

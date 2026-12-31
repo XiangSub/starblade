@@ -701,7 +701,7 @@ export class Adventure {
     const e = d.enemy, u = unit(e.type);
     if (this.stealth.tryBackstabHit(d)) return;
     if (e.post && !e.alert && !e.isBoss) d.damage *= 2.2; // 背后偷袭
-    if (u.block?.(e, this.game)) { d.damage *= 0.12; if (!(e.blockAt > this.game.time)) { e.blockAt = this.game.time + 0.35; this.game.vfx.addText(e.x, e.y - e.r - 14, "挡住了，绕后或弹反", "#cfe6ff", 16, -30, 0.7); } }
+    if (u.block?.(e, this.game)) { d.damage *= 0.12; if (!(e.blockAt > this.game.time)) { e.blockAt = this.game.time + 0.35; this.game.vfx.addText(e.x, e.y - e.r - 14, "挡住了，绕后或看破", "#cfe6ff", 16, -30, 0.7); } }
   }
   _onKill(e) {
     if (!e) return; const g = this.game;

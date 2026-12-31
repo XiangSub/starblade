@@ -20,7 +20,7 @@ export const RETRO_STAGES = [
   },
   {
     name: "第 2 关 · 弹幕星廊", sub: "怀旧终端 1.0 · 第 2 / 6 关",
-    desc: "右键弹反劈碎敌方几何弹幕", layout: "twin_pillars",
+    desc: "用右键打掉敌方几何弹幕", layout: "twin_pillars",
     waves: [
       [{ type: "shooter", n: 3 }, { type: "spread", n: 2 }, { type: "rusher", n: 3 }],
       [{ type: "spread", n: 3 }, { type: "rusher", n: 5 }],

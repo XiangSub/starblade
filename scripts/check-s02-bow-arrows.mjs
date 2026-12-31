@@ -206,6 +206,15 @@ try {
     g.selectWeapon("katana");
     pressT();
     out.otherWeapon = { weapon: g.weapon.id, before: beforeOther, bowTypeAfter: p.bowState?.arrowType };
+    // 6) 每种箭都削韧性：平常 1 点，踩准 3 点；散箭几支一起扎中、回箭来回两下、六矢齐到都只算一次；削空就破防
+    out.guard = {};
+    const elite = () => { fresh(); const e = Object.assign(mk(p.x + 90, p.y), { elite: true, r: 40 }); g.enemies = [e]; return e; };
+    for (const type of mod.BOW_ARROW_TYPES) {
+      const left = async drawTime => { const e = elite(); p.bowState.arrowType = type; shoot(drawTime); await waitFor(() => e.hp < 5000, 1600); await sleep(700); return e.guard; };
+      out.guard[type] = [await left(0.5), await left(0.86)];
+    }
+    const twice = elite(); for (let i = 0; i < 2; i++) { const hp = twice.hp; shoot(0.86); await waitFor(() => twice.hp < hp, 1600); await sleep(120); } out.guard.broken = twice.breakDuration > 0;
+    const volley = elite(); for (let i = 0; i < 6; i++) mod.bowOnArrowHit(g, { bowType: "counter", bowVolleyId: 7, bowPerfect: true }, volley); out.guard.volley = volley.guard;
     return out;
   });
 
@@ -283,6 +292,8 @@ try {
   assert.equal(r.returnPillar.returnCatches, 1);
   assert.equal(r.returnPillar.playerSame, true, "回箭不应移动玩家");
   assert.equal(r.returnPillar.pillarStuckStillThere, true);
+  // 6) 韧性
+  assert.deepEqual(r.guard, { ice: [3, 1], scatter: [3, 1], hook: [3, 1], return: [3, 1], broken: true, volley: 1 }, "箭没有按 1 点、3 点削韧性");
   assert.equal(r.otherWeapon.weapon, "katana");
   assert.equal(r.otherWeapon.bowTypeAfter, "ice", "换武器后按 T 不应轮换冰弦弓箭种");
   assert.deepEqual(errors, [], "Console errors: " + errors.join(" | "));

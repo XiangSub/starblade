@@ -12,7 +12,7 @@ export const WEAPON_TREES = {
     { id: "k2", tier: 2, col: 1, req: ["k1"],       cost: 75,  icon: "wave",      name: "剑气纵横",   desc: "连斩末击向前斩出一道穿透青蓝剑气波（52 伤害）。" },
     { id: "k3", tier: 2, col: 3, req: ["k1"],       cost: 75,  icon: "sprint",    name: "电光残影",   desc: "完美擦弹/冲刺后下次斩击必暴并获得 +35% 增伤。" },
     { id: "k4", tier: 3, col: 1, req: ["k2"],       cost: 110, icon: "frost",     name: "霜刃断流",   desc: "斩击附带 2.2 秒寒霜减速，对受寒敌军伤害 +22%。" },
-    { id: "k5", tier: 3, col: 3, req: ["k3"],       cost: 110, icon: "lightning", name: "弹反雷弧",   desc: "成功弹反向附近 3 名敌人劈落连锁金雷（各 68 伤害）。" },
+    { id: "k5", tier: 3, col: 3, req: ["k3"],       cost: 110, icon: "lightning", name: "看破雷弧",   desc: "成功看破向附近 3 名敌人劈落连锁金雷（各 68 伤害）。" },
     { id: "k6", tier: 3, col: 2, req: ["k2", "k3"], cost: 145, icon: "comet",     name: "星陨居合阵", desc: "末击引爆 17 米金青剑阵震波（95 伤害 + 清近身弹幕）。" },
   ],
   daggers: [
@@ -28,7 +28,7 @@ export const WEAPON_TREES = {
     { id: "s2", tier: 2, col: 1, req: ["s1"],       cost: 75,  icon: "nova",      name: "引力漩涡",   desc: "末击将 23 米内轻敌向中心聚拢并造成 45 暗影伤害。" },
     { id: "s3", tier: 2, col: 3, req: ["s1"],       cost: 75,  icon: "heart",     name: "血月狂澜",   desc: "生命低于 65% 时镰刃伤害自动 +30% 且每击回血 +3。" },
     { id: "s4", tier: 3, col: 1, req: ["s2"],       cost: 110, icon: "bomb",      name: "魂火灼烧",   desc: "命中引燃目标并爆发 36 点猩红灵魂溅射伤害。" },
-    { id: "s5", tier: 3, col: 3, req: ["s3"],       cost: 110, icon: "parry",     name: "死神反震",   desc: "成功弹反引爆 21 米猩红镰波（95 伤害 + 清弹）。" },
+    { id: "s5", tier: 3, col: 3, req: ["s3"],       cost: 110, icon: "parry",     name: "死神反震",   desc: "成功看破引爆 21 米猩红镰波（95 伤害 + 清弹）。" },
     { id: "s6", tier: 3, col: 2, req: ["s2", "s3"], cost: 145, icon: "comet",     name: "深渊终焉舞", desc: "末击释放 360° 裂渊双环爆震（110 伤害 + 强击退）。" },
   ],
   lance: [
@@ -36,7 +36,7 @@ export const WEAPON_TREES = {
     { id: "l2", tier: 2, col: 1, req: ["l1"],       cost: 75,  icon: "lightning", name: "高压电弧",   desc: "命中触发 17 米蓝电跳跃至周边 2 名敌人（各 44 伤害）。" },
     { id: "l3", tier: 2, col: 3, req: ["l1"],       cost: 75,  icon: "clash",     name: "磁轨震击",   desc: "末击冲击波大幅击退周边轻敌，轻松轰落深渊。" },
     { id: "l4", tier: 3, col: 1, req: ["l2"],       cost: 110, icon: "blade",     name: "破甲贯通",   desc: "末击超导光束必暴且基础伤害 +35%。" },
-    { id: "l5", tier: 3, col: 3, req: ["l3"],       cost: 110, icon: "parry",     name: "脉冲炮反",   desc: "成功弹反朝前方射出一道穿透轨道脉冲炮（105 伤害）。" },
+    { id: "l5", tier: 3, col: 3, req: ["l3"],       cost: 110, icon: "parry",     name: "脉冲炮反",   desc: "成功看破朝前方射出一道穿透轨道脉冲炮（105 伤害）。" },
     { id: "l6", tier: 3, col: 2, req: ["l2", "l3"], cost: 145, icon: "comet",     name: "天基电浆炮", desc: "末击在尖端引爆 18 米高能电浆环（125 伤害 + 麻痹）。" },
   ],
   chakram: [
@@ -44,13 +44,13 @@ export const WEAPON_TREES = {
     { id: "c2", tier: 2, col: 1, req: ["c1"],       cost: 75,  icon: "wave",      name: "棱镜分裂",   desc: "末击额外向左右 ±22° 射出 2 枚青绿分裂星刃（各 40 伤害）。" },
     { id: "c3", tier: 2, col: 3, req: ["c1"],       cost: 75,  icon: "dodge",     name: "星环充能",   desc: "每次闪避/擦弹回复 +14 能量并立刻刷新斩击冷却。" },
     { id: "c4", tier: 3, col: 1, req: ["c2"],       cost: 110, icon: "frost",     name: "冰晶折射",   desc: "命中冻结缓速 2.4 秒并附加 32 点寒晶碎裂伤害。" },
-    { id: "c5", tier: 3, col: 3, req: ["c3"],       cost: 110, icon: "parry",     name: "弹反旋刃阵", desc: "成功弹反环绕自身发射 4 枚外扩星刃清扫周围。" },
+    { id: "c5", tier: 3, col: 3, req: ["c3"],       cost: 110, icon: "parry",     name: "看破旋刃阵", desc: "成功看破环绕自身发射 4 枚外扩星刃清扫周围。" },
     { id: "c6", tier: 3, col: 2, req: ["c2", "c3"], cost: 145, icon: "nova",      name: "无限相位暴", desc: "末击引爆 17 米相位风暴环（105 伤害 + 震碎敌弹）。" },
   ],
   gauntlets: [
     { id: "g1", tier: 1, col: 2, req: [],           cost: 45,  icon: "heavy",     name: "重拳蓄压",   desc: "拳套攻击范围 +16%，每次出拳附带额外 +15% 伤害。" },
     { id: "g2", tier: 2, col: 1, req: ["g1"],       cost: 75,  icon: "wave",      name: "熔岩冲击波", desc: "末击向前轰出一道炽热熔岩气浪（62 伤害）。" },
-    { id: "g3", tier: 2, col: 3, req: ["g1"],       cost: 75,  icon: "heart",     name: "铁壁反击",   desc: "成功弹反回复 +14 生命并获得 3 秒狂热猛攻。" },
+    { id: "g3", tier: 2, col: 3, req: ["g1"],       cost: 75,  icon: "heart",     name: "铁壁反击",   desc: "成功看破回复 +14 生命并获得 3 秒狂热猛攻。" },
     { id: "g4", tier: 3, col: 1, req: ["g2"],       cost: 110, icon: "bomb",      name: "震地裂波",   desc: "末击引爆 18 米震地波，晕眩非首领敌军 1.2 秒。" },
     { id: "g5", tier: 3, col: 3, req: ["g3"],       cost: 110, icon: "nova",      name: "超新星护体", desc: "击杀敌军触发 15 米烈日火花爆破（54 伤害）。" },
     { id: "g6", tier: 3, col: 2, req: ["g2", "g3"], cost: 145, icon: "comet",     name: "裂星苍穹破", desc: "末击触发双层超新星爆裂（130 伤害 + 强力击飞）。" },
@@ -60,7 +60,7 @@ export const WEAPON_TREES = {
     { id: "an2", tier: 2, col: 1, req: ["an1"],        cost: 75,  icon: "wave",      name: "甩锚破浪",   desc: "「甩」甩出的锚头激起 16 米冰浪，对沿线敌人追加 40 伤害。" },
     { id: "an3", tier: 2, col: 3, req: ["an1"],        cost: 75,  icon: "heavy",     name: "重锚蓄势",   desc: "按住左键蓄链速度 +30%，链长上限额外 +0.4。" },
     { id: "an4", tier: 3, col: 1, req: ["an2"],        cost: 110, icon: "bomb",      name: "冰震落锚",   desc: "「砸」落地爆发 19 米冰环，震碎范围内敌方弹幕。" },
-    { id: "an5", tier: 3, col: 3, req: ["an3"],        cost: 110, icon: "parry",     name: "寒链反缠",   desc: "成功弹反后，下一次命中直接把敌人冻成冰雕（首领只减速）。" },
+    { id: "an5", tier: 3, col: 3, req: ["an3"],        cost: 110, icon: "parry",     name: "寒链反缠",   desc: "成功看破后，下一次命中直接把敌人冻成冰雕（首领只减速）。" },
     { id: "an6", tier: 3, col: 2, req: ["an2", "an3"], cost: 145, icon: "comet",     name: "霜鲸摆尾",   desc: "「砸」落地后锚头回旋，再补一圈横扫（86 伤害）。" },
   ],
   bow: [
@@ -76,7 +76,7 @@ export const WEAPON_TREES = {
     { id: "h2", tier: 2, col: 1, req: ["h1"],       cost: 75,  icon: "wave",      name: "熔岩裂隙",   desc: "第二下重砸向前喷出一道熔岩浪（70 伤害）。" },
     { id: "h3", tier: 2, col: 3, req: ["h1"],       cost: 75,  icon: "rapid",     name: "铁匠的耐性", desc: "砸空后的硬直减半，不再怕挥早一拍。" },
     { id: "h4", tier: 3, col: 1, req: ["h2"],       cost: 110, icon: "bomb",      name: "碎甲余震",   desc: "重砸引爆 19 米熔岩环（70 伤害），晕眩非首领敌人 0.8 秒。" },
-    { id: "h5", tier: 3, col: 3, req: ["h3"],       cost: 110, icon: "parry",     name: "铁砧回响",   desc: "成功弹反震出 20 米冲击（90 伤害），清掉近身弹幕。" },
+    { id: "h5", tier: 3, col: 3, req: ["h3"],       cost: 110, icon: "parry",     name: "铁砧回响",   desc: "成功看破震出 20 米冲击（90 伤害），清掉近身弹幕。" },
     { id: "h6", tier: 3, col: 2, req: ["h2", "h3"], cost: 145, icon: "hammer",    name: "炉心坠落",   desc: "重砸时前方再落下一柄熔金巨锤（140 伤害 + 强力击飞）。" },
   ],
   chainsaw: [
@@ -84,7 +84,7 @@ export const WEAPON_TREES = {
     { id: "w2", tier: 2, col: 1, req: ["w1"],       cost: 75,  icon: "rapid",     name: "锯屑飞溅",   desc: "锯中敌人时，每 6 下甩出 2 枚火花弹（各 38 伤害）。" },
     { id: "w3", tier: 2, col: 3, req: ["w1"],       cost: 75,  icon: "heart",     name: "嗜油",       desc: "击杀多补 12 油，并回复 +4 生命。" },
     { id: "w4", tier: 3, col: 1, req: ["w2"],       cost: 110, icon: "nova",      name: "过热",       desc: "锯到最热时，每 1.2 秒爆开一圈热浪（55 伤害）。" },
-    { id: "w5", tier: 3, col: 3, req: ["w3"],       cost: 110, icon: "parry",     name: "反冲点火",   desc: "成功弹反补 30 油，链锯直接升到最热。" },
+    { id: "w5", tier: 3, col: 3, req: ["w3"],       cost: 110, icon: "parry",     name: "反冲点火",   desc: "看破一次多补 30 油，链锯直接升到最热。" },
     { id: "w6", tier: 3, col: 2, req: ["w2", "w3"], cost: 145, icon: "chainsaw",  name: "链锯风暴",   desc: "连续锯中 2 秒，放出一圈 6 枚链齿（各 48 伤害）。" },
   ],
 };

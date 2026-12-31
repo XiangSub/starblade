@@ -181,7 +181,7 @@ export class HordeCarnageMode {
     if (kind === 0) {
       this._warpSpawnOne("carrier");
       g.currentBossName = "天基轰炸母舰";
-      g.showBanner("首领来袭", "天基轰炸母舰空降!", "躲避地毯轨道轰炸 · 弹反金球破防!");
+      g.showBanner("首领来袭", "天基轰炸母舰空降!", "躲避地毯轨道轰炸 · 看破金球破防!");
     } else if (kind === 1) {
       this._warpSpawnOne("twin_a");
       this._warpSpawnOne("twin_b");

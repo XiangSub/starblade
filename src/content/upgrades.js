@@ -21,12 +21,12 @@ export const upgrades = [
   },
   {
     id: "parryNova",
-    name: "弹反核爆",
+    name: "看破核爆",
     tag: "反杀特化",
     icon: "parry",
     epic: true,
-    desc: "右键弹反成功时，将子弹分裂为 3 枚金色追踪星弹，并引爆范围金色冲击波。",
-    stat: "弹反 3 连追踪 · 范围冲击波",
+    desc: "右键看破成功时，将子弹分裂为 3 枚金色追踪星弹，并引爆范围金色冲击波。",
+    stat: "看破 3 连追踪 · 范围冲击波",
     apply(p) { p.mods.parryNova += 1; },
   },
   {
@@ -55,8 +55,8 @@ export const upgrades = [
     tag: "续航回复",
     icon: "heart",
     epic: false,
-    desc: "最大生命 +25 并立刻恢复 30 生命；每击杀 4 名敌人或成功弹反自动回血。",
-    stat: "最大生命 +25 · 击杀/弹反回血",
+    desc: "最大生命 +25 并立刻恢复 30 生命；每击杀 4 名敌人或成功看破自动回血。",
+    stat: "最大生命 +25 · 击杀/看破回血",
     apply(p) { p.maxHp += 25; p.hp = Math.min(p.maxHp, p.hp + 30); p.mods.vamp += 1; },
   },
   {
@@ -142,12 +142,12 @@ export const upgrades = [
   },
   {
     id: "parryClock",
-    name: "弹反超频",
+    name: "看破超频",
     tag: "反击爆发",
     icon: "parry",
     epic: false,
-    desc: "成功弹反后立刻触发 0.5 秒子弹时间，并获得 4 秒攻速 +38%、暴击 +30% 狂热增益！",
-    stat: "弹反后 4 秒狂热 · 攻速/暴击飙升",
+    desc: "成功看破后立刻触发 0.5 秒子弹时间，并获得 4 秒攻速 +38%、暴击 +30% 狂热增益！",
+    stat: "看破后 4 秒狂热 · 攻速/暴击飙升",
     apply(p) { p.mods.parryClock += 1; },
   },
   {

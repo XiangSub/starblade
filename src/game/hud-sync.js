@@ -204,7 +204,7 @@ export const hudSyncMethods = {
       grade: tier.grade, gradePop: popped,
       combo: this.combo, comboFrac: Math.max(0, this.comboTimer / (4.2 * (p.mods.comboFrenzy > 0 ? 1.4 : 1))),
       score: this._totalScore(), streak: this.streak,
-      rightName: this.weapon.rightName || "弹反劈弹",
+      rightName: this.weapon.rightName || "兵器右键",
       parryCdFrac: this.weapon.rightClick ? 0 : p.parryCd / 0.54,
       dashCharges: p.dashes, maxDashes: p.maxDashes,
       dashCdFrac: p.stamina < p.maxDashes ? 1 - (p.stamina % 1) : 0,

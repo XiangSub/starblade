@@ -11,6 +11,7 @@ import { VfxEngine } from "./vfx.js";
 import { SpriteBank } from "./sprites.js";
 import { PromptBoard } from "./world/prompt-board.js";
 import { BossFinale } from "./boss-finale.js";
+import { hookSpirit } from "./game/spirit.js";
 import { getWeapon, getDifficulty, WEAPONS } from "./weapons.js";
 import { nextWeapon, cooldownLeft, inheritComboStep } from "./swap-chain.js";
 import { MetaStore } from "./meta.js";
@@ -58,6 +59,7 @@ export class StarbladeGame {
     this.prompts = new PromptBoard();
     this.simulating = false; // 正在走一步模拟里；检查脚本直接调伤害时不是
     this.finale = new BossFinale(this);
+    hookSpirit(this);
     this.meta = new MetaStore();
     this.meta.onAchievement = ach => {
       this.audio.playAchievement();

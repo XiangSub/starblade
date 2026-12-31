@@ -56,7 +56,7 @@ export const FORGE_UPGRADES = [
     color: "#38f2ff",
     maxRank: 4,
     costs: [50, 80, 115, 155],
-    perRankText: "每级永久弹反窗口 +18 毫秒、伤害 +3%",
+    perRankText: "每级永久弹反窗口 +18 毫秒、右键恢复 +7%、伤害 +3%",
     applyStep(p) {
       p.parryWindowBonus = Number(((p.parryWindowBonus || 0) + 0.018).toFixed(4));
       addForgePercent(p, "dmgMult", 3);

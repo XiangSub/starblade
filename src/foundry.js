@@ -125,7 +125,7 @@ export const FOUNDRY_PARTS = Object.freeze([
     reqLevel: 2,
     icon: "parry",
     color: "#7dd3fc",
-    desc: "开局弹反判定窗口 +18%，弹反反击伤害 +25%。",
+    desc: "开局弹反窗口与右键恢复 +18%，看破伤害 +25%。",
     cost: { slag_iron: 4, quench_oil: 1, titan_rivet: 1 },
     bonuses: { parryWindowMult: 0.18, parryDmgMult: 0.25 },
   },

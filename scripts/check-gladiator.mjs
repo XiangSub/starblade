@@ -179,7 +179,7 @@ try {
   assert.equal(boardReport.buttonsInView, true);
   assert.equal(negativeReport.parryFail.finished, true);
   assert.equal(negativeReport.parryFail.victory, false);
-  assert.ok(negativeReport.parryFail.reason.includes("弹反"));
+  assert.ok(negativeReport.parryFail.reason.includes("看破"));
   assert.equal(negativeReport.noHitFail.finished, true);
   assert.equal(negativeReport.noHitFail.victory, false);
   assert.ok(negativeReport.noHitFail.reason.includes("无伤"));

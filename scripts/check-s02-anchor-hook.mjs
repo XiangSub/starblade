@@ -8,10 +8,10 @@ import assert from "node:assert/strict";
 const root = new URL("../", import.meta.url).pathname;
 const A = await import("../src/content/anchor.js");
 assert.equal(A.ANCHOR_HOOK_RANGE, 460);
-assert.equal(A.ANCHOR_HOOK_COOLDOWN, 0.8);
+assert.deepEqual([A.THROW.back, A.THROW.far], [0.4, 0.8]);
 assert.equal(typeof A.performAnchorHook, "function");
 assert.equal(typeof A.findAnchorHookTarget, "function");
-assert.equal(typeof A.anchor.onRightClick, "function");
+assert.equal(typeof A.anchor.rightClick, "function");
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const port = process.env.PORT || String(14781 + Math.floor(Math.random() * 20));
@@ -38,6 +38,7 @@ try {
       const c = g.canvas, rect = c.getBoundingClientRect();
       c.dispatchEvent(new MouseEvent("mousedown", { button: 2, clientX: rect.left + 900, clientY: rect.top + 300, bubbles: true }));
       window.dispatchEvent(new MouseEvent("mouseup", { button: 2, bubbles: true }));
+      for (let i = 0; i < 13; i++) { g.hitstop = 0; g.mouseX = g.viewW / 2 + (g.player.x + 300 - g.camX) * g.camScale; g.mouseY = g.viewH / 2 + (g.player.y - g.camY) * g.camScale; g._stepPlaying(1 / 60); } // 锚拽过去要一小会儿
     };
     g.selectWeapon("anchor");
     g.startRun(true);
@@ -101,17 +102,17 @@ try {
     const farX = farE.x;
     clickRightShort();
     const miss = { last: g.lastAnchorHook ? { ...g.lastAnchorHook } : null, farMoved: Math.abs(farE.x - farX), hookCd: p.anchorState.hookCd };
-    // 6) 右键长按（>0.32s）不触发钩拽，仍保留弹反缓冲
+    // 6) 准星上没有人的时候，右键长按（>0.32s）不抛锚
     adef.update(g, 0.9); p.anchorState.hookCd = 0; p.anchorState.plantCd = 99;
-    const holdE = createEnemy("rusher", p.x + 200, p.y, 1, {}); holdE.hp = holdE.maxHp = 500; holdE.speed = 0;
-    g.enemies = [holdE]; p.aimAngle = 0;
+    const holdE = createEnemy("rusher", p.x, p.y + 200, 1, {}); holdE.hp = holdE.maxHp = 500; holdE.speed = 0;
+    g.enemies = [holdE]; p.aimAngle = 0; // 准星上没有人：按住是下锚，不抛
     g.lastAnchorHook = null;
     const rect = g.canvas.getBoundingClientRect();
     g.canvas.dispatchEvent(new MouseEvent("mousedown", { button: 2, clientX: rect.left + 900, clientY: rect.top + 300, bubbles: true }));
     const parryBuffer = g.buffers.parry;
     await sleep(420);
     window.dispatchEvent(new MouseEvent("mouseup", { button: 2, bubbles: true }));
-    const longPress = { lastHook: g.lastAnchorHook, parryBuffer, enemyMoved: Math.abs(holdE.x - (p.x + 200)) };
+    const longPress = { lastHook: g.lastAnchorHook, parryBuffer, enemyMoved: Math.abs(holdE.y - (p.y + 200)) };
     // 7) 其他武器右键不触发锚钩
     g.selectWeapon("katana"); g.lastAnchorHook = null;
     const kE = createEnemy("rusher", p.x + 150, p.y, 1, {}); kE.hp = kE.maxHp = 500; kE.speed = 0; g.enemies = [kE];
@@ -147,7 +148,7 @@ try {
   assert.equal(r.miss.last?.reason, "no_target", "超出钩距应空钩");
   assert.equal(r.miss.farMoved < 0.01, true, "空钩不应拉扯敌人");
   assert.equal(r.longPress.lastHook, null, "右键长按不应触发钩拽");
-  assert.ok(r.longPress.parryBuffer > 0, "右键弹反缓冲被破坏");
+  assert.ok(r.longPress.parryBuffer > 0, "右键没有进缓冲");
   assert.equal(r.longPress.enemyMoved < 0.01, true, "右键长按不应拉动敌人");
   assert.equal(r.otherWeapon.lastHook, null, "其他武器右键不应触发霜鲸锚钩拽");
   assert.equal(r.otherWeapon.enemyMoved < 0.01, true);

@@ -18,24 +18,61 @@ export const STEPS = {
   combo: { keys: () => ["左键"], done: "这一下最重" },
   perfect: { keys: RIGHT_CLICK, text: "再晚一点：圈贴到身上的那一下才按", now: "现在按", done: "完美弹反，反击伤害翻倍" },
   graze: { keys: () => [label("dash")], text: "子弹飞到身边再冲刺，贴着它闪开", done: "擦身闪过，时间变慢" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线就要扑过来，趁这一下弹开它" }, // 工坊里的新手引导用，靶机会真的扑过来
 };
 
 // 基础影步只练穿到背后，进阶练习才要求踩准金圈。
 export const SHADOW_STEPS = {
   parry: { keys: RIGHT_CLICK, text: "靠近木人，用影步闪到背后", now: "影步穿过木人", done: "影步成功" },
   perfect: { keys: RIGHT_CLICK, text: "等圈变金，用影步看破出拳", now: "现在用影步", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线就要扑过来，用影步闪到它背后" },
 };
 
 export const QUAKE_STEPS = {
   parry: { keys: () => ["按住右键"], text: "靠近木人蓄力，松手砸地", now: "松手", done: "震地成功" },
   perfect: { keys: () => ["按住右键"], text: "先蓄着力，圈变金再松手", now: "现在松手", done: "看破成功" },
+  lunge: { keys: () => ["按住右键"], text: "靶机亮出红线就蓄力，它扑到跟前再松手" },
 };
 export const LEAP_STEPS = {
   parry: { keys: RIGHT_CLICK, text: "靠近木人，蹬它一脚往后跳", now: "蹬开它", done: "后撤成功" },
   perfect: { keys: RIGHT_CLICK, text: "等圈变金，趁它出拳蹬开", now: "现在蹬", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，等它到跟前一脚蹬开" },
+};
+export const HOOK_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "靠近木人，对着它抛锚", now: "抛锚", done: "抛锚成功" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，抛锚打断它出拳", now: "现在抛", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，对着它抛锚，打断它" },
+};
+export const REV_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "靠近木人，轰一下油门震开它", now: "轰油门", done: "震开了" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金再轰油门", now: "现在轰", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，等它到跟前轰一下油门" },
+};
+export const SOUL_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "靠近木人，横着勾它一镰", now: "勾它", done: "勾到了" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，勾断它出拳", now: "现在勾", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线就要扑过来，横着勾断它" },
+};
+export const BRACE_STEPS = {
+  parry: { keys: () => ["按住右键"], text: "对准木人把枪端平，等它撞上来", now: "架枪", done: "架住了" },
+  perfect: { keys: () => ["按住右键"], text: "等圈变金再架枪", now: "现在架枪", done: "看破成功" },
+  lunge: { keys: () => ["按住右键"], text: "靶机亮出红线，对准它把枪端平" },
+};
+export const RECALL_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "把飞出去的刃叫回来，从背后切木人", now: "召回", done: "切中了" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金再召回", now: "现在召回", done: "看破成功" },
+  lunge: { keys: () => ["左键", "右键"], text: "靶机亮出红线，掷出刃马上叫回来切它" },
+};
+export const PUNCH_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "左键打中攒拳劲，右键一拳打出去", now: "出拳", done: "打飞了" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，抢在它前面出拳", now: "现在出拳", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，等它到跟前一拳打回去" },
 };
 // 右键不是弹反的兵器，木人出拳那两步教它自己的
-export const RIGHT_STEPS = { daggers: SHADOW_STEPS, hammer: QUAKE_STEPS, bow: LEAP_STEPS };
+export const RIGHT_STEPS = {
+  daggers: SHADOW_STEPS, scythe: SOUL_STEPS, lance: BRACE_STEPS, chakram: RECALL_STEPS, gauntlets: PUNCH_STEPS,
+  anchor: HOOK_STEPS, bow: LEAP_STEPS, hammer: QUAKE_STEPS, chainsaw: REV_STEPS,
+};
 
 export const guardText = id => (id === "katana" ? "按住右键架刀，挡住木人的拳头" : STEPS.parry.text);
 

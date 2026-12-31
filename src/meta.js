@@ -52,8 +52,8 @@ export const TALENTS = [
     maxRank: 3,
     baseCost: 70,
     stepCost: 65,
-    desc: "放宽弹反判定帧并大幅提高反击光束伤害",
-    effectText: r => `弹反窗口 +${r * 16}% · 反伤 +${r * 25}%`,
+    desc: "放宽弹反窗口、加快右键恢复，并大幅提高看破伤害",
+    effectText: r => `弹反窗口与右键恢复 +${r * 16}% · 看破伤害 +${r * 25}%`,
   },
   {
     id: "reroll",
@@ -89,7 +89,7 @@ export const TALENTS = [
 
 export const ACHIEVEMENTS = [
   { id: "first_blood",  name: "初试星刃",   icon: "blade",     reward: 40,  desc: "累计斩杀 25 名敌人" },
-  { id: "parry_god",    name: "打铁宗师",   icon: "clash",     reward: 90,  desc: "单局成功弹反 8 次" },
+  { id: "parry_god",    name: "打铁宗师",   icon: "clash",     reward: 90,  desc: "单局成功看破 8 次" },
   { id: "bullet_time",  name: "零点幻影",   icon: "dodge",     reward: 80,  desc: "单局触发极限擦弹 5 次" },
   { id: "wall_crusher", name: "破墙粉碎者", icon: "heavy",     reward: 75,  desc: "单局触发撞墙/撞柱粉碎 8 次" },
   { id: "sss_style",    name: "SSS 剑舞",   icon: "rapid",     reward: 100, desc: "战斗中达到 SSS 风格评级" },

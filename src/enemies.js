@@ -40,7 +40,7 @@ export const STAGES = [
   {
     name: "轨道狙击阵",
     sub: "第 4 关",
-    desc: "轨道狙击手锁定 · 躲在柱后或右键把金红狙击弹劈回去反杀！",
+    desc: "轨道狙击手锁定 · 躲在柱后，或用太刀把金红狙击弹劈回去反杀！",
     layout: "quad_cover",
     waves: [
       [{ type: "sniper", n: 2 }, { type: "warden", n: 1 }, { type: "rusher", n: 4 }],
@@ -50,7 +50,7 @@ export const STAGES = [
   {
     name: "双影圣殿",
     sub: "第 5 关 · 中途首领",
-    desc: "双子棱镜刺客 · 弹反突袭或狙击破防；击杀一人后另一人将狂暴！",
+    desc: "双子棱镜刺客 · 看破突袭或狙击破防；击杀一人后另一人将狂暴！",
     layout: "boss_pillars",
     boss: true,
     bossName: "双子棱镜刺客",
@@ -99,7 +99,7 @@ export const STAGES = [
   {
     name: "星渊王座",
     sub: "第 10 关 · 最终首领",
-    desc: "星渊巨像 · 弹反金色光球或红光冲锋打入 2.5× 破防易伤！",
+    desc: "星渊巨像 · 看破金色光球或红光冲锋打入 2.5× 破防易伤！",
     layout: "boss_pillars",
     boss: true,
     bossName: "星渊巨像",

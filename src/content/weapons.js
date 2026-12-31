@@ -1,6 +1,10 @@
 // Shared Weapon Mastery Hooks (V0013–V0017) — zero edits to game.js!
 import { STEP, sharpen, shadowStep, drawStep, isOpen } from "./dagger-step.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
+import { pressHook, updateHook, rewardKill, drawSouls, hookStatus } from "./scythe-hook.js";
+import { BRACE, pressBrace, updateBrace, braceStatus } from "./lance-brace.js";
+import { pressRecall, updateRecall, recallStatus } from "./chakram-recall.js";
+import { pressPunch, punchStatus } from "./gauntlet-punch.js";
 function getPinState(p) {
   if (!p.shadowPin) p.shadowPin = { proj: null, pinned: null, timer: 0, lastWarp: null };
   return p.shadowPin;
@@ -101,15 +105,17 @@ function ensureWeaponMasteryHooks(game) {
     if (pin && game.weapon?.id !== "daggers") Object.assign(pin, { proj: null, pinned: null, timer: 0 });
   });
 
-  // V0017: Gauntlets accumulate 1 Fist Ki per consecutive hit; at 10 Ki detonate Bulldozer Shockwave!
+  // V0017: Gauntlets accumulate 1 Fist Ki per consecutive hit; right-click spends it (gauntlet-punch.js)
   game.events.on("hit", ({ isBarrelKill }) => {
     if (isBarrelKill || game.weapon?.id !== "gauntlets" || !game.player) return;
     const gf = getGauntletFury(game.player);
     if (gf.inWaveDmg) return; // never recursively feed Ki from the shockwave itself
+    const before = gf.ki, p = game.player;
     gf.ki = Math.min(gf.maxKi, gf.ki + 1);
     gf.decayTimer = 5.0;
-    if (gf.ki >= gf.maxKi) {
-      triggerGauntletBurst(game, game.player, gf);
+    if (gf.ki >= gf.maxKi && before < gf.maxKi) { // 攒满提醒一声，什么时候打由玩家定
+      game.audio.playGuardReady();
+      game.vfx.addRing(p.x, p.y, 74, "#f5c451", 5, 0.26);
     }
   });
 
@@ -134,6 +140,8 @@ function ensureWeaponMasteryHooks(game) {
       }
     });
   }
+
+  game.events.on("kill", () => { if (game.weapon?.id === "scythe" && game.player) rewardKill(game); });
 
   // V0014: Track Scythe hits for Soul Siphon stacks & 8s decay refresh
   game.events.on("hit", ({ isBarrelKill }) => {
@@ -163,6 +171,7 @@ function ensureWeaponMasteryHooks(game) {
     if (!p) return;
 
     if (p.shadowStep?.trail) drawStep(ctx, p.shadowStep.trail, isBloom);
+    if (game.weapon?.id === "scythe") drawSouls(ctx, p, isBloom);
 
     // V0013: Shadow Pin projectile & pinned enemy tether/mark
     const pin = p.shadowPin;
@@ -492,7 +501,7 @@ export const weapons = [
     color: "#ff3b6b",
     heavyColor: "#f5c451",
     tag: "吸魂扩刃 · 360° 旋风",
-    desc: "240° 宽幅横扫 + 第 3 刀 360° 吸怪旋风；旋风命中 ≥3 敌触发吸魂使镰刃变大一圈（最多 3 层，8 秒未命中缩回）！",
+    desc: "240° 宽幅横扫 + 第 3 刀 360° 吸怪旋风；旋风命中 ≥3 敌触发吸魂使镰刃变大一圈（最多 3 层，8 秒未命中缩回）。右键把身前一大片人勾到面前，接着的左键直接是旋风。",
     comboLen: 3,
     baseDmg: 35,
     heavyDmg: 66,
@@ -509,11 +518,15 @@ export const weapons = [
     critBonus: 0.05,
     speedMult: 0.94,
     style: "scythe",
+    rightClick: pressHook,
+    rightName: "勾魂",
+    status: hookStatus,
 
     update(game, dt) {
       ensureWeaponMasteryHooks(game);
       const p = game.player;
       if (!p) return;
+      updateHook(game, dt);
       const soul = getScytheSoul(p);
       soul.whirlWindow = false;
       soul.upgradedThisSwing = false;
@@ -557,7 +570,7 @@ export const weapons = [
     color: "#38bdf8",
     heavyColor: "#f5c451",
     tag: "贯场投掷 · 空手飞踢",
-    desc: "26 米破甲电磁穿刺；按住蓄力至第 3 击或按 [T] 掷出贯穿全场！空手期间左键改用高速旋踢，靠近捡回或 1.5 秒自动飞回！",
+    desc: "26 米破甲电磁穿刺；按住蓄力至第 3 击或按 [T] 掷出贯穿全场！空手期间左键改用高速旋踢，靠近捡回、按右键叫回或 1.5 秒自动飞回。右键按住架枪，冲上来的敌人自己撞上枪尖。",
     comboLen: 3,
     baseDmg: 28,
     heavyDmg: 56,
@@ -575,11 +588,16 @@ export const weapons = [
     speedMult: 1.02,
     armorBonus: 0.22,
     style: "lance",
+    rightClick: game => pressBrace(game, getLanceThrow(game.player)),
+    rightName: "架枪",
+    status: braceStatus,
+    moveMult: ({ player: p }) => (p.brace?.up ? BRACE.walk : 1),
 
     update(game, dt) {
       ensureWeaponMasteryHooks(game);
       const p = game.player;
       if (!p) return;
+      updateBrace(game, dt);
       const lt = getLanceThrow(p);
 
       if (lt.state === "held") {
@@ -692,7 +710,7 @@ export const weapons = [
     color: "#1ed760",
     heavyColor: "#38f2ff",
     tag: "多环接掷 · 双段切割",
-    desc: "投掷穿透光轮往返双切；擦弹额外增加 1 枚同场光环（最多 3 枚），亲手接住返回的环使下一掷伤害 +40%！",
+    desc: "投掷穿透光轮往返双切；擦弹额外增加 1 枚同场光环（最多 3 枚），亲手接住返回的环使下一掷伤害 +40%。右键把飞在外面的环立刻叫回来，又快又疼。",
     comboLen: 3,
     baseDmg: 16,
     heavyDmg: 30,
@@ -709,11 +727,15 @@ export const weapons = [
     critBonus: 0.12,
     speedMult: 1.08,
     style: "chakram",
+    rightClick: pressRecall,
+    rightName: "召回",
+    status: recallStatus,
 
-    update(game) {
+    update(game, dt) {
       ensureWeaponMasteryHooks(game);
       const p = game.player;
       if (!p) return;
+      updateRecall(game, dt);
       const cm = getChakramState(p);
 
       // Apply +40% empowered catch boost to brand-new chakrams fired by game.js!
@@ -794,7 +816,7 @@ export const weapons = [
     color: "#fb923c",
     heavyColor: "#f5c451",
     tag: "爆气推排 · 火箭破韧",
-    desc: "离子火箭重拳：连续命中积攒 10 格拳劲，满格自动引爆裂星冲击波推着整排敌人狂轰撞墙！",
+    desc: "离子火箭重拳：左键命中攒拳劲，右键打出去。3 格击退、6 格碎甲、10 格放出裂星冲击波，推着整排敌人撞墙！",
     comboLen: 3,
     baseDmg: 32,
     heavyDmg: 72,
@@ -812,6 +834,12 @@ export const weapons = [
     speedMult: 1.04,
     armorBonus: 0.26,
     style: "gauntlets",
+    rightClick(game) {
+      const p = game.player, fury = getGauntletFury(p);
+      return pressPunch(game, fury, () => triggerGauntletBurst(game, p, fury));
+    },
+    rightName: "重拳",
+    status: punchStatus,
 
     update(game, dt) {
       ensureWeaponMasteryHooks(game);

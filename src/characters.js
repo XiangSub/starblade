@@ -8,6 +8,7 @@ export const CHARACTERS = Object.freeze([
     look: { hat: "kasa", visor: "slit", crest: "diamond" },
     desc: "从裂渊底下爬出来的最后一名浪人，黑曜轻甲配青色目镜，标准星刃行者。",
     dodge: "闪避 · 侧滑：短、收得快，擦身更容易，闪完马上能出刀。",
+    passive: "剑意：看破、擦身闪、满弦各攒一层，满五层时下一次连招末击特别重。末击打在破绽上更疼，收刀更快。",
   },
   {
     id: "shura", name: "绯红剑鬼", en: "CRIMSON SHURA", title: "雨港修罗",
@@ -15,6 +16,7 @@ export const CHARACTERS = Object.freeze([
     look: { hat: "horns", visor: "slit", crest: "claw" },
     desc: "在雨港刀街杀出名号的剑鬼，鬼角兜与血纹暗甲，出刀只求一击分胜负。",
     dodge: "闪避 · 踏步：撞开挡路的小怪，还能削首领的架势，无敌时间短一点。",
+    passive: "战意：打人和挨打都会涨，停手就掉。越高出手越快，残血时更疼。连招末击额外破甲，把人打得更远。",
   },
   {
     id: "yuki", name: "霜月影", en: "FROST MIRAGE", title: "月下影刃",
@@ -22,6 +24,7 @@ export const CHARACTERS = Object.freeze([
     look: { hat: "hood", visor: "eyes", crest: "crescent" },
     desc: "只在雨夜月色里现身的影刃，霜紫兜帽与双点幽光，行动无声无息。",
     dodge: "闪避 · 留影：原地留一个分身，小怪会先去打分身，首领不上当。",
+    passive: "霜印：从背后、闪避之后或连着打同一个人都会留印，四层就有幻影追来补一刀。连招末击也带一道幻影。",
   },
 ]);
 export const CHARACTER_MAP = Object.freeze(Object.fromEntries(CHARACTERS.map(c => [c.id, c])));

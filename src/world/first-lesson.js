@@ -6,6 +6,7 @@ import { arrowTouches } from "./strike-targets.js";
 import { ink } from "../combat-art.js";
 import { drawDummy } from "./dummy-art.js";
 import { LessonDemo } from "./lesson-demo.js";
+import { drawGroundRing, drawLessonLine } from "./lesson-line.js";
 import { STEPS, RIGHT_STEPS, FIRST_STEPS, WEAPON_STEPS, DRILL_STEPS, label, hitText, comboText, guardText } from "./lesson-steps.js";
 import { PERFECT_PARRY_CONFIG } from "../perfect-parry.js";
 
@@ -121,6 +122,7 @@ export class FirstLesson {
     this.reset();
     if (!FirstLesson.neededBy(this.adv.save)) return;
     this.adv.save.lesson = "on";
+    if (this.game.tutorial?.justDone) this.step = FIRST_STEPS.indexOf("save"); // 刚在工坊里练过这几招，直接去点存档点
     // 近战木人退到下一格，穿过光圈后仍能看清。弓的轻蓄回箭要能从光圈命中。
     const [x, y] = this.adv.map.street(this.game.weapon.id === "bow" ? 830 : DUMMY.x, DUMMY.y);
     this.dummy = { x, y, r: DUMMY.r };
@@ -379,18 +381,10 @@ export class FirstLesson {
   }
 
   _drawGuides(ctx, t) {
-    const id = this.stepId, pulse = 0.6 + Math.sin(t * 5) * 0.25;
+    const id = this.stepId;
+    if (id === "move") drawGroundRing(ctx, RING.x, RING.y + 22, RING.r, t, CYAN, "#26ddff26");
+    if (id === "save") { const s = this.adv.map.shrines[0]; drawGroundRing(ctx, s.x, s.y + 12, RING.r, t, "#62f7c1", "#39ffab26"); }
     ctx.save(); ctx.lineCap = "round";
-    if (id === "move" || id === "save") {
-      const item = id === "move" ? RING : this.adv.map.shrines[0];
-      const y = item.y + (id === "move" ? 22 : 12);
-      ctx.strokeStyle = id === "move" ? CYAN : "#62f7c1";
-      ctx.globalAlpha = pulse;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(item.x, y, RING.r, RING.r * 0.42, 0, 0, TAU);
-      ctx.fillStyle = id === "move" ? "#26ddff26" : "#39ffab26";
-      ctx.fill(); ctx.stroke();
-    }
     if (this._punching && this.arm > 0) {
       const p = this.game.player, r = 118 - this.arm * 82, ready = this._ready;
       ctx.strokeStyle = ready ? GOLD : RED; ctx.lineWidth = ready ? 6 : 3; ctx.globalAlpha = 0.95;
@@ -479,49 +473,16 @@ export class FirstLesson {
 
   drawScreen(ctx, w, h) {
     if (!this.active || this.adv.isModalOpen() || this.adv.down > 0) return;
-    const step = this._tip, done = this.wait > 0, cy = h * 0.82;
-    const tip = this._instruction();
-    const keys = done ? [] : this._caps(tip.keys);
-    const parryNow = !done && this._ready;
-    const text = done ? step.done : this.cue > 0 ? `轮到你了：${tip.text}` : tip.text;
+    const done = this.wait > 0, tip = this._instruction();
     if (!done && tip.target) this._pointer(ctx, w, h, tip.target);
-    ctx.save(); ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    const shade = ctx.createLinearGradient(0, h * 0.66, 0, h); shade.addColorStop(0, "rgba(2,5,14,0)"); shade.addColorStop(1, "rgba(2,5,14,0.82)"); ctx.fillStyle = shade; ctx.fillRect(0, h * 0.66, w, h * 0.34);
-    let k = Math.max(1, h / 900);
-    ctx.font = `750 17px ${FONT}`;
-    const caps = keys.map(o => Math.max(34, ctx.measureText(o.text).width + 19));
-    ctx.font = `800 25px ${FONT}`;
-    const gap = keys.length ? 18 : 0;
-    const width = caps.reduce((a, b) => a + b, 0) + Math.max(0, caps.length - 1) * 6 + gap + ctx.measureText(text).width;
-    k = Math.min(k, (w - 60) / width);
-    ctx.save(); ctx.translate(w / 2, cy); ctx.scale(k, k);
-    let x = -width / 2;
-    ctx.font = `750 17px ${FONT}`;
-    ctx.textAlign = "center";
-    keys.forEach(({ text: name, lit }, i) => {
-      const cap = caps[i];
-      ctx.save(); ctx.translate(x + cap / 2, 0); ctx.transform(1, 0, -0.14, 1, 0, 0);
-      ctx.fillStyle = lit ? GOLD : "#11172cf0"; ctx.fillRect(-cap / 2, -16, cap, 32);
-      ctx.lineWidth = 1.4; ctx.strokeStyle = lit ? "#fff5d8" : "#e4edf9"; ctx.strokeRect(-cap / 2, -16, cap, 32);
-      ctx.restore();
-      ctx.fillStyle = lit ? INK : "#fff"; ctx.fillText(name, x + cap / 2, 1);
-      x += cap + 6;
+    drawLessonLine(ctx, w, h, {
+      keys: done ? [] : this._caps(tip.keys),
+      text: done ? this._tip.done : this.cue > 0 ? `轮到你了：${tip.text}` : tip.text,
+      tone: done ? "done" : this._ready ? "now" : "",
+      above: this.demo.active ? "慢动作示范 · 先看主角做一遍" : "",
+      below: this.canSkipStep ? "不想练这个？按一下回车跳过这一步" : "",
+      corner: `${this.step + 1} / ${this.steps.length}    长按回车${this.practicing ? "不练了" : "跳过教学"}`,
+      held: this.skipHeld ? this.skipTime / SKIP_HOLD : null,
     });
-    ctx.textAlign = "left"; ctx.font = `800 25px ${FONT}`;
-    ctx.fillStyle = done ? "#76f7ce" : parryNow ? GOLD : "#fff9ef";
-    ctx.fillText(text, x + (keys.length ? gap - 6 : 0), 1);
-    ctx.textAlign = "center"; ctx.font = `750 17px ${FONT}`;
-    if (this.demo.active) { ctx.fillStyle = GOLD; ctx.fillText("慢动作示范 · 先看主角做一遍", 0, -40); }
-    if (this.canSkipStep) { ctx.fillStyle = "#c9d2e4"; ctx.fillText("不想练这个？按一下回车跳过这一步", 0, 42); }
-    ctx.restore();
-    ctx.textAlign = "right"; ctx.font = `600 ${14 * k}px ${FONT}`; ctx.fillStyle = "#b0b8ca";
-    const edge = w - 26 * k, baseline = h - 26 * k;
-    ctx.fillText(`${this.step + 1} / ${this.steps.length}    长按回车${this.practicing ? "不练了" : "跳过教学"}`, edge, baseline);
-    if (this.skipHeld) {
-      const width = 116 * k;
-      ctx.fillStyle = "#ffffff44"; ctx.fillRect(edge - width, baseline + 13 * k, width, 3 * k);
-      ctx.fillStyle = GOLD; ctx.fillRect(edge - width, baseline + 13 * k, width * this.skipTime / SKIP_HOLD, 3 * k);
-    }
-    ctx.restore();
   }
 }

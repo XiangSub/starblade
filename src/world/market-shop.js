@@ -49,12 +49,12 @@ export const SHOP_STOCK = [
   },
   {
     id: "parry_core",
-    name: "金芒弹反共鸣核",
+    name: "金芒看破共鸣核",
     icon: "parry",
     color: "#f5c451",
     max: 1,
     costs: [120],
-    desc: "弹反更容易成功，暴击率永久 +8%。",
+    desc: "弹反窗口与右键恢复 +25%，暴击率永久 +8%。",
     apply(adv, game) {
       game.player.parryWindowMult = (game.player.parryWindowMult || 1) * 1.25;
       game.player.critChance = (game.player.critChance || 0.1) + 0.08;

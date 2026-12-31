@@ -20,29 +20,29 @@ import { downloadSave, pickSaveFile } from "./save-file.js";
 import { LABS_OPEN } from "./labs.js";
 
 const BESTIARY = [
-  { key: "rusher",   name: "裂爪突击虫",   tier: "先锋近战", color: "#ff3b6b", hp: 54,   spd: 158, tip: "红线蓄力后高速扑击，贴脸按右键弹反可瞬间眩晕并刷新冷却。" },
-  { key: "shooter",  name: "棱镜炮手",     tier: "精准火力", color: "#ff9f1c", hp: 48,   spd: 96,  tip: "开火后绕柱装填，贴身会先后跳。等双炮口亮起再准备弹反。" },
+  { key: "rusher",   name: "裂爪突击虫",   tier: "先锋近战", color: "#ff3b6b", hp: 54,   spd: 158, tip: "红线蓄力后高速扑击，他扑过来那一下用右键打断，能让他晕住。" },
+  { key: "shooter",  name: "棱镜炮手",     tier: "精准火力", color: "#ff9f1c", hp: 48,   spd: 96,  tip: "开火后绕柱装填，贴身会先后跳。等双炮口亮起再出右键。" },
   { key: "spread",   name: "脉冲散射体",   tier: "弹幕压制", color: "#fb7185", hp: 78,   spd: 82,  tip: "半血后变成快慢两层扇射。看金色菱形预判反击弹的位置，先躲快弹再迎慢弹。" },
-  { key: "assassin", name: "幻影刺客",     tier: "瞬移背刺", color: "#c084fc", hp: 64,   spd: 188, tip: "红色实圈里的三角是真身，紫色虚圈里的叉是残影。朝真身弹反。" },
-  { key: "bomber",   name: "自爆星雷蜂",   tier: "高爆危险", color: "#ff5c33", hp: 44,   spd: 176, tip: "近身倒计时引爆！按右键弹反或重镰击退可直接把它踢进怪堆连锁大爆炸！" },
-  { key: "sniper",   name: "轨道狙击手",   tier: "超视距狙击", color: "#38bdf8", hp: 68, spd: 88,  tip: "蓝线转金锁头后射出超高速金弹，躲掩体柱后或瞬间右键劈返可一发反秒！" },
+  { key: "assassin", name: "幻影刺客",     tier: "瞬移背刺", color: "#c084fc", hp: 64,   spd: 188, tip: "红色实圈里的三角是真身，紫色虚圈里的叉是残影。朝真身出右键。" },
+  { key: "bomber",   name: "自爆星雷蜂",   tier: "高爆危险", color: "#ff5c33", hp: 44,   spd: 176, tip: "近身倒计时引爆！用右键打断它，会把它踢进怪堆连锁大爆炸！" },
+  { key: "sniper",   name: "轨道狙击手",   tier: "超视距狙击", color: "#38bdf8", hp: 68, spd: 88,  tip: "蓝线转金锁头后射出超高速金弹，躲掩体柱后或用太刀看准时机劈返可一发反秒！" },
   { key: "summoner", name: "蜂巢召唤体",   tier: "高优母体", color: "#a855f7", hp: 150,  spd: 62,  tip: "周期召唤高速突击蜂，切入优先秒杀或引爆附近油桶速清。" },
   { key: "warden",   name: "重装光束骑士", tier: "重甲激光", color: "#f97316", hp: 195,  spd: 70,  tip: "柱子能挡住激光。双骑士之间的橙线会挡住剑气，靠近挥刀斩断可使其失效四秒。" },
   { key: "twin_b", name: "绯红狙影", tier: "双子 · 远程", color: "#ff3b6b", hp: 780, spd: 175, tip: "留意狙击预警，绕柱躲开射线。另一名双子倒下后会狂暴。" },
-  { key: "twin_a",   name: "极光幻影", tier: "双子 · 近战", color: "#c084fc", hp: 780, spd: 210, tip: "极光幻影与绯红狙影双人协同；先击倒一人会触发另一人狂暴，建议同步压血并弹反打入 X 终结斩！" },
-  { key: "boss",     name: "星渊巨像", tier: "第 10 关终极首领", color: "#f5c451", hp: 1750, spd: 108, tip: "三阶段终极兵器（65%/30% 切阶段召小怪+十字激光）。弹反冲锋或金球触发 2.5× 易伤并削韧接 X 终结！" },
-  { key: "carrier",  name: "天基轰炸母舰", tier: "3 号无畏首领", color: "#38f2ff", hp: 1980, spd: 86, tip: "全新轨道无畏母舰！可呼唤地毯式红圈天基轰炸、双翼宽幅激光与蜂群机库弹射；弹反金球迅速削韧反杀！" },
+  { key: "twin_a",   name: "极光幻影", tier: "双子 · 近战", color: "#c084fc", hp: 780, spd: 210, tip: "极光幻影与绯红狙影双人协同；先击倒一人会触发另一人狂暴，建议同步压血并用看破打出破绽接 X 终结斩！" },
+  { key: "boss",     name: "星渊巨像", tier: "第 10 关终极首领", color: "#f5c451", hp: 1750, spd: 108, tip: "三阶段终极兵器（65%/30% 切阶段召小怪+十字激光）。看破冲锋或金球触发 2.5× 易伤并削韧接 X 终结！" },
+  { key: "carrier",  name: "天基轰炸母舰", tier: "3 号无畏首领", color: "#38f2ff", hp: 1980, spd: 86, tip: "全新轨道无畏母舰！可呼唤地毯式红圈天基轰炸、双翼宽幅激光与蜂群机库弹射；看破金球迅速削韧反杀！" },
 ];
 
 const ARENA_PRESETS = [
   ...traits.map(trait => ({ id: "trait_" + trait.id, name: "精英 · " + trait.label, desc: trait.tip,
     layout: "open_barrels", entries: [], trait })),
   { id: "warden_wall", name: "双骑士 · 斩断能量墙", desc: "远处发剑气观察拦截，靠近后挥刀切断橙线，趁四秒空档反击。", layout: "open_barrels", elites: false, entries: [{ type: "warden", n: 2 }] },
-  { id: "assassin_feint", name: "刺客 · 虚实落点", desc: "练习中每次都出假动作。看红色实圈弹反，别追紫色虚影。", layout: "open_barrels", elites: false, entries: [{ type: "assassin", n: 1 }] },
+  { id: "assassin_feint", name: "刺客 · 虚实落点", desc: "练习中每次都出假动作。看红色实圈出右键，别追紫色虚影。", layout: "open_barrels", elites: false, entries: [{ type: "assassin", n: 1 }] },
   { id: "spread_fan", name: "散射体 · 双层扇射", desc: "散射体以半血入场，观察两排预警与金色菱形的位置。", layout: "open_barrels", elites: false, entries: [{ type: "spread", n: 1 }] },
   { id: "shooter_cover", name: "炮手 · 绕柱与后跳", desc: "绕到柱后追击炮手，贴近观察后跳与双炮口预警。", layout: "twin_pillars", elites: false, entries: [{ type: "shooter", n: 1 }] },
   { id: "barrel_mania", name: "油桶自爆狂潮", desc: "熔炉多油桶地形 + 10 只自爆星雷蜂 + 4 突击虫，一刀连锁大清屏！", layout: "furnace", elites: false, fullEnergy: true, entries: [{ type: "bomber", n: 10 }, { type: "rusher", n: 4 }] },
-  { id: "parry_dojo",   name: "轨道狙击打铁道场", desc: "四柱掩体 + 4 名轨道狙击手 + 4 散射体，专练极致连续弹反与擦弹慢放！", layout: "quad_cover", elites: true, fullEnergy: false, entries: [{ type: "sniper", n: 4 }, { type: "spread", n: 4 }] },
+  { id: "parry_dojo",   name: "轨道狙击打铁道场", desc: "四柱掩体 + 4 名轨道狙击手 + 4 散射体，专练连续看破与擦弹慢放！", layout: "quad_cover", elites: true, fullEnergy: false, entries: [{ type: "sniper", n: 4 }, { type: "spread", n: 4 }] },
   { id: "tri_kings",    name: "终焉三王 · 极限地狱", desc: "天基轰炸母舰 + 星渊巨像 + 双子刺客同台降临！终极操作试炼！", layout: "boss_pillars", elites: false, fullEnergy: true, entries: [{ type: "carrier", n: 1 }, { type: "boss", n: 1 }, { type: "twin_a", n: 1 }] },
   { id: "musou_20",     name: "20 怪无双割草", desc: "20 名混编机械军团 + 精英词缀，推荐裂渊重镰或相位回旋刃体验割草快感！", layout: "twin_pillars", elites: true, fullEnergy: true, entries: [{ type: "rusher", n: 8 }, { type: "shooter", n: 4 }, { type: "bomber", n: 4 }, { type: "assassin", n: 2 }, { type: "summoner", n: 2 }] },
 ];
@@ -577,7 +577,7 @@ export class WardrobeCodexUI {
       <div class="sbx-banner-bar" style="background:rgba(244,63,94,.11);border-color:rgba(255,90,54,.52)">
         <div>
           <strong style="color:#ff5a36">角斗合约（十连精英苛刻决斗）</strong>
-          <div style="font-size:12px;color:#cbd5e1;margin-top:3px">连续击败 10 名指定精英冠军 · 限时/禁冲刺/必弹反/禁奥义/无伤/1 点生命逐场升级，十连全胜额外斩获 +360 ✦！</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:3px">连续击败 10 名指定精英冠军 · 限时/禁冲刺/必看破/禁奥义/无伤/1 点生命逐场升级，十连全胜额外斩获 +360 ✦！</div>
         </div>
         <div style="display:flex;align-items:center;gap:14px">
           <div style="text-align:right;font-size:11.5px;color:#cbd5e1">
@@ -932,7 +932,7 @@ export class WardrobeCodexUI {
           </div>
           <div class="sbx-map-list">
             <span><b>左摇杆</b>：全向移动</span><span><b>右摇杆</b>：360° 瞄准</span>
-            <span><b>RT / X(□)</b>：兵器连斩</span><span><b>LT / B(○)</b>：弹反劈弹</span>
+            <span><b>RT / X(□)</b>：兵器连斩</span><span><b>LT / B(○)</b>：兵器右键</span>
             <span><b>A(✕) / RB</b>：残影冲刺</span><span><b>Y(△) / R3</b>：大招/终结</span>
             <span><b>按一下 L3</b>：加速跑</span>
           </div>

@@ -1,3 +1,4 @@
+import { RECALL } from "../content/chakram-recall.js";
 import { fadeDecoy } from "./dodge-styles.js";
 import { blocksWave } from "../content/warden-wall.js";
 // V0096 子弹对象池、弹道更新、地雷、地形道具与磁吸掉落（从 src/game.js 拆分）
@@ -18,7 +19,8 @@ export function createPooledBullet() {
     r: 7.5, dmg: 10, color: "#ff3b6b",
     friendly: false, gold: false, life: 0, angle: 0,
     pierce: undefined, hitSet: undefined,
-    isChakram: undefined, spin: undefined, outTimer: undefined, returning: undefined,
+    isChakram: undefined, spin: undefined, outTimer: undefined, returning: undefined, recalled: undefined,
+    __caughtByMastery: undefined, __masteryChecked: undefined,
     isWave: undefined, zapAcc: undefined,
     homing: undefined, isCounter: undefined,
     isBowArrow: undefined, bowType: undefined, bowReturning: undefined,
@@ -45,7 +47,8 @@ export function resetPooledBullet(b) {
   b.sniperBounce = undefined;
   if (b._hitSet && b._hitSet.size) b._hitSet.clear();
   b.hitSet = undefined;
-  b.isChakram = undefined; b.spin = undefined; b.outTimer = undefined; b.returning = undefined;
+  b.isChakram = undefined; b.spin = undefined; b.outTimer = undefined; b.returning = undefined; b.recalled = undefined;
+  b.__caughtByMastery = undefined; b.__masteryChecked = undefined; // 不清掉的话，回收再用的回旋刃接住了也不算
   b.isWave = undefined; b.zapAcc = undefined;
   b.homing = undefined; b.isCounter = undefined;
   b.isBowArrow = undefined; b.bowType = undefined; b.bowReturning = undefined;
@@ -272,8 +275,9 @@ export const bulletMethods = {
             this._removeBullet(i);
             continue;
           }
-          b.vx += ((rx / rd) * 1020 - b.vx) * Math.min(1, dt * 8.5);
-          b.vy += ((ry / rd) * 1020 - b.vy) * Math.min(1, dt * 8.5);
+          const back = b.recalled ? RECALL.speed : 1020, turn = Math.min(1, dt * (b.recalled ? 20 : 8.5));
+          b.vx += ((rx / rd) * back - b.vx) * turn;
+          b.vy += ((ry / rd) * back - b.vy) * turn;
         }
       }
 
@@ -396,7 +400,7 @@ export const bulletMethods = {
             if (b.hitSet) b.hitSet.add(e.id);
             const a = Math.atan2(b.vy, b.vx);
             const arrowCrit = !!b.isBowArrow && this.rollCrit();
-            this.damageEnemy(e, arrowCrit ? Math.round(b.dmg * this.player.critMult) : b.dmg, arrowCrit || !!b.isCounter || !!b.isMirrorShot, Math.cos(a) * (b.isCounter ? 380 : 160), Math.sin(a) * (b.isCounter ? 380 : 160), !!b.isCounter, false, b.isMirrorShot ? { mirrorShot: true } : null);
+            this.damageEnemy(e, arrowCrit ? Math.round(b.dmg * this.player.critMult) : b.dmg, arrowCrit || !!b.isCounter || !!b.isMirrorShot, Math.cos(a) * (b.isCounter ? 380 : 160), Math.sin(a) * (b.isCounter ? 380 : 160), !!b.isCounter, false, b.isMirrorShot ? { mirrorShot: true } : b.isBowArrow ? { arrow: b, angle: a } : null);
             if (b.isBowArrow) { bowOnArrowHit(this, b, e); this.events.emit("bow:arrow_hit", { arrow: b, enemy: e, first: !b._landed }); b._landed = true; }
             if (b.isIceWallPellet && typeof window !== "undefined") window.__STARBLADE_FREEZE__?.applyFrost?.(e, 28);
             if (b.isCounter) {

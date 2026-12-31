@@ -240,7 +240,9 @@ app.whenReady().then(async () => {
       const startAx = rowA.x, startBx = rowB.x;
       // Land 10 hits -> detonates Fist Ki Bulldozer Wave!
       for (let h = 0; h < 10; h++) g.damageEnemy(rowA, 10, false, 0, 0, false);
-      const waveDetonated = g.player.gauntletFury?.detonations === 1 && g.player.gauntletFury.waves.length === 1;
+      const kept = g.player.gauntletFury?.ki === 10 && !g.player.gauntletFury.detonations; // 攒满不会自己放
+      g.weapon.rightClick(g);
+      const waveDetonated = kept && g.player.gauntletFury?.detonations === 1 && g.player.gauntletFury.waves.length === 1;
       for (let i = 0; i < 44; i++) g._stepPlaying(0.016);
       const pushedRowForward = rowA.x > startAx + 120 && rowB.x > startBx + 120;
       out.v0017_gauntletsKiBulldozerWave = waveDetonated && pushedRowForward;

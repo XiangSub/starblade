@@ -11,9 +11,10 @@ import { TALENTS, ACHIEVEMENTS } from "./meta.js";
 import { dailyPlan } from "./challenges.js";
 import { UPGRADES, SYNERGIES } from "./upgrades.js";
 import { AutoQuality } from "./auto-quality.js";
-import { settingsStore, KEY_ACTIONS, keyLabel, AUDIO_BUSES } from "./settings.js";
+import { settingsStore, KEY_ACTIONS, keyLabel, actionLabel, AUDIO_BUSES } from "./settings.js";
 import { audioSettingsFrom } from "./audio-accessibility.js";
 import { CHARACTERS, characterStore } from "./characters.js";
+import { loadoutMoves } from "./loadout-moves.js";
 import { paintLoadout, bindTitleMenu, equipmentIcon } from "./title-menu.js";
 import { heroPortraitPath, heroIdentity, duelPortraitPath, getDuelOpponent } from "./portraits.js";
 import { skinStore } from "./skins.js";
@@ -176,6 +177,7 @@ const ui = {
     const cDesc = $("char-desc");
     if (cDesc) setText(cDesc, characterStore.getActive().desc);
     setText($("char-dodge"), characterStore.getActive().dodge);
+    setText($("char-passive"), characterStore.getActive().passive);
     const plan = dailyPlan();
     const best = d.records.trialDay === plan.day ? d.records.trialBest : 0;
     $("daily-kit").textContent = plan.weapon.name + "  /  " + plan.synergy.name + "  ·  标准属性";
@@ -197,7 +199,11 @@ const ui = {
       const curW = getWeapon(d.selectedWeapon);
       $("weapon-name").textContent = curW.name;
       $("weapon-tag").textContent = curW.tag;
-      $("weapon-desc").textContent = curW.desc;
+      $("weapon-desc").replaceChildren(...loadoutMoves(curW.id, hero.character.id, actionLabel("burst")).map(([key, text]) => {
+        const row = document.createElement("span"), cap = document.createElement("kbd");
+        cap.textContent = key; row.append(cap, text);
+        return row;
+      }));
       const skillName = document.querySelector("#slot-slash .skill-name");
       if (skillName) skillName.textContent = curW.name;
     }
@@ -262,7 +268,7 @@ const ui = {
         <div class="stat-cell"><small>通关次数</small><b>${r.totalClears} / ${r.totalRuns}</b></div>
         <div class="stat-cell"><small>最快通关</small><b>${fastStr}</b></div>
         <div class="stat-cell"><small>累计斩杀</small><b>${r.totalKills}</b></div>
-        <div class="stat-cell"><small>累计弹反</small><b>${r.totalParries}</b></div>
+        <div class="stat-cell"><small>累计看破</small><b>${r.totalParries}</b></div>
       `;
     }
 
@@ -338,7 +344,7 @@ const ui = {
       <div class="stat-cell"><small>兵器 / 进度</small><b>${sum.weaponName} · ${String(sum.stage || "")}</b></div>
       <div class="stat-cell"><small>本局收获星尘</small><b style="color:var(--gold)">+${sum.shards} ✦</b></div>
       <div class="stat-cell"><small>总斩杀 / 最高连击</small><b>${sum.kills} / ${sum.maxCombo}</b></div>
-      <div class="stat-cell"><small>弹反 / 极限擦弹</small><b>${sum.parries} / ${sum.perfectDodges}</b></div>
+      <div class="stat-cell"><small>看破 / 极限擦弹</small><b>${sum.parries} / ${sum.perfectDodges}</b></div>
       <div class="stat-cell"><small>传奇共鸣 / 耗时</small><b>${sum.synergiesCount} 项 · ${sum.time}</b></div>
     `;
     $("end-overlay").classList.remove("hidden");
@@ -557,7 +563,7 @@ function renderKeybinds() {
     ["up", "left", "down", "right"].map(key).join(" "), "左键", "右键 / " + key("parry"),
     key("dash"), "按住 " + key("sprint"), key("burst") + " / " + key("finisher"), "F / " + key("map") + " / " + key("pause"),
   ];
-  setText(setOverlay.querySelectorAll(".controls-grid .ctrl span")[2], game.weapon.rightName || "弹反劈弹破防");
+  setText(setOverlay.querySelectorAll(".controls-grid .ctrl span")[2], game.weapon.rightName || "兵器右键");
   setOverlay.querySelectorAll(".controls-grid kbd").forEach((el, i) => setText(el, instructions[i]));
 }
 function syncSettingsUi() {

@@ -237,8 +237,8 @@ export const flowMethods = {
     const e = createEnemy(parry ? "spread" : "warden", this.arenaW / 2, this.arenaH * 0.32, 2,
       { elite: !parry });
     this.enemies.push(e);
-    this.showBanner("训练场", parry ? "弹反与擦弹" : "破防与终结",
-      parry ? "球贴身时右键弹反，或冲刺擦弹后左键反击" : "重击削减青条，出现黄色提示后靠近按 X");
+    this.showBanner("训练场", parry ? "看破与擦弹" : "破防与终结",
+      parry ? "球贴到身前时按右键，或冲刺擦弹后左键反击" : "重击削减青条，出现黄色提示后靠近按 X");
   },
 
   spawnSandboxPack() {

@@ -2,6 +2,7 @@
 // 正好赶上他出手，就算看破，和弹反一样的回报（所以旧的弹反加成、合约都照样有用）
 import { dashSilhouette } from "../world/ronin.js";
 import { ink } from "../combat-art.js";
+import { rightSpeed } from "./right-click.js";
 
 export const STEP = Object.freeze({
   charges: 2, refill: 4, backstab: 1.5, // 打在背上，恢复提前这么多秒
@@ -22,7 +23,7 @@ export function updateStep(game, dt) {
   if (s.trail && (s.trail.life -= dt) <= 0) s.trail = null;
   s.follow = game.weapon.id === "daggers" ? Math.max(0, s.follow - dt) : 0;
   if (s.charges >= STEP.charges) { s.t = 0; return; }
-  recharge(game, s, dt);
+  recharge(game, s, dt * rightSpeed(game.player));
 }
 
 function recharge(game, s, dt) {

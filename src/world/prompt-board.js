@@ -18,7 +18,7 @@ export const TEACH_TIMES = 5; // 教学类的话说过几次就够了；已经�
 const TEACH_GAP = 4; // 几秒内反复冒出来只算一次
 
 const inFight = game => game.enemies.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - game.player.x, e.y - game.player.y) < FIGHT_RANGE);
-const isCovered = game => game.duelIntro?.active || game.finale?.active || game.world?.lesson?.active || game.world?.mapOpen || game.world?.isModalOpen?.() || game.world?.down > 0;
+const isCovered = game => game.duelIntro?.active || game.finale?.active || game.tutorial?.active || game.world?.lesson?.active || game.world?.mapOpen || game.world?.isModalOpen?.() || game.world?.down > 0;
 
 export class PromptBoard {
   constructor() { this.offers = []; this.names = []; this.shown = null; this.taughtAt = {}; }

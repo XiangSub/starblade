@@ -23,7 +23,7 @@ export function withStamina(player) {
 // 出刀、格挡、拉弓、锯东西、冲刺和被冻住的时候都不算在跑
 function isBusy(game) {
   const p = game.player;
-  return p.dashTimer > 0 || p.slashSwingTimer > 0 || p.parryActive > 0 || !!p.lowSliding || !!p.frozen || !!game.weapon?.isGuarding?.(game) || !!p.quake?.charging || (game.lmbDown && !!game.weapon?.chargePrimary);
+  return p.dashTimer > 0 || p.slashSwingTimer > 0 || p.parryActive > 0 || !!p.lowSliding || !!p.frozen || !!game.weapon?.isGuarding?.(game) || !!p.quake?.charging || !!p.brace?.up || (game.lmbDown && !!game.weapon?.chargePrimary);
 }
 
 // 附近没有盯上玩家的敌人，才算没在打架
