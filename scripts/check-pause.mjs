@@ -1,5 +1,6 @@
 // 暂停菜单的字要和实际一致：冒险里是「回到存档点」、进度不丢；竞技场里才是「重新开局」。
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-pause.mjs
+import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -18,7 +19,7 @@ try {
   await page.goto(`http://127.0.0.1:${port}/`);
   // 新存档，教学中暂停。两层菜单打开时，游戏快捷键不能越过设置页。
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__.world?.lesson.active);
   await page.evaluate(() => window.__STARBLADE__.world.guide.skipIntro());
   await page.keyboard.press("KeyP");
@@ -80,7 +81,7 @@ try {
   await page.evaluate(() => localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true, met: true, ch1Done: true, keys: ["harbor", "market"], seals: ["metro"], been: ["city", "metro"], shrine: "market" })));
   await page.reload();
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__.world?.guide?.objective);
   await page.evaluate(() => window.__STARBLADE__.world.skipAreaEntry?.());
   await page.keyboard.press("KeyP");

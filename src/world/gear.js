@@ -2,6 +2,7 @@
 // 第五个部位是遗物：只戴一件，改的是按键，有好处也有代价，做的事在 src/content/relics.js
 import { iconSvg } from "../icons.js";
 import { stepIndex } from "./chapter-ids.js";
+import { RelicCard } from "./relic-card.js";
 
 export const GEAR_SLOTS = [
   { id: "relic",    label: "遗物", icon: "comet" },
@@ -65,6 +66,7 @@ export class GearSystem {
     this.adv = adventure;
     this.game = adventure.game;
     this._applied = null;
+    this.card = new RelicCard(adventure, (slot, id) => this.buyOrEquip(slot, id));
     this._bindHooks();
     window.__STARBLADE_GEAR__ = this;
   }
@@ -97,18 +99,15 @@ export class GearSystem {
     return this._ensureSave().gearOwned.includes(id);
   }
 
-  // 打赢某一场就送的装备。旧存档早就打过那一场的，进游戏时补上；wear：那个位子空着就直接戴上
-  collectGifts(wear) {
+  // 打赢某一场就送的装备，先存好。刚打赢的亮一张卡让人自己选戴不戴；旧存档早就打过那一场的，进游戏时补上，只说一声
+  collectGifts(justWon) {
     const s = this._ensureSave(), passed = step => s.ch1Done || s.ch1Step > stepIndex(step) || !!s.ch1Fights?.includes(step);
-    for (const { id: slot } of GEAR_SLOTS) for (const def of GEAR_CATALOG[slot]) {
+    for (const { id: slot, label } of GEAR_SLOTS) for (const def of GEAR_CATALOG[slot]) {
       if (!def.gift || s.gearOwned.includes(def.id) || !passed(def.gift)) continue;
-      const worn = wear && s.gear[slot] === DEFAULT_GEAR[slot];
       s.gearOwned = [...s.gearOwned, def.id];
-      if (worn) s.gear = { ...s.gear, [slot]: def.id };
       this.adv._persist();
-      this.applyStats();
-      this.game.audio?.playSynergy?.();
-      this.game.ui?.showToast?.(`得到${GEAR_SLOTS.find(o => o.id === slot).label}：${def.name}`, `${def.brief}。${worn ? "已经戴上，老陈那里能换" : "去老陈那里可以换上"}`, "#ffd166");
+      if (justWon) this.card.offer(slot, def, s.gear[slot] === DEFAULT_GEAR[slot] ? "" : getGearDef(slot, s.gear[slot]).name);
+      else this.game.ui?.showToast?.(`得到${label}：${def.name}`, `${def.brief}。去老陈那里可以换上`, "#ffd166");
     }
   }
 

@@ -137,7 +137,7 @@ export class FirstLesson {
   // 现在按 G 能练什么。打架、说话、逛店的时候都不打扰
   get offer() {
     const { adv, game: g } = this, p = g.player, near = (o, r) => Math.hypot(p.x - o.x, p.y - o.y) < r;
-    if (!adv.active || this.active || adv.blocksCombatInput || adv.busyNearby || adv.fight.running || adv.dialogue.nearNpcId || adv.shop.nearKeeper) return null;
+    if (!adv.active || this.active || adv.blocksCombatInput || adv.busyNearby || adv.fight.running || adv.dialogue.nearNpcId || adv.shop.nearKeeper || adv.phases.padNear) return null; // 站在捷径上时，G 是走捷径
     if (!adv.save.ch1Done && adv.save.ch1Step < FIRST_KILL_STEP) return null;
     const fresh = this._isNew(g.weapon.id);
     if (this._hasPost && near(POST, POST_REACH)) return { mode: fresh ? "weapon" : "drill", at: POST };

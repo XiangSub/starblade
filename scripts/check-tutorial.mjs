@@ -72,7 +72,7 @@ const whole = async weapon => {
   assert.ok(r.completed, `${weapon} 卡在 ${r.stuckAt}`); assert.deepEqual(r.seen.map(o => o.step), STEPS);
   assert.equal(r.hud, "hidden", "练习时画面上只留一句话"); assert.equal(r.foes, 0, `${weapon} 练完又冒出怪来`); assert.ok(r.hp); assert.equal(r.plate, null); assert.equal(r.end, "进入裂渊城"); assert.ok(r.reward >= 50);
   await shot(page, `${weapon}-end`);
-  await page.evaluate(() => { const { g, tap, realLoop } = window.T; g._loop = realLoop; tap("Enter"); }); // 回车进城，练过的招不再从头教
+  await page.evaluate(() => { const { g, tap, realLoop } = window.T; g._loop = realLoop; tap("Enter"); }); for (let i = 0; i < 3; i++) { await page.waitForSelector("#new-game:not(.hidden)"); await page.keyboard.press("Enter"); } // 回车进城，第一次先选难度、角色、兵器；练过的招不再从头教
   await page.waitForFunction(() => window.__STARBLADE__.world?.map && window.__STARBLADE__.world.lesson.active);
   assert.equal(await page.evaluate(() => window.__STARBLADE__.world.lesson.stepId), "save", `${weapon} 练完进城又从走路教起`);
   await page.context().close();

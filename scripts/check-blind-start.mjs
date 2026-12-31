@@ -16,7 +16,7 @@ try {
     page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
     await page.goto(`http://127.0.0.1:${server.address().port}/?seed=9`);
     await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
-    await page.keyboard.press("Enter");
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Enter"); // 新的冒险、难度、角色、兵器，一路回车
     await page.waitForFunction(() => window.__STARBLADE__.world?.lesson.active);
     const report = await page.evaluate(() => {
       const g = window.__STARBLADE__, w = g.world, l = w.lesson, p = g.player;

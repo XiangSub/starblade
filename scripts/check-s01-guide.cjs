@@ -1,5 +1,6 @@
 // V0088 任务与目标指引自动验收：开场四句可跳过、唯一主目标卡、第一章后接第二章、支线/街头事件降级可选、统一图标与说法。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-guide.cjs
+const { enterCity } = require("./enter-city.mjs");
 const { chromium } = require("playwright-core");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
@@ -24,7 +25,7 @@ let browser;
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.evaluate(() => { const g = window.__STARBLADE__; g.audio.muted = true; });
   await page.waitForTimeout(450);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(200);
 
@@ -58,7 +59,7 @@ let browser;
   await page.reload();
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.waitForTimeout(400);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => window.__STARBLADE__.world.guide.introActive), false, "看过开场后重进仍重复播放");

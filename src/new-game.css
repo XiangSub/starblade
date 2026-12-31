@@ -90,3 +90,21 @@
 .ng-ask p { margin: 0 0 2.2vh; }
 .ng-ask button { padding: 1.1vh 1.8vw; margin-right: 1vw; border: 1px solid var(--line); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .ng * { transition: none; } }
+
+/* 得到遗物：中间一张斜切卡，左边是东西，右边写有什么用、什么代价 */
+.relic-card { position: absolute; inset: 0; z-index: 38; display: flex; align-items: center; justify-content: center; pointer-events: auto; color: #e9ecf7; font-size: max(14px, 1.95vh); line-height: 1.65; background: linear-gradient(90deg, transparent 49.7%, #ffcf5c40 49.7% 50.3%, transparent 50.3%), radial-gradient(ellipse at 50% 50%, #060817d9 30%, #060817a6); animation: relic-in .28s cubic-bezier(.18, .86, .24, 1); }
+.relic-card::before { content: ""; position: absolute; z-index: -1; width: min(66vw, 118vh); height: min(44vh, 30vw); min-height: 300px; transform: skewX(-8deg); background: linear-gradient(100deg, #8e0f37, #e31b43 33%, #0c1020 33.2%, #141a30); border-top: 3px solid #ffcf5c; box-shadow: 0 2.4vh 6vh #000a; }
+.relic-art { width: min(20vw, 35vh); display: grid; place-items: center; }
+.relic-art svg { width: min(15vw, 27vh); filter: drop-shadow(0 1vh 1.4vh #0008); animation: relic-float 2.6s ease-in-out infinite alternate; }
+.relic-say { width: min(38vw, 68vh); padding-left: 2.4vw; }
+.relic-say em { color: #ffcf5c; font-style: normal; font-weight: 800; }
+.relic-say h2 { margin: 0 0 .8vh; color: #fff9f0; font-size: max(26px, 4.4vh); font-weight: 900; line-height: 1.25; transform: skew(-8deg); }
+.relic-say p { margin: 0; }
+.relic-say .price { margin-top: .6vh; color: #ffb38a; }
+.relic-say .note { margin-top: .9vh; color: #a9b2c8; font-size: max(12px, 1.6vh); }
+.relic-pick { display: flex; gap: 1vw; margin-top: 2vh; }
+.relic-pick button { min-width: 9vw; padding: 1.15vh 1.6vw; border: 1px solid #d9e3ff66; background: #0b0f1e; color: #fff; font: inherit; font-weight: 900; cursor: pointer; }
+.relic-pick button:is(:hover, :focus) { border-color: #f42145; background: #f42145; outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes relic-in { from { opacity: 0; transform: translateX(-3vw); } }
+@keyframes relic-float { to { transform: translateY(-1.2vh); } }
+@media (prefers-reduced-motion: reduce) { .relic-card, .relic-art svg { animation: none; } }

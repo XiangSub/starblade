@@ -1,5 +1,6 @@
 // V0259 冷图统计与重做检查：每图停留时间/重玩次数持久化统计，冷图排序，废弃游乐园与倒影街推倒重来后的玩法与地图验收。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-cold-maps.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -54,7 +55,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
   await page.waitForTimeout(350);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(250);
 
@@ -167,7 +168,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.waitForTimeout(300);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => !!window.__STARBLADE__?.world?.map?.id, null, { timeout: 10000 });
   await page.waitForTimeout(250);
   const persisted = await page.evaluate(() => {

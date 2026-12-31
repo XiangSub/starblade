@@ -1,3 +1,4 @@
+import { streetLook } from "../content/street-thugs.js";
 import { concealed, drawTrait } from "../content/elite-traits.js";
 // V0096 主角、敌人与子弹实体绘制（从 src/game.js 拆分）
 import { drawHit, ink } from "../combat-art.js";
@@ -162,7 +163,7 @@ export const renderEntityMethods = {
 
     for (const e of this.enemies) {
       if (this.world && !this.world.sees(e)) continue;
-      const cfg = unit(e.type);
+      const cfg = streetLook(this.world, e) ?? unit(e.type);
       const sp = cfg.draw || isPatrol(e.type) ? null : this.sprites.get(cfg.sprite ?? e.type) || this.sprites.get("rusher");
       const flash = e.hitFlash > 0;
       const drawSize = Math.round(cfg.size * (e.mini ? 0.72 : e.elite ? 1.15 : 1));

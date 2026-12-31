@@ -17,22 +17,25 @@ const enter = async save => {
 };
 const mine = page => page.evaluate(() => { const w = window.__STARBLADE__.world, s = w.save; return { owned: s.gearOwned.filter(id => id === "relic_moon").length, on: w.gear.getEquipped().relic.id, keys: s.keys.length, kept: JSON.parse(localStorage.getItem("starblade_adventure_v1")).gearOwned?.includes("relic_moon") ?? false }; });
 
-// 打赢街头剑客就拿到；位子空着直接戴上，戴着别的就不换
+// 打赢街头剑客就拿到。打完安静下来亮一张卡，时间停住，自己选戴不戴；戴着别的，回车落在「先收着」
 async function reward() {
   const run = async gear => {
     const page = await enter({ ...BASE, ch1Step: 7, ch1Fights: FIGHTS, ...gear }), before = await mine(page);
     const shop = await page.evaluate(() => { const g = window.__STARBLADE__, w = g.world; g.meta.data.shards = 999; const bought = w.gear.buyOrEquip("relic", "relic_moon"), box = document.createElement("div"); w.gear.renderShopPanel(box, () => {}); const card = box.querySelector('[data-gr-id="relic_moon"]'); return { bought, shards: g.meta.data.shards, text: card.textContent, off: card.disabled }; });
     await page.evaluate(() => { const w = window.__STARBLADE__.world; w.fight._won(w.story.current); w.story._advance(); }); const after = await mine(page);
     await page.evaluate(() => { const w = window.__STARBLADE__.world; w.gear.collectGifts(true); }); const again = await mine(page);
-    if (shots && !gear) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/moon-got.png` }); }
-    await page.context().close(); return { before, shop, after, again };
+    await page.waitForSelector("#relic-card"); const card = await page.evaluate(() => ({ text: document.getElementById("relic-card").innerText, held: window.__STARBLADE__.world.isModalOpen(), focus: document.activeElement.id, inside: [...document.querySelectorAll("#relic-card p, #relic-card button, #relic-card h2")].every(o => { const b = o.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }) }));
+    if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/${gear ? "moon-got-worn" : "moon-got"}.png` }); }
+    await page.waitForTimeout(400); await page.keyboard.press("Enter"); await page.waitForSelector("#relic-card", { state: "detached" }); const chosen = await mine(page);
+    await page.context().close(); return { before, shop, after, again, card, chosen };
   };
   const [bare, boots] = await Promise.all([run(null), run({ gear: { relic: "relic_gravity" }, gearOwned: ["relic_none", "relic_gravity"] })]);
   for (const r of [bare, boots]) {
     assert.deepEqual([r.before.owned, r.after.owned, r.again.owned], [0, 1, 1]); assert.equal(r.after.keys, r.before.keys, "钥匙数变了"); assert.ok(r.after.kept, "没有存进存档");
     assert.deepEqual([r.shop.bought, r.shop.shards, r.shop.off], [false, 999, true], "没打赢就能拿"); assert.match(r.shop.text, /街头剑客/);
   }
-  assert.equal(bare.after.on, "relic_moon"); assert.equal(boots.after.on, "relic_gravity", "把正戴着的换掉了");
+  assert.equal(bare.after.on, "relic_none", "没问就替人戴上了"); assert.equal(bare.chosen.on, "relic_moon"); assert.equal(boots.chosen.on, "relic_gravity", "手快按回车就把正戴着的换掉了");
+  for (const { card } of [bare, boots]) { assert.match(card.text, /残月刀鞘[\s\S]*代价/); assert.ok(card.held, "亮卡的时候时间没停"); assert.ok(card.inside); } assert.match(boots.card.text, /重力靴/); assert.deepEqual([bare.card.focus, boots.card.focus], ["relic-wear", "relic-keep"]);
 }
 
 // 早就打过剑客的旧存档，进游戏补一件，不替人换上；还没打到的没有

@@ -1,5 +1,6 @@
 // 指引不能让人干等，也不能指着空地：街上没怪了清场就算完；首领倒下后目标改成捡地上的钥匙或封印，城里城外都一样。
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-objective-target.mjs
+import { enterCity } from "./enter-city.mjs";
 import { stepIndex } from "../src/world/chapter-ids.js";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -19,7 +20,7 @@ async function play(save) {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
   await page.evaluate(() => { window.__STARBLADE_COMPANION__.update = () => {}; });
-  await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.story);
+  await enterCity(page); await page.waitForFunction(() => window.__STARBLADE__.world?.story);
   await page.evaluate(() => {
     const g = window.__STARBLADE__, w = g.world; w.guide.skipIntro?.(); w.streetEvents.update = () => {}; w.mercy = () => {};
     window.t = {

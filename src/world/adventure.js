@@ -200,7 +200,7 @@ export class Adventure {
   }
 
   get active() { return this.game.world === this; }
-  isModalOpen() { return !!(this.mapOpen || this.shop?.open || this.dialogue?.open || this.sideQuests?.boardOpen || this.smithy?.open || this.trialGate?.open || this.guide?.introActive || this.ending?.open); }
+  isModalOpen() { return !!(this.mapOpen || this.shop?.open || this.dialogue?.open || this.sideQuests?.boardOpen || this.smithy?.open || this.trialGate?.open || this.gear?.card.open || this.guide?.introActive || this.ending?.open); }
   // 菜单、过场和倒地期间仍会收到按键，只有当前界面可以响应。
   get blocksCombatInput() { return this.isModalOpen() || this.down > 0 || !!this.travel || this.lesson.demo.active; }
   get wins() { return this.save.keys.length + this.save.seals.length; }
@@ -477,7 +477,7 @@ export class Adventure {
   update(realDt, dt) {
     const g = this.game, p = g.player, map = this.map, near = (o, r) => Math.hypot(p.x - o.x, p.y - o.y) < r;
     if (this.travel) { const t = this.travel; t.t += realDt; if (t.t > 0.35 && !t.moved) { t.moved = true; const next = this._mapOf(t.to), door = next.gates.find(k => k.to === map.id) || next.start; this._load(next, { x: door.x, y: door.y }); } if (t.t > 0.8) this.travel = null; return; }
-    this.guide.update(realDt);
+    this.guide.update(realDt); this.gear.card.update(realDt);
     this.ending.update(realDt); this._entrance(dt); this.lesson.update(dt, realDt);
     if (this.save.clock >= 0 && !this.isModalOpen()) this.save.clock += realDt;
     if (this.down > 0 && (this.down -= realDt) <= 0) this._stand();
@@ -576,15 +576,16 @@ export class Adventure {
     const bossNear = g.enemies.some(e => e.isBoss && e.alert && e.hp > 0 && near(e, 520));
     // 集市商店与住民互斥靠近检测：打开商店自身时不再触发自闭，只屏蔽其他冲突弹窗提示
     const keeper = FOLK.shopkeeper, wanted = this.story.current?.folk; // 几个人挨着站时，先跟主线要找的那个说话
-    this.brawl = bossNear || this.fight.running || g.enemies.some(e => e.alert && e.hp > 0 && near(e, CHAT_RANGE)); // 正打着：住民不搭话、不冒气泡、不弹对话牌
-    const canBase = this.down <= 0 && !this.brawl;
+    this.brawl = bossNear || this.fight.running || g.enemies.some(e => e.alert && e.hp > 0 && near(e, CHAT_RANGE)); // 正打着：住民不搭话、不冒气泡、不弹对话牌。主线要找的那个人照常，不然被追着就交不了差
+    const quiet = id => this.brawl && id !== wanted;
+    const canBase = this.down <= 0 && !bossNear;
     const otherForShop = this.mapOpen || this.dialogue?.open || this.smithy?.open || this.sideQuests?.boardOpen || this.trialGate?.open;
     const otherForDlg = this.mapOpen || this.shop?.open || this.smithy?.open || this.sideQuests?.boardOpen || this.trialGate?.open;
-    const keeperDist = (canBase && !otherForShop && keeper && near(keeper, 155)) ? (wanted === "shopkeeper" ? 0 : Math.hypot(keeper.x - p.x, keeper.y - p.y)) : Infinity;
+    const keeperDist = (canBase && !quiet("shopkeeper") && !otherForShop && keeper && near(keeper, 155)) ? (wanted === "shopkeeper" ? 0 : Math.hypot(keeper.x - p.x, keeper.y - p.y)) : Infinity;
     let bestNpcId = null, bestNpcDist = Infinity;
     if (canBase && !otherForDlg) {
       for (const [id, f] of Object.entries(FOLK)) {
-        if (id === "shopkeeper" || !near(f, 130)) continue;
+        if (id === "shopkeeper" || quiet(id) || !near(f, 130)) continue;
         const d = id === wanted ? 0 : Math.hypot(f.x - p.x, f.y - p.y);
         if (d < bestNpcDist) { bestNpcDist = d; bestNpcId = id; }
       }
@@ -608,7 +609,7 @@ export class Adventure {
         if (!this.story?.isActive) g.showBanner("新目标", "四把钥匙", controlHint("按 M 看地图，先从哪边开始由你定"));
       }
     }
-    this.ambientFolk = canSpeak && speaker?.line && (speaker !== luo || this.talkAt < 0) ? speaker : null;
+    this.ambientFolk = canSpeak && !this.brawl && speaker?.line && (speaker !== luo || this.talkAt < 0) ? speaker : null;
     if (s.keys.length === 4 && !s.done && !this.boss && this.down <= 0 && near(THRONE, THRONE.r - 90)) { if (s.seals.length >= SEALS_NEEDED) this._summon(); else if (!(this.noteAt > g.time)) { this.noteAt = g.time + 4; g.vfx.addText(THRONE.x, THRONE.y - 60, `王座还锁着，封印 ${s.seals.length}/${SEALS_NEEDED}`, "#f5c451", 24, -20, 2); } }
   }
   // 首领变阶段时掉一个回血球，撑到那一刻就有机会翻盘

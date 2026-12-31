@@ -21,9 +21,11 @@ try {
     // 打着架站在烤串摊前：不搭话、没有对话牌、箱子不招呼；打完了照旧
     const folk = FOLK.skewer, say = () => { const seen = [], offer = g.prompts.offer; g.prompts.offer = o => { seen.push(o.text); offer.call(g.prompts, o); }; g._render(); g.prompts.offer = offer; return [w.ambientFolk?.name ?? "", w.dialogue.nearNpcId ?? "", seen.some(t => /攀爬|拾取|破墙/.test(t))]; };
     const secret = { x: folk.x, y: folk.y + 60 }, stand = () => put(secret.x, secret.y); g.enemies = [foe(secret.x + 200, secret.y, { alert: true })]; w.story.update = () => {}; w.fight.update = () => {}; tick(20, stand); out.fighting = say(); g.enemies = []; tick(20, stand); out.after = say();
+    // 主线要找的人不一样：被追着也能找他说话
+    const want = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(w.story), "current"); Object.defineProperty(w.story, "current", { configurable: true, get: () => ({ id: "x", folk: "skewer", title: "" }) }); g.enemies = [foe(secret.x + 200, secret.y, { alert: true })]; tick(20, stand); out.wanted = w.dialogue.nearNpcId; delete w.story.current; g.enemies = []; void want;
     return out;
   });
-  assert.deepEqual([r.early, r.later, r.struck], [false, true, true], "刚读档的几秒"); assert.deepEqual(r.fighting, ["", "", false], "打架时还在搭话"); assert.equal(r.after[0], "大虎", "打完以后也不说话了"); assert.equal(r.after[1], "skewer");
+  assert.deepEqual([r.early, r.later, r.struck], [false, true, true], "刚读档的几秒"); assert.deepEqual(r.fighting, ["", "", false], "打架时还在搭话"); assert.equal(r.after[0], "大虎", "打完以后也不说话了"); assert.equal(r.after[1], "skewer"); assert.equal(r.wanted, "skewer", "被追着的时候，主线要找的人也不理你了");
   // 一对一：名牌写的和目标写的是同一个人，看清名牌以前不出手
   const duel = await page.evaluate(async () => {
     const { StoryFight } = await import("/src/world/story-fight.js"), g = window.__STARBLADE__, w = g.world, p = g.player; w.fight.update = StoryFight.prototype.update; g.enemies = []; const step = w.story.current; let banner = ""; const show = g.showBanner; g.showBanner = (...a) => { banner = a.join("|"); show?.apply(g, a); };

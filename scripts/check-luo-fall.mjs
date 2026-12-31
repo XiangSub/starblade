@@ -1,3 +1,4 @@
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -18,7 +19,7 @@ try {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("http://127.0.0.1:" + port + "/?seed=42");
   await page.waitForFunction(() => window.__STARBLADE__);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__.world?.map);
   await page.evaluate(async () => {
     const { FOLK } = await import("/src/world/city-data.js");
