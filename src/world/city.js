@@ -1,5 +1,6 @@
 import { fxRandom } from "../rng.js";
 // 裂渊城的画面与碰撞。所有绘制都在世界坐标里进行，高度用「离镜头中心越高越往外偏」表现。
+import { drawBrokenLamp, paintDents } from "../battle-marks-art.js";
 import { CITY_W, CITY_H, ZONES, PLATES, THRONE, BUILDINGS, STREETS, CROSSINGS, PROPS, LAVA, SHRINES, KEYS, PATROLS, MATES, BARRELS, GATES, START } from "./city-data.js";
 import { createCityMechanics, SHORTCUT_GATES } from "./city-mechanics.js";
 import { BREAKABLE_WALLS, wallCenter } from "./wall-breaker.js";
@@ -279,6 +280,7 @@ export class CityView {
     }
     if (life >= 0) ctx.stroke();
     ctx.restore();
+    this.drawMarks?.(ctx); // 战后痕迹，见 src/battle-marks.js
     for (const p of this.props) this._drawProp(ctx, p);
   }
 
@@ -659,7 +661,7 @@ export class CityView {
     else ctx.roundRect(o.x - 4, o.y + 4, o.w + 8, o.d + 6, o.kind === "car" ? 12 : 4);
     ctx.fill();
     ctx.save(); ctx.translate(o.x, o.y);
-    surface(ctx, o, -6, -padTop, o.w + 12, o.d + padTop + 10, pen => this._paintProp(pen, o, o.w, o.d));
+    surface(ctx, o, -6, -padTop, o.w + 12, o.d + padTop + 10, pen => { this._paintProp(pen, o, o.w, o.d); if (o.dents) paintDents(pen, o, o.w, o.d); });
     ctx.restore();
   }
 
@@ -880,6 +882,7 @@ export class CityView {
 
   _drawLamp(ctx, l) {
     if (!this.sees(l.x, l.y, 120)) return;
+    if (l.broken) return drawBrokenLamp(ctx, l, performance.now() / 1000);
     // 全城与城外统一斜俯视矮灯柱（总高 <= 42 <= 45）；有机/古风/木质城外图使用暗木铁艺挂灯柱，现代图用暗钢工业灯柱
     const bx = l.x, by = l.y;
     const tx = bx + (bx - this.cam.x) * 0.014, ty = by - 34;

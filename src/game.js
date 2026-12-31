@@ -15,6 +15,7 @@ import { hookSpirit } from "./game/spirit.js";
 import { cancelHold, hookUlt } from "./game/ult.js";
 import { heroIdentity } from "./portraits.js";
 import { LowHealth } from "./low-health.js";
+import { BattleMarks } from "./battle-marks.js";
 import { OffHand, draw, offHandOf, stow, swapStrike, swapTarget } from "./off-hand.js";
 import { getWeapon, getDifficulty, WEAPONS } from "./weapons.js";
 import { cooldownLeft, inheritComboStep } from "./swap-chain.js";
@@ -67,6 +68,7 @@ export class StarbladeGame {
     hookSpirit(this);
     this.offHand = new OffHand(this, WEAPONS);
     this.lowHealth = new LowHealth(this);
+    this.marks = new BattleMarks(this);
     hookUlt(this, game => heroIdentity(game).portrait);
     this.meta = meta;
     this.meta.onAchievement = ach => {

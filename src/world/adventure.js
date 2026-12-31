@@ -650,7 +650,7 @@ export class Adventure {
   strike(x, y, r, delay, damage, color, friendlyFire = false) { if (this.strikes.length < 90) this.strikes.push({ x, y, r, delay, left: delay, damage, color, friendlyFire }); }
   _land(dt) {
     if (this.boss && this.echoes?.length && this.boss.hp < this.boss.maxHp * this.echoes.length * 0.3) { const type = this.echoes.shift(); this.call(this.boss, type, type === "duelist" ? 2 : 1); this.game.audio.playBossRoar(); this.game.showBanner("", type === "duelist" ? "守门剑客" : unit(type).name, "它叫来了帮手"); }
-    const g = this.game, p = g.player; for (let i = this.strikes.length - 1; i >= 0; i--) { const s = this.strikes[i]; if (!s || (s.left -= dt) > 0) continue; this.strikes.splice(i, 1);
+    const g = this.game, p = g.player; for (let i = this.strikes.length - 1; i >= 0; i--) { const s = this.strikes[i]; if (!s || (s.left -= dt) > 0) continue; this.strikes.splice(i, 1); g.events.emit("strike:land", s);
       g.vfx.addRing(s.x, s.y, s.r, s.color, 8, 0.32); g.vfx.spawnSparks(s.x, s.y, 14, s.color); if (this.view.sees(s.x, s.y, 200)) { g.vfx.addShake(5); g.audio.playWallSlam(); }
       if (!this.hop && Math.hypot(p.x - s.x, p.y - s.y) < s.r + p.r * 0.5) g.damagePlayer(s.damage, s.x, s.y); if (s.friendlyFire) for (const e of g.enemies.slice()) if (!e.isBoss && Math.hypot(e.x - s.x, e.y - s.y) < s.r + e.r) g.damageEnemy(e, 60, false, 0, 0); }
   }
