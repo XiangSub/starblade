@@ -2,7 +2,7 @@
 // 正好赶上他出手，就算看破，和弹反一样的回报（所以旧的弹反加成、合约都照样有用）
 import { dashSilhouette } from "../world/ronin.js";
 import { ink } from "../combat-art.js";
-import { rightSpeed } from "./right-click.js";
+import { landed, rightSpeed } from "./right-click.js";
 
 export const STEP = Object.freeze({
   charges: 2, refill: 4, backstab: 1.5, // 打在背上，恢复提前这么多秒
@@ -138,6 +138,7 @@ export function shadowStep(game) {
   }
   if (counter) game.counterFoes([target], "看破");
   else game.damageEnemy(target, Math.round(STEP.damage * p.dmgMult), true, Math.cos(aim) * 120, Math.sin(aim) * 120, false, false, { slash: true, angle: aim });
+  landed(game, [target]);
   return true;
 }
 

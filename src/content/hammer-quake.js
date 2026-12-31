@@ -3,7 +3,7 @@
 import { throwHeldEnemyWeapon } from "./hammer-anvil.js";
 import { getActiveHammerRoute, performHammerThrow } from "./hammer-mastery.js";
 import { hitGuard } from "../finisher.js";
-import { isPressed, isStriking, clearBullets, inCircle, freshCooldown, startCooldown, stepCooldown, cooldownStatus, cooldownLeft as leftOf } from "./right-click.js";
+import { isPressed, isStriking, clearBullets, inCircle, landed, freshCooldown, startCooldown, stepCooldown, cooldownStatus, cooldownLeft as leftOf } from "./right-click.js";
 
 export const QUAKE = Object.freeze({
   cooldown: 6, combo: 1.5, // 打完一套左键，冷却少这么多秒
@@ -90,6 +90,7 @@ function slam(game, st, power, level, dummy) {
     hitGuard(game, e, "heavy");
   }
   if (caught.length || shaken.some(b => b.gold)) game.counterFoes(caught, "看破", shaken);
+  landed(game, reached);
 }
 
 // 打完一套（重砸砸中了人），震地提前好

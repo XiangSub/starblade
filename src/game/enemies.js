@@ -1,3 +1,4 @@
+import { chargeBonus, chargeOnHit } from "./ult.js";
 import { onAllyDeath, traitDamage } from "../content/elite-traits.js";
 // V0096 敌人更新、空间分离、伤害击杀、自爆蜂、油桶与激光（从 src/game.js 拆分）
 import { renderUnitImage } from "../content/unit-image.js";
@@ -26,7 +27,7 @@ export const enemyMethods = {
 
     this.audio.playHit(isCrit || bossStaggerMult > 1, this.combo, { style: this.weapon?.style, category: bossStaggerMult > 1 ? "armorBreak" : "hit", x: e.x, y: e.y });
     this._addCombo(1, isCrit ? 7 : 4.5);
-    p.energy = Math.min(100, p.energy + (isCrit ? 6.5 : 4) * p.energyGainMult * (1 + p.mods.ultStorm * 0.45));
+    chargeOnHit(this);
 
     const hitAng = Math.atan2(kbY || e.y - p.y, kbX || e.x - p.x);
     this.vfx.spawnSparks(e.x, e.y, isCrit ? 16 : 9, isCrit ? "#f5c451" : "#38f2ff", hitAng, 1.35, 140, 440);
@@ -50,7 +51,7 @@ export const enemyMethods = {
       const thresh = 0.24 + (p.mods.execute - 1) * 0.05;
       if (e.hp / e.maxHp <= thresh) {
         e.hp = 0;
-        p.energy = Math.min(100, p.energy + 12 * p.energyGainMult);
+        chargeBonus(this, 4);
         this.audio.playExecute();
         this.vfx.addRing(e.x, e.y, 130, "#f5c451", 7, 0.32);
         this.vfx.addText(e.x, e.y - e.r - 22, "处决!", "#f5c451", 21, -55, 0.85);
@@ -135,7 +136,7 @@ export const enemyMethods = {
     const mult = 1 + this._gradeIndex() * 0.25;
     this.score += Math.round(e.score * mult);
     this._addCombo(1, e.isBoss ? 60 : e.elite ? 22 : 12);
-    p.energy = Math.min(100, p.energy + (e.isBoss ? 100 : e.elite ? 18 : 10) * p.energyGainMult * (1 + p.mods.ultStorm * 0.45));
+    chargeBonus(this, e.isBoss ? 100 : e.elite ? 8 : 3);
 
     if (!this.sandbox) {
       const shardAmt = Math.max(1, Math.round((e.shardDrop || 2) * this.difficulty.shardMult));

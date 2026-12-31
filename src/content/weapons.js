@@ -1,4 +1,5 @@
 // Shared Weapon Mastery Hooks (V0013–V0017) — zero edits to game.js!
+import { drawFootRing } from "../foot-ring.js";
 import { STEP, sharpen, shadowStep, drawStep, isOpen } from "./dagger-step.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 import { pressHook, updateHook, rewardKill, drawSouls, hookStatus } from "./scythe-hook.js";
@@ -83,6 +84,14 @@ function launchRailgunLance(game, p, aim) {
   game.vfx?.addText?.(p.x, p.y - 48, "星矛贯场投掷!!", "#38bdf8", 21, -46, 0.78);
 }
 
+const GOLD = "#f5c451";
+const FOOT_RINGS = {
+  scythe: ({ scytheSoul: s }) => s?.stacks > 0 && { frac: Math.max(0, s.timer / 8), dots: s.stacks, color: s.stacks === 3 ? GOLD : "#ff3b6b" }, // 吸魂几层、还剩多久
+  lance: ({ lanceThrow: s }) => s?.state === "held" && s.charge > 0.12 && { frac: Math.min(1, s.charge / 0.42), color: s.charge >= 0.42 ? GOLD : "#38bdf8", always: true }, // 按住蓄力，合上就能掷
+  chakram: ({ chakramMastery: s }) => (s?.catchEmpowered || s?.extraRings > 0) && { frac: s.catchEmpowered ? 1 : 0, dots: s.extraRings > 0 ? 1 + s.extraRings : 0, color: s.catchEmpowered ? GOLD : "#1ed760" }, // 接住了下一掷更疼；几个点就是能掷几枚
+  gauntlets: ({ gauntletFury: s }) => s?.ki > 0 && { frac: s.ki / s.maxKi, color: s.ki >= s.maxKi ? GOLD : "#fb923c", width: 3 }, // 拳劲
+};
+
 function ensureWeaponMasteryHooks(game) {
   if (game.__WEAPON_MASTERY_HOOKS__ || !game.events?.on) return;
   game.__WEAPON_MASTERY_HOOKS__ = true;
@@ -165,6 +174,12 @@ function ensureWeaponMasteryHooks(game) {
     }
   });
 
+  // 各把兵器攒着什么，都画成脚下的一圈
+  game.events.on("draw:ground", ({ ctx }) => {
+    const p = game.player, ring = p && game.mode === "playing" && FOOT_RINGS[game.weapon?.id]?.(p);
+    if (ring) drawFootRing(ctx, game, ring);
+  });
+
   game.events.on("draw", ({ ctx, isBloom }) => {
     if (game.mode !== "playing") return;
     const p = game.player;
@@ -218,44 +233,10 @@ function ensureWeaponMasteryHooks(game) {
       ctx.restore();
     }
 
-    // V0014: Scythe Soul Siphon orbiting crimson-gold orbs & blade expansion halo
-    if (game.weapon?.id === "scythe" && p.scytheSoul?.stacks > 0) {
-      const soul = p.scytheSoul;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      const haloR = 32 + soul.stacks * 10;
-      ctx.strokeStyle = soul.stacks === 3 ? "#f5c451" : "#ff3b6b";
-      ctx.lineWidth = isBloom ? 6 : 2.2;
-      ctx.globalAlpha = isBloom ? 0.65 : 0.55;
-      ctx.beginPath();
-      ctx.arc(0, 0, haloR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.max(0, soul.timer / 8.0) * Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      for (let k = 0; k < soul.stacks; k++) {
-        const a = game.time * 3.8 + (k * Math.PI * 2) / soul.stacks;
-        const ox = Math.cos(a) * haloR, oy = Math.sin(a) * haloR;
-        ctx.fillStyle = soul.stacks === 3 ? "#f5c451" : "#ff3b6b";
-        ctx.beginPath();
-        ctx.arc(ox, oy, isBloom ? 8 : 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
     // V0015: Railgun Lance throw charge bar + flying/stuck/returning spear visuals!
     const lt = p.lanceThrow;
     if (lt) {
-      if (lt.state === "held" && game.weapon?.id === "lance" && lt.charge > 0.12 && !isBloom) {
-        const prog = Math.min(1, lt.charge / 0.42);
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.strokeStyle = prog >= 1 ? "#f5c451" : "#38bdf8";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, 32, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      } else if (lt.state !== "held") {
+      if (lt.state !== "held") {
         ctx.save();
         if (lt.state === "returning") {
           ctx.strokeStyle = "rgba(56,189,248,0.42)";
@@ -282,50 +263,9 @@ function ensureWeaponMasteryHooks(game) {
       }
     }
 
-    // V0016: Chakram extra-ring pips & catch-empowered gold-emerald halo
-    if (game.weapon?.id === "chakram" && p.chakramMastery) {
-      const cm = p.chakramMastery;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      if (cm.catchEmpowered) {
-        ctx.strokeStyle = "#f5c451";
-        ctx.lineWidth = isBloom ? 7 : 2.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, 34 + Math.sin(game.time * 24) * 3, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      if (cm.extraRings > 0) {
-        const total = 1 + cm.extraRings;
-        for (let k = 0; k < total; k++) {
-          const a = -game.time * 4.2 + (k * Math.PI * 2) / total;
-          ctx.strokeStyle = cm.catchEmpowered ? "#f5c451" : "#1ed760";
-          ctx.lineWidth = isBloom ? 5 : 2;
-          ctx.beginPath();
-          ctx.arc(Math.cos(a) * 38, Math.sin(a) * 38, 6, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-    }
-
-    // V0017: Gauntlets 10-segment Fist Ki Gauge & Bulldozer Shockwave Wall!
+    // V0017: Bulldozer Shockwave Wall!
     const gf = p.gauntletFury;
     if (gf) {
-      if (game.weapon?.id === "gauntlets" && gf.ki > 0 && !isBloom) {
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        const seg = (Math.PI * 2) / gf.maxKi;
-        for (let k = 0; k < gf.maxKi; k++) {
-          const a0 = -Math.PI * 0.5 + k * seg + 0.06;
-          const a1 = a0 + seg - 0.12;
-          ctx.strokeStyle = k < gf.ki ? (gf.ki >= 8 ? "#f5c451" : "#fb923c") : "rgba(255,255,255,0.14)";
-          ctx.lineWidth = k < gf.ki ? 4 : 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, 35, a0, a1);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
       for (const wv of gf.waves) {
         ctx.save();
         ctx.translate(wv.x, wv.y);

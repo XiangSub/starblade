@@ -16,7 +16,7 @@ import { audioSettingsFrom } from "./audio-accessibility.js";
 import { CHARACTERS, characterStore } from "./characters.js";
 import { loadoutMoves } from "./loadout-moves.js";
 import { paintLoadout, bindTitleMenu, equipmentIcon } from "./title-menu.js";
-import { heroPortraitPath, heroIdentity, duelPortraitPath, getDuelOpponent } from "./portraits.js";
+import { heroPortraitPath, heroIdentity, duelPortraitPath, getDuelOpponent, swapPortrait } from "./portraits.js";
 import { skinStore } from "./skins.js";
 import { DuelIntro } from "./duel-intro.js";
 import { NoticeQueue } from "./notices.js";
@@ -85,17 +85,19 @@ const ui = {
       const goal = story?.guide?.objective?.title;
       const finishKey = keyLabel(settingsStore.data.keybinds.finisher);
       if (learning) lesson.cancelSkip();
+      const practicing = !!game.tutorial?.active; // 工坊里的新手引导
       const hint = learning ? "练习时街上没有敌人。返回游戏后，长按回车可跳过教学。"
+        : practicing ? "返回后长按回车可以离开练习。"
         : game.trial ? "红圈收拢时冲刺，借落雷击杀敌人。坚持 90 秒可获得 4500 分。"
         : exploring ? "" : `擦弹后 1.5 秒内用左键反击。破防后靠近按 ${finishKey} 终结。`;
       setText($("pause-hint"), hint);
-      setText(document.querySelector("#pause-overlay .up-title"), learning ? "教学暂停" : exploring ? "探索暂停" : "战斗暂停");
-      $("btn-resume").innerHTML = `${learning ? "继续练习" : exploring ? "继续探索" : "继续战斗"} <kbd>ESC</kbd>`;
+      setText(document.querySelector("#pause-overlay .up-title"), learning || practicing ? "教学暂停" : exploring ? "探索暂停" : "战斗暂停");
+      $("btn-resume").innerHTML = `${learning || practicing ? "继续练习" : exploring ? "继续探索" : "继续战斗"} <kbd>ESC</kbd>`;
       const restart = $("btn-restart-pause");
-      restart.textContent = learning ? "重新练习" : story ? "回到存档点" : "重新开局";
+      restart.textContent = learning || practicing ? "重新练习" : story ? "回到存档点" : "重新开局";
       restart.classList.toggle("btn-warn", !story);
       $("btn-home-pause").classList.toggle("btn-warn-ghost", !story);
-      $("pause-seed").textContent = learning ? "离开后，下次进入将从头练习。"
+      $("pause-seed").textContent = learning || practicing ? "离开后，下次进入将从头练习。"
         : story ? "进度已自动保存，随时可以离开" : `离开或重开将放弃当前试炼进度 · 局内种子 · ${game.seed}`;
       const build = game.player.relics.map(r => r.name + (r.rank > 1 ? " ×" + r.rank : ""));
       $("pause-build").textContent = learning ? `雨港训练 · 第 ${lesson.step + 1} 步`
@@ -455,8 +457,7 @@ const ui = {
       const portrait = bossHud.querySelector(".boss-portrait-img");
       const source = s.boss.portrait || "assets/portraits/boss-astra.png";
       if (portrait.getAttribute("src") !== source) {
-        portrait.src = source;
-        portrait.alt = s.boss.name;
+        swapPortrait(portrait, source, s.boss.name);
         bossHud.querySelector(".boss-tag").textContent = s.boss.tag || (s.boss.isCarrier ? "无畏母舰" : s.boss.isTwins ? "双子首领" : "首领");
       }
       const bp = `${(s.boss.hpFrac * 100).toFixed(1)}%`;
@@ -491,7 +492,7 @@ function syncHeroIdentity(force = false) {
   const src = hero.portrait;
   for (const id of ["title-hero-img", "hero-avatar-img", "armory-hero-img", "sbx-hero-img"]) {
     const img = $(id);
-    if (img && img.getAttribute("src") !== src) { img.src = src; img.alt = hero.alt; }
+    if (img) swapPortrait(img, src, hero.alt);
   }
   const put = (id, val) => { const el = $(id); if (el) setText(el, val); };
   put("title-hero-name", `${hero.name} · ${hero.title}`);

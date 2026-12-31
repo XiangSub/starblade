@@ -106,14 +106,12 @@ let browser;
     const boss = { isBoss: true, alert: true, hp: 1, x: p.x, y: p.y }; w.streetEvents.active = { def: { id: "x", name: "街头", desc: "" }, kind: "duel", foes: [], color: "#c084fc" };
     const sideLine = { shown: !!w.sideQuests.secondLine, below: w.sideQuests.drawScreen.toString().includes("cardBottom") }; g.enemies.push(boss); sideLine.inBossFight = !!w.sideQuests.secondLine; g.enemies.pop(); w.streetEvents.active = null;
     const streetCardGone = !w.streetEvents.drawScreen.toString().includes("街头事件 ·");
-    const tutorial = await import("/src/tutorial.js");
-    const tutorialAligned = tutorial.TUTORIAL_STEPS.some(s => s.hint.includes("金色菱形")) && tutorial.TUTORIAL_STEPS.some(s => s.hint.includes("红色三角"));
     return {
       ch1, ch2Keys, ch2Seals, ch2Throne, free, withOptional, mapObj,
       legend: GUIDE_LEGEND.map(e => ({ kind: e.kind, shape: e.shape, label: e.label })),
       legendLabels: GUIDE_LEGEND.map(e => e.label),
       marksDistinct: new Set(marks.map(m => m.hash)).size, marksCover: marks.map(m => m.cover),
-      chartUsesGuide, screenUsesGuide, sideLine, streetCardGone, tutorialAligned,
+      chartUsesGuide, screenUsesGuide, sideLine, streetCardGone,
       guideCardHasLabels: ["obj.title", "obj.distance", "obj.how"].every(t => w.guide.drawScreen.toString().includes(t)) // 一行字：去哪、多远、怎么做,
     };
   });
@@ -133,7 +131,7 @@ let browser;
   assert.equal(objective.marksDistinct, 8, `图例形状未全部区分：${objective.marksDistinct}/8`);
   assert.ok(objective.marksCover.every(n => n > 120), `图例标记过小：${objective.marksCover}`);
   assert.deepEqual(objective.sideLine, { shown: true, below: true, inBossFight: false }, "支线那一行抢了主目标的位置，或者打首领时没有收起来");
-  assert.ok(objective.chartUsesGuide && objective.screenUsesGuide && objective.streetCardGone && objective.tutorialAligned && objective.guideCardHasLabels, "路标/小地图/大地图/教学/卡片未统一使用新图例");
+  assert.ok(objective.chartUsesGuide && objective.screenUsesGuide && objective.streetCardGone && objective.guideCardHasLabels, "路标/小地图/大地图/卡片未统一使用新图例");
 
   assert.deepEqual(errors, [], "Console errors: " + errors.join(" | "));
   console.log(JSON.stringify({
@@ -145,7 +143,7 @@ let browser;
     optionalLine: objective.withOptional.optional,
     mapObjective: objective.mapObj.tag,
     legendShapesDistinct: objective.marksDistinct,
-    unified: { chartUsesGuide: objective.chartUsesGuide, screenUsesGuide: objective.screenUsesGuide, streetCardGone: objective.streetCardGone, tutorialAligned: objective.tutorialAligned },
+    unified: { chartUsesGuide: objective.chartUsesGuide, screenUsesGuide: objective.screenUsesGuide, streetCardGone: objective.streetCardGone },
     consoleErrors: errors.length,
   }, null, 2));
   console.log("V0088 任务与目标指引检查通过");

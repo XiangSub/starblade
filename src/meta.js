@@ -82,7 +82,7 @@ export const TALENTS = [
     maxRank: 2,
     baseCost: 140,
     stepCost: 180,
-    desc: "致命伤害时触发星核爆发复活并恢复 55% 生命",
+    desc: "致命伤害时星核炸开、当场复活，恢复 55% 生命",
     effectText: r => `每局死里逃生 ${r} 次`,
   },
 ];

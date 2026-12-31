@@ -1,5 +1,6 @@
 // V0116 冰弦弓基础；V0117 插箭踢爆；V0118 四箭种；V0119 擦弹六矢；V0120 狙击/游射/陷阱三路线。
 import { hitGuard } from "../finisher.js";
+import { drawFootRing } from "../foot-ring.js";
 import { bowRouteStore } from "./bow-routes.js";
 import { heatedColor } from "../weapon-heat-tint.js";
 import { pressLeap, updateLeap, rewardPrecision, drawSpeed, spendDraw, leapStatus } from "./bow-leap.js";
@@ -139,6 +140,12 @@ export function ensureBowHooks(game) {
     if (p) p.bowState = { drawing: false, drawTime: 0, drawId: 0, shots: 0, perfectShots: 0, shotLog: [], drawLog: [], last: null, nextId: 1, lastSpawnX: 0, lastSpawnY: 0, embedded: [], embedLog: [], embeds: 0, nextEmbedId: 1, kickCd: 0, kicks: 0, kickLog: [], kickLast: null, arrowType: "ice", typeSwitches: 0, typeLog: [], hookPulls: 0, hookLog: [], returnCatches: 0, returnLog: [], counterCd: 0, counterVolley: null, counterLog: [], counterVolleysLog: [], counterVolleys: 0, counterShots: 0, counterHits: 0, counterLast: null, counterLastVolley: null, nextCounterId: 1, slide: null, slides: 0, slideLog: [], lastSlide: null, trapFields: [], trapLog: [], trapsTriggered: 0, nextTrapId: 1, routeOps: [] };
   });
   game.events?.on?.("draw", ({ ctx, isBloom }) => drawBow(game, ctx, isBloom));
+  game.events?.on?.("draw:ground", ({ ctx }) => {
+    const p = game.player, st = p?.bowState;
+    if (game.mode !== "playing" || game.weapon?.id !== "bow" || !st?.drawing) return;
+    const { ratio, perfect } = evaluateBowDraw(st.drawTime, { extraWindow: p.moveMods?.bowWindow });
+    drawFootRing(ctx, game, { frac: ratio, color: perfect ? "#fff3b0" : heatedColor(BOW_ARROW_TYPE_COLORS[st.arrowType] || "#7dd3fc", game.vfx.heat), width: perfect ? 4 : 2.6, always: true });
+  });
   game.events?.on?.("dodge", ({ player }) => {
     if (!player || game.weapon?.id !== "bow") return;
     performBowGrazeCounter(game, { fromDodge: true });
@@ -204,12 +211,7 @@ function drawBow(game, ctx, isBloom) {
   ctx.lineTo(p.x + ux * reach + px * 8, p.y + uy * reach + py * 8);
   ctx.lineTo(p.x + ux * reach - px * 8, p.y + uy * reach - py * 8);
   ctx.closePath(); ctx.fill();
-  // 蓄力环（真实手持反曲寒晶弓与拉弦由主角骨架直接呈现，不再在身前叠加第二把简陋弧线弓）
-  ctx.strokeStyle = "rgba(125,211,252,0.24)"; ctx.lineWidth = isBloom ? 4 : 1.8;
-  ctx.beginPath(); ctx.arc(p.x, p.y, 34, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = isBloom ? 6 : 3.0;
-  ctx.beginPath(); ctx.arc(p.x, p.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * ev.ratio); ctx.stroke();
-  // 圈走满、变成金色就是完美箭，不用再在头顶写百分比
+  // 拉了多满看脚下的圈：合上、变成金色就是完美箭
   ctx.restore();
 }
 
@@ -261,9 +263,9 @@ function updateEmbedded(game, st) {
 
 // 箭也削韧性：平常算轻击，踩准满弦和擦弹反击算重击。一次放出去的几支箭扎中同一个人只算一次
 function shakeGuard(game, arrow, enemy) {
-  const shot = arrow.bowAttackId ?? `volley-${arrow.bowVolleyId}`;
-  if (enemy.shakenBy === shot) return;
-  enemy.shakenBy = shot;
+  const shaken = arrow.shaken ||= new Set();
+  if (shaken.has(enemy.id)) return;
+  shaken.add(enemy.id);
   hitGuard(game, enemy, arrow.bowPerfect ? "heavy" : "light");
 }
 
@@ -579,7 +581,7 @@ function spawnCounterArrow(game, p, st, volley, index) {
     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
     r: 7, dmg: damage, color: "#bae6fd", friendly: true, pierce: false, hitSet: new Set(),
     life: 2.2, angle, spin: 0, isBowArrow: true, bowType: "counter", bowCounter: true,
-    bowPerfect: true, bowTargetId: target ? target.id : null, bowVolleyId: volley.id, bowIndex: index,
+    bowPerfect: true, bowTargetId: target ? target.id : null, bowVolleyId: volley.id, shaken: volley.shaken ||= new Set(), bowIndex: index,
     bowHits: 0,
   };
   game.bullets.push(bullet);
@@ -782,7 +784,8 @@ export function fireBowShot(game, opts = {}) {
   if (ev.perfect) st.perfectShots++;
   const idx = st.nextId++;
   info.id = idx; info.arrowAttackId = idx;
-  for (const a of arrows) a.bowAttackId = idx;
+  const shaken = new Set(); // 这一次放出去的箭共用，散箭一起扎中、回箭来回两下都只算一次
+  for (const a of arrows) Object.assign(a, { bowAttackId: idx, shaken });
   st.last = info;
   st.lastSpawnX = primary.x; st.lastSpawnY = primary.y;
   game.lastBowShot = info;

@@ -91,7 +91,7 @@ export class CombatTutorial {
     this.held = null; // 回车按住多久了，没按就是 null
     this.ring = null;
     this.done = this._load(); // 以前练过没有：星尘只给一次
-    this.justDone = false; // 这次打开游戏练过没有：进城不用从走路教起。换个人重新开始就照常教
+    this.justDone = false; // 这次打开游戏每招都亲手练过：进城不用从走路教起。换个人重新开始就照常教
     this._mountButton();
     this._listen();
   }
@@ -140,7 +140,11 @@ export class CombatTutorial {
       e.preventDefault(); e.stopImmediatePropagation();
       if (!e.repeat) this.held = 0;
     }, true);
-    window.addEventListener("keyup", e => { if (listening(e) && this.held !== null) { this.held = null; this._tap(); } }, true);
+    window.addEventListener("keyup", e => { // 按着的时候暂停了，松开也要算松开，不然回来会自己跳过
+      if (!this.active || e.code !== "Enter" || this.held === null) return;
+      this.held = null;
+      if (this.game.mode === "playing") this.confirm();
+    }, true);
     window.addEventListener("blur", () => { this.held = null; });
   }
 
@@ -154,7 +158,7 @@ export class CombatTutorial {
     document.body.classList.add("lesson-on"); // 和木人教学一样，画面上只留一句话
     Object.assign(g, { pillars: [], barrels: [] });
     Object.assign(g.player, { x: g.arenaW * START.x, y: g.arenaH * START.y, energy: 0 });
-    this.active = true; this.completed = false; this.held = null;
+    this.active = true; this.completed = this.skipped = false; this.held = null;
     this._enter(0);
   }
 
@@ -200,18 +204,18 @@ export class CombatTutorial {
   }
 
   _finish() {
-    const g = this.game, first = !this.done;
-    this.completed = this.justDone = true;
-    this.note = first ? `五招都会了 · 星尘 +${REWARD}` : "五招都会了";
-    this._saveDone();
+    const g = this.game, first = !this.done && !this.skipped;
+    this.completed = true;
+    this.note = this.skipped ? "跳过的招，进城以后木人还会教" : first ? `五招都会了 · 星尘 +${REWARD}` : "五招都会了";
+    if (!this.skipped) { this.justDone = true; this._saveDone(); }
     if (first) { g.meta.addShards(REWARD); g.ui.syncMeta(g.meta); }
     g.audio.playSynergy();
   }
 
-  // 短按回车：练完了就进城，卡久了只跳过这一步
-  _tap() {
+  // 短按回车（手柄是 A 和 Y）：练完了就进城，卡久了只跳过这一步
+  confirm() {
     if (this.completed) { this.stop(true); document.getElementById("btn-adventure").click(); }
-    else if (this.stuck && this.wait <= 0) this._enter(this.stepIdx + 1);
+    else if (this.stuck && this.wait <= 0) { this.skipped = true; this._enter(this.stepIdx + 1); }
   }
 
   update(dt, realDt) {
@@ -227,7 +231,7 @@ export class CombatTutorial {
 
   _line() {
     const step = STEPS[this.stepIdx];
-    if (this.completed) return { keys: [{ text: "回车" }], text: "进入裂渊城", above: this.note, corner: "想回标题按 Esc" };
+    if (this.completed) return { keys: [{ text: "回车" }], text: "进入裂渊城", above: this.note, corner: window.__STARBLADE_GAMEPAD__?.getStatus().connected ? "手柄按 A 也行    想回标题按 Esc" : "想回标题按 Esc" };
     const corner = `${this.stepIdx + 1} / ${STEPS.length}    长按回车跳过引导`, held = this.held === null ? null : Math.min(1, this.held / SKIP_HOLD);
     if (this.wait > 0) return { text: step.done, tone: "done", corner, held };
     const { keys, ...tip } = step.tip(this);

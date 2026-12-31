@@ -115,8 +115,8 @@ export const upgrades = [
     tag: "大招核弹",
     icon: "nova",
     epic: true,
-    desc: "Q 键星核大招充能 +45%，释放时先强力聚怪到中心再引爆双倍星核裂变。",
-    stat: "充能 +45% · 聚怪双倍星爆",
+    desc: "Q 大招充能快 45%、伤害加五成，起手先把附近的敌人拉到身前。",
+    stat: "充能 +45% · 伤害 +50% · 起手聚怪",
     apply(p) { p.mods.ultStorm += 1; p.energy = Math.min(100, p.energy + 45); },
   },
   // --- 8 Brand-New Deep Abyss Upgrades ---

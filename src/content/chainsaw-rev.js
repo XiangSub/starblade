@@ -42,12 +42,13 @@ export function updateRev(game, dt, st) {
   s.on = s.on && isPressed(game) && !st.outOfFuel && !st.boomerang && !p.frozen;
   if (s.on) {
     s.rest = REV.rest;
-    st.fuel = Math.max(0, st.fuel - REV.fuel * dt);
+    if (!p.ult?.free) st.fuel = Math.max(0, st.fuel - REV.fuel * dt);
     heat(game, s, st, RATE * dt / rightSpeed(p));
   } else if ((s.rest -= dt) <= 0) s.heat = Math.max(0, s.heat - REV.cool * dt);
 }
 
 function heat(game, s, st, more) {
+  if (game.player.ult?.free) return; // 暴走的时候不积热
   s.heat += more;
   if (s.heat < 1) return;
   const p = game.player;

@@ -12,6 +12,8 @@ import { SpriteBank } from "./sprites.js";
 import { PromptBoard } from "./world/prompt-board.js";
 import { BossFinale } from "./boss-finale.js";
 import { hookSpirit } from "./game/spirit.js";
+import { cancelHold, hookUlt } from "./game/ult.js";
+import { heroIdentity } from "./portraits.js";
 import { getWeapon, getDifficulty, WEAPONS } from "./weapons.js";
 import { nextWeapon, cooldownLeft, inheritComboStep } from "./swap-chain.js";
 import { MetaStore } from "./meta.js";
@@ -60,6 +62,7 @@ export class StarbladeGame {
     this.simulating = false; // 正在走一步模拟里；检查脚本直接调伤害时不是
     this.finale = new BossFinale(this);
     hookSpirit(this);
+    hookUlt(this, game => heroIdentity(game).portrait);
     this.meta = new MetaStore();
     this.meta.onAchievement = ach => {
       this.audio.playAchievement();
@@ -315,7 +318,7 @@ export class StarbladeGame {
 
       if (code === "Space") this.buffers.dash = 0.14;
       if (code === "KeyE" && !(e.repeat && this.weapon.rightClick)) this.buffers.parry = 0.14;
-      if (code === "KeyQ") this.buffers.ult = 0.16;
+      if (code === "KeyQ" && !e.repeat) this.buffers.ult = 0.16;
       if (code === "KeyX" && !e.repeat) this.buffers.finisher = 0.14;
       if (code === "KeyT" && !e.repeat) this.weapon?.onTKey?.(this);
     });
@@ -406,6 +409,7 @@ export class StarbladeGame {
   }
 
   _clearInputs() {
+    cancelHold(this.player);
     if (this.lmbDown && this.weapon?.chargePrimary) this.weapon.onPrimaryCancel?.(this);
     for (const key in this.buffers) this.buffers[key] = 0;
     this.lmbDown = false;

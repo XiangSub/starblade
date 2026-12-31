@@ -115,6 +115,12 @@ export class CameraLanguageSystem {
     this._off.push(g.events.on("start", () => this._onRunStart()));
     this._off.push(g.events.on("hit", payload => this._onHit(payload || {})));
     this._off.push(g.events.on("parry", payload => this._onParry(payload || {})));
+    this._off.push(g.events.on("ult", ({ player: p }) => { // 真正放出来的那一刻才拉远；长按瞄准的时候不动
+      if (g.mode !== "playing") return;
+      // 大招期间的群体重击命中不应抢镜：只保留拉远
+      this.effects = this.effects.filter(e => !(e.kind === "heavyPush" && e.elapsed <= CAMERA_LIMITS.dedupeWindowSec));
+      this._trigger("ultPull", { anchorX: p?.x ?? g.camX, anchorY: p?.y ?? g.camY, source: "ult" });
+    }));
   }
   _onRunStart() {
     this.effects.length = 0;
@@ -134,12 +140,6 @@ export class CameraLanguageSystem {
       let ret = false;
       try { ret = orig.apply(this, args); }
       finally { self._ultResolving = false; }
-      if (ret && this.mode === "playing") {
-        const p = this.player;
-        // 大招期间的群体重击命中不应抢镜：只保留拉远
-        self.effects = self.effects.filter(e => !(e.kind === "heavyPush" && e.elapsed <= CAMERA_LIMITS.dedupeWindowSec));
-        self._trigger("ultPull", { anchorX: p?.x ?? this.camX, anchorY: p?.y ?? this.camY, source: "ult" });
-      }
       return ret;
     };
   }
@@ -214,7 +214,7 @@ export class CameraLanguageSystem {
     const fb = (typeof window !== "undefined" ? window.__STARBLADE_HIT_FEEDBACK__?.lastFeedback : null);
     const tier = fb && fb.enemyId === (payload.enemy?.id ?? null) ? fb.tier : null;
     if (tier !== "heavy") return; // 只对重击档触发微推近；击杀/实中/擦中不推镜
-    if (this._ultResolving) return; // 大招结算中的重击命中由拉远统一表现
+    if (this._ultResolving || payload?.cause?.ult) return; // 大招结算中的重击命中由拉远统一表现
     if (this.effects.some(e => e.kind === "ultPull" && e.elapsed < CAMERA_LIMITS.ultSuppressHeavySec)) return; // 大招拉远期间不抢镜
     const anchor = this._anchorForHit(payload);
     this._trigger("heavyPush", { anchorX: anchor.x, anchorY: anchor.y, source: tier, enemyId: payload.enemy?.id ?? null });

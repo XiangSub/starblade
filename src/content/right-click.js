@@ -34,6 +34,9 @@ export function pressing(game) {
 // 「弹反窗口」类的加成：太刀是窗口变宽，别的兵器是右键恢复变快。0.25 秒是原来的窗口
 export const rightSpeed = p => p.parryWindowMult + p.parryWindowBonus / 0.25;
 
+// 右键打中了人就报一声，三个角色各自接招（src/game/spirit.js）
+export function landed(game, foes) { if (foes.length) game.events?.emit("right", { foes }); }
+
 // 冷却按游戏时间记，换了兵器也照样走
 export const freshCooldown = () => ({ readyAt: -Infinity, total: 1, told: true, flash: 0 });
 export const cooldownLeft = (game, s) => Math.max(0, s.readyAt - game.time);
@@ -69,4 +72,5 @@ export function strikeFront(game, { reach, arc, damage, push, stun }) {
     hitGuard(game, e, "heavy");
   }
   if (caught.length || swept.some(b => b.gold)) game.counterFoes(caught, "看破", swept);
+  landed(game, reached);
 }

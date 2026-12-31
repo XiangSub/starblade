@@ -5,7 +5,7 @@ import { WEAPON_ART } from "../world/hero-weapons.js";
 import { anchorRouteStore } from "./anchor-routes.js";
 import { isOpen } from "./dagger-step.js";
 import { glideTo } from "./glide.js";
-import { isStriking, clearBullets, alongLine, rightSpeed } from "./right-click.js";
+import { isStriking, clearBullets, alongLine, rightSpeed, landed } from "./right-click.js";
 
 export const THROW = Object.freeze({
   back: 0.4, far: 0.8, // 收锚要多久：贴脸 0.4 秒，抛到最远再加 0.8 秒
@@ -181,6 +181,7 @@ function hookFoes(game, st, rec, foes, aim, swept) {
   if (net) Object.assign(rec, { hooked: foes.length, chilled: foes.length, victims, targetIds: foes.map(e => e.id) });
   st.hook = { type: net ? "net" : "enemy", t: 0.3, max: 0.3, ends: foes };
   p.comboStep = 2; p.comboReset = THROW.follow;
+  landed(game, foes);
   game.audio?.playDash?.(true);
 }
 

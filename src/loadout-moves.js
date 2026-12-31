@@ -1,4 +1,6 @@
 // 选兵器那一页右边的三行：左键、右键、Q 各是什么。一行说一件事，细节留给兵器道场
+import { ultOf } from "./content/ults/table.js";
+
 const MOVES = Object.freeze({
   katana: ["三连斩，末击最重。停手收刀，再拔刀砍得更远", "按住架刀挡住正面，刚按下那一瞬是弹反"],
   daggers: ["四连快刺，第四下掷出影钉，再按一下瞬移追杀", "影步闪到背后，接左键必暴。能存两次"],
@@ -11,11 +13,13 @@ const MOVES = Object.freeze({
   hammer: ["两连重砸，踩着节拍砸能碎甲", "按住蓄力，松手震地，蓄得越久震得越开"],
   chainsaw: ["按住一直锯，越锯越疼，空转费油", "轰油门震开眼前的人，按住锯得更狠，烧满会熄火"],
 });
-const ULT = "清掉子弹，炸开一大圈";
-const HERO_ULT = Object.freeze({ kage: "满剑意时再补一刀", shura: "战意满时狂暴五秒", yuki: "引爆敌人身上的霜印" });
+
+// 右键打中以后，三个角色各自多出来的一手（src/game/spirit.js）
+const AFTER = Object.freeze({ kage: "打中后下一击更重更快", shura: "打中后推得更开、更破甲", yuki: "打中必留霜印，幻影补一下" });
 
 // 返回 [按键, 说明]。ult 是玩家自己设的大招键
 export function loadoutMoves(weaponId, heroId, ult = "Q") {
   const [left, right] = MOVES[weaponId] || MOVES.katana;
-  return [["左键", left], ["右键", right], [ult, `${ULT}，${HERO_ULT[heroId] || HERO_ULT.kage}`]];
+  const { name, tip } = ultOf(weaponId, heroId);
+  return [["左键", left], ["右键", `${right}。${AFTER[heroId] || AFTER.kage}`], [ult, `${name}：${tip}`]];
 }

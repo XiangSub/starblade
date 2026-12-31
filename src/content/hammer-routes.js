@@ -201,6 +201,7 @@ const makeAnvilThrowStep = (id, title, hint) => ({
   update(c, dt) {
     const p = c.player, e = c.dojo.targets.find(o => o.acts);
     if (p.quake) p.quake.readyAt = -Infinity; // 练的时候震地不用等
+    if (!p.hammerState?.droppedWeapons.length && !p.hammerState?.heldWeapon) c.state.dropped = false; // 掉了没捡、时间到消失了，他再出手一次
     if (!e || e.stunTimer > 0) return;
     c.state.clock = (c.state.clock + dt) % STRIKE.every;
     e.state = !c.state.dropped && c.state.clock > STRIKE.every - STRIKE.show ? "windup" : "idle";

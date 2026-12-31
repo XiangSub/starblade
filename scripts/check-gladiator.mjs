@@ -135,6 +135,7 @@ try {
 
     // Now inside Bout 10 (1 HP · 禁冲刺 · 禁奥义 · 22s · 弹反 2 次)!
     g.events.emit("parry", { player: g.player }); // show 1/2 parry in HUD!
+    g.events.emit("step", { dt: 1 / 60, realDt: 1 / 60 }); // 看破会攒星核，禁奥义的场次每一帧都清掉
     checks.bout10OneHp = g.player.maxHp === 1 && g.player.hp === 1;
     checks.bout10NoDash = g.player.maxDashes === 0;
     checks.bout10NoUlt = g.player.energy === 0;

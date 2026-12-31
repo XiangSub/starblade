@@ -131,7 +131,7 @@ export function drawStrike(ctx, s) {
 const contracts = [
   ["parries", "成功看破", 2], ["perfectDodges", "极限擦弹", 2],
   ["wallSlams", "撞墙或撞柱", 2], ["ripostes", "擦弹反击", 1],
-  ["ultimates", "星核爆发", 1], ["finishers", "破防终结", 1],
+  ["ultimates", "放出大招", 1], ["finishers", "破防终结", 1],
 ];
 
 export function nextContract(g, boss) {

@@ -75,7 +75,7 @@ try {
   assert.deepEqual(await page.evaluate(() => { const g = window.__STARBLADE__, p = g.player, T = window.T; T.fresh(); T.key("KeyD", true); T.key("ShiftLeft", true); T.tick(5); const shift = p.sprinting; T.key("ShiftLeft", false); T.key("KeyV", true); T.tick(5); return [shift, p.sprinting]; }), [false, true]);
   // 设置里的操作说明，按键和说明要对得上
   await page.evaluate(() => window.__STARBLADE__.returnToTitle()); await page.click("#btn-settings"); const legend = Object.fromEntries(await page.locator(".controls-grid .ctrl").evaluateAll(rows => rows.map(o => [o.querySelector("span").textContent, o.querySelector("kbd").textContent])));
-  assert.match(legend["加速跑，打架时用体力"], /按住 V/); assert.match(legend["冲刺躲开，用一段体力"], /空格/); assert.match(legend["星核爆发 / 破防终结"], /Q \/ X/); assert.match(legend["全屏 / 地图 / 暂停"], /F \/ M \/ P/);
+  assert.match(legend["加速跑，打架时用体力"], /按住 V/); assert.match(legend["冲刺躲开，用一段体力"], /空格/); assert.match(legend["大招 / 破防终结"], /Q \/ X/); assert.match(legend["全屏 / 地图 / 暂停"], /F \/ M \/ P/);
   await page.context().close();
   assert.deepEqual(errors, []);
   console.log(`ok 冲刺一次一段，加速跑 ${r.run} 倍、打架时满体力跑 ${r.lasts.toFixed(1)} 秒，用光要松开再按，没打架不扣；旧加成、改键、失焦、Shift+C 都对`);

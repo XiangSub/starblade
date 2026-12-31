@@ -1,3 +1,4 @@
+import { updateUlt, ultWalk } from "./ult.js";
 import { updateSpirit } from "./spirit.js";
 import { stepGlides } from "../content/glide.js";
 import { onHeroLoss } from "../content/elite-traits.js";
@@ -131,6 +132,7 @@ export const playerMethods = {
 
     updateStamina(this, dt);
     updateSpirit(this, dt);
+    updateUlt(this, dt);
     if (p.shadowStep) updateStep(this, dt); // 切走双刀也照常计时
 
     // Execute buffered combat inputs (priority: Ult > Parry > Dash > Slash)
@@ -186,7 +188,7 @@ export const playerMethods = {
         stepLowSlideVelocity(p, ix, iy, dt, !!p.onIceSheet);
       } else {
         const len = Math.hypot(ix, iy);
-        const maxSpd = 340 * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.sprinting ? STAMINA.runSpeed : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1) * (this.weapon.moveMult?.(this) ?? 1);
+        const maxSpd = 340 * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.sprinting ? STAMINA.runSpeed : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1) * (this.weapon.moveMult?.(this) ?? 1) * ultWalk(p);
         const tvx = len ? (ix / len) * maxSpd : 0;
         const tvy = len ? (iy / len) * maxSpd : 0;
         const nv = stepPlayerVelocity(p.vx, p.vy, tvx, tvy, dt, !!p.onIceSheet);

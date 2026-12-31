@@ -547,7 +547,7 @@ export const chainsaw = {
         : isWallSliding
         ? CHAINSAW_WALL_CONFIG.slideFuelDrainPerSec
         : CHAINSAW_CONFIG.idleDrainPerSec * (p.moveMods?.sawIdle || 1);
-      const drainRate = (p.sheathe?.sawFreeFuelT || 0) > 0
+      const drainRate = p.ult?.free || (p.sheathe?.sawFreeFuelT || 0) > 0
         ? 0
         : (overloading ? baseDrain * CHAINSAW_MASTERY_CONFIG.overloadFuelDrainMult : baseDrain);
       st.fuel = Math.max(0, st.fuel - drainRate * dt);

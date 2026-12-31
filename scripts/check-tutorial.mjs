@@ -91,8 +91,13 @@ try {
     for (let i = t.stepIdx; i < 5; i++) { tick(60 * 21); tap("Enter"); } out.completed = t.completed; out.reward = g.meta.data.shards - before; out.line = t._line().above;
     t.stop(true); t.start(); key("Enter", true); tick(60); out.holding = t._line().held; tick(20); out.left = [t.active, g.mode, document.body.classList.contains("lesson-on")]; key("Enter", false); return out;
   });
-  assert.equal(r.tooSoon, 0); assert.match(r.offer, /跳过这一步/); assert.equal(r.skipped, 1); assert.ok(r.completed); assert.equal(r.reward, 0); assert.equal(r.line, "五招都会了");
+  assert.equal(r.tooSoon, 0); assert.match(r.offer, /跳过这一步/); assert.equal(r.skipped, 1); assert.ok(r.completed); assert.equal(r.reward, 0); assert.match(r.line, /木人还会教/); // 一路跳过来的，不能算都会了
   assert.ok(r.holding > 0.5 && r.holding < 1); assert.deepEqual(r.left, [false, "title", false]);
+  // 按着回车时暂停、松开、再回来，不会自己跳过；暂停菜单的重来是从第一招再练
+  assert.deepEqual(await page.evaluate(() => {
+    const { g, t, key, tick } = window.T; t.start(); t._enter(2); key("Enter", true); tick(20); g.togglePause(); key("Enter", false); const label = document.getElementById("btn-restart-pause").textContent; g.togglePause(); tick(120); const still = [t.active, t.stepId];
+    g.togglePause(); document.getElementById("btn-restart-pause").click(); return [label, ...still, t.active, t.stepId, g.enemies.length];
+  }), ["重新练习", true, "parry", true, "move", 0]);
   // 以前练过、这次没练的，重新开始还是从走路教起（同一台电脑可能换了人）
   await page.reload(); await page.waitForFunction(() => window.__STARBLADE_TUTORIAL__); await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active);
   assert.deepEqual(await page.evaluate(() => [window.__STARBLADE_TUTORIAL__.done, window.__STARBLADE__.world.lesson.stepId]), [true, "move"]); await page.context().close();

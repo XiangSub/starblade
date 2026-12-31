@@ -2,14 +2,18 @@
 // 行者·剑意：看破、擦身闪、拉满弓攒一层，五层时下一次末击特别重；末击打在有破绽的人身上更疼，收刀也快。
 // 剑鬼·战意：打人和挨打都涨，停手就掉；越高出手越快，末击额外破甲。残血时更疼，杀人回一点血。
 // 霜月影·霜印：背后、闪避之后、连着打同一个人都会留印，四层就有幻影追上来补一刀；末击也带一道幻影。
+// 右键打中人以后也各有各的接法：行者紧接着的一下更重更快；剑鬼把人再推开、多削架势；霜月影必留一层印，幻影照样来一下。
+import { chargeBonus } from "./ult.js";
 import { characterStore } from "../characters.js";
 import { hitGuard } from "../finisher.js";
 import { dashSilhouette } from "../world/ronin.js";
+import { glideTo } from "../content/glide.js";
+import { isOpen } from "../content/dagger-step.js";
 
 export const SPIRIT = Object.freeze({
-  kage: Object.freeze({ max: 5, keep: 12, fade: 3, energy: 4, burst: 1.6, opening: 1.25, sheathe: 0.6, lastCut: 170 }),
-  shura: Object.freeze({ hit: 0.035, heavy: 0.07, saw: 0.012, hurt: 0.2, idle: 3, fade: 0.15, haste: 0.18, desperate: 0.35, pain: 1.15, knock: 1.25, feast: 2, rage: 5 }),
-  yuki: Object.freeze({ full: 4, last: 6, gap: 0.2, after: 1.2, streak: 4, wait: 0.2, damage: 46, chill: 1.4, echo: 0.3, burst: 26, reach: 520 }),
+  kage: Object.freeze({ max: 5, keep: 12, fade: 3, energy: 3, burst: 1.6, opening: 1.25, sheathe: 0.6, lastCut: 170, edge: 1, edgeHit: 1.25, edgeQuick: 0.7 }),
+  shura: Object.freeze({ hit: 0.035, heavy: 0.07, saw: 0.012, hurt: 0.2, idle: 3, fade: 0.15, haste: 0.18, desperate: 0.35, pain: 1.15, knock: 1.25, feast: 2, rage: 5, shove: 300, right: 0.05, ring: 170 }),
+  yuki: Object.freeze({ full: 4, last: 6, gap: 0.2, after: 1.2, streak: 4, wait: 0.2, damage: 46, chill: 1.4, echo: 0.3, burst: 26, reach: 520, shadow: 24, shadows: 3 }),
 });
 const CYAN = "#38f2ff", GOLD = "#f5c451", RED = "#ff3b6b", VIOLET = "#c084fc";
 const turn = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
@@ -17,7 +21,7 @@ const clamp01 = v => Math.max(0, Math.min(1, v));
 
 // 每日试炼用标准属性，怀旧终端保持 1.0 的手感，都不分角色
 const heroOf = game => (game.trial || game.retroV1 ? null : characterStore.getActive().id);
-const fresh = () => ({ n: 0, t: 0, fury: 0, haste: 1, rage: 0, dashAt: -Infinity, swing: null, foe: null, streak: 0, queue: [] });
+const fresh = () => ({ n: 0, t: 0, fury: 0, haste: 1, rage: 0, dashAt: -Infinity, swing: null, foe: null, streak: 0, queue: [], edge: -Infinity, edgeAt: -Infinity });
 export const spiritOf = p => (p.spirit ||= fresh());
 // 兵器的光有多亮：剑意按层数，战意按高低
 export const spiritGlow = p => (p.spirit ? Math.max(p.spirit.n / SPIRIT.kage.max, p.spirit.fury) : 0);
@@ -38,17 +42,22 @@ export function hookSpirit(game) {
   game.events.on("slash", ({ attack }) => { spiritOf(game.player).swing = { isHeavy: attack.isHeavy, at: game.time }; });
   // 剑意
   for (const name of ["parry", "dodge", "bow:perfect", "precise"]) on(name, "kage", s => sharpen(game, s));
-  on("before:hit", "kage", (s, hit) => strikeTrue(game, s, hit));
+  on("before:hit", "kage", (s, hit) => { followThrough(game, s, hit); strikeTrue(game, s, hit); });
+  for (const name of ["right", "parry"]) on(name, "kage", s => { s.edge = game.time + SPIRIT.kage.edge; });
   on("ult", "kage", s => { if (s.n >= SPIRIT.kage.max) { s.n = 0; s.queue.push({ t: 0.4, run: () => lastCut(game) }); } });
   // 战意
   on("hit", "shura", (s, { cause }) => rouse(s, cause?.chainsaw ? SPIRIT.shura.saw : isFinisher(game, s, cause) ? SPIRIT.shura.heavy : SPIRIT.shura.hit));
   on("hurt", "shura", s => rouse(s, SPIRIT.shura.hurt));
   on("before:hit", "shura", (s, hit) => smash(game, s, hit));
+  on("right", "shura", (s, { foes }) => shoveOff(game, s, foes));
+  on("parry", "shura", () => clearSpace(game));
   on("kill", "shura", s => { const p = game.player; if (s.fury >= 0.5) p.hp = Math.min(p.maxHp, p.hp + SPIRIT.shura.feast); });
   on("ult", "shura", s => { if (s.fury >= 0.95) { s.rage = SPIRIT.shura.rage; game.vfx.addRing(game.player.x, game.player.y, 130, RED, 8, 0.4); } });
   // 霜印
   on("hit", "yuki", (s, { enemy, cause, damage }) => brand(game, s, enemy, cause, damage));
   on("ult", "yuki", () => shatterAll(game));
+  on("right", "yuki", (s, { foes }) => shadowRight(game, s, foes));
+  on("parry", "yuki", (s, { enemies = [] }) => slipBehind(game, enemies[0]));
   game.events.on("draw", ({ ctx, isBloom }) => { if (!isBloom && heroOf(game) === "yuki") drawMarks(ctx, game); });
 }
 
@@ -78,10 +87,21 @@ function glint(game, s, id) {
 // ---------- 剑意 ----------
 function sharpen(game, s) {
   const { max, keep, energy } = SPIRIT.kage, p = game.player;
-  p.energy = Math.min(100, p.energy + energy * p.energyGainMult);
+  chargeBonus(game, energy);
   s.t = keep;
   if (s.n >= max) return;
   if (++s.n === max) { game.audio.playGuardReady(); game.vfx.addRing(p.x, p.y, 58, CYAN, 4, 0.28); }
+}
+
+// 右键打中以后，一秒内的下一下更重，出手也快。一刀扫到几个人都算，链锯是这一秒都算
+function followThrough(game, s, hit) {
+  const { edgeHit, edgeQuick } = SPIRIT.kage, { cause } = hit, p = game.player;
+  if ((game.time > s.edge && s.edgeAt !== game.time) || cause?.phantom || cause?.ult || !(cause?.slash || cause?.arrow || cause?.chainsaw)) return;
+  hit.damage *= edgeHit;
+  if (cause.chainsaw || s.edgeAt === game.time) return;
+  s.edgeAt = game.time; s.edge = game.time; // 用掉了；同一刻打中的别人照样有
+  p.slashCd *= edgeQuick;
+  game.vfx.addRing(hit.enemy.x, hit.enemy.y, hit.enemy.r + 34, CYAN, 4, 0.2);
 }
 
 function strikeTrue(game, s, hit) {
@@ -120,7 +140,45 @@ function smash(game, s, hit) {
   game.vfx.addRing(e.x, e.y, e.r + 40, RED, 6, 0.24);
 }
 
+// 右键打中的人再推远一点、多削一点架势；看破的时候把身边的人全震开，腾出追击的空间
+function shoveOff(game, s, foes) {
+  const p = game.player, { shove, right } = SPIRIT.shura;
+  rouse(s, right * foes.length);
+  for (const e of foes) {
+    hitGuard(game, e, "heavy");
+    if (e.isBoss || e.elite || e.knockImmune || e.glide || e.hp <= 0) continue; // 正被勾过来、拽过来的不推
+    const a = Math.atan2(e.y - p.y, e.x - p.x);
+    e.vx += Math.cos(a) * shove; e.vy += Math.sin(a) * shove;
+  }
+}
+function clearSpace(game) {
+  const p = game.player, { shove, ring } = SPIRIT.shura;
+  game.vfx.addRing(p.x, p.y, ring, RED, 7, 0.3);
+  for (const e of game.enemies) {
+    if (e.hp <= 0 || e.isBoss || e.elite || e.knockImmune || e.glide || Math.hypot(e.x - p.x, e.y - p.y) > ring + e.r) continue;
+    const a = Math.atan2(e.y - p.y, e.x - p.x);
+    e.vx += Math.cos(a) * shove * 1.6; e.vy += Math.sin(a) * shove * 1.6;
+  }
+}
+
 // ---------- 霜印 ----------
+// 右键：必留一层印，幻影隔一下照样来一遍
+function shadowRight(game, s, foes) {
+  const { shadow, shadows, wait } = SPIRIT.yuki, p = game.player;
+  for (const e of foes.slice(0, shadows)) {
+    stamp(game, s, e);
+    s.queue.push({ t: wait, run: () => phantomCut(game, e, shadow * p.dmgMult) });
+  }
+}
+// 太刀弹反成功：侧身卸力，借位绕到他背后
+function slipBehind(game, e) {
+  const p = game.player;
+  if (game.weapon.id !== "katana" || !e || e.hp <= 0 || p.glide || Math.hypot(e.x - p.x, e.y - p.y) > 150 + e.r) return;
+  const a = Math.atan2(e.y - p.y, e.x - p.x), far = e.r + p.r + 22, to = [0, 0.7, -0.7].map(b => ({ x: e.x + Math.cos(a + b) * far, y: e.y + Math.sin(a + b) * far })).find(o => isOpen(game, o.x, o.y));
+  if (!to) return;
+  game.vfx.addGhost(p.x, p.y, 0, VIOLET, 0.3, dashSilhouette(game, VIOLET), 384);
+  glideTo(p, to, 0.14, "dash");
+}
 function brand(game, s, e, cause, damage) {
   if (cause?.phantom || cause?.frostMark || e.hp <= 0) return;
   const y = SPIRIT.yuki, p = game.player, m = (e.frostMark ||= { n: 0, t: 0, at: -Infinity });
@@ -128,7 +186,11 @@ function brand(game, s, e, cause, damage) {
   if (isFinisher(game, s, cause)) s.queue.push({ t: y.wait, run: () => phantomCut(game, e, damage * y.echo) });
   const from = cause?.angle ?? Math.atan2(e.y - p.y, e.x - p.x);
   const earned = (e.angle != null && turn(e.angle - from) < 1.2) || game.time - s.dashAt < y.after || s.streak % y.streak === 0;
-  if (!earned || game.time - m.at < y.gap) return;
+  if (earned && game.time - m.at >= y.gap) stamp(game, s, e);
+}
+function stamp(game, s, e) {
+  if (e.hp <= 0) return;
+  const y = SPIRIT.yuki, p = game.player, m = (e.frostMark ||= { n: 0, t: 0, at: -Infinity });
   Object.assign(m, { n: game.time - m.t > y.last ? 1 : m.n + 1, t: game.time, at: game.time });
   if (m.n < y.full) return;
   m.n = 0;

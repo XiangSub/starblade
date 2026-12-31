@@ -1,6 +1,6 @@
 // 太刀的右键。刚按下的一瞬是精准格挡（就是原来的弹反），接着按住不放是架刀：
 // 前几下挡得干干净净，举得越久越撑不住，撑到零就被打崩。数值照 docs/URGENT.md 的首轮试玩参数
-import { isPressed } from "./right-click.js";
+import { isPressed, landed } from "./right-click.js";
 
 export const GUARD = Object.freeze({
   max: 100,
@@ -69,6 +69,7 @@ export function guardHit(game, dmg, fromX, fromY) {
   game.vfx.spawnSparks(p.x + Math.cos(angle) * 26, p.y + Math.sin(angle) * 26 - 8, light ? 10 : 20, cut === 1 ? STEEL : "#ffb070", angle, 1.2, 150, 420);
   game.vfx.addShake(light ? 3 : 8, Math.cos(angle), Math.sin(angle));
   game.events.emit("guard", { player: p, kind, cut, value: s.value });
+  landed(game, game.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - fromX, e.y - fromY) <= e.r + 12)); // 挡住的是谁
   if (s.value <= 0) breakGuard(game);
   if (cut === 1) p.invuln = Math.max(p.invuln, 0.2); // 同一下不会连着算两次
   return Math.round(dmg * (1 - cut));

@@ -53,7 +53,7 @@ export const SYNERGIES = [
     req: ["ultStorm", "dashBomb"],
     icon: "nova",
     color: "#f5c451",
-    desc: "释放 Q 键星核爆发时在全场额外布下 6 枚连锁引爆星雷！",
+    desc: "放 Q 大招时，在身边额外布下 6 枚连锁引爆的星雷！",
   },
 ];
 

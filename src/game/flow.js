@@ -1,3 +1,4 @@
+import { clearUlt, introPlaying, stepIntro } from "./ult.js";
 import { updateTraits } from "../content/elite-traits.js";
 import { updateWalls } from "../content/warden-wall.js";
 // V0096 主循环、关卡流程与状态切换（从 src/game.js 拆分）
@@ -10,6 +11,7 @@ import { RETRO_STAGES } from "../world/trial-gate.js";
 
 export const flowMethods = {
   restartRun() {
+    if (this.tutorial?.active) return this.tutorial.start(); // 工坊的新手引导：重来就是从第一招再练
     if (this.world) return this.world.start();
     this.startRun(this.sandbox, !!this.trial, this.retroV1 ? "retroV1" : "campaign");
   },
@@ -31,9 +33,8 @@ export const flowMethods = {
 
     if (this.world) {
       const p = this.player;
-      p.hp = p.maxHp;
-      p.vx = 0; p.vy = 0;
-      p.invuln = 1.4;
+      clearUlt(this); // 大招放到一半也收掉，加过的数值还回去
+      Object.assign(p, { hp: p.maxHp, vx: 0, vy: 0, invuln: 1.4 });
       this.mode = "playing";
       this.ui.showPlaying(false);
       this.world._stand?.();
@@ -499,6 +500,7 @@ export const flowMethods = {
 
   _stepPlaying(realDt) {
     if (this.finale.active) { this.finale.step(realDt); return; } // 首领斩杀时别的都停着
+    if (introPlaying(this)) { stepIntro(this, realDt); return; } // 大招切入图那一会儿也是
     this.time += realDt;
     this.simulating = true;
     try {

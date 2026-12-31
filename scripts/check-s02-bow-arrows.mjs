@@ -214,7 +214,7 @@ try {
       out.guard[type] = [await left(0.5), await left(0.86)];
     }
     const twice = elite(); for (let i = 0; i < 2; i++) { const hp = twice.hp; shoot(0.86); await waitFor(() => twice.hp < hp, 1600); await sleep(120); } out.guard.broken = twice.breakDuration > 0;
-    const volley = elite(); for (let i = 0; i < 6; i++) mod.bowOnArrowHit(g, { bowType: "counter", bowVolleyId: 7, bowPerfect: true }, volley); out.guard.volley = volley.guard;
+    const volley = elite(); const shaken = new Set(); for (let i = 0; i < 6; i++) mod.bowOnArrowHit(g, { bowType: "counter", bowVolleyId: 7, bowPerfect: true, shaken }, volley); out.guard.volley = volley.guard;
     return out;
   });
 

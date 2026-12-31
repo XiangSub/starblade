@@ -1,3 +1,4 @@
+import { chargeBonus, pressUlt } from "./ult.js";
 import { dodgeStyle, startDodge } from "./dodge-styles.js";
 import { cutWalls } from "../content/warden-wall.js";
 // V0096 斩击、弹反、闪避、擦弹与星核爆发战斗动作（从 src/game.js 拆分）
@@ -339,7 +340,7 @@ export const combatMethods = {
     p.parryCd = 0;
     p.parryActive = 0;
     p.invuln = Math.max(p.invuln, 0.36);
-    p.energy = Math.min(100, p.energy + 18 * p.energyGainMult * (1 + p.mods.ultStorm * 0.45));
+    chargeBonus(this, 8);
     if (p.mods.vamp > 0) p.hp = Math.min(p.maxHp, p.hp + 5 * p.mods.vamp);
     if (p.mods.parryClock > 0) {
       p.parryFrenzyTimer = 4.0 + p.mods.parryClock;
@@ -459,7 +460,7 @@ export const combatMethods = {
     this.slowMoTimer = 0.85 + p.mods.chrono * 0.4;
     this.audio.playDash(true);
     this.audio.setSlowMo(true);
-    p.energy = Math.min(100, p.energy + 14 * p.energyGainMult * (1 + p.mods.ultStorm * 0.45));
+    chargeBonus(this, 6);
     this._addCombo(2, 16);
     this.vfx.addFlash("#38f2ff", 0.24, 0.14);
     this.vfx.addRing(p.x, p.y, 155, "#38f2ff", 6, 0.36);
@@ -476,7 +477,10 @@ export const combatMethods = {
     }
   },
 
-  _tryUlt() {
+  _tryUlt() { return this.retroV1 ? this._nova() : pressUlt(this); },
+
+  // 1.0 的星核裂变，只有怀旧终端还用
+  _nova() {
     const p = this.player;
     if (p.energy < 100) return false;
     p.energy = 0;

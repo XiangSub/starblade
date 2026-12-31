@@ -1,5 +1,6 @@
 // V0011: Katana Iaijutsu (太刀居合) — Sheath after 0.6s idle -> +60% Range Draw Slash, Guaranteed Crit on Just-Frame Glint!
 // V0012: Katana Lingering Blade (太刀留刃) — Hold attack on 3rd combo hit -> outbound slice, 1.2s stationary spin, then recall slice!
+import { drawFootRing } from "../foot-ring.js";
 import { drawSpinBlade } from "../slash-art.js";
 import { heatedColor } from "../weapon-heat-tint.js";
 import { GUARD, freshGuard, guardHit, onPrecise, updateGuard } from "./katana-guard.js";
@@ -29,40 +30,20 @@ function ensureKatanaHooks(game) {
   });
   game.events.on("parry", () => { if (game.weapon.id === "katana") onPrecise(game); });
 
+  // 停手收刀：圈合上就是居合就绪，刚合上那一下最亮
+  game.events.on("draw:ground", ({ ctx }) => {
+    const st = game.player?.iaijutsu;
+    if (game.mode !== "playing" || game.weapon?.id !== "katana" || !st || (!st.ready && st.idle < 0.12)) return;
+    const justReady = st.ready && st.flashTimer > 0;
+    drawFootRing(ctx, game, { frac: st.ready ? 1 : st.idle / 0.6, color: justReady ? "#fffbe4" : st.ready ? "#ffd166" : "#38f2ff", width: justReady ? 4 : 2.2 });
+  });
+
   game.events.on("draw", ({ ctx, isBloom }) => {
     if (game.mode !== "playing") return;
     const p = game.player;
     if (!p) return;
 
-    // 1. Iaijutsu stance aura (only when holding Katana)
-    if (game.weapon?.id === "katana" && p.iaijutsu) {
-      const st = p.iaijutsu;
-      ctx.save();
-      // Keep the charge indicator below the boots, clear of the face and blade.
-      const isJust = st.ready && st.flashTimer > 0;
-      const prog = st.ready ? 1 : Math.min(1, st.idle / 0.6);
-      ctx.translate(p.x, p.y + (game.world ? 31 : 22));
-      if (st.ready || (!isBloom && st.idle > 0.12)) {
-        ctx.lineWidth = isBloom ? 4 : 2;
-        ctx.strokeStyle = isJust ? "#fffbe4" : st.ready ? "#ffd166" : "#38f2ff";
-        const r = game.world ? 39 : 28;
-        for (const side of [-1, 1]) {
-          ctx.save(); ctx.scale(side, 1);
-          ctx.beginPath();
-          ctx.ellipse(0, 0, r, r * 0.35, 0, -1.5, -1.5 + prog * 2.38);
-          ctx.stroke();
-          if (isJust) {
-            ctx.fillStyle = "#ffe399";
-            ctx.beginPath(); ctx.moveTo(r - 6, 0); ctx.lineTo(r, -10);
-            ctx.lineTo(r + 6, 0); ctx.lineTo(r, 10); ctx.fill();
-          }
-          ctx.restore();
-        }
-      }
-      ctx.restore();
-    }
-
-    // 2. V0012 Lingering Spinning Sword-Aura rendering
+    // V0012 Lingering Spinning Sword-Aura rendering
     const blades = p.lingerBlades;
     if (!blades || !blades.length) return;
     for (const b of blades) {

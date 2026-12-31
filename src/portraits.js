@@ -34,6 +34,19 @@ export function heroPortraitPath(charId, weaponId, skinId) {
   return customPortraits.get(key);
 }
 
+// 换立绘。浏览器会一直挂着上一张，直到新的下载完；网慢的时候就成了别人的脸顶着新名字。
+// 所以先收起来，下载好、解码完再露面。没下载到就空着，名牌还在，下次再试
+export function swapPortrait(img, src, alt) {
+  img.alt = alt;
+  if (img.getAttribute("src") === src) return;
+  img.style.visibility = "hidden";
+  img.src = src;
+  img.decode().then(
+    () => { img.style.visibility = ""; },
+    () => { if (img.getAttribute("src") === src && img.complete) img.removeAttribute("src"); }, // 又换了人也会走到这里，那时不归这次管
+  );
+}
+
 // 当前出战配置（标题页 / HUD / 星刃中枢 / 对决入场共用同一解析）
 export function heroIdentity(game) {
   const character = characterStore.getActive();

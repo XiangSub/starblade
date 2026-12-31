@@ -5,7 +5,7 @@ import { hitGuard } from "../finisher.js";
 import { visibleToHook } from "./anchor-hook.js";
 import { isOpen } from "./dagger-step.js";
 import { glideTo } from "./glide.js";
-import { pressing, freshCooldown, cooldownLeft, startCooldown, stepCooldown, cooldownStatus, isFacing, isStriking, clearBullets } from "./right-click.js";
+import { pressing, freshCooldown, cooldownLeft, startCooldown, stepCooldown, cooldownStatus, isFacing, isStriking, clearBullets, landed } from "./right-click.js";
 
 export const HOOK = Object.freeze({
   cooldown: 5, kill: 1,
@@ -37,6 +37,7 @@ export function pressHook(game) {
   }
   drag(game, foes.filter(e => e.hp > 0 && !e.isBoss && !e.elite && !e.knockImmune));
   if (foes.length) { p.comboStep = 2; p.comboReset = HOOK.follow; }
+  landed(game, foes);
   return true;
 }
 

@@ -178,11 +178,12 @@ try {
     g._render();
     const ultEnd = { activeCount: cam.getDiagnostics().activeCount, render: cam.getDiagnostics().lastRender };
     // 大招期间群敌重击不抢镜
-    baseSetup(); cam.resetLog(); p.energy = 100; g.hitstop = 0;
+    p.ult = null; baseSetup(); cam.resetLog(); p.energy = 100; g.hitstop = 0;
     const e1 = createEnemy("warden", p.x + 120, p.y, 5); e1.x = p.x + 120; e1.y = p.y; e1.hp = e1.maxHp = 3000; e1.knockImmune = true;
     const e2 = createEnemy("warden", p.x - 100, p.y + 30, 5); e2.x = p.x - 100; e2.y = p.y + 30; e2.hp = e2.maxHp = 3000; e2.knockImmune = true;
     g.enemies = [e1, e2];
     const ultOk2 = g._tryUlt();
+    step(62); // 穿梭斩最后一起爆开的那一下
     const ultCrowd = { ok: ultOk2, active: cam.activeEffects(), counts: cam.getDiagnostics().counts, lastTrigger: cam.getDiagnostics().lastTrigger };
     g.hitstop = 0;
     // 4) 减弱动态开关：关闭时全部不生效（通过真实暂停面板 #soft-effects 切换）

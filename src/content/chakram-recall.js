@@ -1,6 +1,6 @@
 // 回旋刃的右键：强制召回。飞在外面的刃立刻掉头，比平时快、比平时疼，路上再切一遍；切到正在出手的敌人算看破。
 // 只叫得回还在飞的刃；叫回来以后，要接住了才能再掷
-import { pressing, isStriking, clearBullets, inCircle, rightSpeed } from "./right-click.js";
+import { pressing, isStriking, clearBullets, inCircle, rightSpeed, alongLine, landed } from "./right-click.js";
 
 export const RECALL = Object.freeze({ speed: 1500, power: 1.25, touch: 14 });
 const GREEN = "#1ed760", GOLD = "#f5c451";
@@ -15,12 +15,14 @@ export function pressRecall(game) {
   if (dummy) { fromBehind(game, dummy); game.world.lesson.countered(); return true; }
   const rings = flying(game).filter(b => !b.recalled);
   if (!rings.length) { game.audio.playParryWhiff(); return true; }
+  const onPath = game.enemies.filter(e => e.hp > 0 && rings.some(b => alongLine(b, game.player, b.r + e.r)(e))); // 回来的路上会切到谁
   for (const b of rings) {
     b.dmg = Math.round(b.dmg * RECALL.power * rightSpeed(game.player)); // 没有冷却可以缩短，就让它更疼
     turnBack(game, b);
   }
   sweep(game, 1 / 60); // 叫回来的那一下就挨着的，当场算
   game.audio.playDash(true);
+  landed(game, onPath);
   return true;
 }
 

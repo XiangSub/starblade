@@ -82,7 +82,12 @@ try {
     const metalEnemy = createEnemy("warden", g.player.x + 60, g.player.y, 1);
     g.enemies = [metalEnemy];
     g.events.emit("chainsaw:tick", { player: g.player, dmg: 20, mult: 1.5, grindTime: 0.4, hits: 1 });
-    await new Promise(r => setTimeout(r, 90));
+    // 两声之间至少隔 70 毫秒，按声音时钟算。电脑的声音输出刚被叫醒时，时钟会先停一阵，所以等它真的走过去
+    const heardAt = g.audio.ctx.currentTime;
+    for (let i = 0; g.audio.ctx.currentTime - heardAt < 0.09; i++) {
+      if (i > 500) throw Error("声音时钟五秒都没有走");
+      await new Promise(r => setTimeout(r, 10));
+    }
 
     // 4) 锯墙滑行 -> 再次触发更尖锐的金属啸叫
     g.events.emit("chainsaw:wall_slide", { player: g.player, type: "wall", contactX: 40, contactY: 300 });

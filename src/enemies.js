@@ -89,7 +89,7 @@ export const STAGES = [
   {
     name: "终焉回廊",
     sub: "第 9 关",
-    desc: "精英混编死斗 · 攒满 Q 键星核爆发迎战最终王座！",
+    desc: "精英混编死斗 · 攒满星核，用 Q 大招迎战最终王座！",
     layout: "cross_arena",
     waves: [
       [{ type: "warden", n: 2 }, { type: "sniper", n: 2 }, { type: "summoner", n: 1 }, { type: "assassin", n: 3 }],

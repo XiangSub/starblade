@@ -235,14 +235,18 @@ export class GamepadController {
     if (guardHeld) g.rmbDown = true;
     else if (this.wasGuarding) g.rmbDown = false;
     this.wasGuarding = guardHeld;
+    if (g.tutorial?.active && this._pressed(pad, g.tutorial.completed ? 0 : 3)) { g.tutorial.confirm(); return; } // 练完按 A 进城，卡久了按 Y 跳过一步
     if (this._pressed(pad, 0) || this._pressed(pad, 5)) {
       g.audio.unlock();
       g.buffers.dash = 0.14; // A(Cross) / RB
     }
     if (this._pressed(pad, 3)) {
       g.audio.unlock();
-      g.buffers.ult = 0.16; // Y(Triangle)
+      g.buffers.ult = 0.16; // Y(Triangle)，按住是瞄准
     }
+    if (this._held(pad, 3)) g.keys.add("KeyQ");
+    else if (this.wasAimingUlt) g.keys.delete("KeyQ");
+    this.wasAimingUlt = this._held(pad, 3);
     // L3：按一下开始加速跑，停下来就结束
     if (this._pressed(pad, 10)) this.running = !this.running;
     if (!this.usingVirtualMove) this.running = false;

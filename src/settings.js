@@ -12,7 +12,7 @@ export const KEY_ACTIONS = Object.freeze([
   { id: "sprint", label: "加速跑（按住）", code: "ShiftLeft" },
   { id: "parry", label: "兵器右键", code: "KeyE" },
   { id: "finisher", label: "破防终结", code: "KeyX" },
-  { id: "burst", label: "星核爆发", code: "KeyQ" },
+  { id: "burst", label: "大招", code: "KeyQ" },
   { id: "active", label: "主动道具", code: "KeyC" },
   { id: "interact", label: "交互 / 拉闸 / 磁力手", code: "KeyG" },
   { id: "map", label: "大地图", code: "KeyM" },
@@ -114,7 +114,7 @@ export class SettingsStore {
     return true;
   }
   setKeybind(actionId, code) {
-    if (!KEY_ACTION_MAP[actionId] || !code || code === "Escape") return false;
+    if (!KEY_ACTION_MAP[actionId] || !code || code === "Escape" || code === "Enter") return false; // 回车到处都当确认和跳过用
     const old = this.data.keybinds[actionId];
     for (const a of KEY_ACTIONS) {
       if (a.id !== actionId && this.data.keybinds[a.id] === code) this.data.keybinds[a.id] = old;

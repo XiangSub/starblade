@@ -140,7 +140,7 @@ export const NPC_SCRIPTS = {
     choices: [
       {
         label: "吃串烤肉 · 回复 45 星核",
-        reply: () => "趁热吃！等星核攒满了，按 Q 就能使出星核爆发。",
+        reply: () => "趁热吃！等星核攒满了，按 Q 就能放大招。每把兵器、每个人的都不一样。",
         effect: (adv) => {
           adv.game.player.energy = Math.min(100, (adv.game.player.energy || 0) + 45);
           adv.game.audio?.playPickup?.(true);
