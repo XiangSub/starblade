@@ -54,18 +54,19 @@ export function raisedArm(g, sleeve, hand) {
 
 // 脸朝右前方。look 决定眼睛：看着你、笑眯眯、或者不画（戴眼镜、蒙眼布的人）
 export function face(g, [skin, shade], brow, look = "open", mouth = "smile") {
-  ink(g, "M-9 -9L6 -10L11 -4L11 4L7 11L0 13L-7 9L-11 1Z", skin, BLACK, 2);
-  ink(g, "M-9 -9L-4 -9.4L-6 1L0 13L-7 9L-11 1Z", shade);
+  ink(g, "M-9 -9L6 -10L11 -4L10.6 3L7.4 8.6L2.4 13L-5 9.4L-10 2Z", skin, BLACK, 2);
+  ink(g, "M-9 -9L-3.4 -9.4L-4.6 0L-1.4 7L2.4 13L-5 9.4L-10 2Z", shade);
   ink(g, "M-10 -2L-14 -4L-14 3L-10 5Z", shade, BLACK, 1.4);
-  if (look === "open") {
-    ink(g, "M-1 -3L4 -4V1L0 1.4ZM7 -4L10.6 -4L10.4 1L7.2 1Z", WHITE);
-    ink(g, "M1.8 -3.6L4 -4V1L2 1.2ZM8.6 -4L10.6 -4L10.4 1L8.6 1Z", BLACK);
+  if (look === "open") { // 上眼皮一道硬边，眼珠贴着它，和大立绘一样
+    ink(g, "M-0.8 -2.6L5 -3L4.4 0.2L0.4 0.6ZM7 -3L11 -3.2L10.4 0L7.4 0.2Z", WHITE);
+    ink(g, "M1.8 -2.8L4.6 -3L4.2 0.2L2.2 0.4ZM8.6 -3.2L10.8 -3.2L10.3 0L8.8 0.1Z", BLACK);
+    ink(g, "M-2.6 -2.4L0 -4.6L5 -4.3L5.8 -2.6L1.6 -3.1ZM6.4 -2.9L8.2 -4.6L11.2 -4.4L11.2 -2.8L8.6 -3.3Z", BLACK);
   }
-  if (look === "smile") ink(g, "M-1 0Q1.6 -3.4 4 0M7 0Q8.8 -3.2 10.6 0", null, BLACK, 1.6);
-  if (look !== "none") ink(g, "M-2 -6L4 -6.6M7 -6.8L11 -6.2", null, brow, 2);
-  ink(g, "M6 1L7.8 4.2L5.4 4.8", null, shade, 1.2);
-  if (mouth === "smile") ink(g, "M1 7.4Q4.6 10.4 8.4 6.8", null, "#5a241c", 1.5);
-  if (mouth === "grin") ink(g, "M0 6.6L9 6L7 10L3 10.4Z", WHITE, BLACK, 1.2);
+  if (look === "smile") ink(g, "M-1.6 -0.4L1.6 -2.8L4.8 -0.6M7 -0.6L8.9 -2.8L10.8 -0.8", null, BLACK, 1.6);
+  if (look !== "none") ink(g, "M-2.8 -6L1 -7.8L5.6 -6.7L5.2 -5.6L1 -6.3ZM7 -6.6L10.4 -7.6L11.4 -6.4L7.4 -5.5Z", brow);
+  ink(g, "M7 -1L8.8 4L6.2 4.9", null, shade, 1.3);
+  if (mouth === "smile") ink(g, "M1.4 8L4.6 9L8 6.8", null, "#5a241c", 1.5);
+  if (mouth === "grin") ink(g, "M0.6 6.8L8.8 6L7 9.8L3.4 10.4Z", WHITE, BLACK, 1.2);
 }
 
 // ---------- 八个人 ----------

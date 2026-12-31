@@ -47,12 +47,14 @@ try {
       else if (cur.id === "shop") row.did = w.shop.buy("armor_plate");
       else if (cur.id === "switch") w.map.play.pullForgeSwitch(w);
       else if (cur.boss) { const lord = g.enemies.find(e => e.key?.id === cur.boss); row.lord = lord && { hp: lord.maxHp, home: Math.hypot(lord.post[0][0] - cur.x, lord.post[0][1] - cur.y) }; if (lord) kill(lord); step(3); const key = w.droppedKey(cur.boss); if (key) stand(key.x, key.y); }
-      step(200); row.next = w.story.current?.id || "完"; log.push(row); if (row.next === cur.id) break;
+      step(200); while (document.getElementById("relic-keep")) { (row.gifts ||= []).push(document.getElementById("relic-name").textContent); document.getElementById("relic-keep").click(); step(200); } // 得到遗物的卡：像真人一样选「先收着」
+      row.next = w.story.current?.id || "完"; log.push(row); if (row.next === cur.id) break;
     }
     return { log, done: w.save.ch1Done, ice: bosses(), level: w.growth.level };
   });
   const at = id => run.log.find(o => o.id === id), first = run.log.findIndex(o => o.lord), before = run.log.slice(0, first), boss = run.log[first];
   assert.ok(run.done, `第一章走不完，停在 ${run.log.at(-1)?.id}`);
+  assert.deepEqual(run.log.flatMap(o => o.gifts ?? []), ["残月刀鞘", "逆流星核"], "第一章里该亮两张遗物卡");
   assert.ok(run.log.every(o => o.ok), `有的目标点站不上去：${run.log.filter(o => !o.ok).map(o => o.id)}`);
   assert.ok(before.filter(o => o.waves.length).length >= 5, "第一个首领之前打的架不够"); assert.ok(boss.kills >= 30, `第一个首领之前只打倒 ${boss.kills} 只`);
   assert.ok(boss.level >= 5, `第一个首领之前只到 ${boss.level} 级`); assert.ok(boss.moves > run.log[0].moves, "第一个首领之前没学会新招");

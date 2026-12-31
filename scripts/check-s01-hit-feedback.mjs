@@ -180,7 +180,7 @@ try {
     assert.ok(t.shakeMag > 0, `${key} 实际震屏应生效`);
     assert.equal(t.feedback.config.hitstop, cfg.hitstop); assert.equal(t.feedback.config.shake, cfg.shake);
     assert.equal(t.feedback.config.volume, cfg.volume); assert.equal(t.feedback.config.sparks, cfg.sparks);
-    assert.equal(t.feedback.applied.sparks, cfg.sparks, `${key} 火花数应等于表值：${t.feedback.applied.sparks}`);
+    assert.ok(t.feedback.applied.sparks <= cfg.sparks && t.feedback.applied.sparks >= Math.floor(cfg.sparks / 3), `${key} 火花数：表里 ${cfg.sparks}，冒了 ${t.feedback.applied.sparks}`); // 平时只冒六成，场上多了更少（src/vfx.js）
     assert.equal(t.feedback.applied.volume, cfg.volume, `${key} 音量应等于表值`);
     const hitAudio = t.audio.find(a => a.kind === "hit" && a.tier === tier);
     assert.ok(hitAudio, `${key} 应记录命中音效`);
@@ -198,9 +198,9 @@ try {
     }
   }
   // 具体断言
-  assert.equal(ex.graze.particles, 4, "擦中实际火花 4 粒");
-  assert.equal(ex.solid.particles, 9, "实中实际火花 9 粒");
-  assert.equal(ex.heavyDirect.particles, 20, "重击实际火花 20 粒");
+  const { graze, solid, heavyDirect } = ex; // 表里是 4、9、20 粒，实际冒六成左右；越重的一下还是冒得越多
+  assert.ok(graze.particles >= 1 && solid.particles > graze.particles && heavyDirect.particles > solid.particles, `越重火花越多：${[graze, solid, heavyDirect].map(o => o.particles)}`);
+  assert.ok(graze.particles <= 4 && solid.particles <= 9 && heavyDirect.particles <= 20);
   assert.ok(ex.kill.particles >= 28, "击杀至少溅出 28 粒命中火花（另有碎裂残片）");
   assert.equal(ex.kill.enemyAlive, false); assert.equal(ex.kill.hitLogLen, 1, "击杀伤害不应重复记两条命中");
   assert.equal(ex.kill.counts.kill, 1);
@@ -215,7 +215,7 @@ try {
   assert.ok(Math.abs(ex.bossKill.action.appliedHitstop - 0.14) < 1e-6, "Boss 击杀顿帧应保留 0.14s");
   assert.ok(Math.abs(ex.bossKill.action.appliedShake - 28) < 1e-6, "Boss 击杀震屏应保留 28");
   assert.ok(ex.bossKill.shakeMag >= 34 - 1e-6);
-  assert.equal(ex.bossKill.feedback.applied.sparks, 28);
+  assert.ok(ex.bossKill.feedback.applied.sparks >= 14 && ex.bossKill.feedback.applied.sparks <= 28); // 表里 28 粒，实际六成左右
   const bossKillAudio = ex.bossKill.audio.find(a => a.kind === "kill");
   assert.ok(bossKillAudio && bossKillAudio.lastKillInfo.isBoss === true && bossKillAudio.volume === 1);
   // 未命中不产生命中记录且回放原震屏

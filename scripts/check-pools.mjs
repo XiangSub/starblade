@@ -85,15 +85,16 @@ async function main() {
       const g = window.__STARBLADE__;
       const pools = window.__STARBLADE_POOLS__;
       for (let f = 0; f < 360; f++) {
-        // Churn 12 bullets, 18 sparks, 2 rings, 2 texts EVERY frame (total: 4320 bullets, 6480 sparks, 720 rings, 720 texts!)
+        // Churn 12 bullets, 100 requested sparks, 2 rings, 2 texts EVERY frame
         for (let k = 0; k < 12; k++) {
           g.spawnBullet(720, 430, (f * 0.1 + k * 0.52), 780, 10, "#ff3b6b", 7, false);
         }
-        g.vfx.spawnSparks(720 + Math.cos(f) * 80, 430 + Math.sin(f) * 60, 18, "#38f2ff");
-        g.vfx.addRing(720, 430, 110, "#f5c451", 4, 0.16);
-        g.vfx.addRing(720, 430, 80, "#38f2ff", 3, 0.14);
+        g.vfx.spawnSparks(720 + Math.cos(f) * 80, 430 + Math.sin(f) * 60, 100, "#38f2ff"); // 火花会随场上数量少冒（src/vfx.js），要多要一些，池子才有事做
+        const spot = (f % 40) * 90; // 同一个地方接连的圈只留一个，换着地方才算两个
+        g.vfx.addRing(400 + spot, 430, 110, "#f5c451", 4, 0.16);
+        g.vfx.addRing(400 + spot, 600, 80, "#38f2ff", 3, 0.14);
         g.vfx.addText(720, 410, "CRIT", "#ffd166", 18, -60, 0.18);
-        g.vfx.addText(740, 420, "148", "#ffffff", 16, -55, 0.16);
+        g.vfx.addText(400 + spot, 420, "148", "#ffffff", 16, -55, 0.16); // 数字也一样，同一个地方会合成一个
         g._stepPlaying(1 / 60);
         // Age fast bullets out cleanly so pool cycles continuously
         for (let i = g.bullets.length - 1; i >= 0; i--) {

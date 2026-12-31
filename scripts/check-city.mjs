@@ -49,6 +49,7 @@ try {
   console.log(await page.evaluate(async () => {
     const g = window.__STARBLADE__, w = g.world, { SHRINES, KEYS, FOLK, THRONE } = await import("/src/world/city-data.js"), p = g.player;
     const must = (ok, why) => { if (!ok) throw Error(why); }, step = n => { for (let i = 0; i < n; i++) g._stepPlaying(1 / 60); }, go = (x, y) => { p.x = x; p.y = y; p.vx = p.vy = 0; p.safeX = undefined; }, slay = list => { for (const e of [...list]) { e.hp = 0; g._killEnemy(e); } };
+    w.gear.card.update = () => {}; // 得到遗物的卡会把时间停住等人选，这里没人去选
     // 主线的架都打完以后，那几处的巡逻也回来了
     const { stepIndex, STEP_IDS } = await import("/src/world/chapter-ids.js"); w.save.ch1Fights = [...STEP_IDS]; w.populate();
     // 巡逻：背后远处不会发现，走近才会

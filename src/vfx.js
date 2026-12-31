@@ -8,6 +8,9 @@ import { heatedColor } from "./weapon-heat-tint.js";
 // directional spring camera shake, chromatic flash, object pooling (V0094), and crisp combat callouts.
 
 const MOVE_NAME_TIMES = 3, KEEP_SAYING = /看破|弹反|破防|轰炸|弹射|抵挡|空投|生命|能量|能$|坠落|解锁|开启|锁着|警报|需|先|阶段|狂暴|破绽|✦/;
+const SPARK_ROOM = 110, SPARK_SHARE = 0.6; // 火花：场上到这么多就几乎不再添；平时只冒原来的六成
+const STACK = { reach: 46, time: 0.45, most: 8 }; // 同一个地方这么短时间里连着跳的数字，合成一个往上加；加满几下就另起一个，链锯不会加个没完
+const MAX_RINGS = 3, RING_WIDTH = 5, SAME_BLOW = { reach: 40, time: 0.12 }; // 大圆圈：最多同时几个、多粗、多近多快算同一下带出来的
 const MAX_SHOUTS = 2, MAX_TEXTS = 22, CROWDED_TEXTS = 9, BIG_NUMBER = 20; // 飘字上限；挤的时候不再冒小伤害数字
 
 export class VfxEngine {
@@ -173,7 +176,7 @@ export class VfxEngine {
   impact(x, y, angle, color, heavy) {
     if (this.impacts.length >= 16) this.impacts.shift();
     const life = heavy ? 0.17 : 0.105;
-    this.impacts.push({ x, y, angle, color, life, maxLife: life, size: heavy ? 70 : 37 });
+    this.impacts.push({ x, y, angle, color, life, maxLife: life, size: heavy ? 50 : 27 }); // 白光只点一下打中的地方，不把人整个盖住
   }
 
   addShake(mag, dx = 0, dy = 0) {
@@ -224,6 +227,13 @@ export class VfxEngine {
   }
 
   addRing(x, y, maxR, color = "#38f2ff", width = 4, life = 0.32, startR = 8) {
+    const same = this.rings.find(o => Math.hypot(o.x - x, o.y - y) < SAME_BLOW.reach && o.maxLife - o.life < SAME_BLOW.time); // 同一下带出来的几个圈只留最大的那个
+    if (same) {
+      if (maxR <= same.maxR) return;
+      this.ringPool.release(this.rings.splice(this.rings.indexOf(same), 1)[0]);
+    }
+    while (this.rings.length >= MAX_RINGS) this.ringPool.release(this.rings.shift());
+    width = Math.min(width, RING_WIDTH) * 0.7;
     const ring = this.ringPool.acquire();
     ring.x = x; ring.y = y; ring.r = startR; ring.startR = startR;
     ring.maxR = maxR; ring.color = color; ring.width = width;
@@ -285,6 +295,15 @@ export class VfxEngine {
 
   addText(x, y, text, color = "#ffffff", size = 18, vy = -64, life = 0.72) {
     const isNumber = /^[-+]?\d+!?$/.test(text);
+    if (isNumber && /^\d/.test(text)) {
+      const old = this.texts.find(o => /^\d+!?$/.test(o.text) && o.stack < STACK.most && o.maxLife - o.life < STACK.time && Math.hypot(o.x - x, (o.y0 ?? o.y) - y) < STACK.reach);
+      if (old) {
+        const sum = parseInt(old.text) + parseInt(text), hard = /!$/.test(old.text) || /!$/.test(text);
+        Object.assign(old, { text: `${sum}${hard ? "!" : ""}`, size: Math.max(old.size, size, Math.min(30, 16 + sum / 14)), scale: 1.35, life: old.maxLife, stack: old.stack + 1 });
+        if (/!$/.test(text)) old.color = color;
+        return;
+      }
+    }
     if (isNumber && size < BIG_NUMBER && this.texts.length >= CROWDED_TEXTS) return;
     if (!isNumber) {
       const kind = text.replace(/[-+\d.!！]/g, "");
@@ -299,7 +318,7 @@ export class VfxEngine {
     if (this.texts.length >= MAX_TEXTS) this.textPool.release(this.texts.shift());
     const t = this.textPool.acquire();
     t.x = x + (fxRandom() - 0.5) * 18;
-    t.y = this._freeLine(t.x, y, text, size);
+    t.y = this._freeLine(t.x, y, text, size); t.y0 = y; t.stack = 1;
     t.text = text; t.color = color; t.size = size; t.vy = vy;
     t.life = life; t.maxLife = life; t.scale = 1.45;
     this.texts.push(t);
@@ -307,7 +326,8 @@ export class VfxEngine {
 
   spawnSparks(x, y, count, color = "#38f2ff", dirAngle = null, spread = Math.PI * 2, speedMin = 120, speedMax = 440) {
     count = Math.max(1, Math.round(count * (this.quality === "low" ? 0.5 : this.quality === "medium" ? 0.75 : 1)));
-    count = Math.min(count, 480 - this.particles.length);
+    const room = Math.max(0, 1 - this.particles.length / SPARK_ROOM); // 场上已经很多了就少冒，不会越叠越厚
+    count = Math.min(Math.max(1, Math.round(count * SPARK_SHARE * (0.25 + 0.75 * room))), 480 - this.particles.length);
     for (let i = 0; i < count; i++) {
       const a = dirAngle === null
         ? fxRandom() * Math.PI * 2
