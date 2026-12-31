@@ -1,4 +1,4 @@
-/* 存档管理：和「从头开始」确认框同一套样子 */
+/* 存档管理：下载、导入、自动备份。选存档位在 new-game.css */
 #saves-overlay { background: #060817d9; backdrop-filter: blur(4px); }
 .saves-box { width: min(90vw, max(620px, 92vh)); max-height: 88vh; overflow: auto; padding: 3.4vh 2.4vw; border-top: 3px solid #f42145; background: linear-gradient(120deg, #171c30, #0e1221); color: #d7dceb; font-size: max(14px, 1.75vh); line-height: 1.7; text-align: left; }
 .saves-box h2 { margin: 0 0 1.4vh; color: #fff9f0; font-size: max(24px, 3.2vh); font-weight: 900; transform: skew(-9deg); }

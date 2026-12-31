@@ -1,5 +1,6 @@
 // 教学卡住时怎么帮：做到一次就过；连着三次没做到，主角慢动作示范一遍（不算玩家做到）；五次以后可以只跳过这一步
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-lesson-help.mjs   ONLY=katana,bow 只跑几把   SHOTS=<目录> 另存截图
+import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
@@ -11,7 +12,7 @@ const url = `http://127.0.0.1:${server.address().port}/?seed=1234`, browser = aw
 const enter = async weapon => {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); page.on("pageerror", e => errors.push(`${weapon} ${e.message}`)); page.setDefaultTimeout(40000);
   await page.goto(url); await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
-  await page.evaluate(id => window.__STARBLADE__.selectWeapon(id), weapon); await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active); await page.keyboard.press("Escape");
+  await page.evaluate(id => window.__STARBLADE__.selectWeapon(id), weapon); await enterCity(page); await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active); await page.keyboard.press("Escape");
   await page.evaluate(() => {
     const g = window.__STARBLADE__, l = g.world.lesson; g._loop = () => {}; g.audio.muted = true;
     const T = window.T = {

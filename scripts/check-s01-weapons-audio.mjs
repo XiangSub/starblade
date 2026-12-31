@@ -1,5 +1,6 @@
 // V0078 兵器音色与定位检查：八把兵器 × 四类音色各不相同，左右声像与距离衰减，屏幕外危险可听出方向。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-weapons-audio.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -48,7 +49,7 @@ try {
   assert.deepEqual(warmup, { busy: 0, count: 12, silent: true, plays: 3, after: 12 });
   await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
   await page.waitForTimeout(350);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(300);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); g.audio.unlock(); g.player.invuln = 1e9; });

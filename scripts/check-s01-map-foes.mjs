@@ -1,5 +1,6 @@
 // V0258 四十种地图专属敌人检查：图纸 20 图 × 2 只全部落地，各自只在所属地图出现，AI/外观/地图装配实跑无报错。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-map-foes.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -78,7 +79,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
   await page.waitForTimeout(350);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(250);
 

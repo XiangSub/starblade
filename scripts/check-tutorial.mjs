@@ -1,5 +1,6 @@
 // 工坊里的「新手引导」：十把兵器都用真的鼠标和按键从头打到尾；打完不冒怪、星尘只给一次、回车能进城；卡住能跳一步，长按能全跳
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-tutorial.mjs   ONLY=katana,bow 只跑几把   SHOTS=<目录> 另存截图
+import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
@@ -99,7 +100,7 @@ try {
     g.togglePause(); document.getElementById("btn-restart-pause").click(); return [label, ...still, t.active, t.stepId, g.enemies.length];
   }), ["重新练习", true, "parry", true, "move", 0]);
   // 以前练过、这次没练的，重新开始还是从走路教起（同一台电脑可能换了人）
-  await page.reload(); await page.waitForFunction(() => window.__STARBLADE_TUTORIAL__); await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active);
+  await page.reload(); await page.waitForFunction(() => window.__STARBLADE_TUTORIAL__); await enterCity(page); await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active);
   assert.deepEqual(await page.evaluate(() => [window.__STARBLADE_TUTORIAL__.done, window.__STARBLADE__.world.lesson.stepId]), [true, "move"]); await page.context().close();
   // 改过键，提示跟着变
   page = await open("katana");

@@ -1,5 +1,6 @@
 // V0076 五个区五种编曲检查：同一句主旋律，雨港箫 / 集市弹拨 / 熔炉重鼓 / 水厂钟 / 中枢合唱；离线渲染可听且音色各异，城区切换联动。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-zones.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -21,7 +22,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
   await page.waitForTimeout(450);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(350);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); g.audio.unlock(); });

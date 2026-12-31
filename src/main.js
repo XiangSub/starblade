@@ -1,9 +1,11 @@
+import "./save-slots-boot.js"; // 要排第一：换档换到一半断了的话，先退回去再读档
 import { iconSvg } from "./icons.js";
 import { StarbladeGame } from "./game.js";
 import { Adventure } from "./world/adventure.js";
 import { TitleProgress } from "./title-progress.js";
 import { startNewEra } from "./new-era.js";
 import { SaveManager } from "./save-manager.js";
+import { NewGame } from "./new-game.js";
 import { TrialGateSystem } from "./world/trial-gate.js";
 import { OpeningSequence } from "./music/opening.js";
 import { WEAPONS, DIFFICULTIES, getWeapon } from "./weapons.js";
@@ -21,6 +23,7 @@ import { LoadoutPreview } from "./loadout-preview.js";
 import { heroPortraitPath, heroIdentity, duelPortraitPath, getDuelOpponent, swapPortrait } from "./portraits.js";
 import { skinStore } from "./skins.js";
 import { DuelIntro } from "./duel-intro.js";
+import { levelLine } from "./difficulty-notes.js";
 import { NoticeQueue } from "./notices.js";
 import { ErrorRecoverySystem } from "./error-recovery.js";
 import { watchUpdates } from "./update-notice.js";
@@ -218,8 +221,9 @@ const ui = {
     const dfHost = $("diff-picker");
     if (dfHost) {
       dfHost.innerHTML = DIFFICULTIES.map(df =>
-        `<button type="button" class="pick-pill diff${df.id === d.selectedDifficulty ? " active" : ""}" data-diff="${df.id}" aria-pressed="${df.id === d.selectedDifficulty}" title="${df.desc}">${df.short}</button>`
+        `<button type="button" class="pick-pill diff${df.id === d.selectedDifficulty ? " active" : ""}" data-diff="${df.id}" aria-pressed="${df.id === d.selectedDifficulty}" title="${levelLine(df.id)}">${df.short}</button>`
       ).join("");
+      setText($("diff-note"), levelLine(d.selectedDifficulty));
       dfHost.querySelectorAll("[data-diff]").forEach(btn => {
         btn.addEventListener("click", () => game.selectDifficulty(btn.dataset.diff));
       });
@@ -708,11 +712,15 @@ let adventure = null;
 startNewEra();
 new TitleProgress(game, () => adventure);
 const saves = new SaveManager(game, () => adventure);
+const newGame = new NewGame(game, {
+  enter: () => { adventure ??= new Adventure(game); adventure.start(); },
+  openSaves: () => saves.open(),
+});
 $("btn-adventure").addEventListener("click", () => {
   if (!adventure && saves.broken) { saves.open(); return; } // 存档坏了，先选一份
-  adventure ??= new Adventure(game);
-  adventure.start();
+  newGame.start();
 });
+$("btn-new-game").addEventListener("click", () => { newGame.wantEmpty = newGame.hasProgress; newGame.open("slot"); });
 $("btn-start").addEventListener("click", () => game.startRun(false));
 $("btn-sandbox").addEventListener("click", () => game.startRun(true));
 function openArmory() {
@@ -766,7 +774,7 @@ const anyTitleSecondaryOpen = except => {
   for (const id of ["armory-overlay", "records-overlay", "settings-overlay", "upgrade-overlay", "end-overlay", "pause-overlay"]) {
     const el = $(id); if (el && el !== except && !el.classList.contains("hidden")) return true;
   }
-  if (saves.isOpen || window.__STARBLADE_HUB__?.open) return true;
+  if (saves.isOpen || newGame.isOpen || window.__STARBLADE_HUB__?.open) return true;
   if (document.getElementById("sbtg-overlay")?.classList.contains("open")) return true;
   if (document.getElementById("sbop-overlay")?.classList.contains("open")) return true;
   return false;

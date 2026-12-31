@@ -97,6 +97,7 @@
 .armory-modal .meta-balance { background: none; border: none; }
 .armory-modal .loadout-row { margin-right: auto; }
 .armory-modal .loadout-label { color: #d0d5de; width: auto; font-size: max(12px,1.55vh); }
+.armory-modal .loadout-row #diff-note { margin: 0 0 0 1vw; color: #ffd98a; font-size: max(12px,1.55vh); font-weight: 700; }
 .armory-modal .meta-foot button {
   min-width: 0; border-radius: 0; box-shadow: none; letter-spacing: .05em;
   background: transparent; border: 1px solid var(--line); padding: .85vh 1.1vw;
@@ -367,26 +368,3 @@
   #pause-overlay { background: #070a16ed; justify-content: center; padding: 0; }
   #pause-overlay .pause-box { width: min(480px,90vw); }
 }
-
-/* A new run replaces the single backup slot. Keep cancel prominent. */
-#start-over-overlay { background: #060817c9; backdrop-filter: blur(4px); }
-#start-over-overlay .modal-box {
-  width: min(84vw, max(470px, 54vh)); padding: 3.4vh 2.2vw;
-  border: 0; border-top: 3px solid #f42145; border-radius: 0;
-  background: linear-gradient(120deg, #171c30, #0e1221);
-}
-#start-over-overlay .up-kicker { color: #ff687b; font-size: max(12px,1.4vh); letter-spacing: .22em; }
-#start-over-title {
-  color: #fff9f0; font-size: max(24px,3.2vh); font-weight: 900;
-  margin-top: 1vh; transform: skew(-9deg);
-}
-#start-over-detail { color: #d7dceb; font-size: max(14px,1.7vh); line-height: 1.75; }
-#start-over-overlay .modal-actions { gap: 1vw; margin-top: 3vh; }
-#start-over-overlay button {
-  box-shadow: none; border-radius: 0; padding: 1.25vh 1vw;
-  font-size: max(14px,1.75vh); font-weight: 800; color: white;
-}
-#btn-start-over-no { background: #df163b; border: 1px solid #df163b; }
-#btn-start-over-yes { background: transparent; border: 1px solid #cbd6ed70; }
-#start-over-overlay button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-#start-over-overlay button:hover { border-color: #fff; }

@@ -1,5 +1,6 @@
 // V0075 音乐随战况分层检查：探索只留旋律+铺底、遇敌加鼓、连杀加低音、残血抽高频、切换落在小节线上。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-layers.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -21,7 +22,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.evaluate(() => { const g = window.__STARBLADE__; g.audio.muted = true; });
   await page.waitForTimeout(500);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(350);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); g.audio.unlock(); });

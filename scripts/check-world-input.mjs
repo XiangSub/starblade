@@ -1,4 +1,5 @@
 // 从雨港去集市的菜单互斥、真实键鼠输入与重绑提示。使用独立浏览器存档。
+import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -20,7 +21,7 @@ try {
   page.setDefaultTimeout(6500);
   await page.goto(`http://127.0.0.1:${port}/?seed=457`);
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__.world?.lesson.active);
   await page.keyboard.press("Escape");
   await page.evaluate(async () => {

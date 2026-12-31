@@ -1,5 +1,6 @@
 // V0090 角色立绘与对决同步检查：角色/兵器/涂装组合图、16 首领/对决对手/竞技场首领独立肖像、标题/HUD/星刃中枢同步、对决入场可跳过不阻塞。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-portraits.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -120,7 +121,7 @@ try {
   await page.click("#sbx-close-btn");
 
   // 6) 进入冒险：左上角 HUD 头像 + 名牌同步；游戏中换兵器实时更新
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(350);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); g.audio.muted = true; });

@@ -1,0 +1,92 @@
+/* 开局：选存档位、难度、角色、兵器。和标题、工坊同一套红黑斜切 */
+.ng {
+  --signal: #f42145; --line: #d9e3ff42; --copy: max(13px, 1.75vh);
+  position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 4.4vh 5vw 3.6vh;
+  color: #e9ecf7; font-size: var(--copy); line-height: 1.6; pointer-events: auto;
+  background: linear-gradient(112deg, #8e0f37, #fa2347 9%, transparent 9% 9.4%, #f22446 9.4% 9.6%, transparent 9.6% 91%, #da163f 91% 91.3%, transparent 91.3% 91.8%, #f22446 91.8%, #77092b), radial-gradient(ellipse at 50% 20%, #1f253b, #080a17 74%);
+}
+.ng button { border: 0; border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ng button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.ng .ng-card:focus-visible { outline: none; } /* 选中的那张已经整张变红，不再套一圈框 */
+.ng em { font-style: normal; }
+.ng-head { display: grid; justify-items: center; text-align: center; }
+.ng-head h2 { margin: 0; color: #fff9f0; font-size: max(28px, 5vh); font-weight: 900; line-height: 1.2; transform: skew(-10deg); text-shadow: .036em .036em #be1336; letter-spacing: .06em; }
+.ng-head p { margin: .8vh 0 0; color: #c8cbda; }
+.ng-steps { display: flex; gap: .6vw; margin: 0 0 1.6vh; padding: 0; list-style: none; font-size: max(12px, 1.55vh); font-weight: 800; }
+.ng-steps li { padding: .35vh 1.5vw; transform: skewX(-18deg); background: #ffffff14; color: #a3abc4; }
+.ng-steps li.done { background: #ffffff2e; color: #fff; }
+.ng-steps li.on { background: var(--signal); color: #fff; }
+
+.ng-foot { display: flex; align-items: center; justify-content: space-between; gap: 2vw; padding: 0 3vw; }
+.ng-foot p { flex: 1; margin: 0; text-align: center; color: #ffd98a; font-weight: 700; }
+.ng-foot button { min-width: 11vw; padding: 1.15vh 1.6vw; border: 1px solid var(--line); background: #0b0f1ecc; font-weight: 800; }
+.ng-foot button:hover { border-color: #fff; color: #fff; }
+.ng .ng-main { border: 0; background: var(--signal); color: #fff; font-weight: 900; clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%); }
+.ng-foot .ng-main { min-width: 16vw; padding: 1.5vh 2vw; font-size: max(16px, 2.2vh); }
+.ng .ng-main:is(:hover, :focus-visible) { background: #ff3856; text-decoration: underline; text-underline-offset: .2em; }
+
+.ng-body { display: grid; align-content: center; min-height: 0; padding: 2vh 3.4vw; }
+.ng-row { display: grid; gap: 1.1vw; }
+.ng-card { --tint: #fff; position: relative; isolation: isolate; text-align: left; color: #c8cbda; }
+.ng-card::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-6deg); background: linear-gradient(160deg, #1b2137f2, #0c1020f2); border: 1px solid var(--line); border-top: 3px solid var(--tint); transition: background .12s; }
+.ng-card:hover::before { border-color: #fff; border-top-color: var(--tint); }
+.ng-card[aria-checked="true"] { color: #fff; }
+.ng-card[aria-checked="true"]::before { background: linear-gradient(160deg, #a8142f, #2a0d1cf2 78%); border-color: #fff; border-top-color: var(--tint); }
+.ng-card strong { display: block; color: #fff9f0; font-size: max(19px, 2.9vh); font-weight: 900; line-height: 1.3; transform: skew(-6deg); }
+.ng-card em { display: block; color: var(--tint); font-weight: 800; }
+
+.ng-level .ng-row { grid-template-columns: repeat(4, 1fr); }
+.ng-level .ng-card { min-height: 38vh; padding: 3.4vh 1.7vw; align-content: start; display: grid; gap: 1vh; }
+.ng-level ul { margin: 1.4vh 0 0; padding: 0; list-style: none; display: grid; gap: 1vh; }
+.ng-level li { padding-left: 1em; position: relative; }
+.ng-level li::before { content: ""; position: absolute; left: 0; top: .62em; width: .4em; height: .4em; background: var(--tint); transform: rotate(45deg); }
+
+.ng-hero .ng-row { grid-template-columns: repeat(3, 1fr); height: 100%; gap: 1.5vw; }
+.ng-hero .ng-card { display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: .5vh; min-height: 0; padding: 0 1.8vw 1.8vh; overflow: hidden; }
+.ng-hero canvas { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 50% 12%; filter: brightness(.62) saturate(.8); mask-image: linear-gradient(#000 78%, transparent); transition: filter .15s; }
+.ng-hero .ng-card:is(:hover, [aria-checked="true"]) canvas { filter: none; }
+.ng-hero span { font-size: max(12px, 1.6vh); line-height: 1.5; }
+.ng-hero .gold { color: #ffd98a; }
+
+.ng-weapon, .ng-second { grid-template: minmax(0, 1fr) / 38% 1fr; align-content: stretch; gap: 3vw; }
+:is(.ng-weapon, .ng-second) .ng-row { grid-template-columns: repeat(2, 1fr); gap: 1vh .9vw; align-self: center; }
+.ng-arm { display: flex; align-items: center; gap: 1vw; padding: 1.15vh 1.2vw; font-weight: 800; }
+.ng-arm::before { border-top-width: 1px; border-top-color: var(--line); }
+.ng-arm i { flex: none; width: 4.4vh; height: 4.4vh; }
+.ng-arm .ic { width: 100%; height: 100%; filter: none; }
+.ng-show { display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; height: 100%; min-height: 0; }
+.ng-show strong { color: #fff9f0; font-size: max(20px, 3.3vh); font-weight: 900; line-height: 1.3; transform: skew(-8deg); }
+.ng-show em { color: #ff6a80; font-weight: 750; }
+.ng-stage { position: relative; min-height: 0; }
+.ng-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .25s; }
+.ng-stage .live { inset: 3% 2%; width: 96%; height: 94%; object-fit: fill; opacity: 0; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
+.ng-stage.live canvas { opacity: 0; }
+.ng-stage.live .live { opacity: 1; }
+.ng-moves { display: grid; gap: .7vh; margin-top: 1.2vh; }
+.ng-moves p { display: flex; align-items: baseline; gap: .9vw; margin: 0; font-size: max(12px, 1.65vh); line-height: 1.5; }
+.ng-moves kbd { flex: none; min-width: 5.4vh; padding: .1vh .7vh; border: 1px solid #ffffff55; background: #0b0f1ecc; color: #ffd98a; font: inherit; text-align: center; }
+.ng-moves .on kbd { background: #ffcf5c; border-color: #ffcf5c; color: #0b0f1e; }
+
+.ng-slot.ng-body { gap: 1.1vh; }
+.ng-save { position: relative; display: flex; align-items: stretch; width: min(72vw, 128vh); margin: 0 auto; }
+.ng-open { flex: 1; display: flex; align-items: center; gap: 1.6vw; min-height: 11.4vh; padding: 0 2vw; text-align: left; position: relative; isolation: isolate; }
+.ng-open::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-12deg); border: 1px solid var(--line); background: #10152af2; }
+.ng-open:is(:hover, :focus-visible)::before { border-color: #fff; background: linear-gradient(100deg, #a8142f, #2a0d1cf2 70%); }
+.ng .ng-open:focus-visible { outline: none; }
+.ng-save.active .ng-open::before { border-left: 5px solid var(--signal); }
+.ng-open b { width: 3vw; color: #fff9f0; font-size: max(24px, 4.4vh); font-weight: 900; transform: skew(-10deg); }
+.ng-open img { width: 9.4vh; height: 9.4vh; object-fit: cover; clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
+.ng-open div { flex: 1; display: grid; grid-template-columns: auto 1fr; column-gap: 1.4vw; align-items: baseline; line-height: 1.5; }
+.ng-open strong { color: #fff9f0; font-size: max(16px, 2.2vh); font-weight: 900; }
+.ng-open div span:nth-of-type(2) { grid-column: 1; white-space: nowrap; }
+.ng-open small { color: #a9b2c8; font-size: max(12px, 1.5vh); }
+.ng-open em { color: #ffd98a; font-weight: 800; }
+.ng-save.empty strong { color: #c8cbda; }
+.ng-delete { align-self: center; margin-left: 1.6vw; padding: .8vh 1vw; color: #a9b2c8; }
+.ng .ng-delete:hover { color: #ff8a9c; text-decoration: underline; text-underline-offset: .3em; }
+.ng-gone { margin: .6vh auto 0; color: #c8cbda; }
+.ng-gone button { padding: .3vh .8vw; color: #8effdc; font-weight: 800; text-decoration: underline; text-underline-offset: .3em; }
+.ng-ask { position: absolute; left: 50%; top: 50%; z-index: 2; width: min(46vw, 86vh); padding: 3vh 2.4vw; transform: translate(-50%, -50%); border-top: 3px solid var(--signal); background: #0e1221; box-shadow: 0 0 0 100vmax #060817b3; }
+.ng-ask p { margin: 0 0 2.2vh; }
+.ng-ask button { padding: 1.1vh 1.8vw; margin-right: 1vw; border: 1px solid var(--line); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .ng * { transition: none; } }

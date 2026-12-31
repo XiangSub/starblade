@@ -1,5 +1,6 @@
 // V0019 换刃连携检查：V / 滚轮和背后那把互换、换刃斩、继承前一把连段数、同一把兵器 5 秒内不重复触发、换刃本身仍生效。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-swap-chain.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -38,7 +39,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__ && window.__STARBLADE_HOTSWAP__, null, { timeout: 15000 });
   await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; window.__STARBLADE__.selectDifficulty("shura"); }); // 只有一刀修罗能带两把
   await page.waitForTimeout(350);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(250);
 

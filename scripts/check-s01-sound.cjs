@@ -91,6 +91,7 @@ app.whenReady().then(async () => {
       // 4. Verify live game mode switches set matching theme arrangements: title -> explore -> boss -> battle!
       a.startBgm("title");
       const mTitle = a.musicMode === "title" && th.mode === "title" && th.running;
+      localStorage.getItem("starblade_adventure_v1") ?? localStorage.setItem("starblade_adventure_v1", '{"lesson":"done"}'); // 有存档就直接进城，不先问难度
       document.getElementById("btn-adventure").click();
       await new Promise(r => setTimeout(r, 120));
       const mExplore = a.musicMode === "explore" && th.mode === "explore";

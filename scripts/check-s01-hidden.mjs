@@ -1,5 +1,6 @@
 // V0257 三张隐藏地图检查：图纸通过查重、入口藏在其他地图暗门、三张图各有独有玩法且可完成、不影响原有十二图。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-hidden.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -55,7 +56,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
   await page.waitForTimeout(350);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(250);
   await page.evaluate(() => { const g = window.__STARBLADE__, w = g.world; (w.guide.skipIntro(), w.lesson.finish()); g.player.invuln = 1e9; });

@@ -1,5 +1,6 @@
 // V0077 十五秒高光检查：漂亮一段自动触发、15 秒竖屏 9:16、斩击闪点对齐鼓点、一键保存 webm。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-highlight.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -22,7 +23,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE_RECORDER__, null, { timeout: 10000 });
   await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
   await page.waitForTimeout(350);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(300);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); g.player.invuln = 1e9; });

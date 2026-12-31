@@ -1,4 +1,5 @@
 // 在隔离浏览器里模拟切换标签页。观察真正的 AudioContext 和总音量，不依赖系统扬声器。
+import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -19,7 +20,7 @@ try {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__.audio.ctx?.state === "running");
   await page.keyboard.press("Escape");
   const result = await page.evaluate(async () => {

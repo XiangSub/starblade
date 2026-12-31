@@ -58,6 +58,7 @@ export class OffHand {
     game.events.on("before:hit", hit => this._link(hit));
     game.events.on("draw", ({ isBloom }) => { if (!isBloom) this._teach(); });
     game.events.on("start", () => { if (game.player) game.player.stowedAt = {}; });
+    game.events.on("title", () => this.el?.classList.remove("show"));
   }
 
   // 用到时才建：选人页的预览也会另开一局，不能多出一格

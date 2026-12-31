@@ -1,5 +1,6 @@
 // V0089 主页面整改检查：雨夜屋顶标题场景、唯一主入口+四个次级入口、旧元素移除、二级页收纳、版本统一、1080p 零溢出、鼠标/键盘可进。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-title.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -162,7 +163,7 @@ try {
   await page.click("#sbx-close-btn");
 
   // 5) 鼠标与键盘都能进入裂渊城
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   const byMouse = await page.evaluate(() => { const g = window.__STARBLADE__; g.audio.unlock?.(); g.keys?.clear?.(); if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); return g.mode === "playing" && g.world?.map?.id === "city"; });
   assert.equal(byMouse, true, "鼠标点击「进入裂渊城」未进入冒险");
@@ -190,7 +191,7 @@ try {
   await page.mouse.move(1, 1); await page.waitForTimeout(150); // 鼠标停在哪一项就会选中哪一项：先挪开，不然窗口一变大小，键盘按到的就不是这一项
   await page.focus("#btn-adventure");
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
-  await press("ArrowDown", "ArrowDown", "Enter", "ArrowRight", "Enter");
+  await press("ArrowDown", "ArrowDown", "ArrowDown", "Enter", "ArrowRight", "Enter"); // 有存档时多一项「新的冒险」
   const focusStays = picker => page.waitForSelector(`#${picker} .active:focus`, { timeout: 1000 }).then(() => true, () => false); // 选完会重画一遍按钮，等它画完再看
   assert.ok(await focusStays("char-picker"), "键盘选人后焦点丢失");
   await press("ArrowDown", "ArrowRight", "Enter");

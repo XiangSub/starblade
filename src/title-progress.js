@@ -1,4 +1,4 @@
-// 标题页主按钮下面那一行：上次玩到哪、从头开始、换回备份。旧进度只挪到备份，不直接删
+// 标题页角色下面那一行：上次玩到哪、换回更新前收进备份的进度。开新的一局在 new-game.js
 import { ADVENTURE_SAVE_KEY } from "./crafting.js";
 import { migrateStep, STEP_IDS } from "./world/chapter-ids.js";
 import { playTimeText } from "./world/ending.js";
@@ -37,37 +37,11 @@ export class TitleProgress {
     this.getAdventure = getAdventure;
     this.row = document.getElementById("title-progress");
     this.label = document.getElementById("title-progress-text");
-    this.restart = document.getElementById("btn-start-over");
     this.swap = document.getElementById("btn-swap-save");
-    this.dialog = document.getElementById("start-over-overlay");
-    this.detail = document.getElementById("start-over-detail");
-    this.dialog.setAttribute("role", "dialog");
-    this.dialog.setAttribute("aria-modal", "true");
-    this.dialog.setAttribute("aria-describedby", this.detail.id);
-    const heading = this.dialog.querySelector(".up-title");
-    heading.id = "start-over-title";
-    this.dialog.setAttribute("aria-labelledby", heading.id);
-    this.title = document.getElementById("title-overlay");
-    this.restart.addEventListener("click", () => this.ask());
     this.swap.addEventListener("click", () => this.exchange());
-    document.getElementById("btn-start-over-no").addEventListener("click", () => this.dismiss());
-    document.getElementById("btn-start-over-yes").addEventListener("click", () => this.startOver());
-    window.addEventListener("keydown", e => {
-      if (!this.asking) return;
-      if (e.code === "Tab") {
-        e.preventDefault();
-        const no = document.getElementById("btn-start-over-no");
-        const yes = document.getElementById("btn-start-over-yes");
-        (document.activeElement === no ? yes : no).focus();
-      }
-      e.stopImmediatePropagation(); // 回车只按到选中的按钮，不会顺手进游戏
-      if (e.code === "Escape") { e.preventDefault(); this.dismiss(); }
-    }, true);
     game.events.on("title", () => queueMicrotask(() => this.refresh())); // 等冒险那边先存好档
     this.refresh();
   }
-
-  get asking() { return !this.dialog.classList.contains("hidden"); }
 
   refresh() {
     try {
@@ -79,29 +53,11 @@ export class TitleProgress {
     }
     const now = progressOf(this.currentRaw), backup = progressOf(this.backupRaw);
     this.label.textContent = now ? `上次玩到：${now}` : "";
-    this.restart.classList.toggle("hidden", !now);
     this.swap.textContent = `换回之前的进度（${backup}）`;
     this.swap.classList.toggle("hidden", !backup);
     this.row.classList.toggle("hidden", !now && !backup);
   }
 
-  ask() {
-    this.refresh();
-    const now = progressOf(this.currentRaw), backup = progressOf(this.backupRaw);
-    if (!now || this.row.classList.contains("hidden")) return;
-    this.detail.textContent = `现在的进度（${now}）会收进备份，标题页可以随时换回来。星尘、兵器和涂装都不受影响。${backup ? `之前那份备份（${backup}）会被换掉。` : ""}`;
-    this.title.inert = true;
-    this.dialog.classList.remove("hidden");
-    document.getElementById("btn-start-over-no").focus();
-  }
-
-  dismiss() {
-    this.dialog.classList.add("hidden");
-    this.title.inert = false;
-    this.restart.focus();
-  }
-
-  startOver() { if (this.asking) this._replace(null); }
   exchange() { if (progressOf(this.backupRaw)) this._replace(this.backupRaw); }
 
   // 确认时仍须是先前展示的两份存档。另一窗口更新过就先刷新提示。
@@ -111,7 +67,6 @@ export class TitleProgress {
     let wroteBackup = false;
     try {
       if (readRaw(ADVENTURE_SAVE_KEY) !== now || readRaw(ADVENTURE_BACKUP_KEY) !== backup) {
-        this.dismiss();
         this.refresh();
         this.label.textContent = "进度已更新，请重新确认。" + this.label.textContent;
         return;
@@ -121,7 +76,6 @@ export class TitleProgress {
       put(ADVENTURE_SAVE_KEY, next);
     } catch {
       // localStorage 单次写入是原子的。只需撤销已经成功的第一步。
-      this.dismiss();
       try {
         if (wroteBackup) put(ADVENTURE_BACKUP_KEY, backup);
         this.label.textContent = "无法写入存档，进度没有变";

@@ -1,3 +1,4 @@
+import { characterStore } from "../characters.js";
 import { drawSpeech, objectiveFrame, FONT, GOLD, MINT, CYAN } from "./guide-panels.js";
 import { keyLabel, settingsStore, controlHint, actionLabel } from "../settings.js";
 // V0088 任务与目标指引：开场四句话（可跳过）、唯一主目标卡（含去哪/怎么做/完成后）、
@@ -23,6 +24,13 @@ export const INTRO_LINES = Object.freeze([
   { who: "目标", text: "集齐四把钥匙，带回八道封印，王座之门就会打开。\n趁巨像还没彻底醒来，斩碎它的核心。" },
   { who: "雨港", text: "今天先在雨港跟木人练几招，点亮存档点。\n打退街头混混，去修刀铺找老铁。第一次淬火免费。" },
 ]);
+
+// 第一句是主角自己说的，三个人的来历不一样
+const OWN_WORDS = Object.freeze({
+  shura: "雨港刀街的名号，是我一刀一刀砍出来的。\n如今首领占了我的街，这笔账今晚算。",
+  yuki: "天上的月亮，被裂渊吞得只剩一弯。\n趁它还没全黑，我去把那颗核心摘下来。",
+});
+const openingLines = id => (OWN_WORDS[id] ? [{ ...INTRO_LINES[0], text: OWN_WORDS[id] }, ...INTRO_LINES.slice(1)] : INTRO_LINES);
 
 export const GUIDE_LEGEND = Object.freeze([
   { kind: "main", color: "#f5c451", label: "主线目标（金色菱形）" },
@@ -173,7 +181,7 @@ export class GuideSystem {
   // ---------- 开场四句话（结局也用这套画面） ----------
   maybeStartIntro() {
     if (this.adv.save.introSeen) return;
-    this.playLines(INTRO_LINES, () => { this.adv.save.introSeen = true; this.adv._persist(); });
+    this.playLines(openingLines(characterStore.getActive().id), () => { this.adv.save.introSeen = true; this.adv._persist(); });
   }
   preload(lines) { for (const line of lines) this._linePortrait(line); }
   playLines(lines, onDone) {
@@ -185,7 +193,7 @@ export class GuideSystem {
     this.introIndex = 0;
     this.introTimer = 0;
   }
-  get isOpening() { return this.lines === INTRO_LINES; }
+  get isOpening() { return this.lines.at(-1) === INTRO_LINES.at(-1); }
   advanceIntro() {
     if (!this.introActive || (!this.isOpening && this.introTimer < LINE_GUARD_SECONDS)) return;
     if (this.introIndex >= this.lines.length - 1) { this.finishIntro(); return; }

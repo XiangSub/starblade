@@ -106,6 +106,7 @@ try {
     g.returnToTitle();
 
     // 5. 主城正式启用真实录制 .m4a（city-explore / 新交响 city-battle / 新交响 city-boss）
+    localStorage.getItem("starblade_adventure_v1") ?? localStorage.setItem("starblade_adventure_v1", '{"lesson":"done"}'); // 有存档就直接进城，不先问难度
     document.getElementById("btn-adventure")?.click();
     const deadline = performance.now() + 8000;
     while (performance.now() < deadline && !(g.world?.score?.on && g.world.score.lanes.battle && g.world.score.lanes.boss)) { // 先放平时那首，另外两首随后才到

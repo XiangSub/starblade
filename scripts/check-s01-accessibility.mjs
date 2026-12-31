@@ -182,6 +182,7 @@ try {
   // 4) 实际游戏内屏幕边缘关键预警：屏外前摇敌人触发左侧边缘提示
   const inGame = await page.evaluate(async () => {
     const g = window.__STARBLADE__, a = g.audio;
+    localStorage.getItem("starblade_adventure_v1") ?? localStorage.setItem("starblade_adventure_v1", '{"lesson":"done"}'); // 有存档就直接进城，不先问难度
     document.getElementById("btn-adventure").click();
     await new Promise(r => setTimeout(r, 500));
     if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish());

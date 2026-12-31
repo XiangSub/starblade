@@ -3,26 +3,16 @@ import { drawPilot, drawRelic, mounts } from "./title-art.js";
 
 const byId = id => document.getElementById(id);
 
-function clearPoster(id) {
-  const canvas = byId(id);
+function clear(canvas) {
   const c = canvas.getContext("2d");
   c.resetTransform();
   c.clearRect(0, 0, canvas.width, canvas.height);
   return c;
 }
 
-let paintedKey;
-export function paintLoadout(hero) {
-  const key = hero.portraitId;
-  if (key === paintedKey) return false;
-  paintedKey = key;
-  const pilot = clearPoster("pilot-poster");
-  pilot.translate(927, 32);
-  pilot.scale(-1, 1);
-  drawPilot(pilot, hero);
-
-  const relic = clearPoster("relic-poster");
-  const { id, color } = hero.weapon;
+// 斜放着的兵器立绘。双刃和重拳画一对
+export function paintRelic(canvas, { id, color }) {
+  const relic = clear(canvas);
   const { center, length } = mounts[id] || mounts.katana;
   relic.translate(440, 380);
   relic.rotate(id === "bow" ? 0.36 : -0.62);
@@ -40,6 +30,19 @@ export function paintLoadout(hero) {
   relic.scale(scale, scale);
   relic.translate(-center, 0);
   drawRelic(relic, id, color);
+}
+
+let paintedKey;
+export function paintLoadout(hero) {
+  const key = hero.portraitId;
+  if (key === paintedKey) return false;
+  paintedKey = key;
+  const pilot = clear(byId("pilot-poster"));
+  pilot.translate(927, 32);
+  pilot.scale(-1, 1);
+  drawPilot(pilot, hero);
+
+  paintRelic(byId("relic-poster"), hero.weapon);
   return true;
 }
 
@@ -75,12 +78,14 @@ export function bindTitleMenu(game, secondaryOpen) {
   });
   body.addEventListener("scroll", updateMore, { passive: true });
 
-  const items = [...document.querySelectorAll(".title-menu button")];
+  const all = [...document.querySelectorAll(".title-menu button")];
+  let items = all; // 「新的冒险」没有存档时不出现，上下键跳过它
   function select(item) {
-    for (const button of items) button.classList.toggle("selected", button === item);
+    items = all.filter(button => !button.classList.contains("hidden"));
+    for (const button of all) button.classList.toggle("selected", button === item);
   }
-  for (const item of items) {
-    item.addEventListener("pointerenter", () => select(item));
+  for (const item of all) {
+    item.addEventListener("pointermove", e => { if (e.movementX || e.movementY) select(item); }); // 菜单自己挪了位置、鼠标没动的时候不算
     item.addEventListener("focus", () => select(item));
   }
   game.events.on("title", () => select(items[0]));

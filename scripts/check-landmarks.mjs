@@ -1,4 +1,5 @@
 // NODE_PATH=/tmp/starblade-qa/node_modules SHOTS=/tmp/landmarks node scripts/check-landmarks.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -20,7 +21,7 @@ try {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("http://127.0.0.1:" + port + "/?seed=2734");
   await page.waitForFunction(() => window.__STARBLADE__);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__.world?.map?.id === "city");
   await page.keyboard.press("Escape");
   await page.evaluate(() => {

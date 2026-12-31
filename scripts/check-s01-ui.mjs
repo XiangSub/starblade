@@ -1,5 +1,6 @@
 // V0087 界面与设置检查：紧凑 HUD、设置面板（画质/震屏/闪光/键位）、emoji 清理、色弱形状编码。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-ui.mjs
+import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -41,7 +42,7 @@ try {
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.evaluate(() => { const g = window.__STARBLADE__; g.audio.muted = true; });
   await page.waitForTimeout(450);
-  await page.click("#btn-adventure");
+  await enterCity(page);
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });
   await page.waitForTimeout(300);
   await page.evaluate(() => (window.__STARBLADE__.world.guide.skipIntro(), window.__STARBLADE__.world.lesson.finish()));
