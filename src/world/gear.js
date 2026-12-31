@@ -106,13 +106,13 @@ export class GearSystem {
   applyStats() {
     const p = this.game?.player;
     if (!p) return;
-    const prev = this._applied;
+    const prev = this._applied, full = p.hp >= p.maxHp; // 满血换完还是满血，受伤的不回血，不然来回换就能一直加
     if (prev && prev.player === p) {
       if (prev.crit) p.critChance -= prev.crit;
       if (prev.dmg) p.dmgMult /= prev.dmg;
       if (prev.energy) p.energyGainMult /= prev.energy;
       if (prev.speed) p.speedMult /= prev.speed;
-      if (prev.hp) { p.maxHp -= prev.hp; p.hp = Math.min(p.hp, p.maxHp); }
+      if (prev.hp) p.maxHp -= prev.hp;
       if (prev.dashCd) p.dashCdMult /= prev.dashCd;
       if (prev.range) p.rangeMult /= prev.range;
       if (prev.parry) p.parryWindowMult /= prev.parry;
@@ -136,7 +136,8 @@ export class GearSystem {
     if (cur.dmg !== 1) p.dmgMult *= cur.dmg;
     if (cur.energy !== 1) p.energyGainMult = (p.energyGainMult || 1) * cur.energy;
     if (cur.speed !== 1) p.speedMult = (p.speedMult || 1) * cur.speed;
-    if (cur.hp) { p.maxHp += cur.hp; p.hp = Math.min(p.maxHp, p.hp + cur.hp); }
+    if (cur.hp) p.maxHp += cur.hp;
+    p.hp = full ? p.maxHp : Math.min(p.hp, p.maxHp);
     if (cur.dashCd !== 1) p.dashCdMult = (p.dashCdMult || 1) * cur.dashCd;
     if (cur.range !== 1) p.rangeMult = (p.rangeMult || 1) * cur.range;
     if (cur.parry !== 1) p.parryWindowMult = (p.parryWindowMult || 1) * cur.parry;

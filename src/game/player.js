@@ -4,6 +4,7 @@ import { stepGlides } from "../content/glide.js";
 import { onHeroLoss } from "../content/elite-traits.js";
 // V0096 玩家实体、移动输入、受击复活与连击风格（从 src/game.js 拆分）
 import { updateStep } from "../content/dagger-step.js";
+import { stepStowedGuard } from "../content/katana-guard.js";
 import { dashSilhouette } from "../world/ronin.js";
 import { fxRandom } from "../rng.js";
 import { getWeapon, getDifficulty } from "../weapons.js";
@@ -134,6 +135,7 @@ export const playerMethods = {
     updateSpirit(this, dt);
     updateUlt(this, dt);
     if (p.shadowStep) updateStep(this, dt); // 切走双刀也照常计时
+    stepStowedGuard(this, dt);
 
     // Execute buffered combat inputs (priority: Ult > Parry > Dash > Slash)
     if (this.buffers.ult > 0 && this._tryUlt()) this.buffers.ult = 0;

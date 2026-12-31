@@ -38,6 +38,11 @@ export function updateGuard(game, dt) {
   if (before < GUARD.max && s.value >= GUARD.max) { s.flash = 0.35; game.audio.playGuardReady(); }
 }
 
+// 太刀不在手里的时候，打崩的硬直也要走完，不然别的兵器的右键和 Q 会一直锁着
+export function stepStowedGuard({ player: { guard: s }, weapon }, dt) {
+  if (s?.broken > 0 && weapon.id !== "katana") s.broken = Math.max(0, s.broken - dt);
+}
+
 export function restGuard(s, seconds) {
   if (!s) return;
   s.broken = Math.max(0, s.broken - seconds);

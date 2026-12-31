@@ -143,7 +143,7 @@ try {
       if (enabled != null) a.setEnabled(enabled);
       a.resetLog();
       g.enemies = [...enemies]; g.bullets.length = 0; g.hitstop = 0; g.waveDelay = 999;
-      p.hp = p.maxHp; p.aimAngle = aimDeg * D; p.slashCd = 0; p.comboReset = 0; p.comboStep = 0; p.vx = 0; p.vy = 0;
+      p.critChance = 0; /* 碰上暴击会判成重击，这里只看普通一刀 */ p.hp = p.maxHp; p.aimAngle = aimDeg * D; p.slashCd = 0; p.comboReset = 0; p.comboStep = 0; p.vx = 0; p.vy = 0;
       p.x = PX; p.y = PY;
       let captured = null;
       const off = g.events.on("slash", ({ attack, radius }) => { captured = { aimRad: attack.aim, aimDeg: attack.aim / D, isHeavy: attack.isHeavy, step: attack.step, radius }; });

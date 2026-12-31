@@ -188,7 +188,7 @@ export class StarbladeGame {
     if (typeof window !== "undefined" && window.__STARBLADE_DOJO__?.active) return null;
     if (this.player?.anchorState?.plant || this.player?.anchorState?.swing) return null;
     const p = this.player, cur = this.weapon;
-    if (!p || !cur) return null;
+    if (!p || !cur || p.guard?.broken > 0) return null; // 被打崩的硬直，不能靠换兵器躲掉
     const { next, browse } = swapTarget(this, WEAPONS, dir, wheel);
     if (!next && !wheel) this.offHand.refuse();
     if (!next || next.id === cur.id) return null;
