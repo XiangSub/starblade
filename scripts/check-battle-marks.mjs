@@ -85,12 +85,16 @@ try {
     marks.wipe(); g.enemies = []; g.bullets = []; Object.assign(p, { x: 1000, y: 1720 }); g.camX = 1000; g.camY = 1720;
     const hero = chest(), bare = ground(); // 先画一次，镜头到位了再取样
     for (let i = 0; i < 24; i++) marks.add(["slash", "crack", "scorch", "frost"][i % 4], 760 + (i % 8) * 60, 1680 + Math.floor(i / 8) * 40, { size: 110, angle: i });
-    const full = ground(); let brightest = 0, changed = 0, where = null;
-    for (let i = 0; i < full.length; i += 4) if (Math.abs(lum(full, i) - lum(bare, i)) > 0.015) { changed++; if (lum(full, i) > lum(bare, i) && lum(full, i) > brightest) { brightest = lum(full, i); where = [i / 4 % 1200 + 400, Math.floor(i / 4800) + 1470, +lum(bare, i).toFixed(2), full[i], full[i + 1], full[i + 2]]; } }
-    return { brightest, changed, where, hero: Math.abs(chest() - hero) };
+    const placed = marks.list, tries = [0, 1, 2].map(turn => { // 花样是随机挑的，这里三种排法都量一遍，结果才每次一样
+      marks.store.list = placed.map((m, i) => ({ ...m, look: (i + turn) % 3 })); const full = ground(), lit = []; let changed = 0;
+      for (let i = 0; i < full.length; i += 4) { const now = lum(full, i), was = lum(bare, i); if (Math.abs(now - was) > 0.015) { changed++; if (now > was) lit.push(now); } }
+      lit.sort((a, b) => a - b); return { changed, most: lit[Math.floor(lit.length * 0.99)], top: lit.at(-1) };
+    });
+    return { changed: Math.min(...tries.map(t => t.changed)), most: Math.max(...tries.map(t => t.most)), top: Math.max(...tries.map(t => t.top)), hero: Math.abs(chest() - hero) };
   });
   if (shots) await page.screenshot({ path: `${shots}/marks.png` });
-  assert.ok(look.changed > 3000, `痕迹几乎看不见：${look.changed} 个点`); assert.ok(look.brightest < 0.36, `痕迹太亮，会跟人抢：${look.brightest.toFixed(2)}，在 ${look.where}`); assert.ok(look.hero < 0.03, "痕迹盖到主角身上了");
+  assert.ok(look.changed > 3000, `痕迹几乎看不见：${look.changed} 个点`); assert.ok(look.hero < 0.03, "痕迹盖到主角身上了");
+  assert.ok(look.most <= 0.28 && look.top < 0.42, `痕迹太亮，会跟人抢：亮的部分 ${look.most.toFixed(2)}（地面规定 0.28），最亮一点 ${look.top.toFixed(2)}`);
   assert.deepEqual(errors, []);
-  console.log(`ok 战后痕迹：满屏最多 ${r.max} 处，画一次 ${r.cost.toFixed(2)} 毫秒`);
+  console.log(`ok 战后痕迹：满屏最多 ${r.max} 处，画一次 ${r.cost.toFixed(2)} 毫秒；亮的部分 ${look.most.toFixed(3)}，最亮一点 ${look.top.toFixed(3)}`);
 } finally { await browser.close(); server.close(); }
