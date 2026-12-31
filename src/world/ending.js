@@ -94,6 +94,7 @@ export class Ending {
     this.lit = 0;
     this._quiet();
     this._preload();
+    this.game.audio?.cinematic?.playEnding?.();
   }
 
   // 巨像一倒，警报、子弹、街头事件和附近的敌人一起散掉，台词说「安静下来」时真的安静。委托要找的人留着，不然委托做不完
@@ -121,6 +122,7 @@ export class Ending {
     if (!this.adv.save.endingPending) return;
     this.wait = RESUME_SECONDS;
     this._preload();
+    this.game.audio?.cinematic?.playEnding?.();
   }
 
   hide() {
@@ -128,6 +130,7 @@ export class Ending {
     this.wait = 0;
     this.lit = LIGHTS.length;
     this.el.classList.add("hidden");
+    this.game.audio?.cinematic?.stopEnding?.();
   }
 
   update(realDt) {
@@ -155,11 +158,12 @@ export class Ending {
     this.el.classList.remove("hidden");
     document.body.classList.add("intro-on"); // 道具框继续收着，别压在卡片上
     this.openedAt = performance.now();
-    this.game.audio.playSynergy();
+    if (this.game.audio?.cinematic?.activeTrack !== "ending") this.game.audio.playSynergy();
   }
 
   close() {
     this.hide();
+    this.adv.score.enter(this.adv.map.id); // 落幕曲收了，接回这张图的音乐
     this.adv.save.endingPending = false;
     this.adv._persist();
     this.game._clearInputs();

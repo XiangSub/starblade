@@ -244,8 +244,10 @@ export class Adventure {
     this.populate();
     this.placeBarrels();
     g.audio.setBossMode(false); this.abyssFall.reset(); this.stealth.reset(); this.items.resetArena(); this.streetEvents.reset(); this.sideQuests.resetRuntimeForCity(); if (map.id === "city") this.magnetHand.resetCityCrates(); map.play?.enter?.(this); this.phases.enterMap(map); this.usage?.onLoad(map.id === "city" ? (map.area(at.x, at.y) || "harbor") : map.id); this._persist();
-    if (map.id === "city") { this.score.leave(); g.audio?.setMusicZone?.(map.area(at.x, at.y) || "harbor"); g.audio?.startBgm?.("explore"); }
-    else { g.audio?.setMusicZone?.(null); if (!g.audio?.bgmRunning) g.audio?.startBgm?.("explore"); this.score.enter(map.id); }
+    g.audio?.setMusicZone?.(map.id === "city" ? (map.area(at.x, at.y) || "harbor") : null);
+    g.audio?.cinematic?.leaveTitle?.({ bridge: true, fadeSec: 1.35 });
+    const radio = window.__STARBLADE_JUKEBOX__; // 按 N 点过别的歌，就一直放他点的
+    if (radio?.trackId && radio.trackId !== "synthwave") { if (!radio.timer) g.audio.startBgm("explore"); } else if (!g.audio?.cinematic?.endingOn) this.score.enter(map.id);
   }
   // 太挤的地方少放几只，一个屏幕里看得过来
   spread(specs) {
@@ -496,10 +498,11 @@ export class Adventure {
     }
     const dangerNow = this.fighting || g.enemies.some(e => (e.alert || !e.post) && Math.hypot(e.x - p.x, e.y - p.y) < 900);
     this.busyNearby = dangerNow;
-    const musicMood = this.fighting ? "boss" : dangerNow ? "battle" : "explore";
+    const musicDanger = this.fighting || g.enemies.some(e => (e.alert || !e.post) && Math.hypot(e.x - p.x, e.y - p.y) < 560);
+    const musicMood = this.boss ? "final" : this.fighting ? "boss" : musicDanger ? "battle" : "explore";
     if (map.id === "city") {
       g.audio?.setMusicZone?.(this.zone || "harbor");
-      if (!g.audio.bgmRunning && !window.__STARBLADE_JUKEBOX__?.timer) g.audio?.startBgm?.(musicMood);
+      if (!g.audio.cinematic?.endingOn && !this.score.on && !this.score.token && !g.audio.bgmRunning && !window.__STARBLADE_JUKEBOX__?.timer) g.audio?.startBgm?.(musicMood === "final" ? "boss" : musicMood);
     } else g.audio?.setMusicZone?.(null);
     this.score.update(realDt, musicMood);
     // V0075 自适应分层：探索无鼓无低音；遇敌加鼓；连杀（3 连杀或 10 连击）加低音；残血抽高频（统一下一小节线切换）
@@ -708,12 +711,12 @@ export class Adventure {
     if (e.spec) this.respawns.push({ spec: e.spec, wait: 150 });
     if (e !== this.boss && !this.lesson.active) this.growth.gain(e);
     for (const o of unit(e.type).death?.(e, g, createEnemy) || []) g.enemies.push(o);
-    if (e.isLord && e.key) { g.enemies = g.enemies.filter(o => o.caller !== e.id); this.strikes.length = 0; for (const b of g.bullets) if (!b.friendly) b.life = 0; /* 引擎可能正在遍历子弹，不能换掉数组 */ g.audio.setBossMode(false); const [x, y] = this.map.walkable(e.x, e.y, 30) ? [e.x, e.y] : this.map.street(e.x, e.y); this.drops = [...this.drops.filter(o => o.lord), { ...e.key, x, y }]; /* 前一个首领的钥匙还没捡就留着：清掉的话它不会再出现，主线就卡死了 */ }
+    if (e.isLord && e.key) { g.enemies = g.enemies.filter(o => o.caller !== e.id); this.strikes.length = 0; for (const b of g.bullets) if (!b.friendly) b.life = 0; /* 引擎可能正在遍历子弹，不能换掉数组 */ g.audio.setBossMode(false); this.score.calmDown(); /* 首领一倒音乐就收，不再接着打五秒 */ const [x, y] = this.map.walkable(e.x, e.y, 30) ? [e.x, e.y] : this.map.street(e.x, e.y); this.drops = [...this.drops.filter(o => o.lord), { ...e.key, x, y }]; /* 前一个首领的钥匙还没捡就留着：清掉的话它不会再出现，主线就卡死了 */ }
     if (e === this.boss) { this.boss = null; g.enemies = g.enemies.filter(o => o.caller !== e.id); this.save.done = true; g.audio.setBossMode(false); g.showBanner("裂渊城", "安静下来了", "星渊巨像倒下了"); this.ending.begin(); }
   }
   _summon() {
     const g = this.game, b = this.boss = createEnemy("boss", THRONE.x, THRONE.y - 150, TOUGH.final * this.might); g.enemies.push(b); g.bossCapacity = 0; g.currentBossName = "星渊巨像"; this._holdForIntro(b, "astra"); this.echoes = ["duelist", "lord_mirror"];
-    g.audio.setBossMode(true); g.audio.playBossRoar(); g.vfx.addShake(24); g.vfx.addRing(THRONE.x, THRONE.y, 330, "#f5c451", 12, 0.8); g.showBanner("王座之门已开", "星渊巨像", "它会叫来你打败过的东西");
+    this.score.prepareFinal(); g.audio.setBossMode(true); g.audio.playBossRoar(); g.vfx.addShake(24); g.vfx.addRing(THRONE.x, THRONE.y, 330, "#f5c451", 12, 0.8); g.showBanner("王座之门已开", "星渊巨像", "它会叫来你打败过的东西");
   }
   _stand() {
     const g = this.game, p = g.player, map = this.map, at = map.shrines.find(s => s.id === this.save.shrine) || map.start; this.down = 0; this.reviveFlash = 0.65;

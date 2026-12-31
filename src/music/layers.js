@@ -156,6 +156,8 @@ export class AdaptiveLayerMixer {
   }
 
   _scheduleHits(now) {
+    // 播放真实录制 .m4a 音轨时不再叠加廉价合成器鼓点/锯齿贝斯，保留干净滤波与原音混音
+    if (this.sound?.scoreActive) return;
     if (!this.applied.drums && !this.applied.bass) return;
     const ac = this.sound.ctx;
     if (!ac || ac.state === "suspended") return;

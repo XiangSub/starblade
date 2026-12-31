@@ -110,6 +110,7 @@ export const flowMethods = {
     this.ui.syncMeta?.(this.meta);
     this.ui.showTitle();
     this.audio.setMusicMode("title");
+    if (!window.__STARBLADE_JUKEBOX__?.timer) this.audio.startBgm("title"); // 冒险里放的是录音，离开时已经停了，这里不开就没声音
     this.events.emit("title");
   },
 
@@ -133,7 +134,7 @@ export const flowMethods = {
     this.seed = seedRun(seed ?? this.trial?.day ?? fixed);
     this.audio.unlock();
     this.audio.setMusicMode(mode === "adventure" ? "explore" : "battle");
-    this.audio.startBgm(mode === "adventure" ? "explore" : "battle");
+    if (mode !== "adventure") this.audio.startBgm("battle"); // 冒险的音乐由 world/score.js 按地图放
     this.audio.setSlowMo(false);
 
     this.weapon = this.trial?.weapon ?? getWeapon(this.meta.data.selectedWeapon);
@@ -146,11 +147,9 @@ export const flowMethods = {
     this.hitstop = 0;
     this.slowMoTimer = 0;
     this.timeScale = 1;
-    this.stageIdx = 0;
-    this.waveIdx = 0;
+    this.stageIdx = this.waveIdx = 0;
     this.score = 0;
-    this.combo = 0;
-    this.comboTimer = 0;
+    this.combo = this.comboTimer = 0;
     this.stylePoints = 0;
     this.lastGrade = "D";
     this.swapChainLog = [];
@@ -475,7 +474,8 @@ export const flowMethods = {
           lowHp: p.hp / Math.max(1, p.maxHp) <= 0.3,
         });
       }
-    } else if (this.mode === "title") {
+    } else if (this.mode === "paused") this.world?.score?.settle?.();
+    else if (this.mode === "title") {
       this.time += Math.min(elapsed, 0.05);
       this._stepAmbient(Math.min(elapsed, 0.05));
       if (this.audio?.layers) this.audio.setAdaptiveMusicState({ explore: false, combat: false, streak: false, lowHp: false });

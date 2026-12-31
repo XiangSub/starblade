@@ -8,11 +8,11 @@ const JUKE_SAVE_KEY = "starblade_jukebox_v1";
 export const TRACKS = [
   {
     id: "synthwave",
-    name: "暗夜合成器",
-    en: "DARK SYNTHWAVE (原版)",
+    name: "原声配乐",
+    en: "ORIGINAL SCORE",
     bpm: 124,
     color: "#38f2ff",
-    desc: "经典星刃裂渊赛博暗夜配乐，首领战自动提速至 138 拍/分。",
+    desc: "跟着地图和战斗换曲：标题、城里、城外、首领、最后一战各有各的。",
   },
   {
     id: "phonk",
@@ -142,6 +142,9 @@ export class MusicJukebox {
       if (this.trackId === "synthwave") {
         this._stopCustom();
         a.stopIceSea?.();
+        // 冒险里的「原版」是这张图的录音，不是标题那套合成器；录音载不到才用合成器
+        const { world } = this.game;
+        if (world?.map && args[0] !== "title" && !world.score.missing) return world.score.token ? undefined : void world.score.enter(world.map.id);
         return this.origStartBgm(...args);
       }
       if (this.trackId === "ice_sea") {

@@ -200,7 +200,7 @@ try {
   assert.equal(locked.summary.auctions.unlocked, "0"); assert.equal(locked.summary.auctions.complete, "0");
   assert.ok(locked.summary.text.includes("点唱机分季") && locked.summary.text.includes("每季配乐成一辑") && locked.summary.text.includes("听过才解锁"));
   assert.ok(locked.summary.text.includes("已听 0/9") && locked.summary.text.includes("已解锁分辑 0/4") && locked.summary.text.includes("整辑收录 0/4"));
-  assert.ok(locked.summary.text.includes("下一首待听：暗夜合成器"));
+  assert.ok(locked.summary.text.includes("下一首待听：原声配乐"));
   assert.equal(locked.seasons.length, 4);
   assert.deepEqual(locked.seasons.map(s => s.label), ["第一季", "第二季", "第三季", "第四季"]);
   assert.deepEqual(locked.seasons.map(s => s.trackIds), [["synthwave", "phonk"], ["metal", "trance"], ["ice_sea"], ["anvil_march", "slag_techno", "piston_break", "molten_requiem"]]);

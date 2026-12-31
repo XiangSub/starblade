@@ -238,7 +238,7 @@ try {
     const backIce = { running: a.iceSea.running, customTimer: !!jb.timer, track: jb.getTrack().id, kinds: a.iceSea.getDiagnostics().kinds };
     jb.setTrack("synthwave", false);
     await sleep(220);
-    const onSynth = { iceRunning: a.iceSea.running, themeRunning: a.theme.running, customTimer: !!jb.timer, track: jb.getTrack().id };
+    const onSynth = { iceRunning: a.iceSea.running, themeRunning: a.theme.running || a.cinematic?.activeTrack === "title" /* 标题的原版现在是录音 */, customTimer: !!jb.timer, track: jb.getTrack().id };
     a.stopBgm();
     return { onIce, onPhonk, backIce, onSynth, finalStop: { iceRunning: a.iceSea.running, bgmRunning: a.bgmRunning } };
   });

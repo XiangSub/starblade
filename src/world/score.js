@@ -1,19 +1,18 @@
 // 冒险模式的配乐。同一个主旋律有几种编法：平时听笛子和古筝，被发现就换成鼓和唢呐，首领战再换一套。
 // 曲子放在 assets/music/，用到哪张图才加载哪首；加载不到时继续用原来的合成配乐，不会没声音。
+import { weaveSeamlessLoop, scheduleEqualPowerFade } from "../music/cinematic-bgm.js";
 const ROOT = "assets/music/";
 // 每首的循环点（秒）由 scripts/music-loops.mjs 量出来，写在 index.json 里
-const HEAT = { explore: 0, battle: 1, boss: 2 }, CALM_SECONDS = 5;
+const HEAT = { explore: 0, battle: 1, boss: 2, final: 2 }, CALM_SECONDS = 5;
 
-// 把循环点前面那一小段叠进结尾，跳回去时像自然接上，不会咔哒一声
-function weave(buffer, { start, end, bpm = 120 }) {
-  if (!start || !end) return buffer; const sr = buffer.sampleRate, n = Math.min(Math.round(60 / bpm * sr), Math.floor(start * sr)), a = Math.round(start * sr) - n, b = Math.round(end * sr) - n;
-  for (let c = 0; c < buffer.numberOfChannels; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < n && b + i < d.length; i++) { const k = i / n * Math.PI / 2; d[b + i] = d[b + i] * Math.cos(k) + d[a + i] * Math.sin(k); } }
-  return buffer;
+// 把循环点前面两拍的混响尾音用等功率（cos/sin）叠进结尾，跳回去零咔哒、零能量凹陷
+function weave(buffer, spec) {
+  return weaveSeamlessLoop(buffer, { ...(spec || {}), overlapBeats: 2 });
 }
 
 export class Score {
   constructor(game) {
-    this.game = game; this.buffers = new Map(); this.lanes = {}; this.mood = ""; this.steady = ""; this.calm = 0; this.on = false;
+    this.game = game; this.buffers = new Map(); this.lanes = {}; this.old = {}; this.mood = ""; this.steady = ""; this.calm = 0; this.on = false;
     // V0075 小节线切换：记录请求、边界排队与切换日志，供混音器与自动检查读取
     this.pendingMood = null; this.pendingAt = 0; this.lastSwitch = null; this.switchLog = []; this.currentBpmValue = 132;
   }
@@ -27,21 +26,37 @@ export class Score {
     const lane = this._activeLane();
     const bpm = lane?.spec?.bpm || this.currentBpmValue || 132;
     const barLen = 240 / bpm;
-    const origin = lane?.startedAt ?? now;
+    const origin = lane?.from != null ? lane.from + (lane.spec.start || 0) : now; // 循环点在小节线上；接着上次停的地方放时，开始的那一刻不在
     const nextBar = origin + (Math.floor((now - origin) / barLen + 1e-7) + 1) * barLen;
     return { bpm, barLen, origin, now, nextBar };
   }
 
   // 进一张图：准备这张图要用的三首
   async enter(tune) {
-    this.calmDown();
+    this.calmDown(); this.missing = false;
     const token = this.token = Symbol(); this.on = false; this.index ||= await fetch(`${ROOT}index.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const want = this.index[tune] || this.index.city; if (!want || token !== this.token) return;
-    const list = await Promise.all(["explore", "battle", "boss"].map(async mood => [mood, want[mood], await this._load(want[mood])])); if (token !== this.token || !this.game.world) return;
-    const next = {}; for (const [mood, spec, buffer] of list) if (buffer) next[mood] = this.lanes[mood]?.buffer === buffer ? this.lanes[mood] : { spec, buffer }; for (const [mood, lane] of Object.entries(this.lanes)) if (next[mood] !== lane) this._fade(lane, 0, 0.8);
-    this.lanes = next; this.mood = ""; this.pendingMood = null; this.lastSwitch = null; if (Object.keys(next).length) { this.on = true; this.game.audio.stopBgm(); }
+    // 先载探索那首，一好就响；战斗和首领的随后补上。三首一起等，进城要安静好几秒
+    const load = async mood => [mood, want[mood], await this._load(want[mood])], first = await load("explore"); if (token !== this.token || !this.game.world) return;
+    const add = ([mood, spec, buffer]) => { if (buffer) this.lanes = { ...this.lanes, [mood]: this.old[mood]?.buffer === buffer ? this.old[mood] : { spec, buffer } }; };
+    this.old = this.lanes; this.lanes = {}; this.want = want; add(first);
+    for (const lane of Object.values(this.old)) if (lane !== this.lanes.explore) this._fade(lane, 0, 0.8);
+    this.mood = ""; this.pendingMood = null; this.lastSwitch = null;
+    if (first[2]) this._begin();
+    for (const track of await Promise.all(["battle", "boss"].map(load))) if (token === this.token && this.game.world) { add(track); if (track[2] && this.steady === track[0]) this.mood = ""; /* 已经打起来了，这首一到就换上 */ }
+    if (token !== this.token || !this.game.world) return;
+    if (Object.keys(this.lanes).length) { if (!this.on) this._begin(); } else { this.token = null; this.missing = true; this.game.audio.startBgm("explore"); } // 一首都载不到：用合成器，不能没声音
   }
-  leave() { this.token = null; this.calmDown(); for (const lane of Object.values(this.lanes)) this._fade(lane, 0, 0.4); this.lanes = {}; this.mood = ""; this.on = false; }
+  // 王座那一战有自己的曲子，只有城里有；巨像要出来了才载
+  async prepareFinal() {
+    const { token, want } = this, spec = want?.final; if (!spec || this.lanes.final) return;
+    const buffer = await this._load(spec); if (!buffer || token !== this.token || !this.game.world) return;
+    this.lanes = { ...this.lanes, final: { spec, buffer } }; if (this.steady === "final") this.mood = "";
+  }
+  _begin() { const a = this.game.audio; this.on = true; a.scoreActive = true; a.scoreThin = !!this.lanes.explore?.spec.thin; a.stopBgm(); const shape = a.layers?.pending?.target || a.layers?.applied; /* 排着队还没生效的那次优先 */ if (shape && a.ctx) a.applyAdaptiveShape?.(shape, a.ctx.currentTime); }
+  // 正在放的曲子比 A 小调高几个半音，短乐句跟着移，叠上去才不打架
+  get key() { return (this.on && this._activeLane()?.spec?.key) || 0; }
+  leave() { this.token = null; this.calmDown(); for (const lane of Object.values(this.lanes)) this._fade(lane, 0, 0.4); this.lanes = {}; this.mood = ""; this.on = false; if (this.game.audio && !this.game.audio.cinematic?.activeTrack) this.game.audio.scoreActive = false; }
 
   _load(spec) {
     if (!spec) return null; const ac = this.game.audio.ctx; if (!ac) return null;
@@ -66,7 +81,7 @@ export class Score {
     const ac = this.game.audio.ctx; if (!lane.gain || !ac) return;
     const when = at == null ? ac.currentTime : Math.max(at, ac.currentTime);
     const g = lane.gain.gain;
-    try { if (g.cancelScheduledValues) g.cancelScheduledValues(when); if (g.setValueAtTime) g.setValueAtTime(g.value, when); if (g.linearRampToValueAtTime) g.linearRampToValueAtTime(to, when + time); else g.value = to; } catch { g.value = to; }
+    scheduleEqualPowerFade(g, g.value, to, when, time);
     if (!to) {
       const { source } = lane;
       if (source) {
@@ -82,18 +97,18 @@ export class Score {
   _switchMood(mood, at) {
     const ac = this.game.audio.ctx; if (!ac) { this.mood = mood; return; }
     const from = this.mood;
-    const lane = this.lanes[mood] || this.lanes.battle || this.lanes.explore; if (!lane) return;
+    const lane = this.lanes[mood] || (mood === "final" && this.lanes.boss) || this.lanes.battle || this.lanes.explore; if (!lane) return;
     const bpm = lane.spec.bpm || this.currentBpmValue || 132, barLen = 240 / bpm;
     for (const [name, other] of Object.entries(this.lanes)) if (other !== lane && (other.gain || other.source)) this._fadeAt(other, 0, name === "explore" ? 0.5 : 0.35, at);
     if (!lane.source) {
       this._start(lane, at);
       if (lane.gain) {
         const g = lane.gain.gain, target = lane.spec.gain || 2;
-        try { g.setValueAtTime(0, at); g.linearRampToValueAtTime(target, at + (mood === "explore" ? 1.1 : 0.12)); } catch { g.value = target; }
+        scheduleEqualPowerFade(g, 0, target, at, mood === "explore" ? 1.1 : 0.16);
       }
     } else if (lane.gain) {
       const g = lane.gain.gain, target = lane.spec.gain || 2;
-      try { g.setValueAtTime(g.value, at); g.linearRampToValueAtTime(target, at + (mood === "explore" ? 1.1 : 0.35)); } catch { g.value = target; }
+      scheduleEqualPowerFade(g, g.value, target, at, mood === "explore" ? 1.1 : 0.35);
     }
     this.mood = mood; this.currentBpmValue = bpm;
     this.lastSwitch = { from, to: mood, at, barLength: barLen, bpm, aligned: true };
@@ -114,8 +129,9 @@ export class Score {
 
   // 每帧调用：该是什么气氛就淡到哪首，打完一阵不会马上切回去；同时同步全作原创主题编曲（探索/战斗/Boss）
   update(dt, wanted) {
+    if (this.game.audio?.cinematic?.activeTrack === "ending") return;
     const mood = this._steady(dt, wanted);
-    this.game.audio?.setMusicMode?.(mood);
+    this.game.audio?.setMusicMode?.(mood === "final" ? "boss" : mood);
     if (!this.on) return; if (this.game.audio.bgmRunning || window.__STARBLADE_JUKEBOX__?.timer) return this.leave(); // 玩家按 N 自己点了歌，就让位
     const ac = this.game.audio.ctx, now = ac ? ac.currentTime : 0;
     if (!this.mood) { this._switchMood(mood, now); this.pendingMood = null; return; }
@@ -127,10 +143,14 @@ export class Score {
       this.pendingAt = info.nextBar;
       this.lastPlan = { from: this.mood, to: mood, at: this.pendingAt, barLength: info.barLen, bpm: info.bpm, origin: info.origin, aligned: true };
     }
-    if (now >= this.pendingAt - 0.06) {
-      const at = Math.max(this.pendingAt, now), to = this.pendingMood;
-      this.pendingMood = null;
-      this._switchMood(to, at);
-    }
+    this.settle();
+  }
+  // 排好的换曲，到了小节线就换。暂停时也会来叫（game/flow.js），不然首领刚倒下就按暂停，首领曲会一直放
+  settle() {
+    const ac = this.game.audio.ctx, now = ac ? ac.currentTime : 0;
+    if (!this.on || !this.pendingMood || now < this.pendingAt - 0.06) return;
+    const to = this.pendingMood;
+    this.pendingMood = null;
+    this._switchMood(to, Math.max(this.pendingAt, now));
   }
 }

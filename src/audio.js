@@ -4,6 +4,7 @@ import { ThemeSynthEngine, THEME_SCORE, ARRANGEMENTS, renderThemeOpening } from 
 import { SituationCueSystem, SITUATION_CUES, renderSituationCue } from "./music/situations.js";
 import { BeatSyncEngine, computeBeatDrop, scheduleBeatDropAudio } from "./music/beat-sync.js";
 import { AdaptiveLayerMixer } from "./music/layers.js";
+import { CinematicBgm } from "./music/cinematic-bgm.js";
 import { WEAPON_SFX, SFX_CATEGORIES, getWeaponPreset, spatialParams } from "./audio-weapons.js";
 import { buildMonoDownmix } from "./audio-accessibility.js";
 import { IceSeaSynthEngine, ICE_SEA_SCORE } from "./music/ice-sea.js";
@@ -52,6 +53,9 @@ export class SoundEngine {
     this.renderSituationCue = renderSituationCue;
     this.beatSync = new BeatSyncEngine(this);
     this.layers = new AdaptiveLayerMixer(this);
+    this.cinematic = new CinematicBgm(this);
+    this.scoreActive = false;
+    this.scoreThin = false;
     this.lowHpCut = false;
     this.slowMoActive = false;
     this.scheduledShape = null;
@@ -297,9 +301,28 @@ export class SoundEngine {
   toggleMute() { return this.setMuted(!this.muted); }
 
   setSlowMo(active) {
+    const was = this.slowMoActive;
     this.slowMoActive = !!active;
+    if (this.slowMoActive && !was && (this.game?.world?.down > 0 || this.game?.mode === "gameover")) {
+      this.situations?.trigger?.("fallen_elegy");
+    }
     if (!this.bgmFilter || !this.ctx) return;
     this.bgmFilter.frequency.setTargetAtTime(this._bgmCutoff(), this.ctx.currentTime, active ? 0.03 : 0.12);
+  }
+  // 极限反杀瞬间将残血低通滤镜从 1400 Hz 干脆掀开至 18000 Hz 全频，制造绝境释放爽感
+  snapFilterOpen() {
+    this.lowHpCut = false;
+    if (!this.bgmFilter || !this.ctx) return false;
+    const now = this.ctx.currentTime;
+    try {
+      this.bgmFilter.frequency.cancelScheduledValues?.(now);
+      this.bgmFilter.frequency.setValueAtTime?.(this.bgmFilter.frequency.value, now);
+      this.bgmFilter.frequency.exponentialRampToValueAtTime?.(18000, now + 0.09);
+      this.musicHighShelf?.gain?.setTargetAtTime?.(0, now, 0.04);
+    } catch {
+      this.bgmFilter.frequency.value = 18000;
+    }
+    return true;
   }
   _bgmCutoff() { return this.slowMoActive ? 460 : (this.lowHpCut ? 1400 : 18000); }
 
@@ -311,13 +334,15 @@ export class SoundEngine {
     const schedule = (param, value) => {
       if (!param) return;
       try {
+        param.cancelScheduledValues?.(Math.max(0, at)); // 前面排好、还没到点的不要了，不然它到点又盖回来
         if (param.setValueAtTime) param.setValueAtTime(param.value, Math.max(0, at));
         if (param.linearRampToValueAtTime) param.linearRampToValueAtTime(value, Math.max(0, at) + 0.08);
         else param.value = value;
       } catch { param.value = value; }
     };
-    schedule(this.musicLowShelf?.gain, target.lowShelfDb);
-    schedule(this.musicHighShelf?.gain, target.highShelfDb);
+    const recorded = this.scoreActive && target.explore && !this.scoreThin; // 城里平时那首完整地放；城外的（index.json 里写了 thin）留着削薄的声音，用户 2026-12-31 对比着选的
+    schedule(this.musicLowShelf?.gain, recorded ? 0 : target.lowShelfDb);
+    schedule(this.musicHighShelf?.gain, recorded && !target.lowHp ? 0 : target.highShelfDb);
     schedule(this.bgmFilter?.frequency, cutoff);
   }
   setMusicTrim(db = 0, at = 0) {
@@ -1004,18 +1029,31 @@ export class SoundEngine {
     this.unlock();
     if (mode) this.setMusicMode(mode);
     if (!this.ctx) return;
+    const targetMode = mode || this.musicMode || "title";
     this.bgmRunning = true;
     if (this.iceSea?.running) this.iceSea.stop();
+    if (targetMode === "title") {
+      // 同步拉起 theme 状态兼容 V0071 状态检查；未开门真实 .m4a 解码就绪后由 cinematic 接管并停掉合成器
+      this.theme.start("title");
+      this.cinematic?.playTitle?.();
+      this.layers?.configure({ bpm: this.theme.bpm, origin: this.ctx.currentTime + 0.04 });
+      this.layers?.reset({ explore: false, combat: false, lowHp: false });
+      return;
+    }
+    // 从标题进入游戏时播放推门星光过门桥并等功率柔滑淡出标题曲
+    this.cinematic?.leaveTitle?.({ bridge: true, fadeSec: 1.35 });
+    // 若外部测试或主题预览直接调用 startBgm 切换合成编曲，先让真实音轨（含加载中）退场避免两套音乐重叠或回杀
+    if (this.game?.world?.score?.on || this.game?.world?.score?.token) this.game.world.score.leave();
     this.theme.start(this.musicMode);
     // 主题编曲与分层网格从小节线同一起点出发
     this.layers?.configure({ bpm: this.theme.bpm, origin: this.ctx.currentTime + 0.04 });
-    const titleMode = !mode && this.musicMode === "title" || this.musicMode === "title";
-    this.layers?.reset({ explore: !titleMode && this.musicMode !== "title", combat: false, lowHp: false });
+    this.layers?.reset({ explore: targetMode === "explore", combat: targetMode !== "explore", lowHp: false });
   }
 
   stopBgm() {
     this.bgmRunning = false;
     this.theme.stop();
+    this.cinematic?.leaveTitle?.({ bridge: false, fadeSec: 0.45 });
     if (this.iceSea?.running) this.iceSea.stop();
   }
 }
