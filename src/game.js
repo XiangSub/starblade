@@ -12,6 +12,7 @@ import { SpriteBank } from "./sprites.js";
 import { PromptBoard } from "./world/prompt-board.js";
 import { BossFinale } from "./boss-finale.js";
 import { hookSpirit } from "./game/spirit.js";
+import { hookMoon } from "./content/moon-sheath.js";
 import { cancelHold, hookUlt } from "./game/ult.js";
 import { heroIdentity } from "./portraits.js";
 import { LowHealth } from "./low-health.js";
@@ -66,6 +67,7 @@ export class StarbladeGame {
     this.simulating = false; // 正在走一步模拟里；检查脚本直接调伤害时不是
     this.finale = new BossFinale(this);
     hookSpirit(this);
+    hookMoon(this);
     this.offHand = new OffHand(this, WEAPONS);
     this.lowHealth = new LowHealth(this);
     this.marks = new BattleMarks(this);

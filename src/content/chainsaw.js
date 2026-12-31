@@ -1,5 +1,6 @@
 // V0216 咆哮链锯基础 + V0217 燃料 + V0218 锯墙滑行 + V0219 擦弹反击 + V0220 精通三路线（过载/双锯/屠夫）：
 import { hitGuard } from "../finisher.js";
+import { moonDrag } from "./moon-sheath.js";
 import { METER, slantBar } from "../weapon-heat-tint.js";
 import { pressRev, updateRev, isStalled, revBoost, revStatus, drawRev, coolRev, roar } from "./chainsaw-rev.js";
 import { CHAINSAW_WALL_CONFIG, ensureWallSlideState, stepWallSlideProjectiles, updateChainsawWallSlide, drawWallSlideEffects } from "./chainsaw-slide.js";
@@ -575,7 +576,7 @@ export const chainsaw = {
       }
 
       if (st.biting) {
-        st.grindTime = Math.min(2.8, st.grindTime + dt);
+        st.grindTime = Math.min(2.8, st.grindTime + dt * moonDrag(game));
       } else if (!isWallSliding) {
         st.grindTime = Math.max(0, st.grindTime - dt * CHAINSAW_CONFIG.rampDecayPerSec * 0.55);
       }

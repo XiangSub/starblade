@@ -297,7 +297,7 @@ function drawBody(g, game, anim, bloom) {
   }
 
   if (!bloom) {
-    if (armed) sheath(g, rig.hold.sheath, pal.scabbard);
+    if (armed) sheath(g, rig.hold.sheath || (eq?.relic?.sheath && "katana"), pal.scabbard);
     torso(g, pal, character, ribbon, light);
   }
 

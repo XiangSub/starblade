@@ -9,7 +9,7 @@ export const GRAVITY = Object.freeze({
 });
 const DUST = "#8ea6c4";
 
-const wears = ({ world }, id) => !!world?.active && world.gear?.getEquipped().relic.id === id;
+export const wears = ({ world }, id) => !!world?.active && world.gear?.getEquipped().relic.id === id;
 export const runCost = game => (wears(game, "relic_gravity") ? GRAVITY.run : 1);
 
 // 冲刺刚停下。返回 true 表示站住了，不滑

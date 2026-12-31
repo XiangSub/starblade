@@ -1,6 +1,7 @@
 // 三个角色各自的闪避。都按空格、都用一段体力；差别在距离、判定，和闪的时候顺带做的事
 import { characterStore } from "../characters.js";
 import { hitGuard } from "../finisher.js";
+import { dropMoon } from "../content/moon-sheath.js";
 import { dashSilhouette } from "../world/ronin.js";
 
 // time 冲多久，invuln 无敌多久，slide 冲完的滑行留几成，graze 擦身判定放宽多少
@@ -20,6 +21,7 @@ export const dodgeStyle = game => (game.trial || game.retroV1 ? PLAIN : STYLES[c
 export function startDodge(game, style) {
   const p = game.player;
   p.shoved = new Set();
+  dropMoon(game);
   if (style.quick) p.slashCd = 0;
   if (style.shove) {
     game.vfx.addRing(p.x, p.y, 64, style.color, 5, 0.2);

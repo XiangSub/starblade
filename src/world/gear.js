@@ -1,6 +1,7 @@
 // V0048 装备与外观：斗笠、披风、刀鞘、护手四个部位，既实时改变浪人外形，又各带一条永久实用特性！
 // 第五个部位是遗物：只戴一件，改的是按键，有好处也有代价，做的事在 src/content/relics.js
 import { iconSvg } from "../icons.js";
+import { stepIndex } from "./chapter-ids.js";
 
 export const GEAR_SLOTS = [
   { id: "relic",    label: "遗物", icon: "comet" },
@@ -14,6 +15,7 @@ export const GEAR_CATALOG = {
   relic: [
     { id: "relic_none",    name: "空着", cost: 0, color: "#141f3a", swatch: "#26324a", accent: "#64748b", trait: "不戴遗物，冲刺和跑步都照旧" },
     { id: "relic_gravity", name: "重力靴", cost: 90, color: "#3b2a63", swatch: "#6a4fb0", accent: "#ffb347", trait: "冲刺落地，震开四周的小怪", price: "打架时跑步多耗六成体力，冲刺后不再滑行", boot: "#4a3680" },
+    { id: "relic_moon",    name: "残月刀鞘", cost: 0, gift: "duelist", from: "打赢街头剑客得到", brief: "连招最后一刀过后，原地再补一刀，但收刀变慢", color: "#8fa3d6", swatch: "#cfdcff", accent: "#ffffff", trait: "连招最后一刀过后，原地再补一刀，四成伤害。弓要踩准满弦，链锯要锯满一秒再松手", price: "收刀慢三成；一冲刺、一换兵器，补的那刀就没了", sheath: { color: "#dfe7fb", stripe: "#7f95d8", tassel: "#cfdcff" } },
   ],
   hat: [
     { id: "hat_straw",   name: "浪人竹笠", cost: 0,   color: "#d4b06a", swatch: "#d9b46c", accent: "#8df3ff", trait: "经典雨夜竹编斗笠（基础平衡）", style: "straw" },
@@ -94,11 +96,27 @@ export class GearSystem {
     return this._ensureSave().gearOwned.includes(id);
   }
 
+  // 打赢某一场就送的装备。旧存档早就打过那一场的，进游戏时补上；wear：那个位子空着就直接戴上
+  collectGifts(wear) {
+    const s = this._ensureSave(), passed = step => s.ch1Done || s.ch1Step > stepIndex(step) || !!s.ch1Fights?.includes(step);
+    for (const { id: slot } of GEAR_SLOTS) for (const def of GEAR_CATALOG[slot]) {
+      if (!def.gift || s.gearOwned.includes(def.id) || !passed(def.gift)) continue;
+      const worn = wear && s.gear[slot] === DEFAULT_GEAR[slot];
+      s.gearOwned = [...s.gearOwned, def.id];
+      if (worn) s.gear = { ...s.gear, [slot]: def.id };
+      this.adv._persist();
+      this.applyStats();
+      this.game.audio?.playSynergy?.();
+      this.game.ui?.showToast?.(`得到${GEAR_SLOTS.find(o => o.id === slot).label}：${def.name}`, `${def.brief}。${worn ? "已经戴上，老陈那里能换" : "去老陈那里可以换上"}`, "#ffd166");
+    }
+  }
+
   buyOrEquip(slot, id) {
     const def = getGearDef(slot, id);
     if (!def || def.id !== id) return false;
     const s = this._ensureSave();
     if (!s.gearOwned.includes(id)) {
+      if (def.gift) return false; // 买不到，只能打赢
       if ((this.game.meta?.data?.shards ?? 0) < def.cost) return false;
       if (!this.adv.buy(def.cost, save => { save.gearOwned = [...save.gearOwned, id]; save.gear = { ...save.gear, [slot]: id }; })) return false;
       this.game.audio?.playSynergy?.();
@@ -186,10 +204,10 @@ export class GearSystem {
       const cards = items.map(it => {
         const owned = this.isOwned(it.id);
         const equipped = curId === it.id;
-        const canBuy = owned || shards >= it.cost;
+        const canBuy = owned || (!it.gift && shards >= it.cost);
         const swatch = it.swatch || it.color;
         const accent = it.accent || it.ribbon || it.stripe || it.trim || "#38f2ff";
-        const btnTxt = equipped ? "穿戴中" : owned ? "换上" : `解锁 · ✦ ${it.cost}`;
+        const btnTxt = equipped ? "穿戴中" : owned ? "换上" : it.gift ? it.from : `解锁 · ✦ ${it.cost}`;
         return `
           <div class="sbgr-card${equipped ? " on" : ""}">
             <div class="sbgr-head">

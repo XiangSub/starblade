@@ -308,7 +308,7 @@ export class WeaponMoveTree {
 
     g.events.on("hit", d => {
       if ((!this.adv.active && !g.sandbox) || !d?.enemy || d.enemy.hp <= 0) return;
-      if (this._extraLock) return;
+      if (this._extraLock || d.cause?.relic) return; // 残月刀鞘补的那刀不带招式效果
       const wid = g.weapon?.id, e = d.enemy, p = g.player;
       if (wid === "anchor" && this._anchorParryChill) {
         this._anchorParryChill = false;

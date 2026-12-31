@@ -85,7 +85,7 @@ export function heroSkinPalette(eq, skinId) {
     ribbon: eq?.cloak?.ribbon || skin.accentHex || "#ff4d6a",
   };
   const bracer = eq?.bracer || { color: mixHex(tintHex, "#b6cbe4", 0.42), trim: skin.accentHex || "#38f2ff" };
-  const scabbard = eq?.scabbard || { color: mixHex(tintHex, "#0b1220", 0.65), stripe: skin.accentHex || "#8df3ff", tassel: skin.accentHex || "#ff4d6a" };
+  const scabbard = eq?.relic?.sheath || eq?.scabbard || { color: mixHex(tintHex, "#0b1220", 0.65), stripe: skin.accentHex || "#8df3ff", tassel: skin.accentHex || "#ff4d6a" };
   return { skin, accent, armor, cloak, bracer, scabbard, skinId: skin.id };
 }
 

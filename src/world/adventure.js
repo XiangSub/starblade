@@ -214,7 +214,7 @@ export class Adventure {
     city.play?.applyOwnedSecrets?.(this);
     this.magnetHand.applyOwnedLocks();
     this.moveTree.applyPassives();
-    this.gear.applyStats();
+    this.gear.applyStats(); this.gear.collectGifts(false);
     this.phases.applyOwnedBountyRewards();
     this.streetEvents.applyMilestoneBonus();
     this.story.applyRewardPassives();

@@ -400,7 +400,7 @@ export const bulletMethods = {
             if (b.hitSet) b.hitSet.add(e.id);
             const a = Math.atan2(b.vy, b.vx);
             const arrowCrit = !!b.isBowArrow && this.rollCrit();
-            this.damageEnemy(e, arrowCrit ? Math.round(b.dmg * this.player.critMult) : b.dmg, arrowCrit || !!b.isCounter || !!b.isMirrorShot, Math.cos(a) * (b.isCounter ? 380 : 160), Math.sin(a) * (b.isCounter ? 380 : 160), !!b.isCounter, false, b.isMirrorShot ? { mirrorShot: true } : b.isBowArrow ? { arrow: b, angle: a } : null);
+            this.damageEnemy(e, arrowCrit ? Math.round(b.dmg * this.player.critMult) : b.dmg, arrowCrit || !!b.isCounter || !!b.isMirrorShot, Math.cos(a) * (b.isCounter ? 380 : 160), Math.sin(a) * (b.isCounter ? 380 : 160), !!b.isCounter, false, b.isMirrorShot ? { mirrorShot: true } : b.isBowArrow ? { arrow: b, angle: a } : b.cause || null);
             if (b.isBowArrow) { bowOnArrowHit(this, b, e); this.events.emit("bow:arrow_hit", { arrow: b, enemy: e, first: !b._landed }); b._landed = true; }
             if (b.isIceWallPellet && typeof window !== "undefined") window.__STARBLADE_FREEZE__?.applyFrost?.(e, 28);
             if (b.isCounter) {
