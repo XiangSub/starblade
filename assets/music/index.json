@@ -30,6 +30,44 @@
    "end": 59.0254,
    "gain": 2.95,
    "key": -3
+  },
+  "zones": {
+   "harbor": {
+    "file": "harbor-explore.m4a",
+    "bpm": 92,
+    "start": 2,
+    "end": 33.304348,
+    "gain": 0.61
+   },
+   "market": {
+    "file": "nature-explore.m4a",
+    "bpm": 84,
+    "start": 6.76,
+    "end": 40.89,
+    "gain": 1.74
+   },
+   "forge": {
+    "file": "machine-explore.m4a",
+    "bpm": 84,
+    "start": 4,
+    "end": 26.9705,
+    "gain": 1.58
+   },
+   "ice": {
+    "file": "ice-drops.m4a",
+    "bpm": 76,
+    "start": 2,
+    "end": 39.894737,
+    "gain": 2.68
+   },
+   "core": {
+    "file": "title-threshold.m4a",
+    "bpm": 68,
+    "start": 2.15,
+    "end": 62.1153,
+    "gain": 1.66,
+    "key": 2
+   }
   }
  },
  "metro": {

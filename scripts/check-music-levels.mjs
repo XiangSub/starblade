@@ -16,8 +16,8 @@ assert.equal(feel("explore", 1), "explore"); assert.equal(feel("boss", 0.1), "bo
 assert.equal(feel("explore", 1), "boss", "首领战里闪一下就掉回平时的曲子"); assert.equal(feel("boss", 0.1), "boss"); assert.equal(feel("explore", 6), "explore", "打完以后一直不回到平时");
 
 // 前五个是录音载不到时的备用合成器，后面是真正在放的录音。城外平时那段特意薄一点、轻一点（用户对比着选的）
-const AREAS = ["harbor", "market", "forge", "ice", "core"], TAPES = ["city", "metro", "temple", "wreck", "mirror"], SECONDS = 9, TOLERANCE = 3, TARGET = { ...MUSIC_TARGET, final: -20.5 };
-const moodsOf = area => area === "city" ? ["explore", "battle", "boss", "final"] : ["explore", "battle", "boss"], targetOf = (area, mood) => TARGET[mood] - (TAPES.includes(area) && area !== "city" && mood === "explore" ? 1 : 0);
+const AREAS = ["harbor", "market", "forge", "ice", "core"], TAPES = ["city", "city-market", "city-forge", "city-ice", "city-core", "metro", "temple", "wreck", "mirror"], SECONDS = 9, TOLERANCE = 3, TARGET = { ...MUSIC_TARGET, final: -20.5 };
+const moodsOf = area => area === "city" ? ["explore", "battle", "boss", "final"] : area.startsWith("city-") ? ["explore"] : ["explore", "battle", "boss"], targetOf = (area, mood) => TARGET[mood] - (TAPES.includes(area) && !area.startsWith("city") && mood === "explore" ? 1 : 0);
 const biquad = (kind, rate) => {
   const shelf = kind === "shelf", Q = shelf ? 0.7071752369554193 : 0.5003270373253953, fc = shelf ? 1681.9744509555319 : 38.13547087613982, K = Math.tan(Math.PI * fc / rate), a0 = 1 + K / Q + K * K, a1 = 2 * (K * K - 1) / a0, a2 = (1 - K / Q + K * K) / a0;
   if (!shelf) return [1, -2, 1, a1, a2];
@@ -48,7 +48,7 @@ try {
       a.musicBus.connect(tap); tap.connect(silent); silent.connect(ac.destination);
     });
     const levels = {}, tape = TAPES.includes(area);
-    await page.evaluate(async ([area, tape]) => { const g = window.__STARBLADE__, w = g.world, wait = ms => new Promise(r => setTimeout(r, ms)); if (!tape) { w.score.leave(); w.score.missing = true; return; } if (area !== "city") { const m = w._mapOf(area); w._load(m, m.start); } for (let i = 0; i < 100 && !(w.score.on && w.score.lanes.boss); i++) await wait(100); if (area === "city") await w.score.prepareFinal(); }, [area, tape]);
+    await page.evaluate(async ([area, tape]) => { const g = window.__STARBLADE__, w = g.world, wait = ms => new Promise(r => setTimeout(r, ms)); if (!tape) { w.score.leave(); w.score.missing = true; return; } if (!area.startsWith("city")) { const m = w._mapOf(area); w._load(m, m.start); } else if (area !== "city") { await w.score.enter("city", area.slice(5)); } for (let i = 0; i < 100 && !(w.score.on && w.score.lanes.boss); i++) await wait(100); if (area === "city") await w.score.prepareFinal(); }, [area, tape]);
     for (const mood of moodsOf(area)) {
       await page.evaluate(([area, mood]) => { const a = window.__STARBLADE__.audio; const score = window.__STARBLADE__.world.score; if (score.on) score._switchMood(mood, a.ctx.currentTime); else { a.setMusicZone(area); a.startBgm(mood); } clearInterval(window.layerClock); window.layerClock = setInterval(() => { a.setAdaptiveMusicState({ explore: mood === "explore", combat: mood !== "explore", boss: mood === "boss" }); a.layers.update(); }, 30); }, [area, mood]);
       await page.waitForTimeout(5200);

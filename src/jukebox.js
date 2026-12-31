@@ -144,7 +144,7 @@ export class MusicJukebox {
         a.stopIceSea?.();
         // 冒险里的「原版」是这张图的录音，不是标题那套合成器；录音载不到才用合成器
         const { world } = this.game;
-        if (world?.map && args[0] !== "title" && !world.score.missing) return world.score.token ? undefined : void world.score.enter(world.map.id);
+        if (world?.map && args[0] !== "title" && !world.score.missing) return world.score.token ? undefined : void world.score.enter(world.map.id, world.zone);
         return this.origStartBgm(...args);
       }
       if (this.trackId === "ice_sea") {

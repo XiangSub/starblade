@@ -187,6 +187,7 @@ try {
 
   // 工坊和图鉴按层返回，选择角色或兵器后焦点仍在原位。
   await page.setViewportSize({ width: 1280, height: 720 });
+  await page.mouse.move(1, 1); await page.waitForTimeout(150); // 鼠标停在哪一项就会选中哪一项：先挪开，不然窗口一变大小，键盘按到的就不是这一项
   await page.focus("#btn-adventure");
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
   await press("ArrowDown", "ArrowDown", "Enter", "ArrowRight", "Enter");

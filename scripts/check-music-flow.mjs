@@ -7,7 +7,7 @@ import { createStaticServer } from "../server.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), root = new URL("../", import.meta.url).pathname;
 const index = JSON.parse(readFileSync(`${root}assets/music/index.json`, "utf8")), maps = Object.entries(index).filter(([, v]) => v?.explore);
-for (const [id, v] of maps) for (const mood of Object.keys(v)) assert.ok(existsSync(`${root}assets/music/${v[mood].file}`), `${id} 的 ${mood} 没有文件`);
+for (const [id, v] of maps) for (const [mood, spec] of [...Object.entries(v).filter(([mood]) => mood !== "zones"), ...Object.entries(v.zones || {})]) assert.ok(existsSync(`${root}assets/music/${spec.file}`), `${id} 的 ${mood} 没有文件`);
 assert.ok(!index.city.explore.thin && index.metro.explore.thin, "城里完整、城外削薄，是用户对比着选的"); assert.ok(index.city.final, "王座那一战没有自己的曲子");
 
 const server = createStaticServer(root);
@@ -34,6 +34,13 @@ try {
   await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.map);
   await page.evaluate(() => { const g = window.__STARBLADE__, w = g.world; g.player.invuln = 1e9; g.damagePlayer = () => {}; w.story.update = () => {}; w.streetEvents.update = () => {}; g.enemies = []; window.mood = m => { const real = Object.getPrototypeOf(w.score).update; w.score.update = function (dt) { return real.call(this, dt, m); }; }; window.mood("explore"); });
   r.city = await page.evaluate(async () => { const g = window.__STARBLADE__, ok = await until(() => playing().tape === "explore"); await new Promise(r => setTimeout(r, 4000)); return { ok, ...playing(), synths, bass: g.audio.musicLowShelf.gain.value, level: loud() }; });
+  // 走到哪个区换哪首；沿着交界来回走不跳；打架和首领不分区
+  r.zones = await page.evaluate(async () => {
+    const g = window.__STARBLADE__, w = g.world, wait = ms => new Promise(r => setTimeout(r, ms)), at = { market: [2450, 1730], forge: [2825, 640], ice: [720, 600], core: [1700, 600], harbor: [760, 1720] }, go = id => { const [x, y] = at[id]; Object.assign(g.player, { x, y, vx: 0, vy: 0, safeX: x, safeY: y }); g.camX = x; g.camY = y; g.enemies = []; }, out = {};
+    for (let i = 0; i < 6; i++) { go(i % 2 ? "harbor" : "market"); await wait(500); } out.edge = playing().file;
+    for (const id of Object.keys(at)) { go(id); const want = w.score.want.zones[id]?.file || w.score.want.explore.file; out[id] = await until(() => { g.enemies = []; return playing().file === want && playing().tape === "explore"; }, 14); }
+    return out;
+  });
   r.fight = await page.evaluate(async () => { mood("battle"); return [await until(() => playing().tape === "battle"), playing().file]; });
   r.boss = await page.evaluate(async () => { mood("boss"); return [await until(() => playing().tape === "boss"), playing().file]; });
   r.final = await page.evaluate(async () => { const s = window.__STARBLADE__.world.score; mood("final"); const first = await until(() => playing().tape === "final"), stand = playing().file; await s.prepareFinal(); return [first, stand, await until(() => playing().file === "final-boss.m4a")]; }); await page.evaluate(() => mood("boss"));
@@ -49,6 +56,7 @@ try {
   r.home = []; for (const id of ["city", "metro"]) { if (id === "metro") { await page.evaluate(() => document.getElementById("btn-adventure").click()); await page.waitForFunction(() => window.__STARBLADE__.world?.map); await page.evaluate(() => { const g = window.__STARBLADE__, m = g.world._mapOf("metro"); g.world._load(m, m.start); g.enemies = []; }); await page.evaluate(() => until(() => playing().tape !== "")); await page.waitForTimeout(3500); r.metro = await page.evaluate(() => window.__STARBLADE__.audio.musicLowShelf.gain.value); } await page.evaluate(() => window.__STARBLADE__.returnToTitle()); r.home.push([id, await page.evaluate(async () => { const ok = await until(() => playing().film === "title" && !playing().tape); await new Promise(r => setTimeout(r, 2500)); return ok && loud() > -60; })]); }
 
   assert.deepEqual(r.quick, [], "标题淡入时切走报错"); assert.deepEqual(r.title, [true, true], "标题没有声音"); assert.ok(r.city.ok && !r.city.synth && r.city.synths === 0, `进城又先放了合成器 ${JSON.stringify(r.city)}`); assert.equal(r.city.bass, 0, "平时那首的低音又被削掉了"); assert.ok(r.city.level > -60);
+  const { edge, ...zones } = r.zones; assert.equal(edge, index.city.zones.harbor.file, "沿着交界走，曲子来回跳"); assert.deepEqual(zones, { market: true, forge: true, ice: true, core: true, harbor: true }, `换区没换曲 ${JSON.stringify(zones)}`);
   assert.deepEqual(r.fight, [true, index.city.battle.file]); assert.deepEqual(r.boss, [true, index.city.boss.file]); assert.deepEqual(r.radio, [true, true, true], `点歌 ${r.radio}`); assert.deepEqual(r.final, [true, index.city.boss.file, true], `终战曲没接上 ${r.final}`); assert.ok(r.cues.n <= 2, `十八秒里短乐句响了 ${r.cues.n} 次`); assert.ok(r.cues.ended, "首领倒了还在放首领曲");
   assert.ok(r.ending.ok && r.ending.during.film === "ending" && !r.ending.during.synth && r.ending.during.synths === 0, `落幕曲没放出来 ${JSON.stringify(r.ending)}`); assert.ok(r.ending.during.level > -45, `对白时落幕曲太轻 ${r.ending.during.level.toFixed(0)}`); assert.ok(r.ending.back, "看完结局没接回这张图的音乐");
   assert.ok(r.metro < -10, `城外平时那段不是选的那个声音 ${r.metro}`);

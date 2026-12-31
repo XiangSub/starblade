@@ -3,6 +3,7 @@
 import { weaveSeamlessLoop, scheduleEqualPowerFade } from "../music/cinematic-bgm.js";
 const ROOT = "assets/music/";
 // 每首的循环点（秒）由 scripts/music-loops.mjs 量出来，写在 index.json 里
+const ZONE_STAY = 2.5, ZONE_FADE = 1.8; // 在新的区站稳这么久才换曲，沿着交界走不会来回跳；换的时候淡多久
 const HEAT = { explore: 0, battle: 1, boss: 2, final: 2 }, CALM_SECONDS = 5;
 
 // 把循环点前面两拍的混响尾音用等功率（cos/sin）叠进结尾，跳回去零咔哒、零能量凹陷
@@ -12,9 +13,28 @@ function weave(buffer, spec) {
 
 export class Score {
   constructor(game) {
-    this.game = game; this.buffers = new Map(); this.lanes = {}; this.old = {}; this.mood = ""; this.steady = ""; this.calm = 0; this.on = false;
+    this.game = game; this.buffers = new Map(); this.lanes = {}; this.old = {}; this.calms = new Map(); this.zone = ""; this.mood = ""; this.steady = ""; this.calm = 0; this.on = false;
     // V0075 小节线切换：记录请求、边界排队与切换日志，供混音器与自动检查读取
     this.pendingMood = null; this.pendingAt = 0; this.lastSwitch = null; this.switchLog = []; this.currentBpmValue = 132;
+  }
+  // 城里五个区平时各放各的（index.json 的 zones），没写的放城里那首。打架和首领不分区
+  setZone(id) {
+    if (!id || id === this.zone) { this.nextZone = null; return; }
+    const now = this.game.audio.ctx?.currentTime ?? 0;
+    if (this.nextZone?.id !== id) { this.nextZone = { id, at: now }; return; }
+    if (now - this.nextZone.at < ZONE_STAY) return;
+    this.zone = id; this.nextZone = null; this._changeCalm();
+  }
+  _calmSpec() { return this.want?.zones?.[this.zone] || this.want?.explore; }
+  async _changeCalm() {
+    const { token, zone } = this, spec = this._calmSpec(); if (!this.on || !spec || spec.file === this.lanes.explore?.spec.file) return;
+    const buffer = await this._load(spec); if (!buffer || token !== this.token || zone !== this.zone || !this.on) return;
+    const old = this.lanes.explore, at = this.barInfo().nextBar, lane = this.calms.get(spec.file) || { spec, buffer, calm: true };
+    this.calms.set(spec.file, lane); if (old) this.calms.set(old.spec.file, old);
+    this.lanes = { ...this.lanes, explore: lane };
+    if (this.mood !== "explore" || !old?.source) return; // 正在打架：等打完再从新的这首接
+    this._fadeAt(old, 0, ZONE_FADE, at); this._start(lane, at); if (lane.gain) scheduleEqualPowerFade(lane.gain.gain, 0, spec.gain || 2, at, ZONE_FADE);
+    this.lastSwitch = { from: "explore", to: "explore", zone, at, aligned: true };
   }
   _activeLane() {
     const cur = this.lanes[this.mood];
@@ -32,14 +52,16 @@ export class Score {
   }
 
   // 进一张图：准备这张图要用的三首
-  async enter(tune) {
+  async enter(tune, zone = "") {
+    this.zone = zone; this.nextZone = null; this.calms = new Map();
     this.calmDown(); this.missing = false;
     const token = this.token = Symbol(); this.on = false; this.index ||= await fetch(`${ROOT}index.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const want = this.index[tune] || this.index.city; if (!want || token !== this.token) return;
     // 先载探索那首，一好就响；战斗和首领的随后补上。三首一起等，进城要安静好几秒
-    const load = async mood => [mood, want[mood], await this._load(want[mood])], first = await load("explore"); if (token !== this.token || !this.game.world) return;
-    const add = ([mood, spec, buffer]) => { if (buffer) this.lanes = { ...this.lanes, [mood]: this.old[mood]?.buffer === buffer ? this.old[mood] : { spec, buffer } }; };
-    this.old = this.lanes; this.lanes = {}; this.want = want; add(first);
+    this.want = want;
+    const load = async mood => { const spec = mood === "explore" ? this._calmSpec() : want[mood]; return [mood, spec, await this._load(spec)]; }, first = await load("explore"); if (token !== this.token || !this.game.world) return;
+    const add = ([mood, spec, buffer]) => { if (buffer) this.lanes = { ...this.lanes, [mood]: this.old[mood]?.buffer === buffer ? this.old[mood] : { spec, buffer, calm: mood === "explore" } }; };
+    this.old = this.lanes; this.lanes = {}; add(first);
     for (const lane of Object.values(this.old)) if (lane !== this.lanes.explore) this._fade(lane, 0, 0.8);
     this.mood = ""; this.pendingMood = null; this.lastSwitch = null;
     if (first[2]) this._begin();
@@ -85,7 +107,7 @@ export class Score {
     if (!to) {
       const { source } = lane;
       if (source) {
-        if (lane === this.lanes.explore && lane.from != null) { const p = ac.currentTime - lane.from, s = source.loopStart, e = source.loopEnd; lane.pos = p < e ? p : s + (p - s) % (e - s); }
+        if (lane.calm && lane.from != null) { const p = ac.currentTime - lane.from, s = source.loopStart, e = source.loopEnd; lane.pos = p < e ? p : s + (p - s) % (e - s); }
         try { source.stop(when + time + 0.05); } catch { /* 已停止 */ }
       }
       lane.source = lane.gain = null;

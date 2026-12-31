@@ -247,7 +247,7 @@ export class Adventure {
     g.audio?.setMusicZone?.(map.id === "city" ? (map.area(at.x, at.y) || "harbor") : null);
     g.audio?.cinematic?.leaveTitle?.({ bridge: true, fadeSec: 1.35 });
     const radio = window.__STARBLADE_JUKEBOX__; // 按 N 点过别的歌，就一直放他点的
-    if (radio?.trackId && radio.trackId !== "synthwave") { if (!radio.timer) g.audio.startBgm("explore"); } else if (!g.audio?.cinematic?.endingOn) this.score.enter(map.id);
+    if (radio?.trackId && radio.trackId !== "synthwave") { if (!radio.timer) g.audio.startBgm("explore"); } else if (!g.audio?.cinematic?.endingOn) this.score.enter(map.id, map.id === "city" ? map.area(at.x, at.y) || "harbor" : "");
   }
   // 太挤的地方少放几只，一个屏幕里看得过来
   spread(specs) {
@@ -501,7 +501,7 @@ export class Adventure {
     const musicDanger = this.fighting || g.enemies.some(e => (e.alert || !e.post) && Math.hypot(e.x - p.x, e.y - p.y) < 560);
     const musicMood = this.boss ? "final" : this.fighting ? "boss" : musicDanger ? "battle" : "explore";
     if (map.id === "city") {
-      g.audio?.setMusicZone?.(this.zone || "harbor");
+      g.audio?.setMusicZone?.(this.zone || "harbor"); this.score.setZone(this.zone);
       if (!g.audio.cinematic?.endingOn && !this.score.on && !this.score.token && !g.audio.bgmRunning && !window.__STARBLADE_JUKEBOX__?.timer) g.audio?.startBgm?.(musicMood === "final" ? "boss" : musicMood);
     } else g.audio?.setMusicZone?.(null);
     this.score.update(realDt, musicMood);

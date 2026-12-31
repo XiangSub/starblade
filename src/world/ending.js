@@ -163,7 +163,7 @@ export class Ending {
 
   close() {
     this.hide();
-    this.adv.score.enter(this.adv.map.id); // 落幕曲收了，接回这张图的音乐
+    this.adv.score.enter(this.adv.map.id, this.adv.zone); // 落幕曲收了，接回这张图的音乐
     this.adv.save.endingPending = false;
     this.adv._persist();
     this.game._clearInputs();
