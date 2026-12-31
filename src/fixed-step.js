@@ -1,4 +1,6 @@
 export const STEP = 1 / 120;
+const STEPS_PER_FRAME = 6; // 一帧最多走 0.05 秒
+const MAX_BACKLOG = STEP * STEPS_PER_FRAME * 2; // 卡得再久，下一帧之后也只补 0.05 秒；补多了就是全场快放
 
 // Only retain the last two simulation poses. Never blend across a teleport.
 export class FixedStep {
@@ -22,9 +24,9 @@ export class FixedStep {
 
   advance(game, elapsed) {
     if (game.mode !== "playing") return;
-    // Catch up after a brief stall across frames, but never simulate a long suspension.
-    this.remainder = Math.min(0.25, this.remainder + Math.max(0, elapsed));
-    let budget = 6;
+    // Absorb uneven frames, but drop the rest of a stall instead of fast-forwarding the fight.
+    this.remainder = Math.min(MAX_BACKLOG, this.remainder + Math.max(0, elapsed));
+    let budget = STEPS_PER_FRAME;
     while (this.remainder + 1e-10 >= STEP && game.mode === "playing" && budget > 0) {
       budget--;
       this.remainder = Math.max(0, this.remainder - STEP);

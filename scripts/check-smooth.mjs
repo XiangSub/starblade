@@ -11,6 +11,13 @@ for (const d of gaps(0)) assert.ok(Math.abs(d - 1 / 144) < 1e-6, `姿势时间�
 for (const d of gaps(1)) assert.ok(Math.abs(d - 300 / 144) < 1e-3, `位置一顿一顿：${d}`);
 assert.ok(Math.abs(game.time - clock.ticks * STEP) < 1e-9, "画完没有把时间还原");
 
+// 卡一下之后照常走：落下的时间只补一点点，不能三倍速追回来（敌人抬手会突然变快，短按会被当成长按）
+const steps = frames => { const c = new FixedStep(), g = { mode: "playing", camX: 0, camY: 0, player: { x: 0, y: 0 }, enemies: [], bullets: [], _stepPlaying() {} }; return frames.map(f => { const was = c.ticks; c.advance(g, f); return (c.ticks - was) * STEP; }); };
+const sum = a => a.reduce((t, v) => t + v, 0), after = steps([0.6, ...Array(10).fill(1 / 60)]).slice(1);
+assert.ok(sum(after) - 10 / 60 < 0.06, `卡一下之后快放了 ${(sum(after) - 10 / 60).toFixed(3)} 秒`);
+const uneven = Array.from({ length: 60 }, (_, i) => i % 2 ? 0.012 : 0.062); // 帧有长有短，平均跟得上就一点都不能丢
+assert.ok(Math.abs(sum(steps(uneven)) - sum(uneven)) < 0.03, "帧长短不齐时游戏变慢了");
+
 // 模拟一台电脑：每个画质档位能跑多少帧
 const rig = (fps, level = 0, manual = false) => { const m = { level, manual, moves: [] }; m.auto = new AutoQuality({ lower: () => { if (m.manual || m.level >= 2) return false; m.level++; m.moves.push(m.level); return true; }, restore: () => { m.level = 0; m.moves.push(0); } }); m.run = s => { for (let t = 0; t < s;) { const dt = 1 / fps[m.level]; m.auto.sample(dt); t += dt; } return m; }; return m; };
 assert.deepEqual(rig([60, 60, 60]).run(60).moves, [], "60 帧不该降"); assert.deepEqual(rig([50, 50, 50]).run(60).moves, [], "50 赫兹屏幕不该降");
