@@ -1,12 +1,18 @@
 import { fxRandom } from "../rng.js";
-// V0043 破墙重击：长按左键蓄力末击打出金色破墙重击，击碎全城 5 处带裂纹标记的封锁墙打开新路，并可在靶场练习！
+// 裂墙：全城 5 处带裂纹的封锁墙，哪把兵器都打得开。每下裂开一点，四下以内碎；按住左键连斩到末击、弓拉满弦，一下就碎
 import { glow, FONT, HIDING_ALPHA } from "./city.js";
 import { isReady } from "./pacing.js";
+import { StrikeTargets } from "./strike-targets.js";
 
 const TAU = Math.PI * 2;
 const WALL_NEAR = 185; // 离裂墙这么近才提示怎么砸
+const CRACK = { light: 0.25, heavy: 0.5, gap: 0.15 }; // 一下裂多少；隔这么久才算下一下，链锯和双匕不会一眨眼就磨穿
+const HEAVY_CD = 0.45; // 出手比这慢的兵器，每下都算重的
+const SHOT_SIZE = 30; // 箭、子弹、飞剑离墙中间这么近算打中
+const FULL_DRAW = 0.9; // 弓拉到这么满、双枪和飞剑的收尾那下，一下就碎
+const STRUCK_FOR = 0.5;
 
-// 全城 5 处带清晰裂纹标记的封锁墙（未击碎前物理阻挡通行，蓄力末击击碎后永久打通新路！）
+// 没打碎之前挡路，打碎以后一直开着
 export const BREAKABLE_WALLS = [
   { id: "wall_harbor_inn",   name: "雨港旅店碎岩墙", zone: "harbor", dir: "h", x1: 390,  x2: 445,  y: 1914, color: "#ffd166" },
   { id: "wall_harbor_fish",  name: "鱼档横巷裂墙",   zone: "harbor", dir: "v", x: 510,  y1: 1452, y2: 1500, color: "#38f2ff" },
@@ -27,6 +33,11 @@ export class WallBreaker {
     this.chargeFlash = 0;   // brief golden flash when fully charged
     this.debris = [];       // flying shattered masonry chunks
     this.wallFlash = {};    // hit-bounce flash per wall id
+    this.cracks = {};       // 每面墙裂了多少，0 到 1
+    this.nextHit = {};
+    this.struckAt = -9;
+    const spots = BREAKABLE_WALLS.map(wall => { const [x, y] = wallCenter(wall); return { x, y, r: SHOT_SIZE, wall }; });
+    this.targets = new StrikeTargets({ id: "city", task: { get at() { return spots.filter(o => !(adventure.save.brokenWalls || []).includes(o.wall.id)); } } });
     this.sandboxWall = { x: 720, y: 260, w: 96, broken: false, respawn: 0, hitFlash: 0 };
     this._bounceMsgAt = 0;
     this._bindEvents();
@@ -36,7 +47,7 @@ export class WallBreaker {
   _bindEvents() {
     const g = this.game;
     g.events.on("before:slash", d => {
-      if (!d?.attack) return;
+      if (!d?.attack || d.weapon?.ranged || d.weapon?.chargePrimary) return; // 弓、枪、飞剑看箭落在哪，不看这一挥
       const charged = this.charge >= 0.42 || (d.attack.isHeavy && g.lmbDown);
       if (d.attack.isHeavy && charged) {
         d.attack.chargedFinisher = true;
@@ -58,7 +69,7 @@ export class WallBreaker {
     g.events.on("slash", d => {
       if (!d?.attack) return;
       if (this.adv.active && this.adv.map.id === "city") {
-        this._checkCityWallHit(d.player, d.attack, d.radius || 120);
+        if (!d.weapon?.ranged && !d.weapon?.chargePrimary) this._checkCityWallHit(d.player, d.attack, d.radius || 120);
       } else if (g.sandbox && !this.adv.active) {
         this._checkSandboxWallHit(d.player, d.attack, d.radius || 120);
       }
@@ -111,25 +122,41 @@ export class WallBreaker {
       const diff = Math.abs(Math.atan2(Math.sin(ang - attack.aim), Math.cos(ang - attack.aim)));
       if (d > 58 && diff > 1.35) continue;
 
-      if (attack.chargedFinisher) {
-        this.shatterWall(bw);
-      } else {
-        this.wallFlash[bw.id] = 0.22;
-        const g = this.game;
-        g.audio?.playParryWhiff?.();
-        g.vfx?.spawnSparks?.(cx, cy, 8, "#ffd166", ang + Math.PI, 1.4, 80, 180);
-        if (g.time > this._bounceMsgAt) {
-          this._bounceMsgAt = g.time + 1.5;
-          g.vfx?.addText?.(cx, cy - 42, "需要蓄力末击（长按左键连斩末击）击碎!", "#ffd166", 16, -34, 1.15);
-        }
-      }
+      this._crack(bw, attack.chargedFinisher ? 1 : attack.isHeavy || (this.game.weapon?.cd || 0) >= HEAVY_CD ? CRACK.heavy : CRACK.light, ang);
     }
+  }
+
+  get justStruck() { return this.game.time - this.struckAt < STRUCK_FOR; }
+
+  // 墙挨了一下。amount 到 1 就碎
+  _crack(bw, amount, from) {
+    const g = this.game, now = g.time;
+    if (amount < 1 && now < (this.nextHit[bw.id] || 0)) return;
+    this.nextHit[bw.id] = now + CRACK.gap; this.struckAt = now;
+    const total = (this.cracks[bw.id] || 0) + amount, [cx, cy] = wallCenter(bw);
+    this.cracks = { ...this.cracks, [bw.id]: Math.min(1, total) };
+    if (total > 0.99) { this.shatterWall(bw); return; }
+    this.wallFlash[bw.id] = 0.22;
+    g.audio?.playWallSlam?.();
+    g.vfx?.addShake?.(3);
+    g.vfx?.spawnSparks?.(cx, cy, 8, "#ffd166", from + Math.PI, 1.4, 80, 180);
+    this._spawnDebris(cx, cy, bw.color, 4);
+    if (now <= this._bounceMsgAt) return;
+    this._bounceMsgAt = now + 1.5;
+    g.vfx?.addText?.(cx, cy - 42, "裂开了，再来!", "#ffd166", 16, -34, 1.15);
+  }
+
+  // 箭、子弹、飞剑和链锯打中的墙
+  _checkContacts() {
+    if (this.adv.map.id !== "city") return;
+    for (const { wall, x, y } of this.targets.hits) if (wall) this._crack(wall, this.targets.power >= FULL_DRAW ? 1 : CRACK.light, Math.atan2(y - this.game.player.y, x - this.game.player.x));
   }
 
   shatterWall(bw) {
     const w = this.adv, g = this.game;
     if ((w.save.brokenWalls || []).includes(bw.id)) return false;
     w.earn(30, save => { save.brokenWalls = [...(save.brokenWalls || []), bw.id]; });
+    this.cracks = { ...this.cracks, [bw.id]: 0 };
     const [cx, cy] = wallCenter(bw);
     this._spawnDebris(cx, cy, bw.color);
     g.hitstop = Math.max(g.hitstop || 0, 0.075);
@@ -164,9 +191,9 @@ export class WallBreaker {
     }
   }
 
-  _spawnDebris(cx, cy, color) {
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * TAU + (fxRandom() - 0.5) * 0.4;
+  _spawnDebris(cx, cy, color, count = 16) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * TAU + (fxRandom() - 0.5) * 0.4;
       const spd = 110 + fxRandom() * 210;
       this.debris.push({
         x: cx + (fxRandom() - 0.5) * 18,
@@ -206,6 +233,7 @@ export class WallBreaker {
 
   update(dt) {
     this._tickCommon(dt);
+    this._checkContacts();
   }
 
   // 旁边有没有还没砸开的裂墙
@@ -317,12 +345,16 @@ export class WallBreaker {
     ctx.beginPath();
     ctx.moveTo(4, -16); ctx.lineTo(-4, -4); ctx.lineTo(3, -2); ctx.lineTo(-5, 16);
     ctx.moveTo(0, 5); ctx.lineTo(8, 1); ctx.lineTo(12, 5);
+    const crack = this.cracks[bw.id] || 0; // 打一下多裂开几道
+    if (crack > 0) { ctx.moveTo(-4, -4); ctx.lineTo(-13, -8); ctx.lineTo(-19, -2); ctx.moveTo(-5, 16); ctx.lineTo(-14, 11); }
+    if (crack >= 0.5) { ctx.moveTo(3, -2); ctx.lineTo(13, -9); ctx.lineTo(21, -7); ctx.moveTo(12, 5); ctx.lineTo(20, 12); }
+    if (crack >= 0.75) { ctx.moveTo(-13, -8); ctx.lineTo(-17, -16); ctx.moveTo(-14, 11); ctx.lineTo(-23, 14); ctx.moveTo(4, -16); ctx.lineTo(12, -17); }
     ctx.stroke();
     ctx.restore();
 
     // Contextual pill prompt placed cleanly away from the wall face!
     if (nearby) {
-      const msg = `${bw.name} · 长按左键蓄力末击破墙`;
+      const msg = `${bw.name} · 打几下就碎`;
       this.game.prompts.offer({ kind: "use", text: msg, x: fx, y: p.y < cy ? bL[1] + 33 : tL[1] - 21, color: "#ffe699" });
     }
   }

@@ -2,6 +2,7 @@
 // 1) 收械/拔刃/持械全周期连续驱动：收械行走双臂自然摆动、太刀真入鞘/拔刀出鞘、背挂武器过肩摘挂与磁轨折叠、拳套胸前对撞点火、链锯拉绳启动；
 // 2) 最短弧角度插值 + 速度惯性滞后：待机、奔跑拖刃、战斗警戒之间顺滑流转；
 // 3) 攻击三段连续曲线：起手从上一帧真实握姿平滑蓄势（零单帧跳变）→ 高速挥斩（记录角速度驱动刀身拖影）→ 收招缓冲停顿衔接连段或回跑。
+import { ANCHOR_HEAD } from "./anchor-art.js";
 import { DRAG, dragPose, stepTrail } from "./drag-carry.js";
 import { skinStore, getSkin } from "../skins.js";
 import { HOLD, STOW_SOCKET } from "./hero-weapons.js";
@@ -150,9 +151,31 @@ function handAt(angle, reach, yLift = 2.5) {
   return [CHEST[0] + Math.cos(angle) * reach, CHEST[1] + Math.sin(angle) * reach * 0.84 + yLift];
 }
 
+// 拿整面盾打人，三下各走各的路：顶出去、从下往上掀到头顶、从头顶砸到地上。掀完停在头顶，正好是下一下砸的起手。
+// 每一行是 [走到几成, 盾面相对准星转了多少, 往前送多远, 上下挪多少]。第一帧就已经贴上人，顿帧停住的正是撞上的那一刻
+const SHIELD_PATH = [
+  [[0, 0.02, 25, 3], [0.34, 0, 31, 2], [1, 0.02, 20, 3]],
+  [[0, 0.5, 21, 9], [0.36, -0.42, 27, -8], [1, -1.42, 8, -21]],
+  [[0, -0.5, 22, -10], [0.2, 0.16, 26, 9], [0.7, 0.14, 26, 10], [1, 0.1, 23, 9]],
+];
+const SHIELD_LUNGE = [15, 8, 11], SHIELD_LEAN = [0.36, -0.1, 0.4], SHIELD_HOLD = [0.2, 0.46, 0.36]; // 身子跟出去多远、怎么倾、打完停多久
+const SMEAR = 0.5; // 盾扫过去的残影留到这一下走了多少
+// 锚甩出去时链子要放多长，锚头才正好落在打得到的地方
+function chainReach(game, p, heavy) {
+  const far = (heavy ? game.weapon.heavyRange : game.weapon.baseRange) * p.rangeMult * (p.anchorState?.last?.rangeMult || 1);
+  return Math.max(0, far * 0.84 / FIGURE_SCALE - ANCHOR_HEAD - 12);
+}
+function shieldPose(stage, k, aim) {
+  const path = SHIELD_PATH[stage] || SHIELD_PATH[0], next = Math.max(1, path.findIndex(o => o[0] >= k)), [a, b] = [path[next - 1], path[next]];
+  const u = easeOutCubic((k - a[0]) / Math.max(0.001, b[0] - a[0])), [turn, far, lift] = [1, 2, 3].map(i => lerp(a[i], b[i], u));
+  return { angle: aim * 0.7 + turn, hand: [CHEST[0] + Math.cos(aim) * far, CHEST[1] + Math.sin(aim) * far * 0.8 + 2 + lift], peak: 0 };
+}
+
 // 三段连续攻击轨迹：起手平滑蓄力 → 爆发鞭甩 → 收招缓冲
 function strikeContinuous(hold, k, aim, dir, heavy, fromAngle, fromHand, stage, outOfFuel) {
   const move = hold.move === "saw" && outOfFuel ? "smash" : (heavy && hold.heavyMove) || hold.move;
+  if (move === "shield") return shieldPose(stage, k, aim);
+  if (hold.early) k = hold.early + k * (1 - hold.early);
   const swell = heavy ? 1.14 : 1.0;
 
   if (move === "thrust") {
@@ -688,7 +711,7 @@ export function computeHeroAnim(game, p, t) {
     st.followT = 0;
   }
   if (!snap && st.prevSwingTimer > 0 && p.slashSwingTimer <= 0 && !["dash", "parry", "hurt", "down"].includes(state)) {
-    st.followDur = st.swingHeavy ? 0.34 : 0.22;
+    st.followDur = hold.tower ? SHIELD_HOLD[st.swingStage] ?? 0.3 : st.swingHeavy ? 0.34 : 0.22;
     st.followT = st.followDur;
   }
   if (["dash", "parry", "hurt", "down"].includes(state)) st.followT = 0;
@@ -697,18 +720,19 @@ export function computeHeroAnim(game, p, t) {
 
   const prog = isSlash ? clamp(1 - p.slashSwingTimer / Math.max(0.05, st.swingDur || SWING_TIME), 0, 1) : rawProg;
 
-  const lunge = hold.guns ? 0 : isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
+  const lunge = hold.guns ? 0 : hold.tower ? go("shieldLunge", isSlash ? SHIELD_LUNGE[st.swingStage] ?? 8 : p.wall?.run > 0 ? 10 : 0, isSlash ? 60 : 12) : isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
   let leanGoal = (p.sprinting ? 0.3 : 0.14) * run * moveDir; // 加速跑时身子压低往前倾
   if (hold.drag) leanGoal += DRAG.lean * run * moveDir;
   if (state === "dash") leanGoal = (0.48 - prog * 0.18) * moveDir;
   else if (isSlash) {
-    leanGoal = hold.guns ? 0.04 : hold.move === "smash"
+    leanGoal = hold.guns ? 0.04 : hold.tower ? SHIELD_LEAN[st.swingStage] ?? 0.2 : hold.move === "smash"
       ? lerp(-0.22, 0.30, easeOutCubic(prog))
       : hold.move === "thrust"
         ? lerp(-0.12, 0.24, easeOutCubic(prog))
         : (0.06 + bell(prog) * 0.13) * (st.swingHeavy ? 1.25 : 1);
   } else if (sawBlend > 0.05) leanGoal = lerp(leanGoal, 0.20, sawBlend);
   else if (drawingBow) leanGoal = -0.10;
+  else if (p.wall?.run > 0) leanGoal = 0.46; // 顶着盾冲，整个人压在盾上
   else if (state === "parry") leanGoal = -0.12;
   else if (state === "charge") leanGoal = -0.16 - rawProg * 0.1;
   else if (state === "brace") leanGoal = 0.2;
@@ -764,6 +788,10 @@ export function computeHeroAnim(game, p, t) {
     );
     targetAngle = s.angle;
     targetHand = s.hand;
+    if (weaponId === "anchor" && st.swingHeavy && game.lastAnchorAttack?.hammerStunned != null) { // 重锤路线的第三下：连锚带链抡满一整圈
+      targetAngle = aim - TAU * (1 - easeOutCubic(prog)) * 0.94;
+      targetHand = handAt(targetAngle, hold.reach + 3, 2);
+    }
     swingPeak = s.peak || 0;
     directDrive = true;
     st.lastSlashEndAngle = targetAngle;
@@ -771,7 +799,8 @@ export function computeHeroAnim(game, p, t) {
   } else if (state === "parry" && hold.tower) { // 双手把盾顶在身前；顿盾那一下往下压
     const down = p.wall?.t > 0 ? 5 : 0;
     targetAngle = aim * 0.6;
-    targetHand = [CHEST[0] + Math.cos(aim) * 13, CHEST[1] + Math.sin(aim) * 9 + 6 + down];
+    const far = p.wall?.run > 0 ? 23 : 13;
+    targetHand = [CHEST[0] + Math.cos(aim) * far, CHEST[1] + Math.sin(aim) * far * 0.7 + 6 + down];
     followRate = 30;
   } else if (state === "parry" && hold.shield) { // 盾在前面，剑收在身侧，剑尖朝前
     targetAngle = aim - 0.12;
@@ -896,6 +925,8 @@ export function computeHeroAnim(game, p, t) {
     rev: sawBlend,
     flip: flipSign,
     aim,
+    smear: hold.tower && isSlash && prog < SMEAR ? { hand: st.swingFromHand, angle: st.swingFromAngle, power: 1 - prog / SMEAR } : null,
+    chainOut: weaponId === "anchor" ? go("chainOut", isSlash && prog < 0.8 ? chainReach(game, p, st.swingHeavy) : 0, isSlash ? 46 : 15) : 0,
     stretch: drag ? lerp(1, drag.stretch, dragK) : 1,
     underBody: !!drag?.behind && dragK > 0.6,
     angVel: isSlash ? angVel : 0,

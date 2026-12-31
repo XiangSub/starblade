@@ -1,3 +1,4 @@
+import { nockAt } from "./bow-art.js";
 import { cracks, drawCracks } from "../low-health.js";
 import { characterStore } from "../characters.js";
 import { ink } from "../combat-art.js";
@@ -129,7 +130,7 @@ function computeOffTarget(rig, mainWrist, angle) {
 
   if (hold.off === "string") {
     if (draw > 0.04) {
-      const nockOffset = -10 - draw * 13.5 - hold.grip;
+      const nockOffset = nockAt(draw) - hold.grip;
       return along(nockOffset);
     }
     return [-6 + Math.cos(phase + Math.PI) * 5.5 * run, 5 + relaxed * 1.5];
@@ -200,13 +201,17 @@ function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaSca
     extract,
     clipLen,
     collapse,
-    out: weaponId === "whipsword" && isWhipOut(anim.player),
+    out: weaponId === "anchor" ? rig.chainOut : weaponId === "whipsword" && isWhipOut(anim.player),
   });
   g.restore();
 }
 
 function drawWeapon(g, anim, light, bloom, t, pos, angle, hand = 0, optsOverride = null) {
   const { rig } = anim;
+  if (!bloom && !optsOverride && rig.smear) { // 整面盾扫过来的路
+    const { hand: from, angle: start, power } = rig.smear;
+    for (const [k, alpha] of [[0.25, 0.14], [0.6, 0.3]]) paintWeaponOnce(g, anim, light, false, t, [lerpTo(from[0], pos[0], k), lerpTo(from[1], pos[1], k)], start + Math.atan2(Math.sin(angle - start), Math.cos(angle - start)) * k, hand, alpha * power);
+  }
   if (!bloom && !hand && !optsOverride && Math.abs(rig.angVel) > 8.5 && rig.swingPeak > 0.15) {
     const lag = Math.max(-0.34, Math.min(0.34, -rig.angVel * 0.011));
     paintWeaponOnce(g, anim, light, false, t, pos, angle + lag * 1.45, hand, 0.14 * rig.swingPeak);

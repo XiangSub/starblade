@@ -1,4 +1,6 @@
 // V0116 冰弦弓基础；V0117 插箭踢爆；V0118 四箭种；V0119 擦弹六矢；V0120 狙击/游射/陷阱三路线。
+import { ink } from "../combat-art.js";
+import { drawArrow } from "../world/bow-art.js";
 import { hitGuard } from "../finisher.js";
 import { drawFootRing } from "../foot-ring.js";
 import { bowRouteStore } from "./bow-routes.js";
@@ -192,26 +194,19 @@ function drawBow(game, ctx, isBloom) {
   if (!st.drawing) return;
   const ev = evaluateBowDraw(st.drawTime, { extraWindow: p.moveMods?.bowWindow });
   const aim = p.aimAngle || 0;
-  const ux = Math.cos(aim), uy = Math.sin(aim);
-  const px = -uy, py = ux;
   const arrowType = st.arrowType || "ice";
   const typeCol = heatedColor(BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc", game.vfx.heat);
   const col = ev.perfect ? "#fff3b0" : typeCol;
   const reach = 150 + ev.ratio * 390;
   ctx.save();
-  // 预瞄冰弦轨迹
-  ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.55)" : ev.perfect ? "rgba(255,243,176,0.9)" : typeCol;
-  ctx.lineWidth = isBloom ? 5 : 2;
-  ctx.setLineDash(ev.perfect ? [16, 6] : [10, 10]);
-  ctx.beginPath(); ctx.moveTo(p.x + ux * 25, p.y + uy * 25); ctx.lineTo(p.x + ux * reach, p.y + uy * reach); ctx.stroke();
-  ctx.setLineDash([]);
-  // 箭头标记
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.moveTo(p.x + ux * (reach + 16), p.y + uy * (reach + 16));
-  ctx.lineTo(p.x + ux * reach + px * 8, p.y + uy * reach + py * 8);
-  ctx.lineTo(p.x + ux * reach - px * 8, p.y + uy * reach - py * 8);
-  ctx.closePath(); ctx.fill();
+  // 两条瞄准线随着拉满慢慢合成一条，合上就是最准的时候
+  const spread = (1 - ev.ratio) * 0.2, near = 62;
+  for (const side of spread > 0.004 ? [-1, 1] : [0]) {
+    const a = aim + side * spread, cx = Math.cos(a), cy = Math.sin(a), fade = ctx.createLinearGradient(p.x + cx * near, p.y + cy * near, p.x + cx * reach, p.y + cy * reach);
+    fade.addColorStop(0, col); fade.addColorStop(1, "rgba(125,211,252,0)");
+    ctx.globalAlpha = isBloom ? 0.4 : 0.55 + ev.ratio * 0.4; ctx.strokeStyle = fade; ctx.lineWidth = isBloom ? 5 : ev.perfect ? 3 : 1.8;
+    ctx.beginPath(); ctx.moveTo(p.x + cx * near, p.y + cy * near); ctx.lineTo(p.x + cx * reach, p.y + cy * reach); ctx.stroke();
+  }
   // 拉了多满看脚下的圈：合上、变成金色就是完美箭
   ctx.restore();
 }
@@ -221,30 +216,15 @@ function drawEmbeddedArrows(game, ctx, isBloom, p, st) {
   ctx.save();
   ctx.lineCap = "round";
   for (const emb of st.embedded) {
-    const x = emb.x, y = emb.y, a = emb.angle || 0;
-    const ux = Math.cos(a), uy = Math.sin(a);
-    const tx = x - ux * 24, ty = y - uy * 24;
-    const col = emb.perfect ? "#fff3b0" : "#bae6fd";
-    const pulse = 0.65 + Math.sin((game.time || 0) * 7 + emb.id) * 0.25;
-    ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.55)" : "rgba(6,12,22,0.8)";
-    ctx.lineWidth = isBloom ? 6 : 4.4;
-    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-    ctx.strokeStyle = col; ctx.lineWidth = isBloom ? 3 : 2;
-    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x, y); ctx.stroke();
-    // 箭羽
-    ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.6)" : col; ctx.lineWidth = isBloom ? 2.4 : 1.5;
-    const px = -uy, py = ux;
-    ctx.beginPath();
-    ctx.moveTo(tx, ty); ctx.lineTo(tx + ux * 6 + px * 5, ty + uy * 6 + py * 5);
-    ctx.moveTo(tx, ty); ctx.lineTo(tx + ux * 6 - px * 5, ty + uy * 6 - py * 5);
-    ctx.stroke();
-    // 箭尖冰晶与待爆光点
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(x + ux * 4, y + uy * 4); ctx.lineTo(x + px * 4, y + py * 4); ctx.lineTo(x - ux * 3, y - uy * 3); ctx.lineTo(x - px * 4, y - py * 4); ctx.closePath(); ctx.fill();
-    if (!isBloom) {
-      ctx.strokeStyle = `rgba(255,243,176,${0.35 + pulse * 0.4})`; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(x, y, 8 + pulse * 3, 0, TAU); ctx.stroke();
+    const { x, y } = emb, pulse = 0.5 + Math.sin((game.time || 0) * 7 + emb.id) * 0.5, col = emb.perfect ? "#fff3b0" : BOW_ARROW_TYPE_COLORS[emb.bowType] || "#bae6fd";
+    ctx.save(); ctx.translate(x, y); ctx.rotate(emb.angle || 0);
+    if (isBloom) { ctx.globalAlpha *= 0.3 + pulse * 0.4; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(-2, 0, 6, 0, TAU); ctx.fill(); }
+    else {
+      ctx.translate(-34, 0); drawArrow(ctx, col, { full: emb.perfect, head: false }); // 箭头扎进去了，露着箭杆和箭羽
+      ctx.globalAlpha = 0.45 + pulse * 0.55; // 扎进去的地方结了冰，一亮一暗：右键能把它引爆
+      ink(ctx, "M30 -7L34 -3L41 -5L37 0L42 5L34 3L30 7L31 0Z", col, "#050817", 1.6);
     }
+    ctx.restore();
   }
   ctx.restore();
 }

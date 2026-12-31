@@ -236,7 +236,7 @@ export class Adventure {
   // 换一张地图。只留城和当前这张的画面，别的释放掉。
   _load(map, at) {
     const g = this.game, p = g.player;
-    this.strikeTargets = map.task?.kind === "strike" ? new StrikeTargets(map) : null;
+    this.strikeTargets = map.task?.kind === "strike" ? new StrikeTargets(map) : map === city ? this.wallBreaker.targets : null;
     this.map = map; this.view = map.scene ||= map.view(); this.zone = ""; this.boss = this.entrance = null; this.guide && (this.guide.objective = null); this.hop = null; this.gateLock = true; this.save.map = map.id; if (!this.save.been.includes(map.id)) this.save.been.push(map.id);
     this.entryT = 0; this.card = 0; this.entryName = ""; this.entrySub = ""; this.entryHint = ""; this.entryKeys = new Set();
     if (g.duelIntro?.active) g.duelIntro.hide(); // 换图时上一张图的对决画面不能跟过来
@@ -531,7 +531,7 @@ export class Adventure {
     const cx = Math.floor(p.x / CELL), cy = Math.floor(p.y / CELL); for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) if (x * x * 0.6 + y * y < 10) this.seen.add((cy + y) * 40 + cx + x);
     this._hop(dt);
     if (!this.blocksCombatInput) this.strikeTargets?.update(g, this.save.tasks[map.id]);
-    map.play?.update?.(this, dt); this.grapple.update(dt); this.abyssFall.update(dt, this.isModalOpen() ? 0 : realDt); this.wallBreaker.update(dt); this.magnetHand.update(dt); this.stealth.update(dt); this.items.update(dt); this.phases.update(dt); if (!this.lesson.active) { this.streetEvents.update(dt); this.fight.update(dt); this.story.update(); this.sideQuests.update(dt); this.growth.update(); } this._land(dt);
+    map.play?.update?.(this, dt); this.grapple.update(dt); this.abyssFall.update(dt, this.isModalOpen() ? 0 : realDt); this.wallBreaker.update(dt); this.magnetHand.update(dt); this.stealth.update(dt); this.items.update(dt); this.phases.update(dt); if (!this.lesson.active) { this.streetEvents.update(dt); this.fight.update(dt); this.story.update(); this.sideQuests.update(dt); this.growth.update(realDt); } this._land(dt);
 
     // 存档点：回满血，但倒下的敌人也会重新站起来（同时重置城市液氮冷却罐）
     for (const s of map.shrines) if (this.lesson.shrineAvailable(s) && near(s, 62) && (this.save.shrine !== s.id || p.hp < p.maxHp) && this.down <= 0) {

@@ -1,4 +1,4 @@
-// 镇岳巨盾：推、砸两段，推得远；右键顿盾能看破，按住架盾挡 150°、转身慢；架着盾按左键往前冲撞，花三分之一防御值，不够就只推一下；缩着会被打崩；按秒算不比太刀强
+// 镇岳巨盾：顶、掀、砸三下，推得远，没有刀光，打的时候盾也挡着正面；冲撞把人顶在盾前推到墙上；右键顿盾能看破，按住架盾挡 150°、转身慢；架着盾按左键往前冲撞，花三分之一防御值，不够就只推一下；缩着会被打崩；按秒算不比太刀强
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-bulwark.mjs   SHOW=1 看数字
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -23,7 +23,13 @@ try {
     g.selectWeapon("bulwark"); out.id = g.weapon.id;
 
     // 左键：按下就出，推、砸；推得比战锤远
-    fresh(foe(840)); tap(); out.now = cuts.length; while (p.slashCd > 0.02) tick(1); tap(); tick(1); out.steps = cuts.map(c => c.step); out.hits = log.map(l => l.damage);
+    fresh(foe(840)); tap(); out.now = cuts.length; for (let i = 0; i < 2; i++) { while (p.slashCd > 0.02) tick(1); tap(); tick(3); } out.steps = cuts.map(c => c.step); out.hits = log.map(l => l.damage);
+    // 拿盾打人：三下都没有刀光；盾打出去的时候正面挡得住，背后挡不住；停手以后就不挡了
+    { const slash = g.vfx.addSlash; let arcs = 0; g.vfx.addSlash = (...a) => { arcs++; return slash.apply(g.vfx, a); }; fresh(foe(840)); for (let i = 0; i < 3; i++) { while (p.slashCd > 0) tick(1); tap(); tick(3); } g.vfx.addSlash = slash; out.arcs = arcs; }
+    fresh(); tap(); const swing = hurt(p.x + 40, p.y); fresh(); tap(); const behind = hurt(p.x - 40, p.y); fresh(); tap(); tick(30); out.cover = [swing, behind, hurt(p.x + 40, p.y)];
+    // 冲撞顶着人走，一直在盾前面；前面是墙，夹在中间再吃一记
+    { const light = x => foe(x, { knockImmune: false, r: 16 }), open = w.map.walkable; fresh(light(850)); raise(30); tap(); tick(13); const e = g.enemies[0]; out.carry = Math.round(e.x - p.x); tick(20); const free = Math.round(1e6 - e.hp);
+      w.map.walkable = (x, y, r) => x < 1015 && open.call(w.map, x, y, r); fresh(light(850)); raise(30); tap(); tick(34); out.pin = [free, Math.round(1e6 - g.enemies[0].hp)]; w.map.walkable = open; }
     const thrown = id => { g.selectWeapon(id); fresh(foe(840, { knockImmune: false })); tap(); tick(20); return Math.round(g.enemies[0].x - 840); }; out.push = { wall: thrown("bulwark"), hammer: thrown("hammer") }; g.selectWeapon("bulwark");
     // 架盾：正面 150° 挡得住，再偏就挡不住；走得很慢
     fresh(); raise(); out.up = [g.weapon.isGuarding(g), +g.weapon.moveMult(g).toFixed(2)]; const v0 = p.guard.value; out.front = hurt(p.x + 40, p.y); out.cost = Math.round(v0 - p.guard.value); out.after = [right, p.invuln]; out.edge = [1.2, 1.45].map(a => { p.guard.last = null; return hurt(p.x + Math.cos(p.aimAngle + a) * 60, p.y + Math.sin(p.aimAngle + a) * 60); }); out.back = hurt(p.x - 40, p.y);
@@ -41,7 +47,9 @@ try {
     const spin = id => { g.selectWeapon(id); fresh(foe(838)); const hp = g.enemies[0].hp, t = g.time; while (g.time - t < 12) { p.x = 760; if (p.slashCd <= 0) tap(); else tick(1); } return Math.round((hp - g.enemies[0].hp) / 12); }; out.dps = { wall: spin("bulwark"), katana: spin("katana") }; g.selectWeapon("bulwark"); return out;
   });
   if (process.env.SHOW) console.log(JSON.stringify(r));
-  assert.equal(r.id, "bulwark", "兵器没有登记"); assert.equal(r.now, 1, "按下没有马上出手"); assert.deepEqual(r.steps, [0, 1]); assert.ok(r.hits[1] > r.hits[0] * 1.4, `下砸不够重 ${r.hits}`); assert.ok(r.push.wall > r.push.hammer, `该推得比战锤远 ${JSON.stringify(r.push)}`);
+  assert.equal(r.id, "bulwark", "兵器没有登记"); assert.equal(r.now, 1, "按下没有马上出手"); assert.deepEqual(r.steps, [0, 1, 2]); assert.ok(r.hits[2] > r.hits[0] * 1.4, `下砸不够重 ${r.hits}`); assert.ok(r.push.wall > r.push.hammer, `该推得比战锤远 ${JSON.stringify(r.push)}`);
+  assert.equal(r.arcs, 0, "盾是撞上去的，不该有刀光"); assert.equal(r.cover[0], 0, "盾打出去的时候正面该挡得住"); assert.ok(r.cover[1] > 0 && r.cover[2] > 0, `背后和停手以后不该挡住 ${r.cover}`);
+  assert.ok(r.carry > 30 && r.carry < 80, `人该顶在盾前面 ${r.carry}`); assert.ok(r.pin[1] > r.pin[0] + 30, `顶到墙上该再吃一记 ${r.pin}`);
   assert.deepEqual(r.up, [true, 0.3]); assert.equal(r.front, 0, "正面没挡住"); assert.equal(r.cost, 9); assert.deepEqual(r.after, [0, 0], "普通格挡不该触发右键被动，也不该给无敌"); assert.equal(r.edge[0], 0, "盾边上该挡得住"); assert.ok(r.edge[1] > 0 && r.back > 0, `侧面、背后不该挡住 ${JSON.stringify([r.edge, r.back])}`);
   assert.ok(r.turn[0] < 1.3 && r.turn[1] > 2.9 && r.free > 2.9, `架着盾转身该慢 ${JSON.stringify([r.turn, r.free])}`);
   assert.deepEqual(r.plant, { counters: 1, value: true, riposte: true }); assert.ok(r.shove.damage > 0 && r.shove.right === 1 && r.shove.wait > 1 && r.shove.again === 0, JSON.stringify(r.shove));

@@ -3,6 +3,7 @@ import { concealed, drawTrait } from "../content/elite-traits.js";
 // V0096 主角、敌人与子弹实体绘制（从 src/game.js 拆分）
 import { drawHit, ink } from "../combat-art.js";
 import { drawPatrol, isPatrol } from "../content/patrol-art.js";
+import { drawFlyingArrow } from "../world/bow-art.js";
 import { drawRonin } from "../world/ronin.js";
 import { drawChakramWheel } from "../world/hero-weapons.js";
 import { unit } from "../registry.js";
@@ -356,7 +357,7 @@ export const renderEntityMethods = {
           ctx.stroke();
         }
       } else {
-        drawProjectile(ctx, b, isBloom);
+        if (b.isBowArrow) drawFlyingArrow(ctx, b.color, { speed: Math.hypot(b.vx, b.vy), full: !!b.bowPerfect, bloom: isBloom }); else drawProjectile(ctx, b, isBloom);
       }
       ctx.restore();
     }

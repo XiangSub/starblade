@@ -18,6 +18,7 @@ export const ULT = Object.freeze({
   walk: 0.5,
 });
 const COLORS = { kage: "#38f2ff", shura: "#ff3b6b", yuki: "#c084fc" };
+const TELL = 3.5; // 「Q 可以放了」亮几秒
 const EXTEND_LIMIT = 4,
   extendLimit = u => EXTEND_LIMIT * (u.half ? CORE.power : 1);
 
@@ -360,6 +361,7 @@ function teach(game) {
       text: `Q ${def.name}${early ? " · 现在放只有一半威力" : def.hold ? " · 按住能瞄准" : ""}`,
       key: early ? "ult-early" : "ult-ready",
       teach: early ? "ult-early" : def.hold ? "ult-hold" : "ult-ready",
+      brief: TELL, // 攒着不放的时候别一直盖在敌人身上，左下角的 [Q] 一直都在
       ...where,
       color: COLORS[heroOf(game)],
     });

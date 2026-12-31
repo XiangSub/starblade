@@ -1,6 +1,7 @@
 // V0047 兵器招式树：每把兵器各 6 个永久可解锁招式（3 阶分支树），解锁后永久生效，在冒险模式彻底替代随机三选一！
 import { WEAPONS } from "../weapons.js";
 import { iconSvg } from "../icons.js";
+import { groundRift } from "../content/blunt-hit.js";
 import { getChainsawState } from "../content/chainsaw.js";
 
 const TAU = Math.PI * 2;
@@ -104,10 +105,10 @@ export const WEAPON_TREES = {
     { id: "ps6", tier: 3, col: 2, req: ["ps2", "ps3"], cost: 145, icon: "pistols", name: "双星齐鸣", desc: "掐准的那一匣，每一发都是两枪一起打。" },
   ],
   bulwark: [
-    { id: "bw1", tier: 1, col: 2, req: [],             cost: 45,  icon: "bulwark", name: "宽盾",   desc: "平推和下砸够得更远，范围大 15%。" },
+    { id: "bw1", tier: 1, col: 2, req: [],             cost: 45,  icon: "bulwark", name: "宽盾",   desc: "顶、掀、砸都够得更远，范围大 15%。" },
     { id: "bw2", tier: 2, col: 1, req: ["bw1"],        cost: 75,  icon: "bomb",    name: "盾缘裂地", desc: "下砸在落点炸开 15 米（85 伤害）。" },
     { id: "bw3", tier: 2, col: 3, req: ["bw1"],        cost: 75,  icon: "parry",   name: "还山",   desc: "顿盾看破以后 4 秒内，下一次冲撞不花防御值。" },
-    { id: "bw4", tier: 3, col: 1, req: ["bw2"],        cost: 110, icon: "wave",    name: "余震",   desc: "下砸向前推出一道穿透的震波（70 伤害）。" },
+    { id: "bw4", tier: 3, col: 1, req: ["bw2"],        cost: 110, icon: "wave",    name: "余震",   desc: "下砸往前裂出一道地缝，缝上的人都挨一下（70 伤害）。" },
     { id: "bw5", tier: 3, col: 3, req: ["bw3"],        cost: 110, icon: "heavy",   name: "借山",   desc: "冲撞伤害提高六成。" },
     { id: "bw6", tier: 3, col: 2, req: ["bw2", "bw3"], cost: 145, icon: "bulwark", name: "崩岳",   desc: "冲撞到头时震开 17 米（130 伤害）。" },
   ],
@@ -333,7 +334,7 @@ export class WeaponMoveTree {
         if (this.has("anchor", "an6")) this._aoeBlast(p.x, p.y, 175, 86, "#bae6fd", false, 0, 320);
       } else if (wid === "bulwark") {
         if (this.has("bulwark", "bw2")) this._aoeBlast(p.x + Math.cos(aim) * 96, p.y + Math.sin(aim) * 96, 150, 85, "#8ea6ff", false, 0.4, 460);
-        if (this.has("bulwark", "bw4")) this._fireBolt(fx, fy, aim, 700, 70, "#e6ecff", 22, true);
+        if (this.has("bulwark", "bw4")) groundRift(g, aim, { damage: 70 * p.dmgMult });
       } else if (wid === "swordshield") {
         if (this.has("swordshield", "ss4") && att.isHeavy) this._aoeBlast(p.x + Math.cos(aim) * 80, p.y + Math.sin(aim) * 80, 130, 80, "#5fe0b4", false, 0.3, 420);
         if (this.has("swordshield", "ss6") && att.isHeavy) for (const off of [-0.32, 0, 0.32]) this._fireBolt(fx, fy, aim + off, 640, 60, "#dcfff2", 20, true);

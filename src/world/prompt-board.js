@@ -16,19 +16,31 @@ const MAP_CORNER = { w: 290, h: 215 }; // 右下角的小地图
 const HINT_BAR = 140; // 最下面一行按键说明
 export const TEACH_TIMES = 5; // 教学类的话说过几次就够了；已经会做的，冒险里直接记成这么多次
 const TEACH_GAP = 4; // 几秒内反复冒出来只算一次
+const BRIEF_GAP = 1; // 说几秒就收的牌子，条件断开这么久再回来才重新说
 
 const inFight = game => game.enemies.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - game.player.x, e.y - game.player.y) < FIGHT_RANGE);
 const isCovered = game => game.duelIntro?.active || game.finale?.active || game.tutorial?.active || game.world?.lesson?.active || game.world?.mapOpen || game.world?.isModalOpen?.() || game.world?.down > 0;
 
 export class PromptBoard {
-  constructor() { this.offers = []; this.names = []; this.shown = null; this.taughtAt = {}; }
+  constructor() { this.offers = []; this.names = []; this.shown = null; this.taughtAt = {}; this.brief = {}; }
 
   // 这一帧已经画出来的地名牌，提示牌要让开
   reserve(x, y, halfWidth) { this.names = [...this.names, { x, y, halfWidth }]; }
 
-  // key 相同就当作同一块牌子，倒计时这类每帧变字的要自己给 key。teach 是「教你怎么玩」的话，学会了就不再说
-  offer({ kind, text, key = text, x, y, color, ratio, cue, teach }) {
-    this.offers = [...this.offers, { kind, text, key, x, y, color, ratio, cue, teach }];
+  // key 相同就当作同一块牌子，倒计时这类每帧变字的要自己给 key。teach 是「教你怎么玩」的话，学会了就不再说。brief：亮这么多秒就收
+  offer({ kind, text, key = text, x, y, color, ratio, cue, teach, brief }) {
+    this.offers = [...this.offers, { kind, text, key, x, y, color, ratio, cue, teach, brief }];
+  }
+
+  isOver({ key, brief }) { return !!brief && (this.brief[key]?.shown || 0) >= brief; }
+
+  // 这一帧收尾：记下说几秒就收的那些牌子已经亮了多久
+  settle(game, best) {
+    const now = game.time, alive = Object.entries(this.brief).filter(([, o]) => now >= o.last && now - o.last < BRIEF_GAP), old = Object.fromEntries(alive);
+    const seen = this.offers.filter(o => o.brief).map(({ key }) => [key, { last: now, shown: (old[key]?.shown || 0) + (best?.key === key && old[key] ? now - old[key].last : 0) }]);
+    this.brief = { ...old, ...Object.fromEntries(seen) };
+    this.offers = [];
+    this.remember(game, best);
   }
 
   isLearned(game, { teach, key }) { return !!teach && key !== this.shown && (game.world?.save?.tips?.[teach] || 0) >= TEACH_TIMES; }
@@ -49,7 +61,7 @@ export class PromptBoard {
     const rank = o => (o.kind === "use" && fight ? USE_RANK_IN_FIGHT : RANK[o.kind]);
     const distance = o => Math.hypot(o.x - p.x, o.y - p.y) - (o.key === this.shown ? KEEP_MARGIN : 0);
     const order = (a, b) => rank(b) - rank(a) || distance(a) - distance(b);
-    return this.offers.filter(o => this.isOnScreen(game, o) && !this.isLearned(game, o)).sort(order)[0] || null;
+    return this.offers.filter(o => this.isOnScreen(game, o) && !this.isLearned(game, o) && !this.isOver(o)).sort(order)[0] || null;
   }
 
   isOnScreen(game, { x, y }) {
@@ -84,8 +96,7 @@ export class PromptBoard {
 
   draw(ctx, game) {
     const best = game.mode === "playing" && !isCovered(game) ? this.pick(game) : null;
-    this.offers = [];
-    this.remember(game, best);
+    this.settle(game, best);
     if (best) {
       best.text = controlHint(best.text);
       plate(ctx, game, best, halfWidth => this.place(game, best, halfWidth));

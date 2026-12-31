@@ -1,6 +1,7 @@
 // 霜鲸锚的右键：抛锚牵引。钩住轻的敌人拽到面前，钩住重的或者墙柱就把自己拽过去；锚收回来才能再抛，抛得越远收得越慢。
 // 钩住正在出手的敌人算看破，和弹反一样的回报；拽到面前以后，左键直接是「砸」。
 // 渔网路线一次钩三个，摆荡路线钩柱子改成绕着柱子荡
+import { ANCHOR_HEAD, drawChain } from "../world/anchor-art.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 import { anchorRouteStore } from "./anchor-routes.js";
 import { isOpen } from "./dagger-step.js";
@@ -226,15 +227,12 @@ export function drawHook(ctx, p, hook, isBloom, time) {
   for (const end of hook.ends) {
     const out = hook.type === "miss" ? Math.sin(k * Math.PI) : 1, x = p.x + (end.x - p.x) * out, y = p.y + (end.y - p.y) * out;
     ctx.setLineDash([]);
-    ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.6)" : "#0a1628"; ctx.lineWidth = isBloom ? 7 : 7.5;
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(x, y); ctx.stroke();
-    if (isBloom) continue;
-    ctx.setLineDash([9, 7]); ctx.strokeStyle = ICE; ctx.lineWidth = 3.6;
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(x, y); ctx.stroke();
+    if (isBloom) { ctx.strokeStyle = "rgba(125,211,252,0.6)"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(x, y); ctx.stroke(); continue; }
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(y - p.y, x - p.x)); drawChain(ctx, Math.max(8, Math.hypot(x - p.x, y - p.y) - ANCHOR_HEAD * 0.8 - 22)); ctx.restore();
     // 链头就是手里那只锚
     ctx.save(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-    ctx.translate(x, y); ctx.rotate(Math.atan2(y - p.y, x - p.x)); ctx.scale(0.8, 0.8); ctx.translate(-46, 0);
-    WEAPON_ART.anchor(ctx, time, ICE);
+    ctx.translate(x, y); ctx.rotate(Math.atan2(y - p.y, x - p.x)); ctx.scale(0.8, 0.8); ctx.translate(-ANCHOR_HEAD, 0);
+    WEAPON_ART.anchor(ctx, time, ICE, { out: 1.01 });
     ctx.restore();
   }
   ctx.restore();

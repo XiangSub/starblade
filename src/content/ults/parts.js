@@ -1,5 +1,6 @@
 // 大招的零件。三十招都用这些拼出来：穿梭斩、直线斩、震地、连打、天降、领域、幻影跟打、狂暴。
 // u 是这一次大招的状态（见 src/game/ult.js）。伤害写的是一级、没有加成时的数
+import { slamGround } from "../blunt-hit.js";
 import { hitGuard } from "../../finisher.js";
 import { CORE } from "../relics.js";
 import { dashSilhouette } from "../../world/ronin.js";
@@ -85,6 +86,12 @@ export function ghost(game, u, x, y, life = 0.34) {
   game.vfx.addGhost(x, y, 0, u.color, life, dashSilhouette(game, u.color), 384);
 }
 
+// 从 from 出发，每次找没去过的里面最近的，会路过哪几个人
+function route(game, from, reach, count, seen = new Set()) {
+  const next = count > 0 && nearest(game, from, reach, seen)[0];
+  return next ? [{ x: next.x, y: next.y }, ...route(game, next, reach, count - 1, new Set([...seen, next]))] : [];
+}
+
 // 瞬身穿过一个又一个敌人，留下斩痕；最后收刀，斩痕一起爆开。人不够就回头再砍同一个
 export function blinkCuts(game, u, { count, reach, gap, damage, wait = 0.24 }) {
   const p = game.player,
@@ -92,6 +99,7 @@ export function blinkCuts(game, u, { count, reach, gap, damage, wait = 0.24 }) {
     marks = [],
     seen = new Set();
   u.safe = Math.max(u.safe, count * gap + wait + 0.35);
+  u.stage = [home, ...route(game, home, reach, count)]; // 镜头停在这条路线的正中（camera-follow.js）
   const cut = i => {
     let e = nearest(game, p, reach, seen)[0];
     if (!e) {
@@ -115,6 +123,7 @@ export function blinkCuts(game, u, { count, reach, gap, damage, wait = 0.24 }) {
       aimAngle: Math.atan2(core.y - spot.y, core.x - spot.x),
       slashSwingTimer: 0.13,
     });
+    u.stage = [...u.stage, spot];
     game.audio.playSlash(i % 3, i, game.weapon.style, { x: p.x, y: p.y });
     if (!e) return;
     seen.add(e);
@@ -296,7 +305,8 @@ export const cleave = (game, u, reach, damage, more = {}) => {
     o = ahead(p, reach * 0.45);
   p.slashSwingTimer = 0.22;
   p.comboStep = 0;
-  game.vfx.addSlash({ x: p.x, y: p.y, angle: p.aimAngle, arc: 2.6, radius: reach, dir: 1, color: u.color, core: "#ffffff", width: 46, life: 0.3 });
+  if (more.blunt) slamGround(game, o.x, o.y + 18, Math.min(150, reach * 0.55), game.weapon.style); // 盾是撞上去、砸下去的，不带刀光
+  else game.vfx.addSlash({ x: p.x, y: p.y, angle: p.aimAngle, arc: 2.6, radius: reach, dir: 1, color: u.color, core: "#ffffff", width: 46, life: 0.3 });
   game.audio.playSlash(2, 0, game.weapon.style, { x: p.x, y: p.y });
   blast(game, u, o.x, o.y, reach * 0.75, damage, { shatter: true, push: 700, stun: 0.7, ...more });
 };

@@ -1,0 +1,119 @@
+// 钝器打人的画面：兵器到哪，打到哪。没有刀光、没有剑气，只有被推开的空气、碰上那一下的迸裂和地上的裂缝。
+// 巨盾、剑盾的盾拍和盾击、霜鲸锚、两把盾的大招都用这里的
+import { ink } from "../combat-art.js";
+import { random } from "../rng.js";
+import { isOpen } from "./dagger-step.js";
+
+const BLACK = "#050817", PALE = "#e6ecff", STONE = "#4a5570", DUST = "#8b93ab";
+const LIFE = { push: 0.18, burst: 0.2, slam: 0.42, rift: 0.6 };
+const SPIKES = [-0.96, -0.5, 0, 0.5, 0.96]; // 碰上那一下往外迸的短刺，左右各这么偏
+const RIFT_STEP = 46;
+
+const easeOut = k => 1 - (1 - k) ** 3;
+
+function add(game, fx) {
+  if (!game.__bluntHits) {
+    game.__bluntHits = [];
+    game.events.on("step", ({ dt }) => { if (game.__bluntHits.length) game.__bluntHits = game.__bluntHits.map(o => ({ ...o, t: o.t + dt })).filter(o => o.t < LIFE[o.kind]); });
+    for (const name of ["start", "title"]) game.events.on(name, () => { game.__bluntHits = []; });
+    game.events.on("draw:ground", ({ ctx }) => paint(ctx, game, ["slam", "rift"]));
+    game.events.on("draw", ({ ctx, isBloom }) => { if (!isBloom) paint(ctx, game, ["push", "burst"]); });
+  }
+  game.__bluntHits = [...game.__bluntHits, { t: 0, ...fx }];
+}
+
+const DRAW = {
+  // 盾冲过去带起的风：几道直线跟在盾后面，脚下扬起一点土。前面什么都不画，画了就又像剑气
+  push(g, { wide = 1 }, k) {
+    g.globalAlpha *= (1 - k) * 0.7;
+    g.fillStyle = PALE;
+    for (const [y, len, back] of [[-27, 30, 30], [-10, 20, 40], [9, 24, 38], [25, 34, 28]]) g.fillRect(-back - len * (0.6 + k), y * wide, len * (1 - k * 0.5), 2.4);
+  },
+  // 实打实撞上：一圈短刺从接触点往外迸
+  burst(g, { heavy }, k) {
+    const near = 12 + easeOut(k) * 20, far = near + (heavy ? 30 : 20) * (1 - k), wide = (heavy ? 5.4 : 4) * (1 - k);
+    g.lineJoin = "round";
+    for (const [i, a] of SPIKES.entries()) {
+      const long = i % 2 ? 0.72 : 1;
+      g.save(); g.rotate(a);
+      g.beginPath(); g.moveTo(near, -wide); g.lineTo(near + (far - near) * long, 0); g.lineTo(near, wide); g.closePath();
+      g.strokeStyle = BLACK; g.lineWidth = 3.4; g.stroke(); g.fillStyle = "#ffffff"; g.fill();
+      g.restore();
+    }
+  },
+  // 砸在地上：贴地一圈土往外滚，几块碎石翘起来
+  slam(g, { size, stones }, k) {
+    g.scale(1, 0.5);
+    for (const { a, far, big } of stones) {
+      const d = (0.34 + easeOut(k) * 0.66 * far) * size;
+      g.globalAlpha = (1 - k) * 0.6; g.fillStyle = DUST;
+      g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, big * (0.7 + k * 0.9), 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1 - k * k;
+    for (const { a, far, big } of stones) {
+      const d = (0.3 + easeOut(k) * 0.42 * far) * size;
+      g.save(); g.translate(Math.cos(a) * d, Math.sin(a) * d - Math.sin(k * Math.PI) * 26); g.rotate(a + k * 3); g.scale(big / 15, big / 7.5);
+      ink(g, "M-6 -4L3 -6L7 1L1 6L-6 3Z", STONE, BLACK, 2.2); ink(g, "M-5 -3.4L2.6 -5L4 -1L-3 0Z", "#77839f");
+      g.restore();
+    }
+  },
+  // 一道往前裂开的地缝：一节一节往前亮，再暗下去
+  rift(g, { length }, k) {
+    const open = Math.min(1, k * 2.6), fade = 1 - Math.max(0, k - 0.45) / 0.55;
+    g.globalAlpha *= fade; g.scale(1, 0.72);
+    for (let x = 0, i = 0; x < length * open; x += RIFT_STEP, i++) {
+      g.save(); g.translate(x, i % 2 ? 5 : -5);
+      ink(g, "M-6 -2L8 -9L20 -4L31 -11L52 1L33 6L22 13L9 7Z", BLACK);
+      ink(g, "M4 -9L-3 -22L11 -15ZM26 9L36 23L20 17ZM34 -9L45 -21L47 -8Z", STONE, BLACK, 2);
+      g.restore();
+    }
+  },
+};
+
+function paint(ctx, game, kinds) {
+  for (const o of game.__bluntHits) {
+    if (!kinds.includes(o.kind)) continue;
+    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.aim || 0);
+    if (o.kind === "slam") ctx.rotate(-(o.aim || 0)); // 贴着地面，不跟着转
+    DRAW[o.kind](ctx, o, o.t / LIFE[o.kind]);
+    ctx.restore();
+  }
+}
+
+const front = (p, aim, far) => ({ x: p.x + Math.cos(aim) * far, y: p.y + Math.sin(aim) * far * 0.9 - 6 });
+
+/** 盾往前一送。far：盾面到了离身子多远 */
+export const pushAir = (game, aim, far = 58, wide = 1) => add(game, { kind: "push", ...front(game.player, aim, far), aim, wide });
+
+/** 实打实撞上了人 */
+export function clash(game, aim, foes, heavy = false) {
+  const p = game.player;
+  const near = [...foes].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 2); // 只有最近的两个迸，一群人一起迸就糊成一片
+  for (const [i, e] of near.entries()) {
+    const a = Math.atan2(e.y - p.y, e.x - p.x), d = Math.max(20, Math.hypot(e.x - p.x, e.y - p.y) - e.r);
+    add(game, { kind: "burst", x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d - 6, aim: a, heavy: heavy && !i });
+  }
+  if (foes.length) game.vfx.addShake(heavy ? 9 : 5, Math.cos(aim), Math.sin(aim));
+}
+
+/** 砸在地上 */
+export function slamGround(game, x, y, size = 92, style = "bulwark") {
+  const stones = Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * Math.PI * 2 + random() * 0.5, far: 0.7 + random() * 0.5, big: 8 + random() * 8 }));
+  add(game, { kind: "slam", x, y, size, stones });
+  game.marks?.add("crack", x, y, { size: size * 1.5 });
+  game.vfx.addShake(9);
+  game.audio.playWallSlam({ style, x, y });
+}
+
+/** 砸出一道往前跑的地缝，缝上的人各挨一下。碰到墙就停 */
+export function groundRift(game, aim, { from = 70, length = 300, wide = 34, damage, push = 260 }) {
+  const p = game.player, cos = Math.cos(aim), sin = Math.sin(aim), x = p.x + cos * from, y = p.y + sin * from;
+  let run = 0;
+  while (run < length && isOpen(game, x + cos * (run + RIFT_STEP), y + sin * (run + RIFT_STEP))) run += RIFT_STEP;
+  if (!run) return;
+  add(game, { kind: "rift", x, y: y + 12, aim, length: run });
+  for (const e of game.enemies.slice()) {
+    const dx = e.x - x, dy = e.y - y, along = dx * cos + dy * sin, side = Math.abs(dy * cos - dx * sin);
+    if (e.hp > 0 && along > -e.r && along < run + e.r && side < wide + e.r) game.damageEnemy(e, Math.round(damage), false, cos * push, sin * push, false, false, { angle: aim });
+  }
+}

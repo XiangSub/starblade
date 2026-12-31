@@ -2,6 +2,7 @@
 // 右键刚按下是往前一撞的盾击，撞上正在出手的人算看破；按住就是举盾，走得动，正面的都挡得住。
 // 盾只管面前那么宽，侧后和脚下挡不住；干等恢复得慢，打中人才恢复得快，不能缩着过关
 import { hitGuard } from "../finisher.js";
+import { clash, pushAir } from "./blunt-hit.js";
 import { blockHit, guardOf, guardPrecise, guardStatus, inFront, restGuard, stepGuard } from "./guard.js";
 import { clearBullets, cooldownLeft, cooldownStatus, freshCooldown, isStriking, landed, pressing, startCooldown, stepCooldown } from "./right-click.js";
 
@@ -33,7 +34,7 @@ function pressShield(game) {
   if (off || (cooldownLeft(game, s) > 0 && !dummy)) return true; // 盾击还没好，这一下就只是举盾
   const a = p.aimAngle, x = p.x + Math.cos(a) * 34, y = p.y + Math.sin(a) * 34;
   Object.assign(s, { t: BASH.time, hit: new Set() });
-  game.vfx.addSlash({ x, y, angle: a, arc: SHIELD.arc * 2, radius: 46, dir: 1, color: JADE, core: PALE, width: 22, life: 0.16 });
+  pushAir(game, a, 46, 0.62);
   game.audio.playWallSlam({ style: ID, x, y });
   if (dummy) { game.world.lesson.countered(); return true; }
   p.vx += Math.cos(a) * BASH.step; p.vy += Math.sin(a) * BASH.step;
@@ -60,7 +61,7 @@ function bash(game, s, dt) {
   }
   if (!met.length) return;
   landed(game, met);
-  game.vfx.addShake(7, Math.cos(a), Math.sin(a));
+  clash(game, a, met, true);
   game.hitstop = Math.max(game.hitstop, 0.035);
 }
 
@@ -119,8 +120,15 @@ export const swordshield = {
     game.vfx.addBeam(p.x + Math.cos(aim) * 26, p.y + Math.sin(aim) * 26, p.x + Math.cos(aim) * reach, p.y + Math.sin(aim) * reach, attack.guarded ? JADE : PALE, 9, 0.13);
   },
 
+  // 第三下是拿盾拍，没有刀光；前两下刺还是剑
+  swing(game, { aim, isHeavy }) {
+    if (isHeavy) pushAir(game, aim, 48, 0.66);
+    return isHeavy;
+  },
+
   onAfterSlash(game, attack, { hitCount }) {
-    const s = guardOf(game.player, ID);
+    const s = guardOf(game.player, ID), p = game.player;
+    if (hitCount && attack.isHeavy) clash(game, attack.aim, game.enemies.filter(e => inFront(p, e.x, e.y, 1.2) && Math.hypot(e.x - p.x, e.y - p.y) < swordshield.heavyRange * p.rangeMult + e.r), true);
     if (hitCount && !attack.guarded && s.broken <= 0) s.value = Math.min(100, s.value + (attack.isHeavy ? SHIELD.heavyRest : SHIELD.hitRest));
   },
 

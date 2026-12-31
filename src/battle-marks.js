@@ -13,7 +13,7 @@ export const MARKS = Object.freeze({
   ripple: 0.34, // 震开的那一圈多久散掉
   quiet: 0.14, // 大招连着打，隔这么久才留一处
 });
-const BLUNT = new Set(["hammer", "gauntlets", "anchor"]);
+const BLUNT = new Set(["hammer", "gauntlets", "anchor", "bulwark"]);
 const keyOf = o => `${o.x},${o.y}`;
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));

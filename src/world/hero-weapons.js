@@ -2,6 +2,8 @@
 // 并定义各自的握柄原点、收械身体挂点（腰鞘/背挂/折叠/腰扣/卸压拳套）、出鞘裁剪与展开状态。
 // 注意：所有传给 ink() 的 SVG 路径均为静态字面量，动画位移一律走 canvas transform，避免 Path2D 缓存增长。
 import { ink } from "../combat-art.js";
+import { drawAnchor } from "./anchor-art.js";
+import { drawBow } from "./bow-art.js";
 import { drawFolded } from "./whip-chain.js";
 import { TAU } from "./art-style.js";
 
@@ -83,7 +85,7 @@ export const HOLD = Object.freeze({
     grip: -6, off: -18, shoulderCarry: true,
     rest: -2.16, restHand: [8, -4],
     runAngle: -2.00, runHand: [7, -2], runSway: 0.06,
-    guard: -1.52, reach: 13, move: "smash", from: 2.08, to: 0.62,
+    guard: -1.52, reach: 13, move: "smash", from: 2.08, to: 0.62, early: 0.3, // 本来就扛在肩后，不用再往后抡一次
   },
   bow: {
     grip: 0, off: "string",
@@ -119,7 +121,7 @@ export const HOLD = Object.freeze({
     grip: 0, off: -7, tower: true, // 双手顶着，盾面一直朝前，不跟着上下乱转
     rest: 0.06, restHand: [10, 3],
     runAngle: 0.16, runHand: [8, 2], runSway: 0.03,
-    guard: 0, reach: 11, move: "thrust", heavyMove: "smash", from: 1.3, to: 0.3,
+    guard: 0, reach: 11, move: "shield",
   },
   swordshield: {
     grip: -2, off: "own", shield: true, slam: 2, // 左手的盾一直朝着前面；第三下是盾拍出去
@@ -149,7 +151,7 @@ export const STOW_SOCKET = Object.freeze({
   lance:     { kind: "back", pos: [-3, -5], angle: -2.20, reachHand: [1, -13], scale: 0.96, collapse: 0.66 },
   chakram:   { kind: "back", pos: [-9, 4], angle: 0.42, reachHand: [-6, 4], scale: 0.84 },
   gauntlets: { kind: "sleeve", clashMain: [8, -5], clashOff: [3, -5] },
-  anchor:    { kind: "back", pos: [-4, -4], angle: -2.30, reachHand: [0, -12], scale: 0.96 },
+  anchor:    { kind: "back", pos: [-6, 0], angle: -2.30, reachHand: [0, -12], scale: 0.8 },
   bow:       { kind: "back", pos: [-6, -7], angle: -0.68, reachHand: [-2, -12], scale: 0.95 },
   greatsword: { kind: "drag" }, // 不背着，收了劲也还是拖着走
   whipsword: { kind: "back", pos: [-8, 3], angle: 2.5, reachHand: [-5, 4], scale: 0.9 }, // 斜插在后腰
@@ -332,60 +334,11 @@ export const WEAPON_ART = {
     crest(g, -4.4, 1.0, 4.6, hot ? "#fb923c" : "#6b473a");
   },
 
-  // 7. 霜鲸锚
-  anchor(g, t, light, { stowed = false } = {}) {
-    g.strokeStyle = BLACK; g.lineWidth = 4.2; g.beginPath(); g.arc(-36, 0, 3.6, 0, TAU); g.stroke();
-    g.strokeStyle = STEEL; g.lineWidth = 1.9; g.beginPath(); g.arc(-36, 0, 3.6, 0, TAU); g.stroke();
-    ink(g, "M-33 -2.7H35V2.7H-33Z", NAVY, BLACK, 1.9);
-    ink(g, "M-31.5 -1.6H12", null, RIM, 1.1);
-    ink(g, "M-34.5 -4H-30.2V4H-34.5ZM-12 -3.5H-8.8V3.5H-12Z", GOLD, BLACK, 1.2);
-    for (let i = 0; i < 4; i++) {
-      g.save();
-      g.translate(-2 + i * 7.6, 0);
-      ink(g, CHAIN_LINK, STEEL, BLACK, 1.45);
-      ink(g, CHAIN_LINK_HI, RIM);
-      g.restore();
-    }
-    mirror(g, () => {
-      ink(g, "M26.5 0L37 -4.4L45.5 -13.6L37.5 -18L58 -20L56.5 -5.8L52 -9.6L46 -3.8L42.5 0Z", "#314d72", BLACK, 2.0);
-      ink(g, "M30.5 0L46.5 -6.6L52.2 -12.4L56.5 -18.2L53.8 -8.8L51.8 -10.2L44 0Z", stowed ? "#4987ad" : "#7dd3fc");
-      ink(g, "M40 -17.2L58 -20L51.2 -15L45.8 -13.6Z", stowed ? "#b8dcef" : WHITE);
-    });
-    crest(g, 39.2, 0, 7.6, stowed ? "#4987ad" : "#7dd3fc");
-  },
+  // 7. 霜鲸锚（anchor-art.js）。out：甩出去的链子有多长
+  anchor(g, t, light, { stowed = false, out = 0 } = {}) { drawAnchor(g, light, { stowed, out: stowed ? 0 : out }); },
 
-  // 8. 冰弦弓：斜背在背后时弦熄无箭，摘弓前伸后激光冰弦点亮
-  bow(g, t, light, { draw = 0, stowed = false } = {}) {
-    if (!stowed) {
-      const nock = -10 - draw * 13.5;
-      const stringCol = draw > 0.85 ? "#fff3b0" : ICE;
-      g.strokeStyle = BLACK; g.lineWidth = 3.0;
-      g.beginPath(); g.moveTo(-10.5, -28); g.lineTo(nock, 0); g.lineTo(-10.5, 28); g.stroke();
-      g.strokeStyle = stringCol; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(-10.5, -28); g.lineTo(nock, 0); g.lineTo(-10.5, 28); g.stroke();
-    }
-    mirror(g, () => {
-      ink(g, "M-1.5 -1L-0.8 -6.2L-7.8 -16.8L-6.2 -19.5L-11.8 -30.5L-2.8 -22L-3.4 -25.4L3.4 -10.8L4.6 -2L3.5 -0.8Z", STEEL, BLACK, 1.85);
-      ink(g, "M-7 -17L-5.6 -19.5L-10.8 -29.2L-2.4 -18L-3.2 -15.8L1.6 -6Z", stowed ? "#4987ad" : "#7dd3fc");
-      ink(g, "M0.2 -4.2L0.6 -7.2L-4.6 -17.2L-3 -16L3 -5.8L2.6 -2.4Z", stowed ? "#b8dcef" : WHITE);
-      crest(g, -2.6, -15.5, 2.5, stowed ? "#4987ad" : "#7dd3fc");
-    });
-    ink(g, "M-2.2 -5.4H3.6V5.4H-2.2Z", NAVY, BLACK, 1.55);
-    ink(g, "M-2.2 -5.4H3.6M-2.2 5.4H3.6", null, GOLD, 1.6);
-    ink(g, "M3.4 -2.2L6.6 -1.2V1.2L3.4 2.2Z", GOLD, BLACK, 1.1);
-    ink(g, "M5.2 -0.9H6.8V0.9H5.2Z", stowed ? "#5d99ba" : ICE);
-    if (!stowed && draw > 0.04) {
-      const nock = -10 - draw * 13.5;
-      g.save();
-      g.translate(nock + 2.5, 0);
-      ink(g, "M-5 -0.8L-9 -4.4L-3 -3.2L0 -0.8ZM-5 0.8L-9 4.4L-3 3.2L0 0.8Z", "#7dd3fc", BLACK, 0.95);
-      ink(g, "M-6 -1.4H30V1.4H-6Z", "#476a8c", BLACK, 1.5);
-      ink(g, "M-4 -0.5H28", null, ICE, 0.75);
-      ink(g, "M27 -5.8L41.5 0L27 5.8L30.2 0Z", draw > 0.85 ? "#fff3b0" : "#7dd3fc", BLACK, 1.65);
-      ink(g, "M30 -2.8L40.5 0L30 2.8Z", WHITE);
-      g.restore();
-    }
-  },
+  // 8. 冰弦弓（bow-art.js）：斜背在背后时弦熄无箭
+  bow(g, t, light, { draw = 0, stowed = false } = {}) { drawBow(g, light, { draw, stowed }); },
 
   // 9. 熔锻战锤：背挂时炉槽暗红余烬，摘锤后烈焰燃亮
   // 游龙链刃：没甩的时候是一把一节一节的短剑；甩出去以后手里只剩柄（out），链子画在 whip-chain.js

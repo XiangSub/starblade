@@ -1,4 +1,5 @@
 // 拿盾的兵器的大招。写法和 table.js 一样
+import { clash, pushAir } from "../blunt-hit.js";
 import { isOpen } from "../dagger-step.js";
 import { inFront } from "../guard.js";
 import { clearBullets, inCircle } from "../right-click.js";
@@ -78,12 +79,11 @@ export const SHIELD_ULTS = {
         if ((u.tick -= dt) > 0) return;
         u.tick = 0.16;
         lasting(u, () => { for (const e of foes) strike(game, u, e, 62, { angle: u.aim, crit: false, stun: 0.4 }); });
-        const o = { x: p.x + cos * 40, y: p.y + sin * 40 };
-        game.vfx.addSlash({ ...o, angle: u.aim, arc: 2.2, radius: 64, dir: 1, color: u.color, core: "#ffffff", width: 26, life: 0.18 });
+        pushAir(game, u.aim, 50, 0.8); clash(game, u.aim, foes);
         if (foes.length) { game.audio.playGuard(0.4); game.vfx.addShake(5, cos, sin); }
       },
       end(game, u) {
-        cleave(game, u, 250, 470, { push: 980, stun: 1 });
+        cleave(game, u, 250, 470, { push: 980, stun: 1, blunt: true });
         game.audio.playQuake(2);
       },
     },
@@ -168,6 +168,7 @@ export const SHIELD_ULTS = {
               if (seen.has(e)) continue;
               seen.add(e);
               strike(game, u, e, 300, { angle: u.aim, push: 520, stun: 0.8 });
+              clash(game, u.aim, [e], true);
             }
             for (const e of seen) { // 顶在盾前面一起走
               const to = { x: p.x + cos * (p.r + e.r + 26), y: p.y + sin * (p.r + e.r + 26) };
@@ -175,7 +176,7 @@ export const SHIELD_ULTS = {
             }
             clearBullets(game, inCircle(p.x, p.y, 90));
           });
-        at(u, run + 0.05, () => { cleave(game, u, 240, 380, { push: 900 }); game.audio.playQuake(2); });
+        at(u, run + 0.05, () => { cleave(game, u, 240, 380, { push: 900, blunt: true }); game.audio.playQuake(2); });
         if (k < 1) at(u, run + 0.24, () => { blast(game, u, p.x + cos * 40, p.y + sin * 40, 230, 260, { stun: 1, shatter: true }); game.audio.playQuake(2); });
       },
     },

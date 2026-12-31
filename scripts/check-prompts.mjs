@@ -37,6 +37,12 @@ const choose = (board, game, ...offers) => { offers.forEach(o => board.offer(o))
   board = new PromptBoard(); assert.equal(show(500), "开箱", "重进游戏又从头教一遍");
   assert.ok(Object.keys(save.tips).includes("edge"));
 }
+{ // 说几秒就收的牌子：一直满足条件也只亮这么久；条件断开再回来才重新说；被别的牌子压着的时间不算
+  const board = new PromptBoard(), game = stage({ time: 0 }), ready = { kind: "strike", text: "Q 大招", x: 1000, y: 900, brief: 3 }, cliff = { kind: "danger", text: "悬崖", x: 1000, y: 920 };
+  const run = (seconds, ...offers) => { let shown = 0; for (let i = 0; i < seconds * 60; i++) { game.time += 1 / 60; offers.forEach(o => board.offer(o)); const best = board.pick(game); board.settle(game, best); shown += best?.text === "Q 大招" ? 1 / 60 : 0; } return Math.round(shown * 10) / 10; };
+  assert.equal(run(2, ready, cliff), 0, "先看要命的"); assert.equal(run(10, ready), 3, "攒着不放也只亮三秒"); assert.equal(run(5, ready), 0, "收了就不再冒出来");
+  run(2); assert.equal(run(10, ready), 3, "条件断开过，再说一次");
+}
 { // 摆放位置
   const board = new PromptBoard(), game = stage(), half = 90, spot = (x, y) => board.place(game, { x, y }, half);
   const hero = spot(1000, 1000); assert.ok(hero.y > 1062, "盖住了主角");

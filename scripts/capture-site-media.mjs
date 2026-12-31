@@ -33,8 +33,8 @@ await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 try {
   const page = await browser.newPage({ viewport: SIZE, deviceScaleFactor: 1.5 });
-  // 新手教学里没有怪也没有首领，截图从学完之后开始
-  await page.addInitScript(() => { if (!localStorage.getItem("starblade_adventure_v1")) localStorage.setItem("starblade_adventure_v1", '{"lesson":"done"}'); });
+  // 新手教学里没有怪；城里的首领要走完第一章、钥匙还没拿时才都在
+  await page.addInitScript(() => { if (!localStorage.getItem("starblade_adventure_v1")) localStorage.setItem("starblade_adventure_v1", '{"lesson":"done","introSeen":true,"ch1Done":true,"ch1Step":99}'); });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.__STARBLADE__ && window.__STARBLADE_COMPANION__);
   // 截 PNG 再在页面里转成 WebP，省得多装一个图片工具

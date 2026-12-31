@@ -1,6 +1,7 @@
 import { clearUlt, introPlaying, stepIntro } from "./ult.js";
 import { updateTraits } from "../content/elite-traits.js";
 import { updateWalls } from "../content/warden-wall.js";
+import { followCamera } from "./camera-follow.js";
 // V0096 主循环、关卡流程与状态切换（从 src/game.js 拆分）
 import { fxRandom, seedRun } from "../rng.js";
 import { STAGES, createEnemy, createStageTerrain, spawnWaveEnemies } from "../enemies.js";
@@ -79,10 +80,12 @@ export const flowMethods = {
       this.mode = "paused";
       this.audio.setSlowMo(true);
       this.ui.showPause(true);
+      this.events.emit("pause", true);
     } else if (this.mode === "paused") {
       this.mode = "playing";
       this.audio.setSlowMo(this.slowMoTimer > 0);
       this.ui.showPause(false);
+      this.events.emit("pause", false);
     }
   },
 
@@ -581,15 +584,7 @@ export const flowMethods = {
     }
     this.stylePoints = Math.max(0, this.stylePoints - realDt * (this.combo > 0 ? 3.2 : 9.5));
 
-    // Smooth camera follow with subtle aim-lead offset
-    const leadX = (this.mouseWorldX - this.player.x) * 0.14;
-    const leadY = (this.mouseWorldY - this.player.y) * 0.14;
-    const edge = this.world ? 0 : 0.25;
-    const targetCamX = Math.max(this.arenaW * edge, Math.min(this.arenaW * (1 - edge), this.player.x + Math.max(-120, Math.min(120, leadX))));
-    const targetCamY = Math.max(this.arenaH * edge, Math.min(this.arenaH * (1 - edge), this.player.y + Math.max(-90, Math.min(90, leadY))));
-    this.camX += (targetCamX - this.camX) * Math.min(1, realDt * 7.5);
-    this.camY += (targetCamY - this.camY) * Math.min(1, realDt * 7.5);
-
+    followCamera(this, realDt);
   },
 
   _updateWorldMouse() {

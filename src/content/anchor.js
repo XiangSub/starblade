@@ -1,4 +1,8 @@
 // V0111 霜鲸锚基础：三段链锚「抡、甩、砸」，链条放得越长伤害越高；V0115 三条精通路线（重锤/渔网/摆荡）。
+import { drawFootRing } from "../foot-ring.js";
+import { drawChain } from "../world/anchor-art.js";
+import { clash, slamGround } from "./blunt-hit.js";
+import { inFront } from "./guard.js";
 import { anchorRouteStore } from "./anchor-routes.js";
 import { getAnchorState, findAnchorHookTarget, performAnchorHook, canSwingTo, visibleToHook, drawHook } from "./anchor-hook.js";
 import { isPressed } from "./right-click.js";
@@ -33,6 +37,10 @@ function ensureAnchorHooks(game) {
     if (game.weapon?.id !== "anchor" || !player) return;
     performAnchorGrazeCounter(game, { fromDodge: true });
   });
+  game.events.on("draw:ground", ({ ctx }) => { // 按住放了多长的链子，看脚下的圈，和弓、战锤一样
+    const st = game.player?.anchorState;
+    if (game.mode === "playing" && game.weapon?.id === "anchor" && st?.stretch > 0.04) drawFootRing(ctx, game, { frac: Math.min(1, st.stretch / (0.9 + (game.player.moveMods?.chainExtra || 0))), color: "#7dd3fc", always: true });
+  });
   game.events.on("draw", ({ ctx, isBloom }) => {
     if (game.mode !== "playing" || game.weapon?.id !== "anchor") return;
     const p = game.player;
@@ -40,8 +48,8 @@ function ensureAnchorHooks(game) {
     const st = getAnchorState(p);
     if (st.swing) {
       const sw = st.swing;
-      ctx.save(); ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.65)" : "#7dd3fc"; ctx.lineWidth = isBloom ? 6 : 2.6;
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(sw.cx, sw.cy); ctx.stroke();
+      ctx.save();
+      chainTo(ctx, p, { x: sw.cx, y: sw.cy }, isBloom);
       ctx.strokeStyle = isBloom ? "rgba(186,230,253,0.45)" : "rgba(186,230,253,0.75)"; ctx.lineWidth = isBloom ? 5 : 2;
       ctx.setLineDash([10, 12]); ctx.beginPath(); ctx.arc(sw.cx, sw.cy, sw.radius, sw.startAngle, sw.startAngle + sw.delta * Math.min(1, sw.t / sw.dur), sw.delta < 0); ctx.stroke(); ctx.setLineDash([]);
       if (!isBloom) { ctx.strokeStyle = "rgba(224,242,254,0.65)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 34 + Math.sin(game.time * 22) * 3, 0, TAU); ctx.stroke(); }
@@ -96,8 +104,7 @@ function ensureAnchorHooks(game) {
         }
       }
       // 下锚旋转实体（直接复用高精锻造霜鲸锚）
-      ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.6)" : "#7dd3fc"; ctx.lineWidth = isBloom ? 6 : 2.6;
-      ctx.beginPath(); ctx.moveTo(pl.x, pl.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      chainTo(ctx, p, pl, isBloom);
       ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.angle * 2.5); ctx.scale(0.88, 0.88); ctx.translate(-22, 0);
       if (isBloom) ctx.globalAlpha *= 0.55;
       WEAPON_ART.anchor(ctx, game.time || 0, "#7dd3fc");
@@ -111,30 +118,17 @@ function ensureAnchorHooks(game) {
       ctx.restore();
     }
     if (st.hook) drawHook(ctx, p, st.hook, isBloom, game.time);
-    // 仅在蓄链拉伸出招时补一道冰晶延伸链光（日常持握由主角手部高精霜鲸锚唯一绘制，彻底消除重复简陋叠层）
-    const stretch = st.stretch || 0;
-    if (stretch > 0.15 && !st.plant) {
-      const a = p.aimAngle || 0;
-      const reach = 56 + (st.chainLen || 1) * 20 + stretch * 18;
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.strokeStyle = isBloom ? "rgba(125,211,252,0.5)" : "rgba(125,211,252,0.55)";
-      ctx.lineWidth = isBloom ? 5 : 2.2;
-      ctx.setLineDash([7, 7]);
-      ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * 32, p.y + Math.sin(a) * 32); ctx.lineTo(p.x + Math.cos(a) * reach, p.y + Math.sin(a) * reach); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-    // 链长槽：3 段（抡/甩/砸）
-    if (!isBloom) {
-      const mem = Math.min(2, (st.chainLen || 1) - 1 > 1.1 ? 2 : (st.chainLen || 1) - 1 > 0.55 ? 1 : 0);
-      for (let i = 0; i < 3; i++) {
-        const w = 14, x = p.x - 22 + i * (w + 3), y = p.y - p.r - 24;
-        ctx.fillStyle = i <= mem ? (i === 2 ? "#f5c451" : "#7dd3fc") : "rgba(120,160,200,0.25)";
-        ctx.fillRect(x, y, w, 4);
-      }
-    }
   });
+}
+
+// 从手里拉到 to 的一根铁链
+function chainTo(ctx, p, to, isBloom) {
+  const far = Math.hypot(to.x - p.x, to.y - p.y);
+  if (far < 6) return;
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(to.y - p.y, to.x - p.x));
+  if (isBloom) { ctx.strokeStyle = "rgba(125,211,252,0.5)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(far, 0); ctx.stroke(); }
+  else drawChain(ctx, far);
+  ctx.restore();
 }
 
 export function performAnchorGrazeCounter(game, opts = {}) {
@@ -492,21 +486,11 @@ export const anchor = {
     const aim = attack.aim;
     const reach = (attack.isHeavy ? 158 : 124) * (p.rangeMult || 1) * attack.rangeMult;
     const hx = p.x + Math.cos(aim) * reach * 0.86, hy = p.y + Math.sin(aim) * reach * 0.86;
-    game.vfx?.addBeam?.(p.x, p.y, hx, hy, "#7dd3fc", attack.isHeavy ? 10 : 6, attack.isHeavy ? 0.24 : 0.17);
-    if (step === 0) {
-      // 抡：宽弧横扫
-      game.vfx?.addSlash?.({ x: p.x + Math.cos(aim) * 18, y: p.y + Math.sin(aim) * 18, angle: aim, arc: 2.5, radius: reach * 0.82, dir: 1, color: "#7dd3fc", core: "#ffffff", width: 28, life: 0.2 });
-      game.vfx?.addRing?.(hx, hy, 42, "#bae6fd", 3, 0.2);
-    } else if (step === 1) {
-      // 甩：链条拉长，锚头甩出更远
-      game.vfx?.addSlash?.({ x: p.x + Math.cos(aim) * 20, y: p.y + Math.sin(aim) * 20, angle: aim, arc: 1.9, radius: reach * 0.94, dir: -1, color: "#38bdf8", core: "#ffffff", width: 26, life: 0.22 });
-      game.vfx?.addRing?.(hx, hy, 58 + chainLen * 8, "#7dd3fc", 4, 0.24);
-      game.vfx?.spawnSparks?.(hx, hy, 10, "#bae6fd", aim, 0.9, 130, 320);
-    } else {
-      // 砸：锚头重砸地面，冰环震波
-      game.vfx?.addSlash?.({ x: p.x + Math.cos(aim) * 16, y: p.y + Math.sin(aim) * 16, angle: aim, arc: 1.35, radius: reach * 0.7, dir: 1, color: "#e0f2fe", core: "#ffffff", width: 36, life: 0.26 });
-      game.vfx?.addRing?.(hx, hy, 96 + chainLen * 14, "#e0f2fe", 7, 0.36);
-      game.vfx?.addRing?.(hx, hy, 58 + chainLen * 8, "#38bdf8", 4, 0.24);
+    st.land = { x: hx, y: hy };
+    if (step === 2) {
+      // 砸：锚头砸进地里，碎石和冰环一起起来
+      slamGround(game, hx, hy + 16, 74 + chainLen * 16, "anchor");
+      game.vfx?.addRing?.(hx, hy, 96 + chainLen * 14, "#e0f2fe", 6, 0.32);
       game.vfx?.spawnSparks?.(hx, hy, 18, "#e0f2fe", aim, 1.3, 160, 420);
       game.vfx?.addShake?.(10 + chainLen * 2.2, Math.cos(aim), Math.sin(aim));
       if (hammerStun != null) {
@@ -515,6 +499,13 @@ export const anchor = {
         game.vfx?.addText?.(p.x, p.y - 70, `重锤 · 震晕 ${hammerStun} 敌`, "#e0f2fe", 19, -42, 0.9);
       }
     }
-    game.vfx?.addText?.(p.x, p.y - 50, `霜鲸锚 · ${label}（链长 ${chainLen.toFixed(2)}）`, step === 2 ? "#e0f2fe" : "#7dd3fc", 17, -40, 0.78);
+  },
+
+  // 锚自己甩出去（hero-anim.js 的 chainReach 让锚头落在打得到的地方），不再画刀光
+  swing: () => true,
+
+  onAfterSlash(game, attack, { hitCount }) {
+    const p = game.player, reach = Math.hypot(p.x - (p.anchorState?.land?.x ?? p.x), p.y - (p.anchorState?.land?.y ?? p.y)) * 1.2;
+    if (hitCount) clash(game, attack.aim, game.enemies.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < reach + e.r && inFront(p, e.x, e.y, attack.isHeavy ? 0.8 : 1.25)), attack.isHeavy);
   },
 };

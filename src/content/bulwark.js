@@ -1,10 +1,11 @@
-// 镇岳巨盾：占住一条路，把人推出去。左键平推、盾缘下砸，伤害不高，推得远，撞墙的人自己吃亏。
-// 右键刚按下是把盾往地上一顿，顿住正在出手的人算看破；按住就是架盾，正面挡得最宽最久，可是走不快、转身也慢，侧后全是破绽。
-// 架着盾按左键是冲撞：顶着盾往前冲一段，一路上的人都推走，要花掉三分之一的防御值
+// 镇岳巨盾：整面盾就是兵器。左键三下：顶（整面盾撞出去）、掀（盾从下往上兜起来）、砸（从头顶砸到地上）。盾到哪打到哪，没有刀光。
+// 打的时候盾也挡在前面，挡得住迎面来的一下（学《艾尔登法环》的决斗盾，边打边挡）；右键按住架盾，正面挡得最宽最久，可是走不快、转身也慢，侧后全是破绽。
+// 右键刚按下是把盾往地上一顿，顿住正在出手的人算看破。架着盾按左键是冲撞（学《哈迪斯》的盾）：把一路上的人顶在盾前面推着走，撞上墙再吃一记
 import { hitGuard } from "../finisher.js";
 import { isOpen } from "./dagger-step.js";
 import { glideTo } from "./glide.js";
 import { blockHit, guardOf, guardPrecise, guardStatus, inFront, restGuard, stepGuard } from "./guard.js";
+import { clash, pushAir, slamGround } from "./blunt-hit.js";
 import { clearBullets, cooldownLeft, cooldownStatus, freshCooldown, inCircle, isStriking, landed, pressing, startCooldown, stepCooldown } from "./right-click.js";
 
 const IRON = "#8ea6ff", PALE = "#e6ecff", ID = "bulwark";
@@ -21,10 +22,12 @@ export const WALL = Object.freeze({
   walk: 0.3, turn: 2.6, // 架着的时候走多快；每秒最多转这么多弧度
 });
 export const PLANT = Object.freeze({ cooldown: 1.5, time: 0.16, reach: 88, damage: 34, push: 620, stun: 0.6 });
-export const CHARGE = Object.freeze({ cost: 34, distance: 200, time: 0.26, reach: 62, damage: 74, push: 880, stun: 0.5, rest: 0.72 });
+export const CHARGE = Object.freeze({ cost: 34, distance: 200, time: 0.26, reach: 62, damage: 74, push: 880, stun: 0.5, rest: 0.72, wall: 60, hold: 34 });
+const MOVE = [{ arc: 0.9, far: 60 }, { arc: 1.25, far: 56 }, { arc: 1, far: 62 }]; // 顶、掀、砸：各打多宽，盾面到了多远
+const COVER = 0.1; // 打出去以后，盾还在前面挡着多久
 
 const perk = id => !!globalThis.window?.__STARBLADE_MASTERY__?.hasVariant(ID, id); // 熟练度词条
-const wallOf = p => (p.wall ||= { ...freshCooldown(), t: 0, hit: null, face: null, run: 0, aim: 0, ran: null, freeUntil: 0 });
+const wallOf = p => (p.wall ||= { ...freshCooldown(), t: 0, hit: null, face: null, run: 0, aim: 0, ran: null, freeUntil: 0, coverUntil: 0 });
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 function pressWall(game) {
@@ -33,10 +36,7 @@ function pressWall(game) {
   if (off || (cooldownLeft(game, s) > 0 && !dummy)) return true; // 还没好，这一下就只是架盾
   const a = p.aimAngle, x = p.x + Math.cos(a) * 40, y = p.y + Math.sin(a) * 40;
   Object.assign(s, { t: PLANT.time, hit: new Set() });
-  game.vfx.addRing(x, y + 14, 74, IRON, 6, 0.26);
-  game.vfx.spawnSparks(x, y + 18, 12, PALE, null, Math.PI * 2, 90, 260);
-  game.vfx.addShake(6);
-  game.audio.playWallSlam({ style: ID, x, y });
+  slamGround(game, x, y + 22, 78);
   if (dummy) { game.world.lesson.countered(); return true; }
   startCooldown(game, s, PLANT.cooldown);
   return true;
@@ -88,9 +88,33 @@ function charge(game, s, dt) {
   p.aimAngle = s.aim;
   clearBullets(game, b => inCircle(p.x, p.y, 70)(b) && inFront(p, b.x, b.y, WALL.arc));
   const met = game.enemies.filter(e => e.hp > 0 && !s.ran.has(e) && Math.hypot(e.x - p.x, e.y - p.y) <= CHARGE.reach + e.r && inFront(p, e.x, e.y, 1.5));
-  for (const e of met) { s.ran.add(e); shove(game, e, s.aim, CHARGE, p.moveMods?.chargeDamage || 1); game.vfx.impact(e.x, e.y, s.aim, IRON, true); }
-  if (met.length) { game.vfx.addShake(9, cos, sin); game.hitstop = Math.max(game.hitstop, 0.045); }
+  for (const e of met) { s.ran.add(e); shove(game, e, s.aim, CHARGE, p.moveMods?.chargeDamage || 1); }
+  if (met.length) { clash(game, s.aim, met, true); game.hitstop = Math.max(game.hitstop, 0.045); }
+  if (s.run > 0) carry(game, s, cos, sin); else release(game, s, cos, sin);
   if (s.run <= 0 && p.moveMods?.chargeBlast) quake(game, p.x + cos * 50, p.y + sin * 50, 170, p.moveMods.chargeBlast);
+}
+
+const carried = (game, s) => [...(s.ran || [])].filter(e => e.hp > 0 && !e.isBoss && !e.elite && !e.knockImmune && game.enemies.includes(e));
+
+// 撞上的小怪顶在盾前面，跟着一起往前走
+function carry(game, s, cos, sin) {
+  const p = game.player;
+  for (const e of carried(game, s)) {
+    const side = Math.max(-24, Math.min(24, (e.y - p.y) * cos - (e.x - p.x) * sin)), far = CHARGE.hold + e.r, x = p.x + cos * far - sin * side, y = p.y + sin * far + cos * side;
+    if (!isOpen(game, x, y)) continue;
+    e.x += (x - e.x) * 0.6; e.y += (y - e.y) * 0.6; e.vx = e.vy = 0;
+  }
+}
+
+// 冲到头：往前一搡；正好顶在墙上的，夹在盾和墙中间再吃一记
+function release(game, s, cos, sin) {
+  const p = game.player, foes = carried(game, s), pinned = foes.filter(e => !isOpen(game, e.x + cos * (e.r + 30), e.y + sin * (e.r + 30)));
+  for (const e of foes) { e.vx = cos * CHARGE.push; e.vy = sin * CHARGE.push; }
+  for (const e of pinned) shove(game, e, s.aim, { damage: CHARGE.wall, push: 0, stun: 1 });
+  pushAir(game, s.aim, 58, 1.15);
+  if (!pinned.length) return;
+  slamGround(game, pinned[0].x + cos * pinned[0].r, pinned[0].y + sin * pinned[0].r, 84);
+  game.hitstop = Math.max(game.hitstop, 0.07);
 }
 
 export const bulwark = {
@@ -100,21 +124,21 @@ export const bulwark = {
   icon: "bulwark",
   color: IRON,
   heavyColor: PALE,
-  tag: "架盾镇守 · 顶盾冲撞",
-  desc: "平推、盾缘下砸，伤害不高，推得远。右键顿盾，顿住正在出手的人；按住架盾，正面挡得最宽最久，走得慢、转身也慢。架着盾按左键往前冲撞，把人推到墙上。",
-  comboLen: 2,
+  tag: "拿盾砸人 · 顶着人冲",
+  desc: "整面盾撞出去：顶、掀、砸，推得远，打的时候盾也替你挡着前面。右键顿盾，顿住正在出手的人；按住架盾，正面挡得最宽最久，走得慢、转身也慢。架着盾按左键冲撞，把人顶在盾前推到墙上。",
+  comboLen: 3,
   baseDmg: 42,
-  heavyDmg: 76,
-  baseRange: 98,
-  heavyRange: 122,
+  heavyDmg: 88,
+  baseRange: 92,
+  heavyRange: 112,
   baseArc: 1.5,
   heavyArc: 1.9,
   cd: 0.4,
-  heavyCd: 0.58,
-  lunge: 200,
-  heavyLunge: 150,
+  heavyCd: 0.62,
+  lunge: 290,
+  heavyLunge: 190,
   knock: 780,
-  heavyKnock: 980,
+  heavyKnock: 600, // 砸是往地上按，人留在盾前面
   speedMult: 0.94,
   armorBonus: 0.1,
   style: ID,
@@ -144,6 +168,8 @@ export const bulwark = {
   onSlash(game, attack) {
     const p = game.player, s = wallOf(p), guard = guardOf(p, ID);
     attack.rangeMult *= p.moveMods?.wallReach || 1;
+    attack.arcMult = MOVE[attack.step]?.arc;
+    s.coverUntil = game.time + p.slashSwingTimer + COVER;
     if (!guard.up) return;
     p.comboStep = 0;
     const free = game.time < s.freeUntil, cost = free ? 0 : perk("heavy_charge") ? 24 : CHARGE.cost;
@@ -153,12 +179,33 @@ export const bulwark = {
     startCharge(game, s, attack);
   },
 
+  // 出手的画面：盾自己动（hero-anim.js 的 shield 那几下），这里只补被顶开的空气和砸地
+  swing(game, { aim, isHeavy, step, radius, attack }) {
+    const p = game.player;
+    if (attack.charge) return true;
+    if (isHeavy) slamGround(game, p.x + Math.cos(aim) * radius * 0.6, p.y + Math.sin(aim) * radius * 0.55 + 20, radius * 0.82);
+    else if (step === 0) pushAir(game, aim, MOVE[0].far);
+    return true;
+  },
+
   onAfterSlash(game, attack, { hitCount }) {
-    const s = guardOf(game.player, ID);
+    const s = guardOf(game.player, ID), p = game.player;
+    if (hitCount && !attack.charge) {
+      const reach = (attack.isHeavy ? bulwark.heavyRange : bulwark.baseRange) * p.rangeMult * attack.rangeMult;
+      clash(game, attack.aim, game.enemies.filter(e => inFront(p, e.x, e.y, WALL.arc) && Math.hypot(e.x - p.x, e.y - p.y) < reach + e.r), attack.isHeavy);
+      game.hitstop = Math.max(game.hitstop, attack.isHeavy ? 0.075 : 0.045);
+    }
     if (hitCount && !attack.charge && !s.up && s.broken <= 0) s.value = Math.min(100, s.value + (attack.isHeavy ? WALL.heavyRest : WALL.hitRest) * (perk("wall_mender") ? 1.5 : 1));
   },
 
-  onHurt: (game, dmg, fromX, fromY) => { guardOf(game.player, ID); return blockHit(game, WALL, dmg, fromX, fromY); },
+  // 打出去的那一下，盾正好在前面，也挡得住
+  onHurt(game, dmg, fromX, fromY) {
+    const p = game.player, s = guardOf(p, ID), covering = !s.up && s.broken <= 0 && s.value > 0 && game.time < wallOf(p).coverUntil;
+    if (covering) s.up = true;
+    const left = blockHit(game, WALL, dmg, fromX, fromY);
+    if (covering) s.up = false;
+    return left;
+  },
 
   status: game => guardStatus(game, WALL, "bulwark", "架盾") || cooldownStatus(game, wallOf(game.player), "bulwark", "顿盾"),
 };

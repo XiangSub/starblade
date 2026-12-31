@@ -567,7 +567,7 @@ export const hammer = {
 
     let whiffed = false;
     let whiffTimer = 0;
-    if (totalHits === 0 && !game.world?.lesson?.justStruck) { // 砸中练招的木人不算砸空
+    if (totalHits === 0 && !game.world?.lesson?.justStruck && !game.world?.wallBreaker?.justStruck) { // 砸中练招的木人、裂墙不算砸空
       whiffed = true;
       whiffTimer = HAMMER_CONFIG.whiffStagger[idx] * (p.moveMods?.hammerWhiff || 1);
       st.whiffTimer = whiffTimer;

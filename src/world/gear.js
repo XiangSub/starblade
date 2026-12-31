@@ -2,6 +2,7 @@
 // 第五个部位是遗物：只戴一件，改的是按键，有好处也有代价，做的事在 src/content/relics.js
 import { iconSvg } from "../icons.js";
 import { stepIndex } from "./chapter-ids.js";
+import { GearPanel } from "./gear-panel.js";
 import { RelicCard } from "./relic-card.js";
 
 export const GEAR_SLOTS = [
@@ -67,6 +68,7 @@ export class GearSystem {
     this.game = adventure.game;
     this._applied = null;
     this.card = new RelicCard(adventure, (slot, id) => this.buyOrEquip(slot, id));
+    this.panel = new GearPanel(adventure, this);
     this._bindHooks();
     window.__STARBLADE_GEAR__ = this;
   }
@@ -107,8 +109,19 @@ export class GearSystem {
       s.gearOwned = [...s.gearOwned, def.id];
       this.adv._persist();
       if (justWon) this.card.offer(slot, def, s.gear[slot] === DEFAULT_GEAR[slot] ? "" : getGearDef(slot, s.gear[slot]).name);
-      else this.game.ui?.showToast?.(`得到${label}：${def.name}`, `${def.brief}。去老陈那里可以换上`, "#ffd166");
+      else this.game.ui?.showToast?.(`得到${label}：${def.name}`, `${def.brief}。按 Esc 可以换上`, "#ffd166");
     }
+  }
+
+  // 换上手里已经有的一件，马上生效并存好
+  wear(slot, id) {
+    const s = this._ensureSave();
+    if (getGearDef(slot, id)?.id !== id || !s.gearOwned.includes(id)) return false;
+    s.gear = { ...s.gear, [slot]: id };
+    this.adv._persist();
+    this.applyStats();
+    this.game.audio?.playPickup?.(false);
+    return true;
   }
 
   buyOrEquip(slot, id) {
@@ -120,12 +133,8 @@ export class GearSystem {
       if ((this.game.meta?.data?.shards ?? 0) < def.cost) return false;
       if (!this.adv.buy(def.cost, save => { save.gearOwned = [...save.gearOwned, id]; save.gear = { ...save.gear, [slot]: id }; })) return false;
       this.game.audio?.playSynergy?.();
-    } else {
-      this.game.audio?.playPickup?.(false);
-      s.gear[slot] = id;
-      this.adv._persist();
-    }
-    this.applyStats();
+      this.applyStats();
+    } else if (!this.wear(slot, id)) return false;
     this.game.vfx?.addRing?.(this.game.player.x, this.game.player.y, 125, def.accent || def.trim || def.stripe || def.ribbon || "#ffd166", 6, 0.36);
     this.game.ui?.showToast?.(`已装备：${def.name}`, def.price ? `${def.trait}。代价：${def.price}` : def.trait, "#ffd166");
     return true;

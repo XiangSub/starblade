@@ -37,7 +37,7 @@ export class RelicCard {
       el("div", { className: "relic-art", innerHTML: `<svg viewBox="-4 -6 128 132" fill="none" stroke="#050817" stroke-width="5" stroke-linejoin="round" aria-hidden="true">${ART[def.id]?.[0] ?? ""}</svg>` }),
       el("div", { className: "relic-say" },
         el("em", { textContent: "得到遗物" }), el("h2", { id: "relic-name", textContent: def.name }), el("p", { textContent: def.trait }), el("p", { className: "price", textContent: `代价：${def.price}` }),
-        el("p", { className: "note", textContent: taken ? `一次只能戴一件，现在戴着「${taken}」。之后去老陈那里随时能换。` : "一次只能戴一件，之后去老陈那里随时能换。" }),
+        el("p", { className: "note", textContent: taken ? `一次只能戴一件，现在戴着「${taken}」。之后按 Esc 随时能换。` : "一次只能戴一件，之后按 Esc 随时能换。" }),
         el("div", { className: "relic-pick" },
           el("button", { type: "button", id: "relic-wear", textContent: taken ? "换上这件" : "戴上", onclick: () => this._done(true) }),
           el("button", { type: "button", id: "relic-keep", textContent: "先收着", onclick: () => this._done(false) }))));

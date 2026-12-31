@@ -65,7 +65,8 @@ export const combatMethods = {
 
     if (!riposte) this.audio.playSlash(isHeavy ? 2 : step, this.combo, w.style, { x: p.x + Math.cos(aim) * radius * 0.55, y: p.y + Math.sin(aim) * radius * 0.55 });
 
-    if (w.style === "lance") {
+    if (w.swing?.(this, { aim, radius, isHeavy, step, attack })) { /* 自己画好了：盾、锚这些不是刀，不带刀光 */ }
+    else if (w.style === "lance") {
       const x2 = p.x + Math.cos(aim) * radius;
       const y2 = p.y + Math.sin(aim) * radius;
       this.vfx.addBeam(p.x + Math.cos(aim) * 18, p.y + Math.sin(aim) * 18, x2, y2, color, isHeavy ? 32 : 18, isHeavy ? 0.24 : 0.16);

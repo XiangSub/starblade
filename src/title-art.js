@@ -1,5 +1,7 @@
 // Poster art in local, unscaled coordinates. The weapon's grip is always (0, 0).
 // Shared by the rooftop, the roster and the weapon inspection view.
+import { drawAnchor } from "./world/anchor-art.js";
+import { drawBow } from "./world/bow-art.js";
 import { ink } from "./combat-art.js";
 
 const INK = "#070916", STEEL = "#52607e", BLUE = "#29324e";
@@ -22,8 +24,8 @@ export const mounts = {
   scythe:    { angle: -2.10, scale: 0.83, center: 130, length: 905 },
   gauntlets: { angle: -2.52, scale: 1, center: 0, length: 360 },
   chakram:   { angle: -2.08, scale: 0.88, center: 161, length: 558 },
-  anchor:    { angle: -2.06, scale: 0.80, center: 165, length: 910 },
-  bow:       { angle: -2.85, scale: 0.83, center: 0, length: 900 },
+  anchor:    { angle: -2.72, scale: 0.6, center: 105, length: 1040 }, // 锚头朝前压低，不挡脸
+  bow:       { angle: -2.85, scale: 0.95, center: 0, length: 780 },
   hammer:    { angle: -2.04, scale: 0.77, center: 130, length: 880 },
   whipsword: { angle: -2.06, scale: 0.74, center: 236, length: 930 },
   flyswords: { angle: -2.3, scale: 0.9, center: 0, length: 620 },
@@ -109,30 +111,10 @@ export function drawRelic(c, id, light, part = "") {
     edge("M402 21Q385 110 213 230", WHITE, 6);
     edge("M-221 0H-90M74 0H381", light, 4);
     crest(432,0,1.8);
-  } else if (id === "bow") {
-    mirror(() => {
-      block("M-19 0L-14 -66L-100 -191L-82 -220L-145 -349L-53 -259L-58 -292L14 -123L27 -21L17 0Z", STEEL);
-      fill("M-95 -193L-82 -220L-141 -344L-46 -209L-54 -186L2 -66Z", light);
-      fill("M-15 -43L-8 -78L-70 -207L-53 -187L20 -65L13 -29Z", WHITE);
-      edge("M-136 -337L-194 0", light, 4);
-      crest(-55,-177,0.75);
-    });
-    c.save(); c.rotate(Math.PI / 2); haft(-75, 150); c.restore();
-    edge("M-194 0H225", WHITE, 5);
-    fill("M255 0L184 -22L200 0L184 22Z", light);
+  } else if (id === "bow") { // 和手里拿的是同一把
+    c.scale(7, 7); drawBow(c, light, { draw: 0.05, line: 0.55 });
   } else if (id === "anchor") {
-    haft(-177, 581);
-    for (let i = 100; i < 353; i += 45) {
-      c.save(); c.translate(i, 0);
-      edge("M-24 -11H19L27 0L19 11H-24L-31 0Z", RIM, 7);
-      c.restore();
-    }
-    mirror(() => {
-      block("M280 1L359 -31L425 -110L372 -138L515 -153L510 -48L481 -76L433 -31L408 2Z", "#375276");
-      fill("M375 -137L515 -153L466 -120L427 -110Z", WHITE);
-      fill("M311 0L439 -53L482 -100L514 -149L490 -73L480 -80L417 0Z", light);
-    });
-    crest(376,0,2.45);
+    c.scale(9.2, 9.2); drawAnchor(c, light, { line: 0.44 });
   } else if (id === "whipsword") {
     haft(-160, 236, 30);
     block("M-192 0L-160 -30L-132 0L-160 30Z", GOLD, 7);
