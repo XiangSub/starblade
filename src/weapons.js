@@ -58,7 +58,8 @@ export const DIFFICULTIES = [
     eliteChance: 0.32,
     shardMult: 3.0,
     scoreMult: 3.0,
-    desc: "你砍得更狠，挨打也疼三倍。血量、治疗和护盾都照常。星尘与得分 3.0×。",
+    twoWeapons: true, // 只有这一档能随身带两把兵器，见 off-hand.js
+    desc: "你砍得更狠，挨打也疼三倍。能带两把兵器，按 V 互换。血量、治疗和护盾都照常。星尘与得分 3.0×。",
   },
 ];
 

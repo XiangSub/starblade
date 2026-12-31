@@ -36,7 +36,7 @@ try {
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.waitForFunction(() => window.__STARBLADE__ && window.__STARBLADE_HOTSWAP__, null, { timeout: 15000 });
-  await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
+  await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; window.__STARBLADE__.selectDifficulty("shura"); }); // 只有一刀修罗能带两把
   await page.waitForTimeout(350);
   await page.click("#btn-adventure");
   await page.waitForFunction(() => window.__STARBLADE__?.world?.map?.id === "city", null, { timeout: 10000 });

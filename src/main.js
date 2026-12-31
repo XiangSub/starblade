@@ -15,7 +15,7 @@ import { settingsStore, KEY_ACTIONS, keyLabel, actionLabel, AUDIO_BUSES } from "
 import { audioSettingsFrom } from "./audio-accessibility.js";
 import { CHARACTERS, characterStore } from "./characters.js";
 import { loadoutMoves } from "./loadout-moves.js";
-import { offHandOf } from "./off-hand.js";
+import { carriesTwo, offHandOf } from "./off-hand.js";
 import { paintLoadout, bindTitleMenu, equipmentIcon } from "./title-menu.js";
 import { LoadoutPreview } from "./loadout-preview.js";
 import { heroPortraitPath, heroIdentity, duelPortraitPath, getDuelOpponent, swapPortrait } from "./portraits.js";
@@ -194,7 +194,8 @@ const ui = {
     // Weapon selector pills
     const wpHost = $("weapon-picker");
     if (wpHost) {
-      const offId = offHandOf(game, WEAPONS).id;
+      const two = carriesTwo(game), offId = two ? offHandOf(game, WEAPONS).id : null;
+      $("carry-hint").textContent = two ? "点两把：后点的拿在手里，先点的背在身后" : "挑一把。最高难度「一刀修罗」能带两把";
       wpHost.innerHTML = WEAPONS.map(w =>
         `<button type="button" class="pick-pill${w.id === d.selectedWeapon ? " active" : w.id === offId ? " off" : ""}" data-weapon="${w.id}" title="${w.name}" aria-label="${w.name}${w.id === d.selectedWeapon ? "，拿在手里" : w.id === offId ? "，背在身后" : ""}" aria-pressed="${w.id === d.selectedWeapon}">${equipmentIcon(w)}<span>${w.name}</span>${w.id === d.selectedWeapon ? "<em>手里</em>" : w.id === offId ? "<em>背后</em>" : ""}</button>`
       ).join("");

@@ -1,4 +1,4 @@
-// 随身两把兵器：V 互换、滚轮（打架互换、平时挑一把）；换到弓和链锯用自己的打法；控住的人接换刃斩更疼；收起来的冷却照走、动作收干净、掷出去的矛照样回来
+// 只有最高难度「一刀修罗」能随身带两把，别的难度打架时换不了。两把：V 互换、滚轮（打架互换、平时挑一把）；换到弓和链锯用自己的打法；控住的人接换刃斩更疼；收起来的冷却照走、动作收干净、掷出去的矛照样回来
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-off-hand.mjs   SHOTS=<目录> 另存截图
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -12,7 +12,9 @@ try {
   await page.addInitScript(() => { if (!localStorage.getItem("starblade_adventure_v1")) localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true, lesson: "done", met: true, ch1Plan: 2, ch1Step: 9, ch1Fights: ["first_fight", "docks", "lantern", "duelist", "guards"], bought: { x: 1 }, keys: [], shrine: "harbor", visitedShrines: ["harbor"], clock: 600 })); });
   await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
   // 选人页：点两把，后点的在手里，先点的背在身后；再点背后那把就对调；预览另开一局也只有一格
-  await page.click("#btn-armory"); const picks = async () => page.evaluate(() => [...document.querySelectorAll("#weapon-picker em")].map(e => `${e.textContent}${e.closest("button").dataset.weapon}`).sort()); await page.click("[data-weapon=scythe]"); await page.click("[data-weapon=hammer]"); assert.deepEqual(await picks(), ["手里hammer", "背后scythe"].sort()); await page.click("[data-weapon=scythe]"); assert.deepEqual(await picks(), ["手里scythe", "背后hammer"].sort()); await page.click("[data-weapon=scythe]"); assert.deepEqual(await picks(), ["手里scythe", "背后hammer"].sort(), "点手里那把不该变"); await page.click("#btn-armory-close");
+  await page.click("#btn-armory");
+  for (const id of ["normal", "hard", "nightmare"]) { await page.click(`[data-diff=${id}]`); await page.click("[data-weapon=scythe]"); await page.click("[data-weapon=hammer]"); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#weapon-picker em")].map(e => e.textContent)), ["手里"], `${id} 的选人页还写着背后那把`); assert.match(await page.textContent("#carry-hint"), /^挑一把/); }
+  await page.click("[data-diff=shura]"); assert.match(await page.textContent("#carry-hint"), /^点两把/); const picks = async () => page.evaluate(() => [...document.querySelectorAll("#weapon-picker em")].map(e => `${e.textContent}${e.closest("button").dataset.weapon}`).sort()); await page.click("[data-weapon=scythe]"); await page.click("[data-weapon=hammer]"); assert.deepEqual(await picks(), ["手里hammer", "背后scythe"].sort()); await page.click("[data-weapon=scythe]"); assert.deepEqual(await picks(), ["手里scythe", "背后hammer"].sort()); await page.click("[data-weapon=scythe]"); assert.deepEqual(await picks(), ["手里scythe", "背后hammer"].sort(), "点手里那把不该变"); await page.click("#btn-armory-close");
   await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.map);
   const r = await page.evaluate(async () => {
     const g = window.__STARBLADE__, w = g.world, p = g.player, out = {}, { createEnemy } = await import("/src/enemies.js"), { droneStore } = await import("/src/companion.js"), { offHandOf } = await import("/src/off-hand.js"), { WEAPONS } = await import("/src/weapons.js"), { settingsStore } = await import("/src/settings.js"); droneStore.equip("none"); g._loop = () => {}; g.audio.muted = true; w.story.update = () => {}; w.streetEvents.update = () => {}; window.__STARBLADE_WEAPON_TINT__.add = () => {};
@@ -21,6 +23,16 @@ try {
     const foe = (x, more = {}) => Object.assign(createEnemy("rusher", x, 1720, 60), { alert: true, state: "idle", stateTimer: 99, speed: 0, armor: false, hp: 99999, maxHp: 99999, knockImmune: true }, more);
     const fresh = (...foes) => { g.enemies = foes; g.barrels = []; g._clearBullets(); g._clearInputs(); g.slowMoTimer = 0; Object.assign(p, { x: 760, y: 1720, vx: 0, vy: 0, slashCd: 0, comboStep: 0, comboReset: 0, dashTimer: 0, invuln: 9, glide: null, critChance: 0, swapChainCd: {}, link: null, riposte: 0, spirit: null }); g.camX = p.x; g.camY = p.y; tick(2); }, pair = (a, b) => { g.selectWeapon(b); g.selectWeapon(a); g.meta.setWeapon(a, b); p.stowedAt = {}; };
     const watch = fn => { const seen = { slash: 0, arrows: 0 }, stop = [g.events.on("slash", () => seen.slash++), g.events.on("bow:shot", () => seen.arrows++)]; fn(); for (const s of stop) s(); return seen; };
+
+    // 别的难度只带一把：打架时 V 和滚轮都换不了，说明为什么，不出背后那格；没打架时滚轮照样能挑手里拿哪把
+    const toasts = []; const show = g.ui.showToast.bind(g.ui); g.ui.showToast = (...a) => { toasts.push(a.join(" ")); show(...a); };
+    out.single = ["normal", "hard", "nightmare"].map(id => {
+      g.selectDifficulty(id); pair("katana", "scythe"); fresh(foe(840)); tick(20); toasts.length = 0; g.offHand.refusedAt = undefined;
+      const slashes = watch(() => { wheel(120); key("KeyV"); key("KeyV"); tick(2); }).slash, held = g.weapon.id; g._syncHud(); const chip = !!document.querySelector(".offhand.show");
+      fresh(); tick(200); key("KeyV"); const calmV = g.weapon.id, seenAll = new Set(); for (let i = 0; i < 10; i++) { wheel(120); seenAll.add(g.weapon.id); }
+      return { held, slashes, chip, calmV, told: toasts.filter(t => t.includes("一刀修罗")).length, all: seenAll.size };
+    });
+    g.selectDifficulty("shura");
 
     // 没选过第二把：太刀配弓。V 来回互换
     delete g.meta.data.offWeapon; g.selectWeapon("katana"); out.start = both(); fresh(foe(840)); key("KeyV"); tick(1); out.v1 = both(); key("KeyV"); tick(1); out.v2 = both();
@@ -44,6 +56,7 @@ try {
     pair("katana", "hammer"); fresh(foe(840)); g._syncHud(); const el = document.querySelector(".offhand"); out.boxes = document.querySelectorAll(".offhand").length; out.hud = [el.classList.contains("show"), el.querySelector(".name").textContent, el.querySelector("b").textContent, el.classList.contains("ready")]; key("KeyV"); tick(1); key("KeyV"); g._syncHud(); out.cooling = el.classList.contains("ready"); const keep = settingsStore.data.keybinds; settingsStore.data.keybinds = { ...keep, swap: "KeyB" }; g._syncHud(); out.label = el.querySelector("b").textContent; const cur = g.weapon.id; key("KeyV"); const same = g.weapon.id === cur; key("KeyB"); out.remap = [same, g.weapon.id !== cur]; settingsStore.data.keybinds = keep; g.trial = { on: true }; g._syncHud(); out.trial = el.classList.contains("show"); g.trial = null; g._syncHud();
     pair("scythe", "hammer"); g.meta.save?.(); return out;
   });
+  for (const one of r.single) assert.deepEqual(one, { held: "katana", slashes: 0, chip: false, calmV: "katana", told: 1, all: 10 });
   assert.deepEqual([r.start, r.v1, r.v2], [["katana", "bow"], ["bow", "katana"], ["katana", "bow"]]); assert.ok(r.busy && !r.calm); assert.deepEqual(r.wheelFight, ["bow", "katana"]); assert.equal(new Set(r.browse).size, 9, `挑兵器 ${r.browse}`); assert.ok(!r.browse.includes("bow")); assert.equal(r.browse.at(-1), "katana"); assert.equal(r.browseOff, "bow"); assert.equal(r.browseSlash, 0); assert.equal(r.back, "chainsaw");
   assert.deepEqual(r.picked, ["scythe", "katana"]); assert.equal(r.saved, "katana"); assert.deepEqual(r.toBow, { slash: 0, arrows: 1 }); assert.ok(r.bowHurt); assert.equal(r.toSaw.slash, 0); assert.ok(r.sawHurt >= 26); assert.equal(r.toScythe.slash, 1);
   for (const v of [...r.link, r.linkBow]) assert.ok(Math.abs(v - 1.3) < 0.03, `连携 ${r.link} ${r.linkBow}`); assert.ok(r.after < 1, `第二刀也加了 ${r.after}`); assert.deepEqual(r.hook, [true, true]); assert.ok(r.guardDown && r.guard > 28 && r.guard < 50, `防御 ${r.guard}`); assert.deepEqual(r.saw, [0, 0]); assert.deepEqual(r.hammer, [true, false]); assert.equal(r.bow, false); assert.deepEqual(r.lance, [true, false]);
@@ -52,5 +65,5 @@ try {
   // 重开页面，两把都还在
   await page.reload(); await page.waitForFunction(() => window.__STARBLADE_COMPANION__); const kept = await page.evaluate(() => { const { selectedWeapon, offWeapon } = window.__STARBLADE__.meta.data; return [selectedWeapon, offWeapon]; }); assert.equal(new Set(kept).size, 2); assert.ok(kept.includes("hammer") && kept.includes("scythe"), `重开后是 ${kept}`);
   assert.deepEqual(errors, []);
-  console.log("ok 两把兵器：V 互换、滚轮挑选，控住的人接换刃斩更疼，冷却照走、动作收干净、矛照样回来");
+  console.log("ok 两把兵器：只有一刀修罗能带，V 互换、滚轮挑选，控住的人接换刃斩更疼，冷却照走、动作收干净、矛照样回来");
 } finally { await browser.close(); server.close(); }

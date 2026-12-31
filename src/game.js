@@ -190,6 +190,7 @@ export class StarbladeGame {
     const p = this.player, cur = this.weapon;
     if (!p || !cur) return null;
     const { next, browse } = swapTarget(this, WEAPONS, dir, wheel);
+    if (!next && !wheel) this.offHand.refuse();
     if (!next || next.id === cur.id) return null;
     if (browse) { // 没打架，滚轮只是挑一把拿在手里
       this.selectWeapon(next.id);

@@ -1,11 +1,14 @@
-// 随身两把兵器：手里一把，背后一把。按 V 互换，第一下是换刃斩（swap-chain.js）；没打架的时候滚轮挑手里拿哪一把。
+// 随身两把兵器：手里一把，背后一把，只有最高难度「一刀修罗」能带（weapons.js 难度表的 twoWeapons）。按 V 互换，第一下是换刃斩（swap-chain.js）；没打架的时候滚轮挑手里拿哪一把。
 // 收起来的那把冷却照走，蓄力、架刀这些动作先收干净。换刃斩打在晕住、冻慢、破防的人身上更疼，所以前一把控住人、后一把接上去最划算
 import { iconSvg } from "./icons.js";
 import { actionLabel } from "./settings.js";
 import { nextWeapon } from "./swap-chain.js";
 
 export const LINK = Object.freeze({ bonus: 1.3, window: 0.03 }); // 连携多疼；近战那一下算这么短的一刻
+const EXPLAIN_EVERY = 8; // 别的难度按 V，隔这么多秒才再说一次为什么换不了
 const PAIR = { bow: "katana" }, DEFAULT_PAIR = "bow"; // 没选过第二把：近战配弓，弓配太刀
+
+export const carriesTwo = game => !!game.difficulty?.twoWeapons;
 
 export function offHandOf(game, list) {
   const { data } = game.meta, cur = game.weapon.id, wanted = data.offWeapon || PAIR[cur] || DEFAULT_PAIR;
@@ -14,12 +17,12 @@ export function offHandOf(game, list) {
 
 const fighting = game => !game.world || !!game.world.busyNearby || !!game.world.fight?.running;
 
-// 这一下换成哪把。browse：没打架，滚轮只是在挑，不出换刃斩
+// 这一下换成哪把，换不了就是 null。browse：没打架，滚轮只是在挑，不出换刃斩
 export function swapTarget(game, list, dir, wheel) {
-  const off = offHandOf(game, list);
-  if (!wheel || fighting(game)) return { next: off, browse: false };
+  const two = carriesTwo(game), off = offHandOf(game, list);
+  if (!wheel || fighting(game)) return { next: two ? off : null, browse: false };
   let next = nextWeapon(list, game.weapon.id, dir);
-  if (next?.id === off.id) next = nextWeapon(list, next.id, dir); // 背后那把跳过，不然两把会撞成一样
+  if (two && next?.id === off.id) next = nextWeapon(list, next.id, dir); // 背后那把跳过，不然两把会撞成一样
   return { next, browse: true };
 }
 
@@ -91,16 +94,24 @@ body:is(.finale-on,.cut-in,.lesson-on,.intro-on,.fallen,.duel-intro-on) .offhand
   // 前一把刚把人控住，提醒一次可以换刃接上。说过几次就不再说
   _teach() {
     const g = this.game, p = g.player;
-    if (!g.world || g.mode !== "playing" || !g.world.busyNearby || p.ult || g.time - (this.game.swapChainLog?.at(-1)?.time ?? -Infinity) < 3 || this.waitLeft(offHandOf(g, this.list).id) > 0) return;
+    if (!carriesTwo(g) || !g.world || g.mode !== "playing" || !g.world.busyNearby || p.ult || g.time - (this.game.swapChainLog?.at(-1)?.time ?? -Infinity) < 3 || this.waitLeft(offHandOf(g, this.list).id) > 0) return;
     const e = g.enemies.find(o => o.hp > 0 && (o.stunTimer > 0.35 || o.chillTimer > 0.8) && Math.hypot(o.x - p.x, o.y - p.y) < 130);
     if (e) g.prompts.offer({ kind: "weak", text: `按 ${actionLabel("swap")} 换刃接上，更疼`, key: "swap-link", teach: "swap-link", x: e.x, y: e.y - e.r - 34, color: "#ffd98a" });
   }
 
   waitLeft(id) { const g = this.game, at = g.player?.swapChainCd?.[id]; return at === undefined ? 0 : Math.max(0, 5 - (g.time - at)); }
 
+  // 只带一把的难度按了 V：说一声为什么没反应
+  refuse() {
+    const now = performance.now();
+    if (now - (this.refusedAt ?? -Infinity) < EXPLAIN_EVERY * 1000) return;
+    this.refusedAt = now;
+    this.game.ui.showToast("只带了一把兵器", "最高难度「一刀修罗」才能背两把");
+  }
+
   // 右下角道具旁边一小格：键、图标、换刃斩好了没
   sync() {
-    const g = this.game, show = g.mode === "playing" && !g.trial && !g.tutorial?.active && !window.__STARBLADE_DOJO__?.active;
+    const g = this.game, show = carriesTwo(g) && g.mode === "playing" && !g.trial && !g.tutorial?.active && !window.__STARBLADE_DOJO__?.active;
     if (!show) { this.el?.classList.remove("show"); return; }
     if (!this.el) this._build();
     this.el.classList.add("show");
