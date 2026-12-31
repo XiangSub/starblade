@@ -397,7 +397,7 @@ export function drawCutIn(ctx, w, h, game, applyCam) {
     ctx.font = `800 ${Math.round(h * 0.03)}px ${FONT}`;
     ctx.fillStyle = u.color;
     ctx.lineWidth = h * 0.008;
-    const line = u.first ? `${game.weapon.name} · ${firstHint(u.def)}` : game.weapon.name;
+    const line = u.first ? `${game.weapon.name} · ${firstHint(u.def)}` : u.half ? `${game.weapon.name} · 一半威力` : game.weapon.name;
     ctx.strokeText(line, 0, -h * 0.088);
     ctx.fillText(line, 0, -h * 0.088);
     ctx.restore();

@@ -5,6 +5,7 @@ import { computeHeroAnim, mixHex } from "./hero-anim.js";
 import { WEAPON_ART } from "./hero-weapons.js";
 import { drawArm, drawFist, drawLeg, solveArm, UPPER_ARM, FOREARM } from "./hero-limbs.js";
 import { metalGradient } from "./art-style.js";
+import { ultNeed } from "../content/relics.js";
 
 const FIGURE_SCALE = 1.08; // 城里和试炼场一样大：连帽子约 72 个世界单位（docs/ART_DIRECTION.md）
 const BLACK = "#050817", ICE = "#dcf9ff", GOLD = "#ffcc75";
@@ -91,11 +92,14 @@ function sheath(g, kind, sc) {
   }
 }
 
-function torso(g, pal, character, ribbon, light) {
+function torso(g, pal, character, ribbon, light, core, lit) {
   ink(g, "M-10 -13L6 -16L12 -8L6 2L10 10L-3 7L-12 15L-9 6L-20 11L-10 -2Z", character.coat, BLACK, 2);
   ink(g, "M-5 -10L6 -14L11 -9L2 0L-4 0L4 -9Z", pal.armor.light);
   ink(g, "M-9 -4L6 0L7 3L-10 1Z", ribbon, BLACK, 1);
-  ink(g, "M-1 0L2 -2L4 1L1 3Z", GOLD);
+  if (core) { // 逆流星核嵌在胸口，能放的时候中间亮起来
+    ink(g, "M-3 0.5L1.5 -4.5L6 0.5L1.5 5.5Z", core, BLACK, 1.2);
+    ink(g, "M-0.7 0.5L1.5 -1.9L3.7 0.5L1.5 2.9Z", lit ? "#ffffff" : BLACK);
+  } else ink(g, "M-1 0L2 -2L4 1L1 3Z", GOLD);
   ink(g, "M-12 10L-6 2L-3 3ZM6 -12L7 -9L3 -5Z", light);
   ink(g, "M-14 -18L-2 -17L11 -14L6 -10L-8 -12Z", ribbon, BLACK, 1.3);
   ink(g, "M-10 -17L8 -14L-1 -14Z", ICE);
@@ -298,7 +302,7 @@ function drawBody(g, game, anim, bloom) {
 
   if (!bloom) {
     if (armed) sheath(g, rig.hold.sheath || (eq?.relic?.sheath && "katana"), pal.scabbard);
-    torso(g, pal, character, ribbon, light);
+    torso(g, pal, character, ribbon, light, eq?.relic?.core, eq?.relic?.core && p.energy >= ultNeed(game));
   }
 
   // 入鞘/出鞘中的太刀或双刃（紧贴腰鞘口，刃身随 clipLen 严格只在鞘口前方显露！）

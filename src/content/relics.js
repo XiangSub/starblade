@@ -7,9 +7,12 @@ export const GRAVITY = Object.freeze({
   run: 1.6, // 代价：打架时跑步耗体力的倍数。另一个代价是落地就站住，不再顺势滑一段
   shake: 5,
 });
+export const CORE = Object.freeze({ need: 50, power: 0.5 }); // 逆流星核：攒到多少就能放 Q，没攒满时只有几成
 const DUST = "#8ea6c4";
 
 export const wears = ({ world }, id) => !!world?.active && world.gear?.getEquipped().relic.id === id;
+// 要攒到多少才放得出 Q
+export const ultNeed = game => (wears(game, "relic_star") ? CORE.need : 100);
 export const runCost = game => (wears(game, "relic_gravity") ? GRAVITY.run : 1);
 
 // 冲刺刚停下。返回 true 表示站住了，不滑

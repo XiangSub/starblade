@@ -16,6 +16,7 @@ export const GEAR_CATALOG = {
     { id: "relic_none",    name: "空着", cost: 0, color: "#141f3a", swatch: "#26324a", accent: "#64748b", trait: "不戴遗物，冲刺和跑步都照旧" },
     { id: "relic_gravity", name: "重力靴", cost: 90, color: "#3b2a63", swatch: "#6a4fb0", accent: "#ffb347", trait: "冲刺落地，震开四周的小怪", price: "打架时跑步多耗六成体力，冲刺后不再滑行", boot: "#4a3680" },
     { id: "relic_moon",    name: "残月刀鞘", cost: 0, gift: "duelist", from: "打赢街头剑客得到", brief: "连招最后一刀过后，原地再补一刀，但收刀变慢", color: "#8fa3d6", swatch: "#cfdcff", accent: "#ffffff", trait: "连招最后一刀过后，原地再补一刀，四成伤害。弓要踩准满弦，链锯要锯满一秒再松手", price: "收刀慢三成；一冲刺、一换兵器，补的那刀就没了", sheath: { color: "#dfe7fb", stripe: "#7f95d8", tassel: "#cfdcff" } },
+    { id: "relic_star",    name: "逆流星核", cost: 0, gift: "lord_harbor", from: "打赢雨港首领得到", brief: "能量过半就能放 Q，但只有一半威力", color: "#5b2a86", swatch: "#a855f7", accent: "#f0abfc", trait: "能量过半就能放 Q。没攒满时威力和时间都只有一半，攒满再放照旧", price: "不管攒了多少，放完都清空", core: "#d946ef" },
   ],
   hat: [
     { id: "hat_straw",   name: "浪人竹笠", cost: 0,   color: "#d4b06a", swatch: "#d9b46c", accent: "#8df3ff", trait: "经典雨夜竹编斗笠（基础平衡）", style: "straw" },

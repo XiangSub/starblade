@@ -95,7 +95,6 @@ export class StoryFight {
     adv.save.ch1Fights = [...adv.save.ch1Fights, step.id];
     adv.respawns.push(...adv.spread(adv.map.patrols.filter(spec => inside(step, spec[1], spec[2]) && !this.reserves(spec))).map(spec => ({ spec, wait: SETTLE })));
     adv._persist();
-    adv.gear.collectGifts(true);
   }
 
   // 收走还没打完的，这一批下次重来

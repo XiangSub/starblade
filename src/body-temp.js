@@ -6,6 +6,7 @@ export const BODY_TEMP_THAW_RECOVERY = 38;
 export const BODY_TEMP_COLD_DRAIN_PER_SEC = 7.5;    // Base cold zone drain
 export const BODY_TEMP_ICE_EXTRA_DRAIN = 5.5;       // Extra drain standing on ice sheets / cryo gas
 export const BODY_TEMP_WARM_RECOVER_PER_SEC = 14.0; // Passive warming when outside cold zone
+export const BODY_TEMP_CHILL_HOLD = 2.5; // 水厂里刚挨过冻气，这么多秒内不自己回暖，不然带寒气的敌人就没有压力了
 export const BODY_TEMP_HIT_WARM = 6.5;
 export const BODY_TEMP_CRIT_WARM = 10.5;
 export const BODY_TEMP_KILL_WARM = 18.0;
@@ -58,7 +59,7 @@ export function warmBodyTemp(st, amount = BODY_TEMP_HIT_WARM, reason = "hit") {
   return { gained, temp: +st.temp.toFixed(2) };
 }
 
-export function stepBodyTemp(st, dt, { inColdZone = false, onIceOrCryo = false, inWarmZone = false, coldDrainMult = 1.0, breathHolding = false } = {}) {
+export function stepBodyTemp(st, dt, { inColdZone = false, onIceOrCryo = false, inWarmZone = false, coldDrainMult = 1.0, breathHolding = false, stillChilled = false } = {}) {
   if (!st) return { froze: false, thawed: false };
   const d = Math.max(0, Math.min(0.1, Number(dt) || 0));
   st.inColdZone = !!(inColdZone || onIceOrCryo);
@@ -82,7 +83,7 @@ export function stepBodyTemp(st, dt, { inColdZone = false, onIceOrCryo = false, 
     rate = -(BODY_TEMP_COLD_DRAIN_PER_SEC + (onIceOrCryo ? BODY_TEMP_ICE_EXTRA_DRAIN : 0)) * mult;
   } else if (breathHolding) {
     rate = -4.5 * mult;
-  } else if (st.temp < st.maxTemp) {
+  } else if (st.temp < st.maxTemp && !stillChilled) {
     rate = BODY_TEMP_WARM_RECOVER_PER_SEC;
   }
 
@@ -157,10 +158,9 @@ export class BodyTempMode {
     const world = g.world;
     if (world?.map?.id === "city") {
       const z = world.map?.area?.(p.x, p.y);
-      const inCold = z === "ice";
+      const cold = z === "ice"; // 水厂算冷的地方（屏息、破冰下劈能用），但走路站着都不掉体温：一直被冻住很烦，音乐也听不完整。敌人的冻气照旧
       const inWarm = z === "forge";
-      const onIce = inCold && !!p.onIceSheet; // 别处的冰块、冰墙不掉体温
-      return { inColdZone: inCold, onIceOrCryo: onIce, inWarmZone: inWarm };
+      return { cold, safe: true, inColdZone: false, onIceOrCryo: false, inWarmZone: inWarm };
     }
     if (world?.map && (world.map.weather === "snow" || world.map.weather === "blizzard" || /ice|frost|snow/i.test(world.map.id || ""))) {
       return { inColdZone: true, onIceOrCryo: !!p.onIceSheet, inWarmZone: false };
@@ -182,6 +182,7 @@ export class BodyTempMode {
   chill(amount = 20, reason = "frost_gas") {
     const g = this.game;
     const p = g?.player;
+    this._chilledAt = g?.time ?? 0;
     const res = applyFrostChill(this.state, amount);
     if (res.frozenNow && p) this._onFreezeStart(p);
     else if (p && amount >= 10) {
@@ -234,7 +235,7 @@ export class BodyTempMode {
     const fill = document.getElementById("temp-fill");
     const txt = document.getElementById("temp-text");
     const rim = document.getElementById("frost-screen-rim");
-    const visible = g?.mode === "playing" && (st.inColdZone || st.frozen || !!p?.breathHolding || st.temp < 82);
+    const visible = g?.mode === "playing" && (st.inColdZone || st.frozen || (!!p?.breathHolding && p.tempDrains !== false) || st.temp < 82);
 
     if (row) {
       row.classList.toggle("hidden", !visible);
@@ -364,8 +365,9 @@ export class BodyTempMode {
       }
       const wasCold = !!this.state.inColdZone;
       const env = this._detectEnvironment();
-      p.inCold = !!env.inColdZone;
-      this._explainOnce(p);
+      p.inCold = !!(env.cold || env.inColdZone);
+      p.tempDrains = !env.safe;
+      if (env.inColdZone) this._explainOnce(p);
       // Leaving a cold zone immediately clears lingering cold-zone tutorial toast
       if (wasCold && !env.inColdZone && typeof document !== "undefined") {
         document.querySelectorAll("#toast-stack .toast-item").forEach(el => {
@@ -373,7 +375,9 @@ export class BodyTempMode {
         });
       }
       env.coldDrainMult = p.breathTempDrainMult || 1.0;
-      env.breathHolding = !!p.breathHolding;
+      env.breathHolding = !!p.breathHolding && !env.safe;
+      const sinceChill = g.time - (this._chilledAt ?? -Infinity);
+      env.stillChilled = !!env.safe && sinceChill >= 0 && sinceChill < BODY_TEMP_CHILL_HOLD;
       const ev = stepBodyTemp(this.state, realDt, env);
       if (ev.froze) this._onFreezeStart(p);
       else if (ev.thawed) this._onThaw(p);

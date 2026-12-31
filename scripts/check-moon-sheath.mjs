@@ -22,7 +22,7 @@ async function reward() {
   const run = async gear => {
     const page = await enter({ ...BASE, ch1Step: 7, ch1Fights: FIGHTS, ...gear }), before = await mine(page);
     const shop = await page.evaluate(() => { const g = window.__STARBLADE__, w = g.world; g.meta.data.shards = 999; const bought = w.gear.buyOrEquip("relic", "relic_moon"), box = document.createElement("div"); w.gear.renderShopPanel(box, () => {}); const card = box.querySelector('[data-gr-id="relic_moon"]'); return { bought, shards: g.meta.data.shards, text: card.textContent, off: card.disabled }; });
-    await page.evaluate(() => { const w = window.__STARBLADE__.world; w.fight._won(w.story.current); }); const after = await mine(page);
+    await page.evaluate(() => { const w = window.__STARBLADE__.world; w.fight._won(w.story.current); w.story._advance(); }); const after = await mine(page);
     await page.evaluate(() => { const w = window.__STARBLADE__.world; w.gear.collectGifts(true); }); const again = await mine(page);
     if (shots && !gear) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/moon-got.png` }); }
     await page.context().close(); return { before, shop, after, again };

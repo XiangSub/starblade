@@ -1,6 +1,7 @@
 // 大招的零件。三十招都用这些拼出来：穿梭斩、直线斩、震地、连打、天降、领域、幻影跟打、狂暴。
 // u 是这一次大招的状态（见 src/game/ult.js）。伤害写的是一级、没有加成时的数
 import { hitGuard } from "../../finisher.js";
+import { CORE } from "../relics.js";
 import { dashSilhouette } from "../../world/ronin.js";
 import { isOpen } from "../dagger-step.js";
 import { glideTo } from "../glide.js";
@@ -14,12 +15,20 @@ export const at = (u, delay, run) => u.jobs.push({ t: delay, run });
 export const nearest = (game, from, reach, skip = null) =>
   game.enemies.filter(e => e.hp > 0 && !skip?.has(e) && away(e, from) <= reach + e.r).sort((a, b) => away(a, from) - away(b, from));
 
+// 按时间算的伤害（领域、刀轮、每箭爆开）：没攒满就放的时候，时间已经减半，每一下就不再减
+export function lasting(u, run) {
+  u.lasting = true;
+  run();
+  u.lasting = false;
+}
+
 // 大招打中一个人。行者打在破绽上更疼，剑鬼打中回一点血，霜月影打中就留印（留印在 spirit.js）
 export function strike(game, u, e, damage, { push = 0, angle, stun = 0, chill = 0, crit = true, shatter = false } = {}) {
   if (e.hp <= 0 || !game.enemies.includes(e)) return;
   const p = game.player,
     a = angle ?? Math.atan2(e.y - p.y, e.x - p.x),
-    open = u.hero === "kage" && isOpenTo(e);
+    open = u.hero === "kage" && isOpenTo(e),
+    share = u.half && !u.lasting ? CORE.power : 1;
   if (u.hero === "shura") p.hp = Math.min(p.maxHp, p.hp + (u.leech || 0));
   if (chill) e.chillTimer = Math.max(e.chillTimer || 0, chill);
   if (stun && !e.isBoss) e.stunTimer = Math.max(e.stunTimer, stun);
@@ -27,7 +36,7 @@ export function strike(game, u, e, damage, { push = 0, angle, stun = 0, chill = 
   if (open) u.opened = game.time;
   game.damageEnemy(
     e,
-    Math.max(1, Math.round(damage * p.dmgMult * u.force * (open ? 1.35 : 1))),
+    Math.max(1, Math.round(damage * p.dmgMult * u.force * share * (open ? 1.35 : 1))),
     crit,
     Math.cos(a) * push,
     Math.sin(a) * push,
@@ -238,11 +247,13 @@ export function stepField(game, u, f, dt) {
   if ((f.tick -= dt) > 0) return;
   f.tick += f.every;
   if (f.onTick) {
-    f.onTick(f);
+    lasting(u, () => f.onTick(f));
     return;
   }
   const list = nearest(game, f, f.radius);
-  for (const e of list) strike(game, u, e, f.damage, { chill: f.chill, crit: false, angle: Math.atan2(e.y - f.y, e.x - f.x), push: 20 });
+  lasting(u, () => {
+    for (const e of list) strike(game, u, e, f.damage, { chill: f.chill, crit: false, angle: Math.atan2(e.y - f.y, e.x - f.x), push: 20 });
+  });
   if (list.length) game.audio.playHit?.(false, 0, { style: game.weapon.style, x: f.x, y: f.y });
   clearBullets(game, inCircle(f.x, f.y, f.radius));
 }

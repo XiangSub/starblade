@@ -2,8 +2,9 @@
 // 攒能按「打中人的时间」算，不按刀数：一刀扫到十个人、链锯一秒锯十口，都和一刀一刀砍一样快
 import { characterStore } from "../characters.js";
 import { ultOf } from "../content/ults/table.js";
-import { at, gather, ghost, isHeavy, nearest, stepField, strike } from "../content/ults/parts.js";
+import { at, gather, ghost, isHeavy, lasting, nearest, stepField, strike } from "../content/ults/parts.js";
 import { SHOW, isFirstCast, playUltVoice } from "../content/ults/show.js";
+import { CORE, ultNeed } from "../content/relics.js";
 import { drawAim, drawAura, drawFalls, drawField, drawSprouts } from "../content/ults/draw.js";
 
 export const ULT = Object.freeze({
@@ -17,7 +18,8 @@ export const ULT = Object.freeze({
   walk: 0.5,
 });
 const COLORS = { kage: "#38f2ff", shura: "#ff3b6b", yuki: "#c084fc" };
-const EXTEND_LIMIT = 4;
+const EXTEND_LIMIT = 4,
+  extendLimit = u => EXTEND_LIMIT * (u.half ? CORE.power : 1);
 
 export const heroOf = game => (game.trial ? "kage" : characterStore.getActive().id); // 试炼里不分角色，都用行者的
 export const currentUlt = game => ultOf(game.weapon.id, heroOf(game));
@@ -50,7 +52,7 @@ export function pressUlt(game) {
     }
     return true;
   }
-  if (p.energy < 100 || p.frozen || p.glide || p.dashTimer > 0 || p.guard?.broken > 0) return false;
+  if (p.energy < ultNeed(game) || p.frozen || p.glide || p.dashTimer > 0 || p.guard?.broken > 0) return false;
   if (w?.lesson?.active || w?.hop || w?.abyssFall?.playerFall || w?.down > 0) return true;
   const def = currentUlt(game),
     hold = !!def.hold && game.keys.has("KeyQ");
@@ -71,6 +73,8 @@ export function pressUlt(game) {
     left: 0,
     safe: 0,
     force: 1,
+    half: false, // 没攒满就放（逆流星核）：一次性的伤害减半，持续的时间减半
+    spent: 100,
     hits: 0,
     extended: 0,
     harder: 1,
@@ -120,6 +124,7 @@ export function clearUlt(game) {
 function open(game) {
   const p = game.player,
     u = p.ult;
+  Object.assign(u, { half: p.energy < 100, spent: p.energy });
   p.energy = 0;
   game.stats.ultimates++;
   p.invuln = Math.max(p.invuln, 0.75);
@@ -154,7 +159,7 @@ export function stepIntro(game, realDt) {
   document.body.classList.remove("cut-in");
   if (game.weapon.id !== u.weapon) {
     clearUlt(game);
-    game.player.energy = 100;
+    game.player.energy = u.spent;
     return;
   } // 这半秒里换了兵器，能量还给他
   game.simulating = true;
@@ -168,8 +173,9 @@ export function stepIntro(game, realDt) {
 function begin(game) {
   const p = game.player,
     u = p.ult,
-    storm = p.mods.ultStorm;
-  Object.assign(u, { phase: "on", t: 0, left: u.def.time || 0, force: 1 + storm * 0.5, from: { x: p.x, y: p.y } });
+    storm = p.mods.ultStorm,
+    span = (u.def.time || 0) * (u.half ? CORE.power : 1);
+  Object.assign(u, { phase: "on", t: 0, left: span, span, force: 1 + storm * 0.5, from: { x: p.x, y: p.y } });
   for (let i = game.bullets.length - 1; i >= 0; i--)
     if (!game.bullets[i].friendly) {
       game.vfx.spawnSparks(game.bullets[i].x, game.bullets[i].y, 4, u.color);
@@ -193,6 +199,7 @@ function begin(game) {
       });
     }
   u.def.begin(game, u);
+  if (u.half) Object.assign(u, { extend: u.extend * CORE.power, precise: (u.precise || 0) * CORE.power });
   game.events.emit("ult", { player: p, ult: u });
 }
 
@@ -201,7 +208,7 @@ export function updateUlt(game, dt) {
   const p = game.player,
     u = p.ult;
   if (!u) {
-    if (p.energy >= 50 && game.time - (p.faceAt ?? -Infinity) > 1) {
+    if (p.energy >= ultNeed(game) / 2 && game.time - (p.faceAt ?? -Infinity) > 1) {
       p.faceAt = game.time;
       portraitOf(game);
     }
@@ -288,7 +295,7 @@ export function hookUlt(game, portraitPath) {
           game.vfx.addText(e.x, e.y - e.r - 26, "收割", u.color, 20, -46, 0.6);
           strike(game, u, e, 99999);
         });
-      if (u.precise && u.extended < EXTEND_LIMIT && (e.stunTimer > 0 || e.staggerTimer > 0 || e.state === "windup")) {
+      if (u.precise && u.extended < extendLimit(u) && (e.stunTimer > 0 || e.staggerTimer > 0 || e.state === "windup")) {
         u.left += u.precise;
         u.extended += u.precise;
       }
@@ -300,15 +307,17 @@ export function hookUlt(game, portraitPath) {
         at(u, 0.01, () => {
           game.vfx.addRing(e.x, e.y, u.burst.radius, u.color, 7, 0.28);
           game.vfx.spawnSparks(e.x, e.y, 16, u.color);
-          for (const o of nearest(game, e, u.burst.radius))
-            strike(game, u, o, u.burst.damage, { angle: Math.atan2(o.y - e.y, o.x - e.x), push: 240, crit: false });
+          lasting(u, () => {
+            for (const o of nearest(game, e, u.burst.radius))
+              strike(game, u, o, u.burst.damage, { angle: Math.atan2(o.y - e.y, o.x - e.x), push: 240, crit: false });
+          });
         });
     }),
   );
   game.events.on(
     "kill",
     live(u => {
-      if (!u.extend || u.extended >= EXTEND_LIMIT) return;
+      if (!u.extend || u.extended >= extendLimit(u)) return;
       u.left += u.extend;
       u.extended += u.extend;
     }),
@@ -344,12 +353,13 @@ function teach(game) {
     def = u?.def || currentUlt(game),
     where = { x: p.x, y: p.y - 104 };
   if (!game.enemies.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - p.x, e.y - p.y) < 420)) return;
-  if (!u && p.energy >= 100)
+  const early = p.energy < 100;
+  if (!u && p.energy >= ultNeed(game))
     game.prompts.offer({
       kind: "strike",
-      text: `Q ${def.name}${def.hold ? " · 按住能瞄准" : ""}`,
-      key: "ult-ready",
-      teach: def.hold ? "ult-hold" : "ult-ready",
+      text: `Q ${def.name}${early ? " · 现在放只有一半威力" : def.hold ? " · 按住能瞄准" : ""}`,
+      key: early ? "ult-early" : "ult-ready",
+      teach: early ? "ult-early" : def.hold ? "ult-hold" : "ult-ready",
       ...where,
       color: COLORS[heroOf(game)],
     });
@@ -393,5 +403,5 @@ export function ultStatus(game) {
   if (u?.phase === "hold")
     return { icon: "nova", label: u.def.name, frac: Math.min(1, u.t / u.def.hold.time), bright: Math.abs(u.t - u.def.hold.time) <= ULT.perfect };
   if (u?.phase !== "on" || !u.def.time || u.ended) return null;
-  return { icon: "nova", label: u.def.name, frac: Math.min(1, u.left / u.def.time), low: u.left < 1.5 };
+  return { icon: "nova", label: u.def.name, frac: Math.min(1, u.left / u.span), low: u.left < 1.5 };
 }

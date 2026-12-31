@@ -1,5 +1,6 @@
 // V0096 HUD 界面同步、方向威胁提示、三选一草稿与结算汇总（从 src/game.js 拆分）
 import { ultStatus } from "./ult.js";
+import { ultNeed } from "../content/relics.js";
 import { duelPortraitPath, getDuelOpponent } from "../portraits.js";
 import { unit } from "../registry.js";
 import { collectEdgeAlerts } from "../edge-alerts.js";
@@ -211,6 +212,7 @@ export const hudSyncMethods = {
       dashCharges: p.dashes, maxDashes: p.maxDashes,
       dashCdFrac: p.stamina < p.maxDashes ? 1 - (p.stamina % 1) : 0,
       ultReady: p.energy >= 100,
+      ultEarly: p.energy < 100 && p.energy >= ultNeed(this), // 戴着逆流星核，过半就能放
       weaponState: ultStatus(this) ?? this.weapon.status?.(this) ?? null,
       playerHurt: p.hitFlash > 0,
       slashActive: p.slashSwingTimer > 0,

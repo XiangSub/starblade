@@ -132,6 +132,7 @@ export class StoryChapter1 {
     if (!doneStep) return;
     const g = this.game, p = g.player;
     this.adv.earn(doneStep.reward, save => { save.ch1Step++; save.ch1Done = save.ch1Step >= CHAPTER_1_STEPS.length; });
+    this.adv.gear.collectGifts(true);
     if (s.ch1Done) {
       p.maxHp += 10; p.hp = Math.min(p.maxHp, p.hp + 40);
       this.adv._persist();
