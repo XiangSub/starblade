@@ -1,4 +1,6 @@
 // 大招的画面：瞄准线、地上的领域、飞着转的兵器、从天而降的东西，和放招那一瞬的角色特写
+import { drawSmallSword } from "../../world/sword-array.js";
+import { drawChain } from "../../world/whip-chain.js";
 import { WEAPON_ART } from "../../world/hero-weapons.js";
 import { dashSilhouette, drawRonin } from "../../world/ronin.js";
 import { ink } from "../../combat-art.js";
@@ -197,6 +199,34 @@ const ABOVE = {
       ink(ctx, "M-30 10L-12 -16L-4 -6L10 -28L24 -4L31 8L21 33L0 43L-21 33Z", "#6d86dd");
       ink(ctx, "M10 -28L24 -4L14 -2L8 -12L2 -4L-1 -11ZM-12 -16L-4 -6L-10 0L-17 -8Z", "#f2feff");
       ink(ctx, "M-29 -24H29M-28 22H28", null, "#ffcc75", 3);
+      ctx.restore();
+    }
+  },
+  // 链刃化成一条龙，绕着人盘
+  dragon(ctx, u, f, time, open) {
+    const a = f.spin * 5.4, points = Array.from({ length: 19 }, (_, i) => { const b = a - i * 0.23, r = f.radius * open * (0.96 - i * 0.022 + Math.sin(time * 8 + i * 0.7) * 0.04); return { x: f.x + Math.cos(b) * r, y: f.y + Math.sin(b) * r * 0.84 }; }).reverse();
+    drawChain(ctx, points, u.color);
+  },
+  // 六把剑插成一圈，剑和剑之间连着霜光
+  lotus(ctx, u, f, time, open) {
+    const at = i => [f.x + Math.cos((i / 6) * TAU + 0.4) * f.radius * open, f.y + Math.sin((i / 6) * TAU + 0.4) * f.radius * 0.82 * open];
+    ctx.save(); ctx.strokeStyle = "#bae6fd"; ctx.lineWidth = 3; ctx.globalAlpha *= 0.5 + 0.2 * Math.sin(time * 6);
+    ctx.beginPath(); for (let i = 0; i <= 6; i++) { const [x, y] = at(i); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+    ctx.beginPath(); for (let i = 0; i <= 6; i++) { const [x, y] = at(i * 2 % 6 + (i >= 3 ? 1 : 0)); if (i % 3) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore();
+    for (let i = 0; i < 6; i++) { const [x, y] = at(i); ctx.save(); ctx.translate(x, y - 26); ctx.rotate(Math.PI / 2); ctx.scale(1.9, 1.9); drawSmallSword(ctx, "#bae6fd"); ctx.restore(); }
+  },
+  // 四把霜铳浮在身边，都朝外
+  guns(ctx, u, f, time, open) {
+    for (let i = 0; i < 4; i++) {
+      const a = f.spin * 1.6 + (i / 4) * TAU, r = f.radius * open, side = Math.cos(a) < 0 ? -1 : 1;
+      ctx.save();
+      ctx.translate(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.8 - 12);
+      ctx.scale(side * 1.15, 1.15);
+      ctx.rotate(Math.asin(Math.sin(a)) * 0.6);
+      ink(ctx, "M-6 2L6 2L3 17L-9 15Z", "#3f6f9c", INK, 2.2);
+      ink(ctx, "M-12 -9H34L40 -5V2L32 5H8L4 8H-8L-13 1Z", "#8fc9ef", INK, 2.6);
+      ink(ctx, "M-10 -7H33L38 -4H-9Z", "#f2feff");
+      ink(ctx, "M10 -2H34V1H10Z", "#d8f3ff");
       ctx.restore();
     }
   },

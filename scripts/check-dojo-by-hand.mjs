@@ -43,7 +43,7 @@ const tryLessons = async part => {
       () => times(4, () => { dash("KeyS"); click(0); tick(20); click(0); tick(20); }), () => times(4, i => { dash(i % 2 ? "KeyA" : "KeyD"); click(0); tick(30); }), () => times(3, () => { dash("KeyS"); shoot(1, 56, 24); }), () => times(4, () => { press("KeyT"); tick(26); dash("KeyS"); click(0, 6); tick(50); }),
       () => { key("KeyD", true); slash(14); key("KeyD", false); }, () => { key("KeyA", true); shoot(4, 52); key("KeyA", false); }, () => { mouse(true, 0); tick(30); dash("KeyA"); tick(30); mouse(false, 0); tick(40); }, () => { mouse(true, 0); tick(120); dash("KeyD"); tick(120); mouse(false, 0); tick(30); },
       () => { mouse(true, 2); times(300, () => { if (!isStriking()) tick(1); }); mouse(false, 2); tick(20); times(6, () => { press("KeyT"); tick(12); }); }, // 按住右键，等他出手再松开，捡起兵器扔回去
-      () => { mouse(true, 2); tick(20); slash(6); mouse(false, 2); }, () => { times(40, () => { click(0); tick(7); }); tick(60); }, () => { P().energy = 100; press("KeyQ"); tick(90); },
+      () => { mouse(true, 2); tick(20); slash(6); mouse(false, 2); }, () => { click(2, 3); tick(29); click(2, 3); tick(20); }, () => { click(0, 58); tick(8); click(2, 3); tick(40); }, () => { tick(4); click(2, 3); tick(12); click(2, 3); tick(24); }, () => { times(40, () => { click(0); tick(7); }); tick(60); }, () => { P().energy = 100; press("KeyQ"); tick(90); },
     ];
     const letGo = () => { for (const button of [0, 2]) mouse(false, button); for (const code of ["KeyA", "KeyD", "KeyS", "KeyW"]) key(code, false); };
     const canPass = lesson => Object.values(LOOK).some(where => WAYS.some(way => {

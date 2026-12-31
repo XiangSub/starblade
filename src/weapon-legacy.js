@@ -24,6 +24,9 @@ export const LEGACY_PRESETS = Object.freeze({
   anchor:    { name: "深海霜鲸", inscription: "长链百尺，镇渊定浪" },
   bow:       { name: "霜月神弦", inscription: "满弦无虚，冰矢穿云" },
   hammer:    { name: "赤炉碎星锤", inscription: "三拍锻甲，一锤定乾坤" },
+  whipsword: { name: "盘江游龙", inscription: "一寸长，一寸险，尽在龙首" },
+  flyswords: { name: "六星归位", inscription: "令出剑行，令收剑还" },
+  pistols: { name: "双星不坠", inscription: "六响之后，天还没亮" },
   bulwark: { name: "镇岳不移", inscription: "山在，人在" },
   swordshield: { name: "玉阙长守", inscription: "一盾当关，剑在盾后" },
   greatsword: { name: "断江镇渊", inscription: "三息蓄势，一剑断江流" },
@@ -244,11 +247,11 @@ const LEGACY_CSS = `
 .lg-pill b{font:900 14px/1 ui-monospace,Menlo,monospace;color:#fff8dc;}
 .lg-x{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#f3ece4;font-size:18px;line-height:1;cursor:pointer;}
 .lg-body{display:grid;grid-template-columns:320px 1fr;gap:12px;min-height:0;flex:1;overflow:hidden;}
-.lg-roster{display:flex;flex-direction:column;gap:4px;overflow-y:auto;padding-right:6px;}
+.lg-roster{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:6px;overflow-y:auto;padding-right:6px;}
 .lg-roster::-webkit-scrollbar{width:7px;}
 .lg-roster::-webkit-scrollbar-track{background:rgba(255,255,255,.05);border-radius:99px;}
 .lg-roster::-webkit-scrollbar-thumb{background:rgba(255,209,102,.5);border-radius:99px;}
-.lg-wrow{display:flex;align-items:center;gap:8px;padding:3px 9px;border-radius:10px;background:rgba(16,20,32,.84);border:1px solid rgba(255,255,255,.1);cursor:pointer;text-align:left;color:#e8f0fa;transition:border-color .15s,background .15s;}
+.lg-wrow{display:flex;align-items:center;gap:8px;padding:9px 8px;min-width:0;border-radius:10px;background:rgba(16,20,32,.84);border:1px solid rgba(255,255,255,.1);cursor:pointer;text-align:left;color:#e8f0fa;transition:border-color .15s,background .15s;}
 .lg-wrow:hover{border-color:rgba(255,209,102,.42);}
 .lg-wrow.selected{border-color:var(--wc,#ffd166);background:color-mix(in srgb,var(--wc,#ffd166) 14%,rgba(16,20,32,.92));box-shadow:inset 0 0 12px color-mix(in srgb,var(--wc,#ffd166) 12%,transparent);}
 .lg-wrow.locked{opacity:.82;}
@@ -257,7 +260,7 @@ const LEGACY_CSS = `
 .lg-winfo{min-width:0;flex:1;}
 .lg-wname{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .lg-wsub{font-size:9.5px;color:#9db1cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.lg-wtag{font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.06);color:#8aa0c0;}
+.lg-wtag{display:none;font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.06);color:#8aa0c0;}
 .lg-wtag.on{background:rgba(255,209,102,.18);color:#ffd166;}
 .lg-detail{display:flex;flex-direction:column;gap:8px;min-height:0;background:rgba(12,15,24,.78);border:1px solid rgba(255,209,102,.2);border-radius:14px;padding:12px 14px;overflow-y:auto;}
 .lg-plaque{padding:11px 14px;border-radius:12px;border:1px solid var(--sb,rgba(255,209,102,.42));background:var(--sbg,rgba(255,209,102,.1));display:flex;align-items:center;gap:12px;}

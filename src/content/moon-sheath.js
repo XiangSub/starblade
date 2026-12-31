@@ -30,6 +30,7 @@ export function hookMoon(game) {
   events.on("slash", ({ player: p, weapon: w, attack, radius }) => {
     if (!attack.isHeavy || !wears(game, ID)) return;
     p.slashCd *= MOON.slow;
+    if (attack.shot) { hang(game, { aim: attack.aim, radius: w.heavyRange, arrow: true, damage: w.heavyDmg * p.dmgMult * p.critMult }); return; } // 枪没有刀痕，补一发月光弹
     hang(game, { aim: attack.aim, radius, arc: w.heavyArc * (attack.arcMult || 1), damage: w.heavyDmg * p.dmgMult * p.critMult * attack.damageMult }); // 末击一定暴击，四成按暴击算
   });
   events.on("bow:perfect", ({ player: p, weapon: w, shot }) => {

@@ -5,7 +5,10 @@ import { ahead, at, away, awaken, barrage, blast, blinkCuts, cleave, field, gath
 import { isOpen } from "../dagger-step.js";
 import { glideTo } from "../glide.js";
 import { alongLine } from "../right-click.js";
+import { GUN_ULTS } from "./guns.js";
 import { SHIELD_ULTS } from "./shields.js";
+import { SWORD_ULTS } from "./swords.js";
+import { WHIP_ULTS } from "./whip.js";
 
 const ICE = "#bae6fd",
   GOLD = "#f5c451";
@@ -49,6 +52,9 @@ const burnOut = (game, u) => {
 
 export const ULTS = {
   ...SHIELD_ULTS,
+  ...GUN_ULTS,
+  ...SWORD_ULTS,
+  ...WHIP_ULTS,
   katana: {
     kage: {
       name: "一瞬千斩",

@@ -35,6 +35,9 @@ try {
         if (charge(weaponId)) { const drawn = p.bowState?.drawTime || 0, hold = weaponId === "bow" ? drawn < (p.bowState?.shots % 3 === 2 ? 0.6 : 0.9) : f < 400; // 弓：两箭完美、一箭没拉满
           if (weaponId === "bow") p.invuln = Math.min(p.invuln, 0.35); if (hold && !g.lmbDown) { g.lmbDown = g.mouseDown = true; g.weapon.onPrimaryDown?.(g); } else if (!hold && g.lmbDown) { g.lmbDown = g.mouseDown = false; g.weapon.onPrimaryUp?.(g); } }
         else if (weaponId === "greatsword") { /* 每一下都蓄满再松手，肩撞一好就用 */ const full = p.heave?.charging && p.heave.t >= 1.5; g.lmbDown = g.mouseDown = !full; g.buffers.slash = full ? 0 : 0.1; g.buffers.parry = 0.1; }
+        else if (weaponId === "whipsword") { /* 站远了甩；隔一会儿缠人，马上荡过去 */ g.mouseDown = true; g.buffers.slash = 0.1; g.buffers.parry = f % 110 === 60 || f % 110 === 80 ? 0.1 : 0; }
+        else if (weaponId === "flyswords") { /* 一把把射完就收，再来一轮 */ g.mouseDown = true; g.buffers.slash = 0.1; g.buffers.parry = f % 110 === 100 ? 0.1 : 0; }
+        else if (weaponId === "pistols") { /* 一直开火；隔一会儿轰一枪，换弹时一回掐准、一回故意晚一点，窗口宽了晚的那回也够得着 */ g.mouseDown = true; g.buffers.slash = 0.1; const s = p.guns, k = s?.reload > 0 ? 1 - s.reload / s.total : 0; g.buffers.parry = (f % 160 === 100) || (k > (Math.floor(f / 80) % 2 ? 0.55 : 0.72) && !s.tried) ? 0.1 : 0; }
         else if (weaponId === "bulwark") { /* 前半段推和砸，后半段架着盾一直撞；看破以后有一次不花防御值 */ g.mouseDown = true; g.buffers.slash = 0.1; g.rmbDown = f > 200; if (f > 200 && f < 220) g.buffers.parry = 0.1; }
         else if (weaponId === "swordshield") { /* 前半段放开盾连招，后半段举着盾刺 */ g.mouseDown = true; g.buffers.slash = 0.1; g.rmbDown = f > 240; g.buffers.parry = 0.1; }
         else { g.mouseDown = f % 90 < 60; g.buffers.slash = 0.1; }

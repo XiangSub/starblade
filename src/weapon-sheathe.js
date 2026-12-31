@@ -8,6 +8,8 @@ import { getChainsawState } from "./content/chainsaw.js";
 import { getHammerState } from "./content/hammer.js";
 import { heaveState } from "./content/greatsword.js";
 import { guardOf } from "./content/guard.js";
+import { gunsOf } from "./content/pistols.js";
+import { whipOf } from "./content/whipsword.js";
 import { getAnchorState } from "./content/anchor.js";
 
 export const SHEATHE_KEY = "KeyR";
@@ -88,6 +90,30 @@ export const SHEATHE_SPECS = Object.freeze({
     firstDrawName: "燃炉初锻",
     firstDrawColor: "#ff6b35",
     firstDrawDesc: "摘锤燃炉重砸，伤害 +45%、范围 +25%，直接预叠 2 层锻打印记",
+  },
+  whipsword: {
+    socket: "back_waist",
+    drawSec: 0.18,
+    sheatheSec: 0.3,
+    firstDrawName: "游龙出水",
+    firstDrawColor: "#c3ec4f",
+    firstDrawDesc: "第一鞭伤害 +30%、范围 +20%，从头到尾都算刀尖",
+  },
+  flyswords: {
+    socket: "back_fan",
+    drawSec: 0.16,
+    sheatheSec: 0.3,
+    firstDrawName: "六星出鞘",
+    firstDrawColor: "#9fb4ff",
+    firstDrawDesc: "第一把剑伤害加倍，六把剑一起张开，把身边的人推开",
+  },
+  pistols: {
+    socket: "hip_holster",
+    drawSec: 0.14,
+    sheatheSec: 0.24,
+    firstDrawName: "双星出膛",
+    firstDrawColor: "#ff8fb0",
+    firstDrawDesc: "拔枪就打，第一匣是热弹，每发多疼两成",
   },
   bulwark: {
     socket: "back_diagonal",
@@ -502,6 +528,25 @@ export class WeaponSheatheMode {
       g.vfx?.addShake?.(10, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 56, `卸锚 · ${spec.firstDrawName}!`, "#7dd3fc", 20, -46, 0.8);
       g.audio?.playWallSlam?.({ style: "anchor", x: p.x, y: p.y });
+    } else if (wid === "whipsword") {
+      attack.damageMult *= 1.3;
+      attack.rangeMult *= 1.2;
+      whipOf(p).draw = true;
+      g.vfx?.addRing?.(p.x, p.y, 170, "#c3ec4f", 6, 0.28);
+      g.vfx?.addText?.(p.x, p.y - 56, `抽刃 · ${spec.firstDrawName}!`, "#f6ffd2", 20, -46, 0.78);
+      g.audio?.playWhip?.(true);
+    } else if (wid === "flyswords") {
+      attack.damageMult *= 2;
+      for (const e of g.enemies || []) if (e.hp > 0 && !e.knockImmune && !e.isBoss && Math.hypot(e.x - p.x, e.y - p.y) <= 120 + e.r) { const a = Math.atan2(e.y - p.y, e.x - p.x); e.vx += Math.cos(a) * 420; e.vy += Math.sin(a) * 420; }
+      g.vfx?.addRing?.(p.x, p.y, 120, "#9fb4ff", 6, 0.28);
+      g.vfx?.addText?.(p.x, p.y - 58, `开阵 · ${spec.firstDrawName}!`, "#eef2ff", 20, -46, 0.78);
+      g.audio?.playSwordCall?.(4);
+    } else if (wid === "pistols") {
+      const guns = gunsOf(p);
+      Object.assign(guns, { hot: true, ammo: Math.max(guns.ammo, 1) });
+      g.vfx?.addRing?.(p.x, p.y, 84, "#ffd166", 5, 0.24);
+      g.vfx?.addText?.(p.x, p.y - 56, `拔枪 · ${spec.firstDrawName}!`, "#ffe9f0", 19, -44, 0.74);
+      g.audio?.playGunLoad?.(true);
     } else if (wid === "bulwark") {
       attack.damageMult *= 1.35;
       attack.rangeMult *= 1.30;
@@ -575,7 +620,7 @@ export class WeaponSheatheMode {
 
     // 任意进攻/拉弓/链锯/弹反动作，立即无缝取消收械
     const activeAction = p.slashSwingTimer > 0 || p.parryActive > 0 || !!this.game.weapon?.isGuarding?.(this.game)
-      || !!p.bowState?.drawing || !!p.chainsawState?.sawing || !!p.ult?.stance;
+      || !!p.bowState?.drawing || !!p.chainsawState?.sawing || !!p.ult?.stance || p.ult?.phase === "hold"; // 按着大招瞄准的时候，兵器也该在手里
     if (activeAction && (st.phase === "stowed" || st.phase === "sheathing")) {
       this._beginDraw(p, wid, true);
     }

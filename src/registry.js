@@ -13,6 +13,9 @@ import { chainsaw } from "./content/chainsaw.js";
 import { greatsword } from "./content/greatsword.js";
 import { swordshield } from "./content/swordshield.js";
 import { bulwark } from "./content/bulwark.js";
+import { pistols } from "./content/pistols.js";
+import { flyswords } from "./content/flyswords.js";
+import { whipsword } from "./content/whipsword.js";
 import { lords } from "./content/lords.js";
 import { layouts } from "./content/terrain.js";
 import { upgrades } from "./content/upgrades.js";
@@ -32,7 +35,7 @@ export function catalog(entries) {
 }
 
 export const registry = Object.freeze({
-  weapons: catalog([katana, ...weapons, anchor, bow, hammer, chainsaw, greatsword, swordshield, bulwark]), // 只能往后加：每日、每周按位置抽兵器
+  weapons: catalog([katana, ...weapons, anchor, bow, hammer, chainsaw, greatsword, swordshield, bulwark, pistols, flyswords, whipsword]), // 只能往后加：每日、每周按位置抽兵器
   enemies: catalog([rusher, ...enemies, ...foes, ...MAP_FOES, ...FROST_FLEET_FOES]),
   bosses: catalog([...bosses, ...lords]),
   terrain: catalog(layouts),

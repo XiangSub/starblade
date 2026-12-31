@@ -131,6 +131,7 @@ try {
         g.weapon.onPrimaryUp(g);
       } else {
         g._trySlash();
+        if (g.weapon.ranged) step(0.12); // 子弹要飞一小会儿
         perWeapon[id] = {
           triggered: p.sheathe.triggerCount > beforeCount,
           phaseNow: p.sheathe.phase,
@@ -139,6 +140,7 @@ try {
           extra: id === "daggers" ? p.speedBoostTimer > 0
             : id === "gauntlets" ? (p.gauntletFury?.ki || 0) >= 3
             : id === "anchor" ? (getAnchorState(p).chainLen || 1) >= 1.8
+            : id === "pistols" ? p.guns.hot
             : id === "hammer" ? (getHammerState(p).forgeStacks || 0) >= 1
             : true,
         };

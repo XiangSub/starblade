@@ -94,7 +94,7 @@ async function moves() {
   if (process.env.SHOW) for (const o of r.arms) console.log(JSON.stringify(o));
   for (const o of r.arms) {
     const say = `${o.id} ${JSON.stringify(o)}`; assert.deepEqual([o.off.n, o.on.n, o.on.early], [0, 1, 0], `补刀次数不对 ${say}`); assert.ok(Math.abs(o.on.wait - 0.4) < 0.1, `补得太早或太晚 ${say}`);
-    const whole = o.on.first || o.full; assert.ok(o.on.hurt >= whole * (o.id === "bow" ? 0.15 : 0.38) && o.on.hurt <= whole * 0.42, `伤害不是四成 ${say}`); if (o.off.cd) assert.ok(Math.abs(o.on.cd / o.off.cd - 1.3) < 0.02, `收刀没有慢三成 ${say}`);
+    const whole = (o.id !== "whipsword" && o.on.first) || o.full; /* 链刃贴身没力，补的那刀不分刀尖贴身，照平常算 */ assert.ok(o.on.hurt >= whole * (o.id === "bow" ? 0.15 : 0.38) && o.on.hurt <= whole * 0.42, `伤害不是四成 ${say}`); if (o.off.cd) assert.ok(Math.abs(o.on.cd / o.off.cd - 1.3) < 0.02, `收刀没有慢三成 ${say}`);
     assert.ok(o.dashed, `没冲出去 ${say}`); assert.deepEqual([o.dash, o.swap, o.stay], [0, 0, 1], `冲刺、换兵器、走开 ${say}`); assert.equal(o.pushed ?? 1, 1, `小怪被打退后砍不到 ${say}`);
   }
   assert.ok(r.hold[0] > 8 && Math.abs(r.hold[0] - r.hold[1]) <= 1, `末击 ${r.hold[0]} 次，补了 ${r.hold[1]} 刀`); assert.deepEqual([r.light, r.down, r.off], [0, 0, 0]);

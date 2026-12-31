@@ -2,6 +2,7 @@
 // 并定义各自的握柄原点、收械身体挂点（腰鞘/背挂/折叠/腰扣/卸压拳套）、出鞘裁剪与展开状态。
 // 注意：所有传给 ink() 的 SVG 路径均为静态字面量，动画位移一律走 canvas transform，避免 Path2D 缓存增长。
 import { ink } from "../combat-art.js";
+import { drawFolded } from "./whip-chain.js";
 import { TAU } from "./art-style.js";
 
 const BLACK = "#050817";
@@ -96,6 +97,24 @@ export const HOLD = Object.freeze({
     runAngle: 2.9, runHand: [-7, 7], runSway: 0,
     guard: 2.6, reach: 14, move: "smash", from: 2.12, to: 0.72,
   },
+  whipsword: {
+    grip: 0, off: null,
+    rest: 0.7, restHand: [12, 4],
+    runAngle: 0.94, runHand: [9, 6], runSway: 0.12,
+    guard: -0.3, reach: 16, move: "sweep", from: 1.1, to: 0.9,
+  },
+  flyswords: {
+    grip: 0, off: null, // 剑都悬在背后（sword-array.js），手里只有一枚剑令
+    rest: 0.3, restHand: [13, 3],
+    runAngle: 0.6, runHand: [10, 5], runSway: 0.12,
+    guard: -0.2, reach: 17, move: "thrust", from: 0.5, to: 0.2,
+  },
+  pistols: {
+    grip: 0, off: "own", guns: true, // 两只手各端一把，都指着准星
+    rest: 1.02, restHand: [11, 6],
+    runAngle: 1.12, runHand: [9, 6], runSway: 0.1,
+    guard: 0, reach: 14, move: "thrust", from: 0.5, to: 0.2,
+  },
   bulwark: {
     grip: 0, off: -7, tower: true, // 双手顶着，盾面一直朝前，不跟着上下乱转
     rest: 0.06, restHand: [10, 3],
@@ -133,6 +152,9 @@ export const STOW_SOCKET = Object.freeze({
   anchor:    { kind: "back", pos: [-4, -4], angle: -2.30, reachHand: [0, -12], scale: 0.96 },
   bow:       { kind: "back", pos: [-6, -7], angle: -0.68, reachHand: [-2, -12], scale: 0.95 },
   greatsword: { kind: "drag" }, // 不背着，收了劲也还是拖着走
+  whipsword: { kind: "back", pos: [-8, 3], angle: 2.5, reachHand: [-5, 4], scale: 0.9 }, // 斜插在后腰
+  flyswords: { kind: "back", pos: [-6, 4], angle: 0.4, reachHand: [-4, 4], scale: 0.9 },
+  pistols:   { kind: "twin_scabbard", mouth0: [2, 4], mouth1: [-8, 6], inAngle: 1.86, outAngle: -1.3, gripPos: [2, 2], offPos: [-10, 3], scale: 0.94 }, // 插在两边腰上
   bulwark:   { kind: "back", pos: [-13, 0], angle: 3.02, reachHand: [-1, -10], scale: 0.92 },
   swordshield: { kind: "back", pos: [-9, -3], angle: -2.5, reachHand: [-1, -11], scale: 0.94 },
   hammer:    { kind: "back", pos: [-4, -4], angle: -2.34, reachHand: [0, -12], scale: 0.96 },
@@ -366,6 +388,34 @@ export const WEAPON_ART = {
   },
 
   // 9. 熔锻战锤：背挂时炉槽暗红余烬，摘锤后烈焰燃亮
+  // 游龙链刃：没甩的时候是一把一节一节的短剑；甩出去以后手里只剩柄（out），链子画在 whip-chain.js
+  whipsword(g, t, light, { stowed = false, out = false } = {}) { drawFolded(g, light, { stowed, out: out && !stowed }); },
+
+  // 悬星剑阵：手里的剑令，剑往哪飞由它指。收起来就不画，背上只剩六把剑
+  flyswords(g, t, light, { stowed = false } = {}) {
+    if (stowed) return;
+    ink(g, "M-3 -4.6L10 -6L16 0L10 6L-3 4.6L-6 0Z", NAVY, BLACK, 1.8);
+    ink(g, "M-1.4 -3L9.2 -4.1L13.2 0L9.2 4.1L-1.4 3L-3.4 0Z", GOLD);
+    ink(g, "M1.6 -1.6H8.6L10.6 0L8.6 1.6H1.6Z", light, BLACK, 0.9);
+    ink(g, "M-6 0L-11 2.4L-9.4 5.6L-12.4 8.4", null, "#ff3656", 1.6);
+  },
+
+  // 连星双铳：两把一样的短铳，右手（hand 0）亮主角的光，左手亮红光
+  pistols(g, t, light, { hand = 0, stowed = false } = {}) {
+    const glow = stowed ? "#59627c" : hand ? "#ff8fb0" : light;
+    g.translate(1, -4.5); // 手握在枪把上，不是握着枪管
+    if (stowed) g.scale(0.72, 0.72); // 插在腰上的只露半截
+    ink(g, "M-4.6 1.4L4.4 1.4L2.8 12.6L-6.6 11.4Z", DEEP, BLACK, 1.7);
+    ink(g, "M-3 3.6L2.8 3.8M-3.5 6.4L2.2 6.7M-4 9.2L1.6 9.5", null, GOLD, 1);
+    ink(g, "M-8.6 -7.4L25 -8.2L30.6 -5.8V0.4L24.6 2.2H7.4L4.6 4.8H-5.4L-9.6 0Z", STEEL, BLACK, 1.9);
+    ink(g, "M-7.4 -6.2L25 -7L29 -5L24 -4.2H-6.6Z", RIM);
+    ink(g, "M9 -3.4H27.6V-0.6H9Z", stowed ? NAVY : glow, BLACK, 1);
+    ink(g, "M28.4 -6.4L33 -5.4V0.2L28.4 1.2Z", GOLD, BLACK, 1.3);
+    ink(g, "M-11 -8.2L-6.6 -10.6L-4 -7.6L-8 -4.4Z", GOLD, BLACK, 1.1);
+    crest(g, 1.4, -2.2, 3.4, glow);
+    if (!stowed) ink(g, "M10.6 -2.6H26", null, WHITE, 0.8);
+  },
+
   // 镇岳巨盾：半人多高的铁盾，盾面刻着山
   bulwark(g, t, light, { stowed = false } = {}) {
     ink(g, "M-5 -8H4V-3H-5ZM-5 4H4V9H-5Z", DEEP, BLACK, 1.6);

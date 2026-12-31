@@ -74,6 +74,27 @@ export const WEAPON_VARIANTS = {
     { lv: 8, id: "heavy_guard",  name: "重锻霸体", desc: "重砸后 0.7 秒内挨打，少掉三成半的血。" },
     { lv: 10, id: "forge_nova",  name: "地心轰鸣", desc: "杀掉被碎甲的敌人时，炸开 16 米（60 伤害）。" },
   ],
+  whipsword: [
+    { lv: 2, id: "quick_lash",  name: "急缠", desc: "缠人恢复快四分之一。" },
+    { lv: 4, id: "wide_tip",    name: "长首", desc: "刀尖那一截更长，更容易打出最疼的那下。" },
+    { lv: 6, id: "tail_guard",  name: "龙尾", desc: "绕身那一圈震碎够得到的子弹。" },
+    { lv: 8, id: "iron_wrist",  name: "铁腕", desc: "贴身时的伤害从五成半提到八成。" },
+    { lv: 10, id: "double_lash", name: "双缠", desc: "缠住一个人时，把他旁边 15 米内的另一个也缠住。" },
+  ],
+  flyswords: [
+    { lv: 2, id: "quick_call",   name: "急令", desc: "收剑时，剑飞回来快四分之一。" },
+    { lv: 4, id: "long_reach",   name: "远指", desc: "剑射得更远，多四分之一。" },
+    { lv: 6, id: "nail_down",    name: "钉影", desc: "被飞剑射中的人冻慢 1.2 秒。" },
+    { lv: 8, id: "calm_edge",    name: "静锋", desc: "收剑看破以后，马上又能绕身护一圈，回复 6 点能量。" },
+    { lv: 10, id: "second_wind", name: "剑回身轻", desc: "六把一起收回来，走路快一阵子（1.6 秒）。" },
+  ],
+  pistols: [
+    { lv: 2, id: "fast_hands",   name: "快手", desc: "换弹快两成。" },
+    { lv: 4, id: "long_barrel",  name: "长铳管", desc: "最疼的距离远 6 米。" },
+    { lv: 6, id: "big_mark",     name: "星标", desc: "冲刺留下的标记炸得更大、更疼，都多一半。" },
+    { lv: 8, id: "hot_hands",    name: "热膛", desc: "掐准换弹，回复 4 点能量。" },
+    { lv: 10, id: "last_word",   name: "最后一发", desc: "最后一发打死人，立刻装好一匣热弹。" },
+  ],
   bulwark: [
     { lv: 2, id: "steady_feet",   name: "稳步", desc: "架着盾走得更快，从平时的三成提到四成多。" },
     { lv: 4, id: "heavy_charge",  name: "推山", desc: "冲撞少花三成防御值，满防御能连撞四次。" },

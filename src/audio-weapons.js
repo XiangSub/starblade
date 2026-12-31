@@ -1,7 +1,7 @@
 // V0078 兵器音色与定位：六把兵器 × 挥空/命中/破甲/撞墙 四类音色，按左右与距离做声像和衰减；屏幕外危险可听出方向。
 export const SFX_CATEGORIES = Object.freeze(["miss", "hit", "armorBreak", "wall"]);
-export const WEAPON_STYLES = Object.freeze(["arc", "twin", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "greatsword", "swordshield", "bulwark"]);
-export const WEAPON_STYLE_NAMES = Object.freeze({ arc: "太刀", twin: "双刃", scythe: "镰刀", lance: "长枪", chakram: "飞轮", gauntlets: "重拳", anchor: "霜鲸锚", bow: "冰弦弓", greatsword: "巨剑", swordshield: "剑盾", bulwark: "巨盾" });
+export const WEAPON_STYLES = Object.freeze(["arc", "twin", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "greatsword", "swordshield", "bulwark", "pistols", "flyswords", "whipsword"]);
+export const WEAPON_STYLE_NAMES = Object.freeze({ arc: "太刀", twin: "双刃", scythe: "镰刀", lance: "长枪", chakram: "飞轮", gauntlets: "重拳", anchor: "霜鲸锚", bow: "冰弦弓", greatsword: "巨剑", swordshield: "剑盾", bulwark: "巨盾", pistols: "双枪", flyswords: "飞剑", whipsword: "链刃" });
 
 // 每把兵器 4 类音色，参数两两不同（振荡器/滑音/噪声/包络/低频冲击）
 export const WEAPON_SFX = Object.freeze({
@@ -46,6 +46,27 @@ export const WEAPON_SFX = Object.freeze({
     hit:      { wave: "square",   f0: 120, f1: 44,   dur: 0.16, noise: 0.52, bp: 720, q: 1.1, sub: 80, vol: 0.76 },
     armorBreak: { wave: "square", f0: 480, f1: 110,  dur: 0.26, noise: 0.72, bp: 2100, q: 2.6, sub: 95, vol: 0.82 },
     wall:     { wave: "sine",     f0: 92,  f1: 28,   dur: 0.24, noise: 0.68, bp: 240, q: 0.9, sub: 72, vol: 0.78 },
+  },
+  whipsword: {
+    name: "链刃",
+    miss:     { wave: "sawtooth", f0: 260, f1: 1320, dur: 0.17, noise: 0.72, bp: 3000, q: 1.6, sub: 0,   vol: 0.34 },
+    hit:      { wave: "square",   f0: 760, f1: 190,  dur: 0.1,  noise: 0.62, bp: 2700, q: 1.9, sub: 54,  vol: 0.54 },
+    armorBreak: { wave: "sawtooth", f0: 1160, f1: 180, dur: 0.26, noise: 0.72, bp: 2600, q: 2.2, sub: 70, vol: 0.7 },
+    wall:     { wave: "square",   f0: 410, f1: 150,  dur: 0.15, noise: 0.68, bp: 1900, q: 1.8, sub: 50,  vol: 0.58 },
+  },
+  flyswords: {
+    name: "飞剑",
+    miss:     { wave: "triangle", f0: 820, f1: 1760, dur: 0.14, noise: 0.40, bp: 4200, q: 2.6, sub: 0,   vol: 0.38 },
+    hit:      { wave: "triangle", f0: 980, f1: 420,  dur: 0.13, noise: 0.36, bp: 3600, q: 2.8, sub: 46,  vol: 0.5 },
+    armorBreak: { wave: "sawtooth", f0: 1360, f1: 330, dur: 0.24, noise: 0.54, bp: 4000, q: 3.0, sub: 66, vol: 0.66 },
+    wall:     { wave: "triangle", f0: 620, f1: 240,  dur: 0.16, noise: 0.48, bp: 2400, q: 2.4, sub: 44,  vol: 0.56 },
+  },
+  pistols: {
+    name: "双枪",
+    miss:     { wave: "square",   f0: 470, f1: 96,   dur: 0.08, noise: 0.90, bp: 2300, q: 0.9, sub: 96,  vol: 0.46 }, // 开一枪
+    hit:      { wave: "square",   f0: 640, f1: 210,  dur: 0.07, noise: 0.52, bp: 3100, q: 1.6, sub: 40,  vol: 0.44 },
+    armorBreak: { wave: "sawtooth", f0: 1080, f1: 240, dur: 0.2, noise: 0.66, bp: 3300, q: 2.4, sub: 72, vol: 0.68 },
+    wall:     { wave: "square",   f0: 360, f1: 120,  dur: 0.12, noise: 0.64, bp: 1500, q: 1.6, sub: 58,  vol: 0.6 },
   },
   bulwark: {
     name: "巨盾",

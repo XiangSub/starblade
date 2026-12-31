@@ -31,6 +31,9 @@ export const WEAPON_MOTION = Object.freeze({
   anchor:    { idle: 0.58, swing: 1.66, heavy: 1.46, dash: -0.80, parry: 0.88, lunge: 0.10, trail: "#7dd3fc" },
   bow:       { idle: 0.24, swing: 0.62, heavy: 1.08, dash: -0.36, parry: 0.78, lunge: 0.04, trail: "#a5f3fc" },
   greatsword: { idle: 0.56, swing: 1.70, heavy: 1.60, dash: -0.84, parry: 0.80, lunge: 0.09, trail: "#f3dc9c" },
+  whipsword: { idle: 0.32, swing: 1.24, heavy: 1.30, dash: -0.66, parry: 1.02, lunge: 0.05, trail: "#e6f7a8" },
+  flyswords: { idle: 0.20, swing: 0.66, heavy: 1.18, dash: -0.58, parry: 0.98, lunge: 0.03, trail: "#c3d0ff" },
+  pistols:   { idle: 0.28, swing: 0.44, heavy: 1.10, dash: -0.46, parry: 0.86, lunge: 0.02, trail: "#ffc2d4" },
   bulwark:   { idle: 0.10, swing: 0.72, heavy: 1.50, dash: -0.40, parry: 0.70, lunge: 0.13, trail: "#b9c7ff" },
   swordshield: { idle: 0.40, swing: 0.96, heavy: 1.36, dash: -0.52, parry: 1.10, lunge: 0.12, trail: "#9df5d6" },
   hammer:    { idle: 0.62, swing: 1.82, heavy: 1.54, dash: -0.86, parry: 0.84, lunge: 0.11, trail: "#ff9f43" },
@@ -694,12 +697,12 @@ export function computeHeroAnim(game, p, t) {
 
   const prog = isSlash ? clamp(1 - p.slashSwingTimer / Math.max(0.05, st.swingDur || SWING_TIME), 0, 1) : rawProg;
 
-  const lunge = isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
+  const lunge = hold.guns ? 0 : isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
   let leanGoal = (p.sprinting ? 0.3 : 0.14) * run * moveDir; // 加速跑时身子压低往前倾
   if (hold.drag) leanGoal += DRAG.lean * run * moveDir;
   if (state === "dash") leanGoal = (0.48 - prog * 0.18) * moveDir;
   else if (isSlash) {
-    leanGoal = hold.move === "smash"
+    leanGoal = hold.guns ? 0.04 : hold.move === "smash"
       ? lerp(-0.22, 0.30, easeOutCubic(prog))
       : hold.move === "thrust"
         ? lerp(-0.12, 0.24, easeOutCubic(prog))
@@ -749,7 +752,12 @@ export function computeHeroAnim(game, p, t) {
   let directDrive = false;
   let swingPeak = 0;
 
-  if (isSlash) {
+  if (isSlash && hold.guns) { // 开枪：手一直端着，只往后顶一下
+    const kick = p.guns?.kick[0] || 0;
+    targetAngle = aim - kick * 0.42;
+    targetHand = handAt(aim, hold.reach + 4 - kick * 7, 0.5 - kick * 2);
+    directDrive = true;
+  } else if (isSlash) {
     const s = strikeContinuous(
       hold, prog, aim, st.swingDir, st.swingHeavy,
       st.swingFromAngle, st.swingFromHand, st.swingStage, !!p.chainsawBlunt
@@ -893,7 +901,8 @@ export function computeHeroAnim(game, p, t) {
     angVel: isSlash ? angVel : 0,
     swingPeak,
     spin: (st.spin = (st.spin ?? 0.6) + dt * (isSlash ? 28 : sheathePose.stowedLook ? 0 : 1.8 + runCarry * 3.5)),
-    punch: isSlash && (hold.slam ? st.swingStage === hold.slam : st.swingStage % 2 === 1),
+    guns: hold.guns ? p.guns?.kick || [0, 0] : null,
+    punch: isSlash && !hold.guns && (hold.slam ? st.swingStage === hold.slam : st.swingStage % 2 === 1),
     shieldOut: go("shieldOut", hold.shield ? (p.bash?.t > 0 ? 1.7 : p.ult?.stance || game.weapon?.isGuarding?.(game) ? 1 : 0) : 0, 26),
     punchActive: isSlash && hold.move === "punch",
     punchProg: isSlash && hold.move === "punch" ? prog : 0,

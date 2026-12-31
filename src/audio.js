@@ -668,6 +668,7 @@ export class SoundEngine {
   }
   playSlash(step = 0, combo = 0, weaponStyle = "arc", opts = {}) {
     const entry = this.playWeaponSFX(weaponStyle, "miss", { ...opts, step, combo });
+    if (weaponStyle === "pistols" || weaponStyle === "whipsword") return entry; // 开枪没有挥刀的风声
     if (this.ctx && !this.muted) this._tone((step === 2 ? 320 : 460) * (1 + step * 0.06), (step === 2 ? 920 : 1280) * (1 + step * 0.06), step === 2 ? 0.14 : 0.09, weaponStyle === "lance" ? "square" : "triangle", step === 2 ? 0.16 : 0.09);
     return entry;
   }
@@ -824,6 +825,32 @@ export class SoundEngine {
     if (!this.ctx || this.muted) return;
     this._subThump(190, 28, 0.6, 0.85);
     this.zzfx(1.2, 0.03, 180, 0.02, 0.16, 0.48, 2, 1.7, 14, -4, 380, 0.09, 0, 0.6, 0, 0.12, 0.08, 0.85);
+  }
+
+  playGun(big = false) {
+    if (!this.ctx || this.muted) return;
+    this._subThump(big ? 190 : 150, 44, big ? 0.16 : 0.07, big ? 0.5 : 0.24);
+    this.zzfx(big ? 0.7 : 0.4, 0.05, big ? 170 : 260, 0, 0.02, big ? 0.16 : 0.07, 4, 1.6, -6, 0, 0, 0, 0, 1.3);
+  }
+  // 打空了：咔哒一声；装好：两声上膛，掐准的更亮
+  playGunEmpty() { if (this.ctx && !this.muted) this.zzfx(0.3, 0.02, 520, 0, 0.01, 0.05, 1, 1.4, -18, 0, 0, 0, 0, 0.5); }
+  playGunLoad(sharp) {
+    if (!this.ctx || this.muted) return;
+    this.zzfx(0.34, 0.02, 380, 0, 0.02, 0.06, 1, 1.6, 9, 0, 240, 0.04, 0, 0.5);
+    if (sharp) this._tone(1320, 1980, 0.16, "triangle", 0.16);
+  }
+
+  // 鞭子破空：先呼一声，末了啪一下
+  playWhip(big = false) {
+    if (!this.ctx || this.muted) return;
+    this.zzfx(big ? 0.34 : 0.24, 0.05, 240, 0.02, 0.05, 0.1, 4, 1.4, 11, 0, 0, 0, 0, 1.1);
+    this.zzfx(big ? 0.5 : 0.32, 0.04, big ? 1250 : 1600, 0.1, 0.004, 0.05, 1, 1.9, -30, 0, 0, 0, 0, 0.7);
+  }
+
+  // 飞剑归来：几把就响几声，一声比一声高
+  playSwordCall(count = 1) {
+    if (!this.ctx || this.muted) return;
+    for (let i = 0; i < Math.min(4, count); i++) this.zzfx(0.26, 0.02, 900 + i * 210, i * 0.045, 0.02, 0.18, 1, 1.5, 7, 0, 0, 0, 0, 0.12);
   }
 
   // 巨剑的剑尖在地上拖着走：很轻的一声

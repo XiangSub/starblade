@@ -51,6 +51,14 @@ const comboStep = (n, title, hint, heavy = false, extraSetup = null) => ({
   check: comboCheck,
 });
 
+// 双铳、飞剑、链刃的一课：装满、摆一个木桩，等到 on 里哪件事发生就算过
+const rangedStep = (id, title, hint, goal, on, dist = 100, anchor = true) => ({
+  id, title, hint, goal: () => goal,
+  setup(c) { const p = c.player; c.dojo._clearArena(); p.slashCd = 0; p.vx = p.vy = 0; p.guns = p.swordArray = p.whip = null; p.comboStep = 0; p.comboReset = 0; c.dojo._spawnTargets(1, { anchor, dist }); c.state.ok = false; },
+  onEvent(c, type, d) { if (on[type]?.(d)) c.state.ok = true; },
+  check: comboCheck,
+});
+
 const makeAim = (p, dist) => [p.x + Math.cos(p.aimAngle) * dist, p.y + Math.sin(p.aimAngle) * dist];
 
 export const WEAPON_DOJO_STEPS = {
@@ -429,6 +437,27 @@ export const WEAPON_DOJO_STEPS = {
   ],
   hammer: HAMMER_BASE_DOJO_STEPS,
   chainsaw: CHAINSAW_BASE_DOJO_STEPS,
+  whipsword: [
+    comboStep(0, "链刃 · 甩", "按鼠标左键，把链刃甩出去。"),
+    rangedStep("tip", "链刃 · 用刀尖打", "站远一点再甩，让最末那一截打中木桩。贴得太近就没力。", "刀尖打中木桩", { "whip:tip": () => true }, 178),
+    comboStep(3, "链刃 · 绕身一圈", "连甩四下，第四下绕着自己抽一整圈，它最重。", true),
+    rangedStep("tie", "缠 · 捆住他", "对准远处的木桩按右键，甩链子缠住它。缠着的时候，怎么打都算刀尖。", "缠住木桩", { right: () => true }, 210),
+    rangedStep("swing", "荡 · 切到背后", "缠住以后再按一次右键，拽着链子荡过去，从它身上切过，落在它背后。", "荡过去一次", { "whip:swing": () => true }, 210, false),
+  ],
+  flyswords: [
+    rangedStep("cast", "飞剑 · 射一把", "对着木桩点一下左键，射出一把剑，它会插在木桩上。", "射中木桩", { hit: d => d.cause?.sword }),
+    rangedStep("last", "飞剑 · 六把放完", "按住左键别松，把六把剑都射出去。最后一把最重。", "射出最后一把", { slash: d => d.attack.isHeavy }),
+    rangedStep("recall", "收剑 · 再扫一遍", "先射出几把剑，再按右键收回来。剑飞回来的路上，碰到的人都再挨一下。", "用收回来的剑打中木桩", { hit: d => d.cause?.back }),
+    rangedStep("pull", "合击 · 四把一起拔", "把四把以上的剑插在同一个木桩上，再按右键一起拔出来。", "四把剑从一个木桩身上过", { "swords:pull": () => true }),
+    rangedStep("ring", "剑幕 · 绕身一圈", "靠近木桩按右键。没放出去的剑会绕着你扫一圈，把人推开；敌人正要出手时扫到，就是看破。", "绕身扫到木桩", { right: () => true }, 74),
+  ],
+  pistols: [
+    rangedStep("tap", "双铳 · 点射", "对着木桩点一下左键，开一枪。点着打、按住打都行。", "开一枪", { slash: () => true }),
+    rangedStep("empty", "双铳 · 打空弹匣", "按住左键别松，把六发打完。最后一发两枪齐放，最重。", "打出最后一发", { slash: d => d.attack.isHeavy }),
+    rangedStep("blast", "轰退 · 贴脸一枪", "靠近木桩按右键，贴脸轰一枪，人会往后滑一步。敌人正要出手时轰，就是看破。", "轰到木桩", { right: () => true }, 80),
+    rangedStep("reload", "换弹 · 掐准", "按右键轰一枪会开始换弹。看脚下的圈，走到金色那一段再按一次右键，立刻装好。", "掐准一次", { "gun:hot": () => true }, 80),
+    rangedStep("mark", "标记 · 穿过去再打", "朝木桩冲刺穿过去，它头上会亮一颗星。再开枪打中它，星就炸了。", "打炸一颗星", { "gun:burst": () => true }, 120, false),
+  ],
   bulwark: [
     comboStep(0, "巨盾 · 平推", "按鼠标左键，把盾往前一推。"),
     comboStep(1, "巨盾 · 下砸", "趁连段未断，再点一下左键，盾缘砸下去，它最重。", true),
@@ -665,7 +694,7 @@ export class WeaponDojo {
     g.events.on("draw", ({ ctx, isBloom }) => { if (this.active && !isBloom && !this.completed) this.drawGuides(ctx); });
     g.events.on("start", () => { if (!this._starting && this.active) this.stop(false, false); });
     g.events.on("title", () => { if (this.active) this.stop(false, false); });
-    for (const type of ["slash", "hit", "parry", "right", "dodge", "swapchain", "bow:shot", "bow:perfect", "bow:embed", "bow:kick", "bow:trap", "bow:slide", "bow:slide_end", "bow:type", "bow:hook", "bow:return", "bow:counter", "bow:counter_volley", "hammer:slam", "hammer:forge", "hammer:anvilDrop", "hammer:anvilPickup", "hammer:anvilThrow", "hammer:grazeCounter", "hammer:grazeCounterImpact", "hammer:aftershock", "hammer:throw", "hammer:throw_catch", "hammer:enchant", "hammer:enchant_hit", "chainsaw:tick", "chainsaw:fuel_refill", "chainsaw:fuel_empty", "chainsaw:blunt", "chainsaw:wall_slide", "chainsaw:wall_spark_hit", "chainsaw:graze_throw", "chainsaw:graze_catch", "chainsaw:overload_start", "chainsaw:overload_burst", "chainsaw:dual_shear", "chainsaw:butcher_exec", "chainsaw:butcher_rush", "chainsaw:butcher_dash"]) {
+    for (const type of ["slash", "hit", "parry", "right", "whip:tip", "whip:swing", "swords:pull", "gun:hot", "gun:burst", "dodge", "swapchain", "bow:shot", "bow:perfect", "bow:embed", "bow:kick", "bow:trap", "bow:slide", "bow:slide_end", "bow:type", "bow:hook", "bow:return", "bow:counter", "bow:counter_volley", "hammer:slam", "hammer:forge", "hammer:anvilDrop", "hammer:anvilPickup", "hammer:anvilThrow", "hammer:grazeCounter", "hammer:grazeCounterImpact", "hammer:aftershock", "hammer:throw", "hammer:throw_catch", "hammer:enchant", "hammer:enchant_hit", "chainsaw:tick", "chainsaw:fuel_refill", "chainsaw:fuel_empty", "chainsaw:blunt", "chainsaw:wall_slide", "chainsaw:wall_spark_hit", "chainsaw:graze_throw", "chainsaw:graze_catch", "chainsaw:overload_start", "chainsaw:overload_burst", "chainsaw:dual_shear", "chainsaw:butcher_exec", "chainsaw:butcher_rush", "chainsaw:butcher_dash"]) {
       g.events.on(type, data => { if (this.active && !this.completed) this._onGameEvent(type, data); });
     }
   }

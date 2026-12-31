@@ -132,7 +132,7 @@ export class MapPhaseSystem {
     // Keep Area Lords & Bosses untouched; remix patrolling street garrison with distinct phase roster & shifted patrol routes!
     const kept = g.enemies.filter(e => e.isBoss || e.isLord || e.squad);
     const remixed = [];
-    const patrols = this.adv.spread(map.patrols || []);
+    const patrols = this.adv.spread(this.adv.patrolsOf(map));
     let coldCount = 0;
     for (let i = 0; i < patrols.length; i++) {
       const spec = patrols[i];

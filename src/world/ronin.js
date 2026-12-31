@@ -7,6 +7,9 @@ import { drawArm, drawFist, drawLeg, solveArm, UPPER_ARM, FOREARM } from "./hero
 import { metalGradient } from "./art-style.js";
 import { ultNeed } from "../content/relics.js";
 import { drawSpirit } from "./spirit-art.js";
+import { drawHovering } from "./sword-array.js";
+import { readyCount } from "../content/flyswords.js";
+import { isWhipOut } from "../content/whipsword.js";
 
 const BLACK = "#050817", ICE = "#dcf9ff", GOLD = "#ffcc75";
 const ARM_MAX = UPPER_ARM + FOREARM - 0.5;
@@ -154,6 +157,10 @@ function computeOffTarget(rig, mainWrist, angle) {
     }
     return ideal;
   }
+  if (rig.guns) { // 左手的枪也指着准星，比右手靠后一点
+    const aim = rig.aim, out = 15 - rig.guns[1] * 7;
+    return [lerpTo(-1 + Math.cos(aim) * out, -8, relaxed), lerpTo(-3 + Math.sin(aim) * out * 0.84 - rig.guns[1] * 2, 5, relaxed) + Math.sin(phase + Math.PI) * 1.8 * run];
+  }
   if (hold.shield) { // 盾：平时挂在身前，举起来就顶出去
     const out = 5 + rig.shieldOut * 11, aim = rig.aim, down = relaxed * 3.5 * (1 - Math.min(1, rig.shieldOut));
     return [2 + Math.cos(aim) * out, -4 + Math.sin(aim) * out * 0.8 + down + Math.sin(phase + Math.PI) * 1.6 * run];
@@ -193,6 +200,7 @@ function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaSca
     extract,
     clipLen,
     collapse,
+    out: weaponId === "whipsword" && isWhipOut(anim.player),
   });
   g.restore();
 }
@@ -220,7 +228,7 @@ function drawSocketGlint(g, pos, scale, color, t) {
 }
 
 function drawBody(g, game, anim, bloom) {
-  const { pose, pal, rig, aim, weaponId } = anim, p = game.player;
+  const { pose, pal, rig, aim, weaponId } = anim, p = anim.player = game.player;
   const character = characterStore.getActive(), eq = game.world?.gear?.getEquipped?.();
   const accent = pal.skinId === "kage_cyan" ? character.accent : pal.skin.accentHex;
   const flash = p.hitFlash > 0 || (p.invuln > 0 && Math.floor(game.time * 24) % 2 === 0);
@@ -246,7 +254,7 @@ function drawBody(g, game, anim, bloom) {
   const mainWrist = mainIK.end;
 
   const offGoal = swapPunch ? rig.hand : computeOffTarget(rig, mainWrist, mainAngle);
-  const offAngle = rig.hold.shield && sh?.phase !== "stowed" ? (swapPunch ? rig.angle : lerpTo(aim, 0.2, rig.relaxed * (1 - Math.min(1, rig.shieldOut)))) : own
+  const offAngle = rig.guns && sh?.phase !== "stowed" ? lerpTo(aim - rig.guns[1] * 0.42, rig.hold.rest, rig.relaxed) : rig.hold.shield && sh?.phase !== "stowed" ? (swapPunch ? rig.angle : lerpTo(aim, 0.2, rig.relaxed * (1 - Math.min(1, rig.shieldOut)))) : own
     ? (swapPunch ? rig.angle : sh?.phase === "stowed" ? mainAngle : lerpTo(aim + rig.hold.guard + 0.42, (rig.hold.runAngle ?? rig.hold.rest) + 0.52, rig.relaxed))
     : mainAngle;
   const offIK = solveArm(NEAR_SHOULDER, offGoal, 1);
@@ -292,6 +300,8 @@ function drawBody(g, game, anim, bloom) {
   g.rotate(pose.bodyRot);
 
   if (!bloom) { drawSpirit(g, p, character.id, t); mantle(g, pose, pal, character, ribbon, light, p, anim.face); }
+
+  if (!bloom && armed && weaponId === "flyswords") drawHovering(g, readyCount(p), { aim, relaxed: sh?.phase === "stowed" ? 1 : rig.relaxed, t, light, spin: p.swordArray?.spin || 0 });
 
   // 背挂兵器（位于披风之上、躯干之后，走路时斜背在背后气势十足！）
   if (inBackSocket) {

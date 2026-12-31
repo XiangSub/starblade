@@ -30,6 +30,7 @@ export const spiritGlow = p => (p.spirit ? Math.max(p.spirit.n / SPIRIT.kage.max
 function isFinisher(game, s, cause) {
   if (cause?.phantom) return false;
   if (cause?.slash) return !!s.swing?.isHeavy && s.swing.at === game.time;
+  if (cause?.ranged) return !!cause.heavy;
   if (cause?.arrow) return !!cause.arrow.bowPerfect && cause.arrow.bowType !== "counter";
   if (!cause?.chainsaw || cause.heatMult < 2.7 || game.time - (s.sawAt ?? -Infinity) < 1) return false;
   s.sawAt = game.time;
@@ -96,7 +97,7 @@ function sharpen(game, s) {
 // 右键打中以后，一秒内的下一下更重，出手也快。一刀扫到几个人都算，链锯是这一秒都算
 function followThrough(game, s, hit) {
   const { edgeHit, edgeQuick } = SPIRIT.kage, { cause } = hit, p = game.player;
-  if ((game.time > s.edge && s.edgeAt !== game.time) || cause?.phantom || cause?.ult || !(cause?.slash || cause?.arrow || cause?.chainsaw)) return;
+  if ((game.time > s.edge && s.edgeAt !== game.time) || cause?.phantom || cause?.ult || !(cause?.slash || cause?.arrow || cause?.ranged || cause?.chainsaw)) return;
   hit.damage *= edgeHit;
   if (cause.chainsaw || s.edgeAt === game.time) return;
   s.edgeAt = game.time; s.edge = game.time; // 用掉了；同一刻打中的别人照样有

@@ -8,7 +8,7 @@ const SHORTEST_STEP = 2.5; // 两步之间至少隔这么久，让人看清下�
 const CHEAPEST_GEAR = 60; // 老陈那里最便宜的装备；钱不够就不勉强，逛过也算
 
 const at = ({ x, y }) => ({ x, y });
-// fight：走到地方就开打，waves 一行是一批，hp 是血量倍数（一对一要撑到他出手几次，才练得到弹反和绕背）。boss：这一步打哪个首领，toughness 是他血量的倍数：第一个松一点，后面跟着玩家的等级往上走。shrine：要点亮哪个存档点，after 是打完以后目标卡改写成什么。folk：要找谁
+// fight：走到地方就开打，waves 一行是一批，other 是换着来的另外几套（每批人数、批数都和 waves 一样，开新档时挑一套，见 varied.js），hp 是血量倍数（一对一要撑到他出手几次，才练得到弹反和绕背）。boss：这一步打哪个首领，toughness 是他血量的倍数：第一个松一点，后面跟着玩家的等级往上走。shrine：要点亮哪个存档点，after 是打完以后目标卡改写成什么。folk：要找谁
 const STEPS = {
   save: { title: "雨港苏醒 · 绑定存档点", hint: "走到金色菱形下的绿色方块旁", ...at(SHRINES[0]), reward: 20 },
   first_fight: {
@@ -18,14 +18,20 @@ const STEPS = {
   smith: { title: "修刀铺 · 给刀淬一次火", hint: "到老铁身边按 G，打开锻造，选一样升级。头一次不收钱", ...at(FOLK.bladesmith), folk: "bladesmith", reward: 20 },
   docks: {
     title: "码头仓库 · 清掉偷货的", hint: "这批人里有放枪的。按空格闪开子弹，贴近了再打", x: 700, y: 2010, reward: 30,
-    fight: { waves: [["rusher", "harbor_bug", "rusher"], ["shooter", "rusher"], ["shooter", "rusher", "harbor_bug"]] },
+    fight: {
+      waves: [["rusher", "harbor_bug", "rusher"], ["shooter", "rusher"], ["shooter", "rusher", "harbor_bug"]],
+      other: [[["harbor_bug", "harbor_bug", "rusher"], ["rusher", "shooter"], ["shooter", "harbor_bug", "harbor_bug"]], [["rusher", "harbor_bug", "harbor_bug"], ["shooter", "harbor_bug"], ["shooter", "rusher", "rusher"]]],
+    },
   },
   luo: { title: "过天桥 · 寻找机修师阿洛", hint: "向东过天桥，在集市西侧找阿洛按 G 对话", ...at(FOLK.luo), folk: "luo", reward: 35 },
   shop: { title: "整装待发 · 买第一件装备", hint: "到阿洛西南侧找老陈，按 G 打开商店，挑一件买下", ...at(FOLK.shopkeeper), folk: "shopkeeper", reward: 25 },
   lantern: {
     title: "灯笼主街 · 赶走收保护费的", hint: "沿灯笼主街向东，打退他们，再点亮旁边的存档点", x: 2700, y: 1716, reward: 35, shrine: "market",
     after: { title: "灯笼主街 · 点亮集市存档点", hint: "街上清净了。走到绿色方块旁就会点亮，血也会回满" },
-    fight: { waves: [["rusher", "market_thief"], ["shooter", "rusher", "market_thief"], ["assassin", "rusher"], ["assassin", "shooter", "market_thief"]] },
+    fight: {
+      waves: [["rusher", "market_thief"], ["shooter", "rusher", "market_thief"], ["assassin", "rusher"], ["assassin", "shooter", "market_thief"]],
+      other: [[["market_thief", "market_thief"], ["assassin", "rusher", "market_thief"], ["shooter", "rusher"], ["shooter", "assassin", "rusher"]], [["rusher", "rusher"], ["shooter", "market_thief", "market_thief"], ["assassin", "market_thief"], ["assassin", "shooter", "rusher"]]],
+    },
   },
   duelist: {
     title: "街头剑客 · 一对一", hint: "他拔刀前刀会发亮，那一下用右键打断他，他就露出破绽。首领也会这一招", x: 2825, y: 1990, reward: 45,
@@ -33,18 +39,27 @@ const STEPS = {
   },
   guards: {
     title: "回雨港 · 清掉刽子手的手下", hint: "过天桥回雨港，桥头有人拦路。哨兵开枪前会亮一条线，别站在线上", x: 1480, y: 1720, reward: 40,
-    fight: { waves: [["harbor_bug", "harbor_sentinel", "rusher"], ["assassin", "harbor_bug", "harbor_bug"], ["harbor_sentinel", "rusher", "shooter"]] },
+    fight: {
+      waves: [["harbor_bug", "harbor_sentinel", "rusher"], ["assassin", "harbor_bug", "harbor_bug"], ["harbor_sentinel", "rusher", "shooter"]],
+      other: [[["harbor_bug", "harbor_bug", "rusher"], ["harbor_sentinel", "assassin", "harbor_bug"], ["harbor_sentinel", "shooter", "rusher"]], [["harbor_sentinel", "harbor_bug", "harbor_bug"], ["rusher", "assassin", "rusher"], ["shooter", "harbor_sentinel", "harbor_bug"]]],
+    },
   },
   lord_harbor: { title: "雨港首领 · 夺取雨钥匙", hint: "「雨夜刽子手」等在码头。血不满先去存档点回满。看清他冲刺的方向再躲，打倒后捡起雨钥匙", ...at(KEYS[0]), reward: 60, boss: "harbor", toughness: 0.58 },
   north: {
     title: "集市北街 · 追上逃走的同伙", hint: "回到集市往北走。隐身的家伙靠近时会露出轮廓", x: 2790, y: 1180, reward: 35,
-    fight: { waves: [["rusher", "assassin", "market_thief"], ["market_illusion", "rusher"], ["spread", "market_thief", "market_illusion"]] },
+    fight: {
+      waves: [["rusher", "assassin", "market_thief"], ["market_illusion", "rusher"], ["spread", "market_thief", "market_illusion"]],
+      other: [[["market_thief", "assassin", "market_thief"], ["market_illusion", "market_thief"], ["spread", "rusher", "market_illusion"]], [["market_illusion", "rusher", "market_thief"], ["assassin", "rusher"], ["market_illusion", "spread", "market_thief"]]],
+    },
   },
   lord_market: { title: "集市首领 · 夺取灯钥匙", hint: "「千面商人」会丢地雷、叫帮手。先清帮手，打倒他后捡起灯钥匙", ...at(KEYS[1]), reward: 60, boss: "market", toughness: 0.8 },
   forge_gate: {
     title: "炉膛前哨 · 打进熔炉区", hint: "从集市向北过吊桥，避开冲压机与熔岩槽，打退守门的，再点亮存档点", x: 2825, y: 820, reward: 35, shrine: "forge",
     after: { title: "炉膛前哨 · 点亮熔炉存档点", hint: "守门的倒下了。继续往北，走到绿色方块旁就会点亮，血也会回满" },
-    fight: { waves: [["bomber", "rusher"], ["shooter", "forge_priest", "rusher"], ["bomber", "rusher", "shooter"]] },
+    fight: {
+      waves: [["bomber", "rusher"], ["shooter", "forge_priest", "rusher"], ["bomber", "rusher", "shooter"]],
+      other: [[["shooter", "rusher"], ["bomber", "rusher", "rusher"], ["forge_priest", "shooter", "bomber"]], [["rusher", "rusher"], ["forge_priest", "bomber", "rusher"], ["shooter", "bomber", "rusher"]]],
+    },
   },
   forge_elite: {
     title: "熔炉重甲 · 一对一", hint: "他一身重甲，正面砍不动。等他砸下来，绕到背后打", x: 3130, y: 520, reward: 50,

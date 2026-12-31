@@ -39,6 +39,8 @@ import { drawDrop } from "./drop-art.js";
 import { drawShapeCue } from "../a11y-shapes.js";
 import { settingsStore, remapKey, controlHint } from "../settings.js";
 import { GuideSystem, drawGuideMarker, isRiskyGate } from "./guide.js";
+import { Recap } from "./recap.js";
+import { newSeed, varyPatrols } from "./varied.js";
 import { drawMapScreen } from "./map-screen.js";
 import { drawFallen, drawZoneBanner } from "./announce.js";
 import { Ending } from "./ending.js";
@@ -71,7 +73,7 @@ const ENTER_GAP = 340; // 首领进场时至少离人这么远
 const FACE_OFF = 1.2, ARRIVE = 3; // 首领要和人面对面站这么久才动手；刚进图、刚跳到岛上、刚站起来的这几秒不算
 const INTRO_HOLD = 2.8, AFTER_INTRO = 0.45; // 对决画面放着的时候首领和手下都等一等；一跳过就动手
 const TALK = ["你能站在这儿，说明那把刀认你了。", "裂渊底下的东西醒了。城里四个首领各守一把钥匙，拿到哪把，就能开那边的门。", "王座还要八道封印。城里的钥匙拿齐了，再去城外把封印带回来。", "他们不会让你好过的。倒下没关系，看清楚再上。"];
-const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Plan: PLAN, ch1Fights: [], ch1Done: false, xp: 0, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "", savedAt: 0 });
+const fresh = () => ({ keys: [], seals: [], tasks: {}, been: [], map: "city", shrine: "", met: false, done: false, seen: [], fog: {}, bought: {}, worldSeed: 0, forgeSwitch: false, grapple: false, shortcuts: [], secrets: [], brokenWalls: [], magLocks: [], items: { smoke: 1, med_stim: 1 }, equippedItem: "smoke", moveTree: {}, gear: { ...DEFAULT_GEAR }, gearOwned: Object.values(DEFAULT_GEAR), mapVisits: {}, mapUsage: {}, lastPhase: {}, phaseBounties: {}, seenEvents: [], recentObjKinds: [], eventsDone: 0, hiddenEntrances: [], ch1Step: 0, ch1Plan: PLAN, ch1Fights: [], ch1Done: false, xp: 0, introSeen: false, talkedNpc: [], npcGifts: {}, sideQuests: { accepted: [], completed: [], activeId: null }, smithy: {}, seenCold: false, lastEventId: "", clock: 0, falls: 0, endingPending: false, tips: {}, lesson: "", savedAt: 0 });
 
 export class Adventure {
   constructor(game) {
@@ -81,6 +83,7 @@ export class Adventure {
     const defSave = fresh();
     try {
       const stored = localStorage.getItem(SAVE_KEY), raw = JSON.parse(stored || "{}");
+      if (!stored) defSave.worldSeed = newSeed(); // 全新的档才摇，老档照旧
       if (stored) keepCopy(stored, { who: heroIdentity(game).name, force: raw.ch1Plan !== PLAN }); // 换成新格式之前，旧的先留一份
       const safe = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
       const out = { ...defSave };
@@ -115,7 +118,7 @@ export class Adventure {
     this.story = new StoryChapter1(this);
     this.fight = new StoryFight(this);
     this.growth = new Growth(this);
-    this.guide = new GuideSystem(this);
+    this.guide = new GuideSystem(this); this.recap = new Recap(this);
     this.ending = new Ending(this);
     this.lesson = new FirstLesson(this);
     this.dialogue = new DialogueSystem(this);
@@ -144,9 +147,9 @@ export class Adventure {
         if (this.isModalOpen()) game.vfx.update(d.realDt, d.realDt); // 说话、逛店时时间停住，已经放出来的特效照常放完，不定在半空
         this.update(d.realDt, d.dt);
       }),
-      game.events.on("bow:shot", ({ shot, player }) => {
+      ...["bow:shot", "ranged:shot"].map(name => game.events.on(name, ({ shot, player }) => {
         if (this.active && !this.blocksCombatInput) this.strikeTargets?.trackShot(shot, player);
-      }),
+      })),
       game.events.on("kill", d => { if (this.active) this._onKill(d.enemy); }),
       game.events.on("before:hit", d => { if (this.active) this._guard(d); }),
       game.events.on("before:hurt", d => { if (this.active) d.damage *= this.lesson.active ? 0 : 1 + (this.tier - 1) * 0.6; }), // 学招的时候不掉血
@@ -207,7 +210,7 @@ export class Adventure {
   get tier() { const p = this.game.player; return this.map.tier(p.x, p.y); }
 
   start(seed) {
-    const g = this.game, map = this._mapOf(this.save.map);
+    const g = this.game, map = this._mapOf(this.save.map), lastSaved = this.save.savedAt; // 下面一进城就会存一次，先记下上回是什么时候
     this.mapOpen = false; this.down = 0; this.reviveFlash = 0; this.wakeHint = 4.2; this.talkAt = -1; this.travel = null;
     g.setWorld(this, map.W, map.H); g.startRun(false, false, "adventure", seed);
     this.growth.apply(); // 到目前为止的等级；下面是商店、秘宝这些永久加成
@@ -225,6 +228,7 @@ export class Adventure {
     g.vfx.addRing(g.player.x, g.player.y, 150, "#38f2ff", 6, 0.45);
     this.lesson.begin();
     this.guide.maybeStartIntro();
+    this.recap.arrive(lastSaved);
     this.ending.resume();
   }
 
@@ -265,11 +269,14 @@ export class Adventure {
     this.game.barrels = map.barrels.map(([x, y], i) => ({ id: `${map.id}-${i}`, x, y, r: 19, hp: 20, maxHp: 20, hitFlash: 0 })).filter(b => !learning || !FirstLesson.isRoom(b));
   }
   // 教学没做完，城里一只怪都没有；教学一做完再放出来，离得近的先不放
+  // 街上谁站哪：每个新档不一样，这个档里一直不变
+  patrolsOf(map) { return (this._patrols?.map === map ? this._patrols : (this._patrols = { map, list: varyPatrols(map.patrols || [], this.save.worldSeed, (x, y) => map.area?.(x, y) || "", map.id) })).list; }
+  get patrols() { return this.patrolsOf(this.map); }
   populate() {
     const g = this.game, p = g.player, map = this.map; g.enemies = [];
     if (FirstLesson.neededBy(this.save) && map === city) return;
     const quiet = this.lesson.taught ? QUIET_START : 0;
-    g.enemies = this.spread(map.patrols.filter(spec => Math.hypot(spec[1] - p.x, spec[2] - p.y) > quiet && !this.fight.reserves(spec))).map(spec => this._patrol(spec));
+    g.enemies = this.spread(this.patrolsOf(map).filter(spec => Math.hypot(spec[1] - p.x, spec[2] - p.y) > quiet && !this.fight.reserves(spec))).map(spec => this._patrol(spec));
     for (const k of map.lords) if (!this._has(k.id) && !this._notYet(k.id)) g.enemies.push(...this._squad(k));
   }
   // 主线还没走到他，他就不在街上
@@ -477,7 +484,7 @@ export class Adventure {
   update(realDt, dt) {
     const g = this.game, p = g.player, map = this.map, near = (o, r) => Math.hypot(p.x - o.x, p.y - o.y) < r;
     if (this.travel) { const t = this.travel; t.t += realDt; if (t.t > 0.35 && !t.moved) { t.moved = true; const next = this._mapOf(t.to), door = next.gates.find(k => k.to === map.id) || next.start; this._load(next, { x: door.x, y: door.y }); } if (t.t > 0.8) this.travel = null; return; }
-    this.guide.update(realDt); this.gear.card.update(realDt);
+    this.guide.update(realDt); this.recap.update(realDt); this.gear.card.update(realDt);
     this.ending.update(realDt); this._entrance(dt); this.lesson.update(dt, realDt);
     if (this.save.clock >= 0 && !this.isModalOpen()) this.save.clock += realDt;
     if (this.down > 0 && (this.down -= realDt) <= 0) this._stand();
@@ -948,7 +955,8 @@ export class Adventure {
       this.sideQuests.drawScreen(ctx);
       if (!this.guide.offCourse) this._arrow(ctx, w, h);
     }
-    const z = map.info(this.zone); if (!this.lesson.active && !this.guide.offCourse && this.talkAt < 0 && !this.ambientFolk && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {
+    if (!this.guide.introActive && !g.duelIntro?.active) this.recap.draw(ctx, w, h);
+    const z = map.info(this.zone); if (!this.recap.showing && !this.lesson.active && !this.guide.offCourse && this.talkAt < 0 && !this.ambientFolk && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {
       const a = Math.max(0, Math.min(1, Math.min(this.card, 3 - this.card) * 2));
       const zt = getZoneThreat(this, this.zone, this.tier), dom = getDominanceState(getPlayerPowerRank(this), zt.rank), ph = this.phases.phase;
       drawZoneBanner(ctx, w, h, { name: z.name, note: `${zt.label} · ${dom.text}`, tone: ph.id === "first" ? dom.color : ph.color, hint: controlHint(this.entryHint) }, a);

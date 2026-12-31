@@ -122,7 +122,7 @@ export function bindTitleMenu(game, secondaryOpen) {
         e.preventDefault();
         const row = e.target.parentElement;
         const options = [...row.children];
-        const columns = row.id === "weapon-picker" ? 7 : options.length;
+        const columns = row.id === "weapon-picker" ? 8 : options.length;
         const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[e.key];
         const target = options.indexOf(e.target) + step;
         if (Math.abs(step) > 1 && !options[target]) {

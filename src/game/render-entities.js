@@ -317,6 +317,7 @@ export const renderEntityMethods = {
     const top = -m.f / m.d - 72, bottom = (ctx.canvas.height - m.f) / m.d + 72;
     ctx.save();
     for (const b of this.bullets) {
+      if (b.hidden) continue; // 自己画自己的，比如飞剑
       const pad = b.r * 2;
       if (b.x < left - pad || b.x > right + pad || b.y < top - pad || b.y > bottom + pad) continue;
       ctx.save();

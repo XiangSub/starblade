@@ -393,7 +393,7 @@ app.whenReady().then(async () => {
       st.activeAlarm = null;
 
       Object.assign(g.player, { x: 960, y: 1715, vx: 0, vy: 0, safeX: 960, safeY: 1715 });
-      for (let i = 0; i < 6; i++) g._stepPlaying(1 / 60);
+      for (let i = 0; i < 40 && !st.activeAlarm; i++) g._stepPlaying(1 / 60); // 哨兵不是每一帧都在看，等到他发现
       const alarmStarted = spotter.alert && !!st.activeAlarm;
       for (let i = 0; i < 80; i++) g._stepPlaying(1 / 60);
       const reinforcementsArrived = g.enemies.filter(e => e.reinforcement).length >= 2; // 只数援兵：场上别的敌人可能正好倒下，总数不准

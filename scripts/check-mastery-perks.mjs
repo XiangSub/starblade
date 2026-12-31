@@ -108,6 +108,27 @@ try {
         sharp_answer: () => { const [e] = put(foe(820, 1720, { state: "windup", stateTimer: 0.6, windupAngle: Math.PI })); mouse(1, true); tick(6); mouse(1, false); tick(2); const hp = e.hp; swing(0); return hp - e.hp; },
         last_stand: () => { put(); mouse(1, true); tick(12); p.guard.value = 5; hurtMe(40); mouse(1, false); return p.guard.value; },
       },
+      whipsword: {
+        quick_lash: () => { put(foe(960)); mouse(1, true); tick(1); mouse(1, false); return -(p.whip.readyAt - g.time); },
+        wide_tip: () => { const [e] = put(foe(p.x + 130)); swing(0); return lost(e); },
+        tail_guard: () => { put(); shots(620); swing(3); return -hostile(); },
+        iron_wrist: () => { const [e] = put(foe(810)); swing(0); return lost(e); },
+        double_lash: () => { put(foe(960), foe(1010, 1790)); mouse(1, true); tick(1); mouse(1, false); return p.whip.ties.length; },
+      },
+      flyswords: {
+        quick_call: () => { put(); swing(0); tick(30); mouse(1, true); let n = 0; while (p.swordArray.swords.some(o => o.state !== "ready") && n++ < 90) tick(1); mouse(1, false); return -n; },
+        long_reach: () => { put(); swing(0); tick(50); return p.swordArray.swords.find(o => o.state === "stuck").x; },
+        nail_down: () => { const [e] = put(foe(880)); swing(0); tick(10); return e.chillTimer || 0; },
+        calm_edge: () => { put(foe(820, 1720, { state: "windup", stateTimer: 0.6, windupAngle: Math.PI })); p.energy = 0; mouse(1, true); tick(2); mouse(1, false); return p.swordArray.readyAt <= g.time ? 1 : 0; },
+        second_wind: () => { put(); p.speedBoostTimer = 0; for (let i = 0; i < 6; i++) { swing(0); tick(1); } tick(40); mouse(1, true); tick(40); mouse(1, false); return p.speedBoostTimer; },
+      },
+      pistols: {
+        fast_hands: () => { put(); p.guns.ammo = 1; swing(5); return -p.guns.total; },
+        long_barrel: () => { const [e] = put(foe(1080)); p.guns.ammo = 6; swing(0); tick(20); return lost(e); },
+        big_mark: () => { const [e, b] = put(foe(860), foe(860, 1835)); e.gunMark = g.time + 4; p.guns.ammo = 6; swing(0); tick(10); return lost(b); },
+        hot_hands: () => { put(foe(1200)); Object.assign(p.guns, { ammo: 0, reload: 0.36, total: 0.9, tried: false }); p.energy = 0; mouse(1, true); tick(1); mouse(1, false); return p.energy; },
+        last_word: () => { put(); prey(860); p.guns.ammo = 1; swing(5); tick(10); return p.guns.ammo; },
+      },
       bulwark: {
         steady_feet: () => { put(); mouse(1, true); tick(12); const v = g.weapon.moveMult(g); mouse(1, false); return v; },
         heavy_charge: () => { put(); mouse(1, true); tick(12); swing(0); const { value } = p.guard; mouse(1, false); return value; },
@@ -119,7 +140,7 @@ try {
     const run = (id, lv, act) => {
       M.data[id] = { xp: LEVEL_XP[lv], kills: 0, parries: 0 }; if (g.weapon.id !== id) g.selectWeapon(id); g.weapon.onEquip?.(g); M._mem = {}; M._dashing = false;
       g.lmbDown = g.mouseDown = g.rmbDown = false; g._clearInputs(); g.keys.clear(); g._clearBullets(); g.barrels = []; g.enemies = []; g.slowMoTimer = 0; g.timeScale = 1;
-      Object.assign(p, { x: 760, y: 1720, safeX: 760, safeY: 1720, vx: 0, vy: 0, hp: p.maxHp, energy: 0, invuln: 0, dashTimer: 0, lowSliding: false, glide: null, slashCd: 0, slashSwingTimer: 0, comboStep: 0, comboReset: 0, parryCd: 0, parryActive: 0, riposte: 0, aimAngle: 0, critChance: 0, spirit: null, stamina: 2, heave: null, guard: null, guards: null, bash: null, wall: null, ult: null, shadowPin: { proj: null, pinned: null, timer: 0, lastWarp: null }, lingerBlades: [], lanceThrow: { charge: 0, state: "held", x: 0, y: 0, vx: 0, vy: 0, angle: 0, hitSet: new Set() } });
+      Object.assign(p, { x: 760, y: 1720, safeX: 760, safeY: 1720, vx: 0, vy: 0, hp: p.maxHp, energy: 0, invuln: 0, dashTimer: 0, lowSliding: false, glide: null, slashCd: 0, slashSwingTimer: 0, comboStep: 0, comboReset: 0, parryCd: 0, parryActive: 0, riposte: 0, aimAngle: 0, critChance: 0, spirit: null, stamina: 2, heave: null, guard: null, guards: null, bash: null, wall: null, guns: null, swordArray: null, whip: null, ult: null, shadowPin: { proj: null, pinned: null, timer: 0, lastWarp: null }, lingerBlades: [], lanceThrow: { charge: 0, state: "held", x: 0, y: 0, vx: 0, vy: 0, angle: 0, hitSet: new Set() } });
       if (p.gauntletFury) Object.assign(p.gauntletFury, { ki: 0, waves: [] }); if (p.chakramMastery) Object.assign(p.chakramMastery, { extraRings: 0, catchEmpowered: false }); if (p.anchorState) Object.assign(p.anchorState, { hookCd: 0, plantCd: 0, stretch: 0, chainLen: 1, hookLast: null, hook: null, plant: null, tap: false }); if (p.chainsawState) Object.assign(p.chainsawState, { fuel: 100, outOfFuel: false, grindTime: 0, heatMult: 1, sawing: false }); if (p.sawRev) Object.assign(p.sawRev, { on: false, heat: 0, stall: 0 }); if (p.hammerState) Object.assign(p.hammerState, { forgeStacks: 0, forgeTargetId: null, shockwaves: [], whiffTimer: 0 }); if (p.bowState) Object.assign(p.bowState, { drawing: false, drawTime: 0, embedded: [] });
       if (p.sheathe) Object.assign(p.sheathe, { phase: "drawn", stow: 0, firstDrawReady: false, firstDrawGrace: 0, firstDrawCd: 99, manualHoldT: 99, bowFirstDraw: false, sawFreeFuelT: 0 });
       g.camX = 760; g.camY = 1720; tick(20); g.enemies = []; g.camX = p.x; g.camY = p.y; const out = act(); g.enemies = []; return +out.toFixed(3);

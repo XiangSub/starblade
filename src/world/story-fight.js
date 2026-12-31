@@ -3,6 +3,7 @@ import { createEnemy } from "../enemies.js";
 import { unit } from "../registry.js";
 import { FOLK } from "./city-data.js";
 import { CHAPTER_1_STEPS } from "./story-ch1.js";
+import { wavesOf } from "./varied.js";
 
 const START = 270, STAY = 760; // 走到多近开打；开打后离多远算走开
 const GAP = 0.8, WAKE = 0.55; // 两批之间歇多久；冒出来以后多久才动手
@@ -31,11 +32,14 @@ export class StoryFight {
     return cur?.fight && !adv.save.ch1Fights.includes(cur.id) ? cur : null;
   }
 
+  // 这个档里，这一步来的是哪几批人
+  _waves(step) { return wavesOf(step.fight, step.id, this.adv.save.worldSeed); }
+
   // 给目标卡用：第几批，还剩几个
   get status() {
     const { step } = this;
     if (!step || this.id !== step.id || !this.running) return "";
-    const total = step.fight.waves.length;
+    const total = this._waves(step).length;
     return total > 1 ? `第 ${this.wave + 1}/${total} 批 · 还剩 ${this.foes.length} 个` : "一对一";
   }
 
@@ -54,11 +58,11 @@ export class StoryFight {
     if (this.running) {
       if (this.foes.length) { this._bringBack(dt); return; }
       this.running = false; this.wave++; this.wait = GAP;
-      if (this.wave >= step.fight.waves.length) this._won(step);
+      if (this.wave >= this._waves(step).length) this._won(step);
       return;
     }
     if ((this.wait -= dt) > 0) return;
-    if (Math.hypot(p.x - step.x, p.y - step.y) < (this.wave ? STAY : START)) this._spawn(step.fight);
+    if (Math.hypot(p.x - step.x, p.y - step.y) < (this.wave ? STAY : START)) this._spawn({ ...step.fight, waves: this._waves(step) });
   }
 
   clear() { this._dismiss(); this.reset(); }
@@ -94,7 +98,7 @@ export class StoryFight {
   _won(step) {
     const { adv } = this;
     adv.save.ch1Fights = [...adv.save.ch1Fights, step.id];
-    adv.respawns.push(...adv.spread(adv.map.patrols.filter(spec => inside(step, spec[1], spec[2]) && !this.reserves(spec))).map(spec => ({ spec, wait: SETTLE })));
+    adv.respawns.push(...adv.spread(adv.patrols.filter(spec => inside(step, spec[1], spec[2]) && !this.reserves(spec))).map(spec => ({ spec, wait: SETTLE })));
     adv._persist();
   }
 

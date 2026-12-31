@@ -201,6 +201,7 @@ export class VfxEngine {
 
   // foe：敌人的刀光保持自己的颜色；主角的打热了会变红
   addSlash({ x, y, angle, arc, radius, dir = 1, color = "#38f2ff", core = "#ffffff", width = 26, life = 0.2, foe = false }) {
+    if (radius < 8) return; // 开枪、顶盾冲撞也走出手的流程，但没有刀光
     this.slashes.push({ x, y, angle, arc, radius, dir, color: foe ? color : heatedColor(color, this.heat), core, width, life, maxLife: life });
     // V0081：重斩在地面留下细刀痕与几粒火星焦点（不再是一整条宽光带）
     if (width >= 28) {

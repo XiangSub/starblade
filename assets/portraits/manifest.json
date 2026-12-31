@@ -1562,6 +1562,366 @@
       "file": "hero-yuki-bulwark-abyssal_ember.png",
       "bytes": 91287,
       "sha1": "6454757306956c2a0fc19c6d1aca322558785517"
+    },
+    "hero-kage-pistols-kage_cyan": {
+      "file": "hero-kage-pistols-kage_cyan.png",
+      "bytes": 104933,
+      "sha1": "f8ad7f6ede1be697939163287d29fccd492feedf"
+    },
+    "hero-kage-pistols-crimson_shura": {
+      "file": "hero-kage-pistols-crimson_shura.png",
+      "bytes": 104675,
+      "sha1": "0c9e08731c311cf3a4cbb9e6b318dbb75db0d2f3"
+    },
+    "hero-kage-pistols-phantom_violet": {
+      "file": "hero-kage-pistols-phantom_violet.png",
+      "bytes": 105620,
+      "sha1": "af96610531c754790469ff9654f0d9cd455b7871"
+    },
+    "hero-kage-pistols-arctic_zero": {
+      "file": "hero-kage-pistols-arctic_zero.png",
+      "bytes": 105385,
+      "sha1": "7b7d7f18cfb65ea72d621806b103a6ce3821ccdc"
+    },
+    "hero-kage-pistols-solar_emperor": {
+      "file": "hero-kage-pistols-solar_emperor.png",
+      "bytes": 105290,
+      "sha1": "ec95b662edb40a4eff2353b93bd68c553f5d1211"
+    },
+    "hero-kage-pistols-cyber_emerald": {
+      "file": "hero-kage-pistols-cyber_emerald.png",
+      "bytes": 104542,
+      "sha1": "f9c2abdd3f0ad272c7ed57d282c9209baea8b2ad"
+    },
+    "hero-kage-pistols-sakura_ronin": {
+      "file": "hero-kage-pistols-sakura_ronin.png",
+      "bytes": 105290,
+      "sha1": "300a7b692d7aeefe715fcd02c397822ef5c557ad"
+    },
+    "hero-kage-pistols-abyssal_ember": {
+      "file": "hero-kage-pistols-abyssal_ember.png",
+      "bytes": 104674,
+      "sha1": "c325fe89ef565ea7afee4cefd68a73058ed5af8e"
+    },
+    "hero-shura-pistols-kage_cyan": {
+      "file": "hero-shura-pistols-kage_cyan.png",
+      "bytes": 101158,
+      "sha1": "b355626923a5f1c9a61863af66d2a313d9870b2c"
+    },
+    "hero-shura-pistols-crimson_shura": {
+      "file": "hero-shura-pistols-crimson_shura.png",
+      "bytes": 100414,
+      "sha1": "76489a5309ca2d20a50bda76182f0079688d8c36"
+    },
+    "hero-shura-pistols-phantom_violet": {
+      "file": "hero-shura-pistols-phantom_violet.png",
+      "bytes": 101546,
+      "sha1": "f35ac6eec4d0053a8c59d0a70dc0f1cc307c46d5"
+    },
+    "hero-shura-pistols-arctic_zero": {
+      "file": "hero-shura-pistols-arctic_zero.png",
+      "bytes": 101499,
+      "sha1": "98a1cd915949a57ca8cb3e14bcd23d2c576dfb62"
+    },
+    "hero-shura-pistols-solar_emperor": {
+      "file": "hero-shura-pistols-solar_emperor.png",
+      "bytes": 101440,
+      "sha1": "c832b7060c71d5dccd2844d4e8ad9f778b60574f"
+    },
+    "hero-shura-pistols-cyber_emerald": {
+      "file": "hero-shura-pistols-cyber_emerald.png",
+      "bytes": 100232,
+      "sha1": "40be5dfb13d8f03a9519c02bfbf451ee99fd8e47"
+    },
+    "hero-shura-pistols-sakura_ronin": {
+      "file": "hero-shura-pistols-sakura_ronin.png",
+      "bytes": 101247,
+      "sha1": "29907af829be0ee9b4d61e92a81ea8874c8aab3c"
+    },
+    "hero-shura-pistols-abyssal_ember": {
+      "file": "hero-shura-pistols-abyssal_ember.png",
+      "bytes": 100812,
+      "sha1": "b094b75c67f786d32d71ee1aa20457073f887b40"
+    },
+    "hero-yuki-pistols-kage_cyan": {
+      "file": "hero-yuki-pistols-kage_cyan.png",
+      "bytes": 99742,
+      "sha1": "f10f47de4b6c862a41ddfb41eb107b64dde68ebf"
+    },
+    "hero-yuki-pistols-crimson_shura": {
+      "file": "hero-yuki-pistols-crimson_shura.png",
+      "bytes": 98555,
+      "sha1": "0640dc1b53bd98be6aa721b280a426e3d850404f"
+    },
+    "hero-yuki-pistols-phantom_violet": {
+      "file": "hero-yuki-pistols-phantom_violet.png",
+      "bytes": 99671,
+      "sha1": "82526c805390ff76ed45036c3c673f3a2ee7388a"
+    },
+    "hero-yuki-pistols-arctic_zero": {
+      "file": "hero-yuki-pistols-arctic_zero.png",
+      "bytes": 99454,
+      "sha1": "adbdf4f7317a95f19702e92a8f198f1c47e536cc"
+    },
+    "hero-yuki-pistols-solar_emperor": {
+      "file": "hero-yuki-pistols-solar_emperor.png",
+      "bytes": 99490,
+      "sha1": "cba639c40b44d338459f595edd09e1975dfec083"
+    },
+    "hero-yuki-pistols-cyber_emerald": {
+      "file": "hero-yuki-pistols-cyber_emerald.png",
+      "bytes": 98315,
+      "sha1": "32f5e6741c59e62d603d9fcc8f853af566f80d11"
+    },
+    "hero-yuki-pistols-sakura_ronin": {
+      "file": "hero-yuki-pistols-sakura_ronin.png",
+      "bytes": 99086,
+      "sha1": "f3057e9e2ce243b6f2fa09f296109131b5a83f14"
+    },
+    "hero-yuki-pistols-abyssal_ember": {
+      "file": "hero-yuki-pistols-abyssal_ember.png",
+      "bytes": 98853,
+      "sha1": "5df3df89c0a944fc50c3b6bb66e7d114f759db02"
+    },
+    "hero-kage-flyswords-kage_cyan": {
+      "file": "hero-kage-flyswords-kage_cyan.png",
+      "bytes": 104163,
+      "sha1": "1c68cee4b57b463f8d8a58345190bf2a239cdfe0"
+    },
+    "hero-kage-flyswords-crimson_shura": {
+      "file": "hero-kage-flyswords-crimson_shura.png",
+      "bytes": 103988,
+      "sha1": "8362f6c8eada2ab4e528dbd467c0ab2c9750d340"
+    },
+    "hero-kage-flyswords-phantom_violet": {
+      "file": "hero-kage-flyswords-phantom_violet.png",
+      "bytes": 104942,
+      "sha1": "54c580bca2b8ac88b31641eec346d2908b2fc87b"
+    },
+    "hero-kage-flyswords-arctic_zero": {
+      "file": "hero-kage-flyswords-arctic_zero.png",
+      "bytes": 104852,
+      "sha1": "886be5ca8ae5b761eb7e414357b1221e51343533"
+    },
+    "hero-kage-flyswords-solar_emperor": {
+      "file": "hero-kage-flyswords-solar_emperor.png",
+      "bytes": 104184,
+      "sha1": "50e067e25ad57c5157770c982a896ea96cb3153a"
+    },
+    "hero-kage-flyswords-cyber_emerald": {
+      "file": "hero-kage-flyswords-cyber_emerald.png",
+      "bytes": 103683,
+      "sha1": "b82940bcdf0227169c5e4b53cb6e90a6d037f3a4"
+    },
+    "hero-kage-flyswords-sakura_ronin": {
+      "file": "hero-kage-flyswords-sakura_ronin.png",
+      "bytes": 104419,
+      "sha1": "d594fe739d818da301ec41a1b2599e329df3d1ca"
+    },
+    "hero-kage-flyswords-abyssal_ember": {
+      "file": "hero-kage-flyswords-abyssal_ember.png",
+      "bytes": 103647,
+      "sha1": "27ba6152fc1abdcd587b4ace689b7c413cef99b6"
+    },
+    "hero-shura-flyswords-kage_cyan": {
+      "file": "hero-shura-flyswords-kage_cyan.png",
+      "bytes": 104421,
+      "sha1": "ec01932caa3118ec43244f18da7ba89d4f8da322"
+    },
+    "hero-shura-flyswords-crimson_shura": {
+      "file": "hero-shura-flyswords-crimson_shura.png",
+      "bytes": 103867,
+      "sha1": "9733e4609155c7bff76fce8b3eaf8e6e381e27d6"
+    },
+    "hero-shura-flyswords-phantom_violet": {
+      "file": "hero-shura-flyswords-phantom_violet.png",
+      "bytes": 104886,
+      "sha1": "e01faf22fd3e2bf80308d6320755955c62c552bc"
+    },
+    "hero-shura-flyswords-arctic_zero": {
+      "file": "hero-shura-flyswords-arctic_zero.png",
+      "bytes": 104735,
+      "sha1": "09926dee922d9b54e113813b974072310c891933"
+    },
+    "hero-shura-flyswords-solar_emperor": {
+      "file": "hero-shura-flyswords-solar_emperor.png",
+      "bytes": 104416,
+      "sha1": "5ddcd3f4c1219e9d554bf4da747a3d8657c8b512"
+    },
+    "hero-shura-flyswords-cyber_emerald": {
+      "file": "hero-shura-flyswords-cyber_emerald.png",
+      "bytes": 103452,
+      "sha1": "e3030a3b7a7e2ca2dadb13506daad8fe8ad8e777"
+    },
+    "hero-shura-flyswords-sakura_ronin": {
+      "file": "hero-shura-flyswords-sakura_ronin.png",
+      "bytes": 104243,
+      "sha1": "31aa4826e5fc279d18811219b1488d41c764abe3"
+    },
+    "hero-shura-flyswords-abyssal_ember": {
+      "file": "hero-shura-flyswords-abyssal_ember.png",
+      "bytes": 103535,
+      "sha1": "dd06eed1e27436c5d2ea8a1fc7e122f91de3b3a2"
+    },
+    "hero-yuki-flyswords-kage_cyan": {
+      "file": "hero-yuki-flyswords-kage_cyan.png",
+      "bytes": 100933,
+      "sha1": "c9d41757ac71e4530d1b0b7c7ddd391cf5bf0811"
+    },
+    "hero-yuki-flyswords-crimson_shura": {
+      "file": "hero-yuki-flyswords-crimson_shura.png",
+      "bytes": 100335,
+      "sha1": "dcc9e5a594257b81eef94279928a344ca825557b"
+    },
+    "hero-yuki-flyswords-phantom_violet": {
+      "file": "hero-yuki-flyswords-phantom_violet.png",
+      "bytes": 100936,
+      "sha1": "9cd3cb961e792eb8e668789d34ac5577a7c224a6"
+    },
+    "hero-yuki-flyswords-arctic_zero": {
+      "file": "hero-yuki-flyswords-arctic_zero.png",
+      "bytes": 100691,
+      "sha1": "88c6a02b356cdbd9a376df909ff4a2e1dd58958f"
+    },
+    "hero-yuki-flyswords-solar_emperor": {
+      "file": "hero-yuki-flyswords-solar_emperor.png",
+      "bytes": 100457,
+      "sha1": "1387d79adfeda3af8881542059e2b635052686b1"
+    },
+    "hero-yuki-flyswords-cyber_emerald": {
+      "file": "hero-yuki-flyswords-cyber_emerald.png",
+      "bytes": 99857,
+      "sha1": "de41be044955e8327713103056a22bd02309a428"
+    },
+    "hero-yuki-flyswords-sakura_ronin": {
+      "file": "hero-yuki-flyswords-sakura_ronin.png",
+      "bytes": 100480,
+      "sha1": "09138635ee20ce4705fa354ea049a9bc2207d3bd"
+    },
+    "hero-yuki-flyswords-abyssal_ember": {
+      "file": "hero-yuki-flyswords-abyssal_ember.png",
+      "bytes": 99738,
+      "sha1": "95ec0f341f33c822b940c35088b9407d68801669"
+    },
+    "hero-kage-whipsword-kage_cyan": {
+      "file": "hero-kage-whipsword-kage_cyan.png",
+      "bytes": 104235,
+      "sha1": "83f67175ddbbcfc9136f092b5955ef2aae45e77d"
+    },
+    "hero-kage-whipsword-crimson_shura": {
+      "file": "hero-kage-whipsword-crimson_shura.png",
+      "bytes": 103780,
+      "sha1": "74f7079b106e5505130b709fdcb6c702c4ada296"
+    },
+    "hero-kage-whipsword-phantom_violet": {
+      "file": "hero-kage-whipsword-phantom_violet.png",
+      "bytes": 105100,
+      "sha1": "fa5d2bbbd8d7706e00a0419e0d8f11de97d2a82f"
+    },
+    "hero-kage-whipsword-arctic_zero": {
+      "file": "hero-kage-whipsword-arctic_zero.png",
+      "bytes": 105000,
+      "sha1": "a0dc7bb58d881a669751cb8043f9c7965a4e4a1a"
+    },
+    "hero-kage-whipsword-solar_emperor": {
+      "file": "hero-kage-whipsword-solar_emperor.png",
+      "bytes": 104558,
+      "sha1": "82287e45aea9e5a1cb52aed2c39eb417a72d9725"
+    },
+    "hero-kage-whipsword-cyber_emerald": {
+      "file": "hero-kage-whipsword-cyber_emerald.png",
+      "bytes": 103769,
+      "sha1": "d626383582ddbe34ef3cf426b2b1b39fd001cae3"
+    },
+    "hero-kage-whipsword-sakura_ronin": {
+      "file": "hero-kage-whipsword-sakura_ronin.png",
+      "bytes": 104453,
+      "sha1": "033505f081b771f7ed78bc4b2dc4d5f6c3b4dd41"
+    },
+    "hero-kage-whipsword-abyssal_ember": {
+      "file": "hero-kage-whipsword-abyssal_ember.png",
+      "bytes": 103948,
+      "sha1": "2a0d215e2b316236861ddd1b337bd0da67d53882"
+    },
+    "hero-shura-whipsword-kage_cyan": {
+      "file": "hero-shura-whipsword-kage_cyan.png",
+      "bytes": 100151,
+      "sha1": "a288ef38b90802ea308712214d8430fe6a9780ff"
+    },
+    "hero-shura-whipsword-crimson_shura": {
+      "file": "hero-shura-whipsword-crimson_shura.png",
+      "bytes": 99486,
+      "sha1": "e513daa5f679b61140d1841daf0088236fbb8414"
+    },
+    "hero-shura-whipsword-phantom_violet": {
+      "file": "hero-shura-whipsword-phantom_violet.png",
+      "bytes": 100867,
+      "sha1": "b629f70893e5ffb6bf340578a3e56da8f01748fe"
+    },
+    "hero-shura-whipsword-arctic_zero": {
+      "file": "hero-shura-whipsword-arctic_zero.png",
+      "bytes": 100899,
+      "sha1": "9b9cfe960998da7ae31887b3117db6d1ddba0a0b"
+    },
+    "hero-shura-whipsword-solar_emperor": {
+      "file": "hero-shura-whipsword-solar_emperor.png",
+      "bytes": 100630,
+      "sha1": "9ae50a8dbf6c658c987002e3435b480200528972"
+    },
+    "hero-shura-whipsword-cyber_emerald": {
+      "file": "hero-shura-whipsword-cyber_emerald.png",
+      "bytes": 99404,
+      "sha1": "da31d480f1d71df4a32203b3575bedce286d2f1f"
+    },
+    "hero-shura-whipsword-sakura_ronin": {
+      "file": "hero-shura-whipsword-sakura_ronin.png",
+      "bytes": 100135,
+      "sha1": "41a325c616416686d49c09ed39b93baf43cf41e1"
+    },
+    "hero-shura-whipsword-abyssal_ember": {
+      "file": "hero-shura-whipsword-abyssal_ember.png",
+      "bytes": 99774,
+      "sha1": "9b4e3b794dd222933aeca65421d80f641827ee9d"
+    },
+    "hero-yuki-whipsword-kage_cyan": {
+      "file": "hero-yuki-whipsword-kage_cyan.png",
+      "bytes": 98946,
+      "sha1": "54c41961e0c73754f19a7c018521e331bcc9b373"
+    },
+    "hero-yuki-whipsword-crimson_shura": {
+      "file": "hero-yuki-whipsword-crimson_shura.png",
+      "bytes": 97598,
+      "sha1": "b361cc7e2d82a00b0f0387463740fd66439547cb"
+    },
+    "hero-yuki-whipsword-phantom_violet": {
+      "file": "hero-yuki-whipsword-phantom_violet.png",
+      "bytes": 99137,
+      "sha1": "da2c4957475ad1d8b19279d345743591b4cc41c8"
+    },
+    "hero-yuki-whipsword-arctic_zero": {
+      "file": "hero-yuki-whipsword-arctic_zero.png",
+      "bytes": 98784,
+      "sha1": "a14db35ba74a253093c98bbbb9346f808356311e"
+    },
+    "hero-yuki-whipsword-solar_emperor": {
+      "file": "hero-yuki-whipsword-solar_emperor.png",
+      "bytes": 98566,
+      "sha1": "1a09ef3b0e1dd0ff5b3eb3fded2ef107d4410463"
+    },
+    "hero-yuki-whipsword-cyber_emerald": {
+      "file": "hero-yuki-whipsword-cyber_emerald.png",
+      "bytes": 97563,
+      "sha1": "11534ba27e8950ff72bec874afe15ca614f75b17"
+    },
+    "hero-yuki-whipsword-sakura_ronin": {
+      "file": "hero-yuki-whipsword-sakura_ronin.png",
+      "bytes": 98108,
+      "sha1": "3794f2996d76edf4a6eacccfe1f72cf637fd03fb"
+    },
+    "hero-yuki-whipsword-abyssal_ember": {
+      "file": "hero-yuki-whipsword-abyssal_ember.png",
+      "bytes": 97826,
+      "sha1": "7ac6c1a73f059c1e9d68c2a19e5bf957f247092c"
     }
   },
   "lords": {
@@ -1744,6 +2104,6 @@
       "sha1": "391410c5578549c1d79c35a035412e464205c958"
     }
   },
-  "total": 346,
+  "total": 418,
   "foeSize": 512
 }

@@ -5,6 +5,7 @@ import { onHeroLoss } from "../content/elite-traits.js";
 // V0096 玩家实体、移动输入、受击复活与连击风格（从 src/game.js 拆分）
 import { updateStep } from "../content/dagger-step.js";
 import { stepStowedGuard } from "../content/guard.js";
+import { dropWard, isPerfectWard, isWarded, raiseWard, tellWard } from "./laser-ward.js";
 import { landDash } from "../content/relics.js";
 import { dashSilhouette } from "../world/ronin.js";
 import { fxRandom } from "../rng.js";
@@ -141,6 +142,7 @@ export const playerMethods = {
     // Execute buffered combat inputs (priority: Ult > Parry > Dash > Slash)
     if (this.buffers.ult > 0 && this._tryUlt()) this.buffers.ult = 0;
     // 有自己右键招式的兵器走自己的，别的先用弹反
+    if (this.buffers.parry > 0) raiseWard(this);
     if (this.buffers.parry > 0 && (this.weapon.rightClick ? this.weapon.rightClick(this) : this._tryParry())) this.buffers.parry = 0;
     if (this.buffers.dash > 0 && this._tryDash()) this.buffers.dash = 0;
     if (this.buffers.finisher > 0 && tryFinisher(this)) {
@@ -241,14 +243,15 @@ export const playerMethods = {
     const t = Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.y - y1) * dy) / lenSq));
     const px = x1 + t * dx, py = y1 + t * dy;
     if (Math.hypot(p.x - px, p.y - py) <= width * 0.5 + p.r) {
-      if (p.parryActive > 0) {
+      if (p.parryActive > 0 || isWarded(this)) {
         const pp = typeof window !== "undefined" ? window.__STARBLADE_PERFECT_PARRY__ : null;
         const winDur = 0.25 * (p.parryWindowMult || 1);
-        const perfect = pp?.parryWindow?.active
+        const perfect = !(p.parryActive > 0) ? isPerfectWard(this) : pp?.parryWindow?.active
           ? (pp.parryWindow.elapsed <= (pp.config?.windowSec ?? 0.09) + 1e-6)
           : (p.parryActive >= winDur - 0.11);
         p.parryActive = 0;
         p.parryCd = 0;
+        dropWard(p, this.time);
         p.invuln = Math.max(p.invuln, 0.30);
         this.stats.parries++;
         this.hitstop = Math.max(this.hitstop, 0.068);
@@ -258,7 +261,9 @@ export const playerMethods = {
         this.events.emit("parry:laser", { player: p, x1, y1, x2, y2, dmg, perfect });
         return;
       }
+      const hp = p.hp;
       this.damagePlayer(dmg, x1, y1);
+      if (p.hp < hp) tellWard(this);
     }
   },
 

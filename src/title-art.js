@@ -25,6 +25,9 @@ export const mounts = {
   anchor:    { angle: -2.06, scale: 0.80, center: 165, length: 910 },
   bow:       { angle: -2.85, scale: 0.83, center: 0, length: 900 },
   hammer:    { angle: -2.04, scale: 0.77, center: 130, length: 880 },
+  whipsword: { angle: -2.06, scale: 0.74, center: 236, length: 930 },
+  flyswords: { angle: -2.3, scale: 0.9, center: 0, length: 620 },
+  pistols:   { angle: -2.6, scale: 0.92, center: 70, length: 640 },
   bulwark:   { angle: -1.9, scale: 0.9, center: 0, length: 620 },
   swordshield: { angle: -2.3, scale: 0.92, center: 150, length: 760 },
   greatsword: { angle: -2.02, scale: 0.76, center: 214, length: 1010 },
@@ -130,6 +133,69 @@ export function drawRelic(c, id, light, part = "") {
       fill("M311 0L439 -53L482 -100L514 -149L490 -73L480 -80L417 0Z", light);
     });
     crest(376,0,2.45);
+  } else if (id === "whipsword") {
+    haft(-160, 236, 30);
+    block("M-192 0L-160 -30L-132 0L-160 30Z", GOLD, 7);
+    fill("M-182 -2L-160 -22L-140 -2Z", "#fff4bf");
+    edge("M92 0Q210 -34 330 -14T560 -70", GOLD, 9); // 串着刀片的索
+    for (const [x, y, r, k] of [[132, -8, -0.12, 1.1], [204, -20, -0.16, 1.06], [276, -22, 0.02, 1.02], [346, -20, -0.08, 0.98], [414, -36, -0.3, 0.94]]) {
+      c.save(); c.translate(x, y); c.rotate(r); c.scale(k, k);
+      block("M-42 -26L18 -42L52 0L18 42L-42 26L-22 0Z", STEEL, 7);
+      fill("M-32 -20L16 -33L40 -2H-14Z", RIM);
+      fill("M-10 -5H26L36 0L26 5H-10Z", light);
+      c.restore();
+    }
+    c.save(); c.translate(510, -72); c.rotate(-0.42); // 龙首
+    block("M-46 -26L22 -48L142 0L22 48L-46 26L-20 0Z", STEEL, 8);
+    fill("M-34 -20L20 -37L114 -3L-12 -2Z", RIM);
+    fill("M-6 -6L34 -14L92 0L34 14L-6 6Z", light);
+    fill("M-6 -6L34 -14L92 0L20 -3Z", WHITE);
+    block("M-46 -26L-88 -62L-20 -42ZM-46 26L-88 62L-20 42Z", GOLD, 6);
+    edge("M-38 -26L22 -44L132 -3", WHITE, 4);
+    c.restore();
+    block("M62 -58L100 -38L90 0L100 38L62 58L74 0Z", GOLD, 7);
+    fill("M68 -46L90 -34L82 -4L76 -10Z", "#fff4bf");
+    crest(80, 0, 1.2);
+  } else if (id === "flyswords") {
+    const sword = glow => {
+      haft(-196, 96, 20);
+      block("M-222 0L-196 -24L-172 0L-196 24Z", GOLD, 6);
+      block("M-88 -28L120 -34L232 0L120 34L-88 28Z", STEEL, 8);
+      fill("M-78 -20L118 -26L204 -2H-78Z", RIM);
+      fill("M-70 -6H120L160 0L120 6H-70Z", glow);
+      block("M-112 -66L-70 -44L-80 0L-70 44L-112 66L-98 0Z", GOLD, 7);
+      fill("M-104 -54L-80 -42L-88 -6L-96 -14Z", "#fff4bf");
+      edge("M-76 -24L119 -30L214 -3", WHITE, 4);
+    };
+    if (part === "token") { // 手里的剑令
+      block("M-40 -58L118 -74L190 0L118 74L-40 58L-78 0Z", BLUE, 8);
+      fill("M-26 -40L108 -54L156 0L108 54L-26 40L-50 0Z", GOLD);
+      fill("M-26 -40L108 -54L116 -44L-14 -28L-38 0L-50 0Z", "#fff4bf");
+      block("M4 -22H98L124 0L98 22H4Z", light, 5);
+      fill("M4 -22H98L104 -16H10Z", WHITE);
+    } else if (part === "fan") { // 悬在身后的几把，朝同一个方向
+      for (const [x, y, k] of [[-40, -196, 0.9], [44, -66, 1], [-20, 74, 1.02], [-250, -300, 0.86]]) { c.save(); c.translate(x, y); c.scale(k, k); sword(light); c.restore(); }
+    } else for (const [x, y, r, k] of [[-60, 150, 0.42, 0.86], [0, 0, 0, 1.12], [-60, -150, -0.42, 0.86]]) { c.save(); c.translate(x, y); c.rotate(r); c.scale(k, k); sword(light); c.restore(); }
+  } else if (id === "pistols") {
+    const gun = glow => { // 枪管朝 +x，握把朝 +y
+      block("M-44 14L42 14L26 128L-66 114Z", BLUE, 7);
+      edge("M-34 40L32 44M-40 68L26 74M-46 96L20 104", GOLD, 7);
+      block("M-86 -78L252 -86L312 -62V6L248 24H78L48 50H-54L-98 0Z", STEEL, 9);
+      fill("M-76 -68L250 -76L298 -58L240 -48H-70Z", RIM);
+      fill("M-70 -48L240 -48L298 -58L300 -40L236 -30H-74Z", "#7f90b4");
+      block("M92 -34H284V0H92Z", INK, 4);
+      fill("M100 -27H278V-7H100Z", glow);
+      fill("M100 -27H278V-20H100Z", WHITE);
+      block("M290 -70L344 -56V2L290 16Z", GOLD, 7);
+      fill("M298 -60L336 -50V-34L298 -36Z", "#fff4bf");
+      block("M-112 -86L-66 -112L-40 -80L-82 -44Z", GOLD, 6);
+      c.save(); c.translate(14, -22); c.scale(1.5, 1.5); block("M-24 0L0 -19L24 0L0 19Z", GOLD, 4); fill("M-15 0L0 -13L15 0L0 13Z", INK); fill("M-9 0L0 -8L9 0L0 8Z", glow); fill("M-9 0L0 -8V0Z", WHITE); c.restore();
+      edge("M-72 -74L248 -82L306 -60", WHITE, 4);
+    };
+    if (!part) { // 工坊大图：两把交叉
+      c.save(); c.translate(56, -96); c.rotate(0.62); c.scale(0.8, 0.8); gun("#8fdcff"); c.restore();
+      c.save(); c.translate(-40, 66); c.rotate(-0.14); c.scale(0.92, 0.92); gun(light); c.restore();
+    } else { c.save(); c.scale(1, -1); c.translate(4, -62); gun(part === "off" ? "#ff8fb0" : light); c.restore(); }
   } else if (id === "bulwark") {
     c.save(); if (!part) c.rotate(0.95);
     block("M-120 -262L20 -300L150 -262L196 -90L200 74L150 222L24 300L-112 236L-164 72L-168 -92Z", BLUE, 13);
@@ -336,6 +402,7 @@ export function drawPilot(c, hero) {
   c.save();
   c.lineJoin = "round";
   streamers(c, ribbon, shine);
+  if (weapon.id === "flyswords") { c.save(); c.translate(150, 250); c.rotate(-2.7); c.scale(0.84, -0.84); drawRelic(c, weapon.id, light, "fan"); c.restore(); }
   // Back coat and two split tails.
   block("M395 357L562 335L854 519L1061 524L890 595L1117 718L795 681L1036 933L435 796L347 634Z", "#10172c", 10);
   fill("M544 352L836 512L1016 531L807 553L927 598L646 543Z", alloy);
@@ -389,11 +456,11 @@ export function drawPilot(c, hero) {
   edge("M181 517L160 492L268 381", "#fbe1ce", 3);
   // Fist at the front of the wrist; the weapon rotates around its grip only.
   const mount = mounts[weapon.id] || mounts.katana;
-  const twin = weapon.id === "daggers" || weapon.id === "gauntlets", shielded = weapon.id === "swordshield";
+  const twin = weapon.id === "daggers" || weapon.id === "gauntlets" || weapon.id === "pistols", shielded = weapon.id === "swordshield";
   if (twin) {
     c.save(); c.translate(166, 532); c.rotate(-1.68); c.scale(0.8, 0.8);
     block("M-47 -37L23 -38L43 33L-30 63L-143 182L-152 93Z", alloy);
-    drawRelic(c, weapon.id, light);
+    drawRelic(c, weapon.id, light, weapon.id === "pistols" ? "off" : "");
     if (weapon.id === "daggers") {
       for (let i = -42; i < 48; i += 23) {
         c.fillStyle = STEEL; c.fillRect(i, -32, 20, 50);
@@ -414,7 +481,7 @@ export function drawPilot(c, hero) {
   c.save();
   if (weapon.id === "scythe") c.scale(1, -1); // keep the cutting edge outside the face
   const tower = weapon.id === "bulwark"; // 双手在盾后面顶着，盾最后画
-  if (!tower) drawRelic(c, weapon.id, light, shielded ? "sword" : "");
+  if (!tower) drawRelic(c, weapon.id, light, shielded ? "sword" : weapon.id === "pistols" ? "main" : weapon.id === "flyswords" ? "token" : "");
   c.restore();
   if (weapon.id === "bow") c.rotate(Math.PI / 2);
   if (weapon.id !== "gauntlets" && !tower) {

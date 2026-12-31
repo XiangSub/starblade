@@ -39,12 +39,12 @@ export class FirstLesson {
       const p = this.game.player;
       const arc = (attack.isHeavy ? weapon.heavyArc : weapon.baseArc) * (attack.arcMult || 1);
       if (this.game._pointInAttack(d.x, d.y, d.r, p.x, p.y, attack.aim, radius, arc, weapon.style === "lance")) this.hitDummy(attack.isHeavy);
-      else if (weapon.id !== "bow") this._miss();
+      else if (weapon.id !== "bow" && !weapon.ranged) this._miss();
     });
     // 只跟踪练习时射出的箭。同一发散射和回旋箭都只记一次。
-    this.game.events.on("bow:shot", ({ shot }) => {
+    for (const name of ["bow:shot", "ranged:shot"]) this.game.events.on(name, ({ shot }) => {
       if (!this.attackTarget) return;
-      if (this.volley && !this.volley.hit) this._miss();
+      if (name === "bow:shot" && this.volley && !this.volley.hit) this._miss(); // 枪打得快，上一发还在飞，不算没打中
       const volley = this.volley = { hit: false, full: shot.ratio >= FULL_DRAW };
       for (const arrow of shot.arrows) {
         this.arrows.set(arrow, { x: this.game.player.x, y: this.game.player.y, volley });
