@@ -1,7 +1,9 @@
 // V0048 装备与外观：斗笠、披风、刀鞘、护手四个部位，既实时改变浪人外形，又各带一条永久实用特性！
+// 第五个部位是遗物：只戴一件，改的是按键，有好处也有代价，做的事在 src/content/relics.js
 import { iconSvg } from "../icons.js";
 
 export const GEAR_SLOTS = [
+  { id: "relic",    label: "遗物", icon: "comet" },
   { id: "hat",      label: "斗笠", icon: "dodge" },
   { id: "cloak",    label: "披风", icon: "sprint" },
   { id: "scabbard", label: "刀鞘", icon: "blade" },
@@ -9,6 +11,10 @@ export const GEAR_SLOTS = [
 ];
 
 export const GEAR_CATALOG = {
+  relic: [
+    { id: "relic_none",    name: "空着", cost: 0, color: "#141f3a", swatch: "#26324a", accent: "#64748b", trait: "不戴遗物，冲刺和跑步都照旧" },
+    { id: "relic_gravity", name: "重力靴", cost: 90, color: "#3b2a63", swatch: "#6a4fb0", accent: "#ffb347", trait: "冲刺落地，震开四周的小怪", price: "打架时跑步多耗六成体力，冲刺后不再滑行", boot: "#4a3680" },
+  ],
   hat: [
     { id: "hat_straw",   name: "浪人竹笠", cost: 0,   color: "#d4b06a", swatch: "#d9b46c", accent: "#8df3ff", trait: "经典雨夜竹编斗笠（基础平衡）", style: "straw" },
     { id: "hat_cyber",   name: "霓虹折光笠", cost: 65,  color: "#1c334d", swatch: "#296998", accent: "#38f2ff", trait: "暴击率 +5%", critBonus: 0.05, style: "cyber" },
@@ -36,11 +42,15 @@ export const GEAR_CATALOG = {
 };
 
 export const DEFAULT_GEAR = {
+  relic: "relic_none",
   hat: "hat_straw",
   cloak: "cloak_indigo",
   scabbard: "scab_wood",
   bracer: "brac_cloth",
 };
+
+// 自己买过或捡到过装备没有（开局就有的不算）
+export const hasOwnGear = save => (save.gearOwned || []).some(id => !Object.values(DEFAULT_GEAR).includes(id));
 
 export function getGearDef(slot, id) {
   const list = GEAR_CATALOG[slot] || [];
@@ -72,6 +82,7 @@ export class GearSystem {
   getEquipped() {
     const s = this._ensureSave();
     return {
+      relic: getGearDef("relic", s.gear.relic),
       hat: getGearDef("hat", s.gear.hat),
       cloak: getGearDef("cloak", s.gear.cloak),
       scabbard: getGearDef("scabbard", s.gear.scabbard),
@@ -98,7 +109,7 @@ export class GearSystem {
     }
     this.applyStats();
     this.game.vfx?.addRing?.(this.game.player.x, this.game.player.y, 125, def.accent || def.trim || def.stripe || def.ribbon || "#ffd166", 6, 0.36);
-    this.game.ui?.showToast?.(`已装备：${def.name}`, def.trait, "#ffd166");
+    this.game.ui?.showToast?.(`已装备：${def.name}`, def.price ? `${def.trait}。代价：${def.price}` : def.trait, "#ffd166");
     return true;
   }
 
@@ -185,7 +196,7 @@ export class GearSystem {
               <span class="sbgr-sw" style="background:${swatch};box-shadow:inset 0 0 0 2px rgba(4,7,16,.55),0 0 0 1.5px ${accent}"></span>
               <span class="sbgr-name">${it.name}</span>
             </div>
-            <div class="sbgr-trait">${it.trait}</div>
+            <div class="sbgr-trait">${it.trait}${it.price ? `<em>代价：${it.price}</em>` : ""}</div>
             <button type="button" class="sbgr-btn${equipped ? " on" : owned ? " own" : ""}" data-gr-slot="${sl.id}" data-gr-id="${it.id}" ${equipped || !canBuy ? "disabled" : ""}>${btnTxt}</button>
           </div>
         `;

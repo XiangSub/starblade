@@ -2,6 +2,7 @@
 // 终结技、完美弹反、Boss 变阶段全部精确对齐最近的音乐拍点（Web Audio 硬件采样调度误差 < 2ms，严格 <= 20ms），
 // 落点前自动留半拍静音（half-beat silence pocket），同时保持 0ms 操作延迟，绝不拖慢战斗手感！
 
+const SAME_BEAT = 0.01; // 落点差这么少就是同一拍
 const midiToHz = m => 440 * (2 ** ((m - 69) / 12));
 
 export const BEAT_SYNC_KINDS = {
@@ -37,7 +38,7 @@ export function computeBeatDrop(now, gridAnchor, bpm) {
 }
 
 // Schedule the exact half-beat silence pocket on bgmGate + sample-accurate metallic/sub drop accent at dropTime!
-export function scheduleBeatDropAudio(ac, duckGainNode, accentOut, kindId, plan) {
+export function scheduleBeatDropAudio(ac, duckGainNode, accentOut, kindId, plan, loud = null) {
   const spec = BEAT_SYNC_KINDS[kindId] || BEAT_SYNC_KINDS.parry;
   if (!ac || !accentOut || !plan) return false;
   const { silenceStart, dropTime } = plan;
@@ -45,7 +46,7 @@ export function scheduleBeatDropAudio(ac, duckGainNode, accentOut, kindId, plan)
   // 1. Half-beat silence pocket right before dropTime (never affects instant SFX or controls!)
   if (duckGainNode?.gain) {
     const g = duckGainNode.gain;
-    const base = Math.max(0.05, g.value || 0.30);
+    const base = loud ?? Math.max(0.05, g.value || 0.30); // 要回到平时的音量。停顿里读到的是压低后的值，拿它当平时，音乐会越来越小
     g.cancelScheduledValues(silenceStart);
     g.setValueAtTime(base, silenceStart);
     g.linearRampToValueAtTime(0.014, silenceStart + 0.022);
@@ -101,18 +102,23 @@ export class BeatSyncEngine {
     if (typeof window !== "undefined") window.__STARBLADE_BEATSYNC__ = this;
   }
 
+  // 现在这首曲子的拍子落在哪。冒险里放的是录音，跟着录音走；别处才是合成器的拍子
+  _clock(now) {
+    const score = this.game?.world?.score, lane = score?.on ? score.lanes?.[score.mood] : null;
+    if (lane?.source && lane.from != null) return { bpm: lane.spec.bpm || 132, anchor: lane.from + (lane.spec.start || 0) }; // 循环点就在小节线上
+    const theme = this.sound?.theme, live = theme?.running && theme.lastBeatTime > 0;
+    return { bpm: theme?.bpm || 132, anchor: live ? theme.lastBeatTime : now };
+  }
+
   trigger(kindId, ctxData = {}) {
     const spec = BEAT_SYNC_KINDS[kindId];
     if (!spec) return null;
     const ac = this.sound?.ctx;
-    const theme = this.sound?.theme;
-    const bpm = theme?.bpm || 132;
     const now = ac ? ac.currentTime : (performance.now() / 1000);
     if (now < this._cooldownUntil && kindId === "parry") return this.lastEvent;
 
-    // Anchor on the exact live musical beat clock from ThemeSynthEngine
-    const anchor = (theme && theme.running && theme.lastBeatTime > 0) ? theme.lastBeatTime : now;
-    const plan = computeBeatDrop(now, anchor, bpm);
+    const { bpm, anchor } = this._clock(now), plan = computeBeatDrop(now, anchor, bpm);
+    const sameBeat = !!this.lastEvent && Math.abs(plan.dropTime - this.lastEvent.dropTime) < SAME_BEAT;
     const rec = { kind: kindId, label: spec.label, color: spec.color, ...plan };
 
     this.lastEvent = rec;
@@ -121,7 +127,7 @@ export class BeatSyncEngine {
     this._cooldownUntil = plan.dropTime + 0.08;
 
     if (ac && !this.sound.muted) {
-      scheduleBeatDropAudio(ac, this.sound.bgmGain, this.sound.sfxGain || this.sound.master, kindId, plan);
+      scheduleBeatDropAudio(ac, sameBeat ? null : this.sound.bgmGain, this.sound.sfxGain || this.sound.master, kindId, plan, this.sound.bgmBaseGain); // 同一拍已经留过停顿，不再排一次
     }
 
     // Queue crisp non-blocking visual ring on exact beat drop (0ms gameplay delay!)
@@ -134,6 +140,7 @@ export class BeatSyncEngine {
   bindGame(game) {
     if (!game?.events || game.__beatSyncBound) return;
     game.__beatSyncBound = true;
+    this.game = game;
 
     // 1. Perfect Parry beat alignment
     game.events.on("parry", ({ player }) => {

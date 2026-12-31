@@ -277,8 +277,8 @@ function drawBody(g, game, anim, bloom) {
 
   const hipY = -1 + pose.bobY * 0.7;
   if (!bloom) {
-    drawLeg(g, [4, hipY], rig.feet[1], light, true);
-    drawLeg(g, [-4, hipY + 0.5], rig.feet[0], light, false);
+    drawLeg(g, [4, hipY], rig.feet[1], light, true, eq?.relic?.boot);
+    drawLeg(g, [-4, hipY + 0.5], rig.feet[0], light, false, eq?.relic?.boot);
   }
   g.translate(0, pose.bobY - 5);
   g.rotate(pose.bodyRot);

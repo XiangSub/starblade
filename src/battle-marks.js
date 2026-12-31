@@ -10,6 +10,7 @@ export const MARKS = Object.freeze({
   alpha: 0.64, squash: 0.8, // 地面是斜着看的，圆的要压扁一点
   dark: 96, // 路灯灭了，地上暗下去多大一圈
   lamp: 2, car: [1, 5], // 挨几下算坏；钝器一下顶两下
+  ripple: 0.34, // 震开的那一圈多久散掉
   quiet: 0.14, // 大招连着打，隔这么久才留一处
 });
 const BLUNT = new Set(["hammer", "gauntlets", "anchor"]);
@@ -42,7 +43,10 @@ export class BattleMarks {
   }
   get list() { return this.store.list; }
 
-  wipe() { this.stores = new Map(); this.swing = null; this.ultAt = -Infinity; this.dressed = null; this._dress(); }
+  // 地上荡开的一圈：画在红色预警下面，同时只有一圈
+  ripple(x, y, radius) { this.ripples = [{ x, y, radius, at: this.game.time }]; }
+
+  wipe() { this.ripples = []; this.stores = new Map(); this.swing = null; this.ultAt = -Infinity; this.dressed = null; this._dress(); }
 
   // 留下一处。半空、墙里、楼里都不留。留下了返回 true
   add(kind, x, y, { size = 100, angle = fxRandom() * Math.PI * 2 } = {}) {
@@ -122,12 +126,20 @@ export class BattleMarks {
   }
 
   _melt() {
+    if (this.ripples.some(o => this.game.time - o.at >= MARKS.ripple)) this.ripples = [];
     const store = this.store, gone = m => m.kind === "frost" && this._thaw(m) >= 1;
     if (store.list.some(gone)) store.list = store.list.filter(m => !gone(m));
   }
 
   // 画在地面之后、摊位汽车和人之前（CityView.below 会来叫）
   draw(ctx, view = null) {
+    for (const o of this.ripples) {
+      const k = clamp((this.game.time - o.at) / MARKS.ripple, 0, 1), r = o.radius * (0.35 + 0.65 * (1 - (1 - k) ** 3));
+      ctx.save();
+      ctx.globalAlpha = (1 - k) * 0.6; ctx.strokeStyle = "#8ea6c4"; ctx.lineWidth = 7 * (1 - k) + 1.5;
+      ctx.beginPath(); ctx.ellipse(o.x, o.y, r, r * MARKS.squash, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     for (const l of view?.lamps || []) if (l.broken && view.sees(l.x, l.y, MARKS.dark)) ctx.drawImage(stamp("dark", 0), l.x - MARKS.dark, l.y - MARKS.dark * 0.7, MARKS.dark * 2, MARKS.dark * 1.6);
     for (const [i, m] of this.list.entries()) {
       if (view && !view.sees(m.x, m.y, m.size)) continue;

@@ -391,12 +391,12 @@ app.whenReady().then(async () => {
       g.enemies.push(spotter);
       st.alarmCd = 0;
       st.activeAlarm = null;
-      const countBefore = g.enemies.length;
+
       Object.assign(g.player, { x: 960, y: 1715, vx: 0, vy: 0, safeX: 960, safeY: 1715 });
       for (let i = 0; i < 6; i++) g._stepPlaying(1 / 60);
       const alarmStarted = spotter.alert && !!st.activeAlarm;
       for (let i = 0; i < 80; i++) g._stepPlaying(1 / 60);
-      const reinforcementsArrived = g.enemies.filter(e => e.reinforcement).length >= 2 && g.enemies.length >= countBefore + 2;
+      const reinforcementsArrived = g.enemies.filter(e => e.reinforcement).length >= 2; // 只数援兵：场上别的敌人可能正好倒下，总数不准
       return { v0045_backstabOneShotSilent: backstabOneShotSilent, v0045_alarmCallsReinforcements: alarmStarted && reinforcementsArrived };
     })()
   `);
@@ -521,7 +521,7 @@ app.whenReady().then(async () => {
       w.shop.tab = "wardrobe";
       w.shop.toggle(true);
       return {
-        v0048_fourSlots16Pieces: GEAR_SLOTS.length === 4 && GEAR_SLOTS.every(s => GEAR_CATALOG[s.id].length === 4),
+        v0048_fourSlots16Pieces: ["hat", "cloak", "scabbard", "bracer"].every(id => GEAR_SLOTS.some(s => s.id === id) && GEAR_CATALOG[id].length === 4),
         v0048_equipAll4AndTraitsPersist: okHat && okCloak && okScab && okBrac && traitsApplied && persisted,
       };
     })()

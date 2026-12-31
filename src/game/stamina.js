@@ -1,5 +1,7 @@
 // 体力：冲刺和加速跑共用一条。没在打架的时候跑步不扣，方便赶路。一段体力正好够冲刺一次，段数就是原来的「冲刺次数」，
 // 所以旧的加成不用改：多一次冲刺就是多一段，冷却更短就是恢复更快，写 player.dashes 的地方也照样能用
+import { runCost } from "../content/relics.js";
+
 export const STAMINA = Object.freeze({
   refill: 1.15, // 恢复一段要几秒，再乘角色自己的 dashCdMult
   run: 0.45, // 加速跑每秒用掉几段
@@ -38,7 +40,7 @@ export function updateStamina(game, dt) {
     if (p.stamina < p.maxDashes) p.stamina = Math.min(p.maxDashes, p.stamina + dt / (STAMINA.refill * p.dashCdMult));
     return;
   }
-  p.stamina = Math.max(0, p.stamina - STAMINA.run * dt);
+  p.stamina = Math.max(0, p.stamina - STAMINA.run * runCost(game) * dt);
   if (p.stamina > 0) return;
   p.sprinting = false;
   p.winded = true;

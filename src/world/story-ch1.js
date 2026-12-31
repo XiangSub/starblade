@@ -1,4 +1,5 @@
 // 主线第一章，共 16 步：先打几架、变强、买装备、学会新招，再见第一个首领。为什么这么排见 docs/PACING.md
+import { hasOwnGear } from "./gear.js";
 import { SHRINES, KEYS, FOLK } from "./city-data.js";
 import { FORGE_SWITCH } from "./city-mechanics.js";
 import { STEP_IDS, stepIndex } from "./chapter-ids.js";
@@ -155,7 +156,7 @@ export class StoryChapter1 {
     if (CHAPTER_1_STEPS.some((o, i) => i > index && o.boss && keys.includes(o.boss))) return true; // 后面的首领都打过了，前面练手的不用补
     if (step.id === "save") return this._hasShrine("harbor") || s.met;
     if (step.id === "smith") return Object.values(s.smithy || {}).some(rank => rank > 0);
-    if (step.id === "shop") return Object.keys(s.bought || {}).length > 0 || (!!s.shopVisited && !this.adv.shop?.open && (this.game.meta?.data?.shards ?? 0) < CHEAPEST_GEAR);
+    if (step.id === "shop") return Object.keys(s.bought || {}).length > 0 || hasOwnGear(s) || (!!s.shopVisited && !this.adv.shop?.open && (this.game.meta?.data?.shards ?? 0) < CHEAPEST_GEAR);
     return s.ch1Fights.includes(step.id) && (!step.shrine || this._hasShrine(step.shrine));
   }
 

@@ -68,14 +68,15 @@ export function drawFist(g, [x, y], angle) {
   g.restore();
 }
 
-export function drawLeg(g, hip, foot, light, shade) {
+export function drawLeg(g, hip, foot, light, shade, boot = null) { // boot：换了靴子的颜色
   const { joint, end } = solveJoint(hip[0], hip[1], foot.x, foot.y - 3, THIGH, SHIN, -1);
   segment(g, hip, joint, 5.6, 4.3, shade ? "#0b1326" : "#141f3a");
   segment(g, joint, end, 4.2, 3, shade ? "#2c374e" : "#43506b", shade ? null : "#8193ac");
   g.save();
   g.translate(end[0], end[1]);
   g.rotate(foot.turn || 0);
-  ink(g, "M-4 -3H3L10 1.4L9.4 4H-4.4Z", shade ? "#0b1326" : "#141f3a", BLACK, 1.8);
-  ink(g, "M-2 2.6H8", null, light, 1.2);
+  if (boot) ink(g, "M-5 -5.4H3.4L5 -2.6L11 1L10.6 5.4H-5.6Z", boot, BLACK, 1.8);
+  else ink(g, "M-4 -3H3L10 1.4L9.4 4H-4.4Z", shade ? "#0b1326" : "#141f3a", BLACK, 1.8);
+  ink(g, boot ? "M-3.4 3.4H8.6" : "M-2 2.6H8", null, boot ? "#ffb347" : light, boot ? 1.8 : 1.2);
   g.restore();
 }

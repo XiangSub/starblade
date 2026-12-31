@@ -192,6 +192,7 @@ const SHOP_CSS = `
 .sbgr-sw{width:14px;height:14px;border-radius:50%;border:0;flex-shrink:0}
 .sbgr-name{font-size:12px;font-weight:900;color:#fff;white-space:nowrap}
 .sbgr-trait{font-size:10.5px;color:#cbd5e1;line-height:1.3;min-height:26px}
+.sbgr-trait em{display:block;font-style:normal;color:#ffb38a}
 .sbgr-btn{
   border:0;border-radius:7px;padding:5px 7px;font-size:10.8px;font-weight:900;cursor:pointer;
   background:linear-gradient(135deg,#ffd166,#ff9f43);color:#1a0d04;margin-top:auto;

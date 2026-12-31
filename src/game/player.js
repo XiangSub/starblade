@@ -5,6 +5,7 @@ import { onHeroLoss } from "../content/elite-traits.js";
 // V0096 玩家实体、移动输入、受击复活与连击风格（从 src/game.js 拆分）
 import { updateStep } from "../content/dagger-step.js";
 import { stepStowedGuard } from "../content/katana-guard.js";
+import { landDash } from "../content/relics.js";
 import { dashSilhouette } from "../world/ronin.js";
 import { fxRandom } from "../rng.js";
 import { getWeapon, getDifficulty } from "../weapons.js";
@@ -156,7 +157,10 @@ export const playerMethods = {
       p.vy = p.dashDirY * 890;
       if (p.dashTimer <= 0) {
         const mv = readMoveInput(this.keys);
-        if (mv.held && !p.frozen) {
+        if (landDash(this)) {
+          p.vx = p.vy = 0;
+          p.iceDashBoosted = false;
+        } else if (mv.held && !p.frozen) {
           startLowSlide(p, mv.ix, mv.iy, !!p.onIceSheet);
           p.lowSlideTimer = p.lowSlideMax = p.lowSlideTimer * style.slide;
           p.iceDashBoosted = false;
