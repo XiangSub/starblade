@@ -5,14 +5,14 @@
    "bpm": 84,
    "start": 15.59,
    "end": 61.3112,
-   "gain": 1.27
+   "gain": 1.6
   },
   "battle": {
    "file": "city-battle.m4a",
    "bpm": 128,
    "start": 6.24,
    "end": 51.2187,
-   "gain": 1.76,
+   "gain": 2.2,
    "key": 2
   },
   "boss": {
@@ -20,7 +20,7 @@
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   },
   "final": {
@@ -28,7 +28,7 @@
    "bpm": 132,
    "start": 15.53,
    "end": 59.0254,
-   "gain": 2.0,
+   "gain": 2.95,
    "key": -3
   }
  },
@@ -38,7 +38,7 @@
    "bpm": 84,
    "start": 4,
    "end": 26.9705,
-   "gain": 2.16,
+   "gain": 1.68,
    "thin": true
   },
   "battle": {
@@ -46,7 +46,7 @@
    "bpm": 128,
    "start": 6.24,
    "end": 51.2187,
-   "gain": 1.76,
+   "gain": 2.2,
    "key": 2
   },
   "boss": {
@@ -54,7 +54,7 @@
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -64,7 +64,7 @@
    "bpm": 84,
    "start": 3.97,
    "end": 26.8396,
-   "gain": 1.89,
+   "gain": 2.1,
    "thin": true
   },
   "battle": {
@@ -72,14 +72,14 @@
    "bpm": 132,
    "start": 14.86,
    "end": 36.6677,
-   "gain": 1.62
+   "gain": 2.04
   },
   "boss": {
    "file": "city-boss.m4a",
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -89,7 +89,7 @@
    "bpm": 84,
    "start": 6.76,
    "end": 40.89,
-   "gain": 1.95,
+   "gain": 1.36,
    "thin": true
   },
   "battle": {
@@ -97,14 +97,14 @@
    "bpm": 132,
    "start": 31.32,
    "end": 53.2004,
-   "gain": 1.62
+   "gain": 2.04
   },
   "boss": {
    "file": "city-boss.m4a",
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -114,7 +114,7 @@
    "bpm": 84,
    "start": 4,
    "end": 26.9705,
-   "gain": 2.16,
+   "gain": 1.68,
    "thin": true
   },
   "battle": {
@@ -122,7 +122,7 @@
    "bpm": 128,
    "start": 6.24,
    "end": 51.2187,
-   "gain": 1.76,
+   "gain": 2.2,
    "key": 2
   },
   "boss": {
@@ -130,7 +130,7 @@
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -140,7 +140,7 @@
    "bpm": 84,
    "start": 6.76,
    "end": 40.89,
-   "gain": 1.95,
+   "gain": 1.36,
    "thin": true
   },
   "battle": {
@@ -148,14 +148,14 @@
    "bpm": 132,
    "start": 14.86,
    "end": 36.6677,
-   "gain": 1.62
+   "gain": 2.04
   },
   "boss": {
    "file": "city-boss.m4a",
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -165,7 +165,7 @@
    "bpm": 84,
    "start": 15.59,
    "end": 61.3112,
-   "gain": 1.49,
+   "gain": 1.73,
    "thin": true
   },
   "battle": {
@@ -173,7 +173,7 @@
    "bpm": 128,
    "start": 6.24,
    "end": 51.2187,
-   "gain": 1.76,
+   "gain": 2.2,
    "key": 2
   },
   "boss": {
@@ -181,7 +181,7 @@
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -191,7 +191,7 @@
    "bpm": 84,
    "start": 4,
    "end": 26.9705,
-   "gain": 2.16,
+   "gain": 1.68,
    "thin": true
   },
   "battle": {
@@ -199,14 +199,14 @@
    "bpm": 132,
    "start": 31.32,
    "end": 53.2004,
-   "gain": 1.62
+   "gain": 2.04
   },
   "boss": {
    "file": "city-boss.m4a",
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -216,7 +216,7 @@
    "bpm": 84,
    "start": 15.59,
    "end": 61.3112,
-   "gain": 1.49,
+   "gain": 1.73,
    "thin": true
   },
   "battle": {
@@ -224,14 +224,14 @@
    "bpm": 132,
    "start": 31.32,
    "end": 53.2004,
-   "gain": 1.62
+   "gain": 2.04
   },
   "boss": {
    "file": "city-boss.m4a",
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -241,7 +241,7 @@
    "bpm": 84,
    "start": 3.97,
    "end": 26.8396,
-   "gain": 1.89,
+   "gain": 2.1,
    "thin": true
   },
   "battle": {
@@ -249,7 +249,7 @@
    "bpm": 128,
    "start": 6.24,
    "end": 51.2187,
-   "gain": 1.76,
+   "gain": 2.2,
    "key": 2
   },
   "boss": {
@@ -257,7 +257,7 @@
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -267,7 +267,7 @@
    "bpm": 84,
    "start": 6.76,
    "end": 40.89,
-   "gain": 1.95,
+   "gain": 1.36,
    "thin": true
   },
   "battle": {
@@ -275,7 +275,7 @@
    "bpm": 128,
    "start": 6.24,
    "end": 51.2187,
-   "gain": 1.76,
+   "gain": 2.2,
    "key": 2
   },
   "boss": {
@@ -283,7 +283,7 @@
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -293,7 +293,7 @@
    "bpm": 84,
    "start": 4,
    "end": 26.9705,
-   "gain": 2.16,
+   "gain": 1.68,
    "thin": true
   },
   "battle": {
@@ -301,14 +301,14 @@
    "bpm": 132,
    "start": 14.86,
    "end": 36.6677,
-   "gain": 1.62
+   "gain": 2.04
   },
   "boss": {
    "file": "city-boss.m4a",
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  },
@@ -318,7 +318,7 @@
    "bpm": 84,
    "start": 3.97,
    "end": 26.8396,
-   "gain": 1.89,
+   "gain": 2.1,
    "thin": true
   },
   "battle": {
@@ -326,14 +326,14 @@
    "bpm": 132,
    "start": 31.32,
    "end": 53.2004,
-   "gain": 1.62
+   "gain": 2.04
   },
   "boss": {
    "file": "city-boss.m4a",
    "bpm": 138,
    "start": 5.69,
    "end": 47.1411,
-   "gain": 2.02,
+   "gain": 2.6,
    "key": 2
   }
  }

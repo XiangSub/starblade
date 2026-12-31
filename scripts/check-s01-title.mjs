@@ -190,9 +190,10 @@ try {
   await page.focus("#btn-adventure");
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
   await press("ArrowDown", "ArrowDown", "Enter", "ArrowRight", "Enter");
-  assert.ok(await page.locator("#char-picker .active:focus").count(), "键盘选人后焦点丢失");
+  const focusStays = picker => page.waitForSelector(`#${picker} .active:focus`, { timeout: 1000 }).then(() => true, () => false); // 选完会重画一遍按钮，等它画完再看
+  assert.ok(await focusStays("char-picker"), "键盘选人后焦点丢失");
   await press("ArrowDown", "ArrowRight", "Enter");
-  assert.ok(await page.locator("#weapon-picker .active:focus").count(), "键盘换兵器后焦点丢失");
+  assert.ok(await focusStays("weapon-picker"), "键盘换兵器后焦点丢失");
   for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
     await page.setViewportSize({ width, height });
     const result = await page.evaluate(() => {

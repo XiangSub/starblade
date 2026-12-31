@@ -75,6 +75,7 @@ try {
     const g = window.__STARBLADE__, a = g.audio, lay = a.layers, ac = a.ctx;
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const w = g.world, origUpdate = w.update; w.update = () => {};
+    w.score.leave(); w.score.missing = true; g.audio.startBgm("explore"); // 录音载不到时的备用：合成器编曲，鼓和低音一层层加
     const out = { boundaries: [], aligned: [] };
     try {
     // 用 240 BPM（1 秒一小节）加速自动化验证，仍走同一小节线逻辑

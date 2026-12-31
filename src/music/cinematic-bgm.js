@@ -13,7 +13,7 @@ export const CINEMATIC_TRACKS = Object.freeze({
     bpm: 68,
     start: 2.15,
     end: 62.1153,
-    gain: 1.48,
+    gain: 1.86,
     overlapBeats: 2,
     loop: true,
     fadeIn: 1.2,
@@ -25,7 +25,7 @@ export const CINEMATIC_TRACKS = Object.freeze({
     start: 35.0332, // 前半段是给对白垫底的慢钢琴，只放一遍；之后从高潮前的小节线循环，不会突然又轻下去
     lift: Object.freeze({ times: 3.2, until: 27, ease: 8 }), // 开头比后面轻 15 分贝，对白时几乎听不见：先抬起来，再慢慢放平
     end: 60.9779,
-    gain: 1.68,
+    gain: 2.12,
     overlapBeats: 2,
     loop: true,
     fadeIn: 1.6,
@@ -55,30 +55,18 @@ export function weaveSeamlessLoop(buffer, { start = 0, end = 0, bpm = 72, overla
   return buffer;
 }
 
-// 64 点等功率（cos/sin）淡入淡出曲线，避免交叉淡化中段变小声
-export function scheduleEqualPowerFade(param, from, to, startAt, dur, steps = 64) {
+// 等功率（cos/sin）淡入淡出，避免交叉淡化中段变小声。用一小段一小段的直线拼：整条曲线（setValueCurveAtTime）中途再改音量，
+// 浏览器会直接报错，刚开始淡入就点进游戏时就会碰上
+export function scheduleEqualPowerFade(param, from, to, startAt, dur, steps = 24) {
   if (!param) return;
-  const d = Math.max(0.02, Number(dur) || 0.4);
-  try {
-    // 上一条渐变还没走完就停在当时的音量上，不然两条曲线叠在一起浏览器会报错，音量直接跳
-    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(startAt);
-    else if (param.cancelScheduledValues) param.cancelScheduledValues(startAt);
-    if (typeof param.setValueCurveAtTime === "function") {
-      const curve = new Float32Array(steps);
-      const rising = to >= from;
-      for (let i = 0; i < steps; i++) {
-        const u = i / (steps - 1);
-        const w = rising ? Math.sin(u * Math.PI * 0.5) : 1 - Math.cos(u * Math.PI * 0.5);
-        curve[i] = from + (to - from) * w;
-      }
-      param.setValueCurveAtTime(curve, startAt, d);
-      return;
-    }
-    if (param.setValueAtTime) param.setValueAtTime(from, startAt);
-    if (param.linearRampToValueAtTime) param.linearRampToValueAtTime(to, startAt + d);
-    else param.value = to;
-  } catch {
-    param.value = to;
+  const d = Math.max(0.02, Number(dur) || 0.4), rising = to >= from;
+  if (!param.setValueAtTime || !param.linearRampToValueAtTime) { param.value = to; return; }
+  if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(startAt); // 上一条还没走完，就停在当时的音量上接着走
+  else param.cancelScheduledValues?.(startAt);
+  param.setValueAtTime(from, startAt);
+  for (let i = 1; i <= steps; i++) {
+    const u = i / steps, w = rising ? Math.sin(u * Math.PI * 0.5) : 1 - Math.cos(u * Math.PI * 0.5);
+    param.linearRampToValueAtTime(from + (to - from) * w, startAt + d * u);
   }
 }
 

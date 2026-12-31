@@ -83,6 +83,7 @@ try {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     p.invuln = 1e9;
     const zonePos = { harbor: [420, 1720], market: [2450, 1730], forge: [2825, 640], ice: [720, 600], core: [1700, 600] };
+    w.score.leave(); w.score.missing = true; g.audio.startBgm("explore"); // 录音载不到时的备用：五区合成器编曲
     const out = { zones: {}, citySynth: false, scoreOffInCity: false };
     out.citySynth = th.running === true;
     out.scoreOffInCity = w.score.on === false;
