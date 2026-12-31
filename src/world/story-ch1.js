@@ -29,7 +29,7 @@ const STEPS = {
   },
   duelist: {
     title: "街头剑客 · 一对一", hint: "他拔刀前刀会发亮，那一下用右键打断他，他就露出破绽。首领也会这一招", x: 2825, y: 1990, reward: 45,
-    fight: { waves: [["duelist"]], hp: 9 },
+    fight: { waves: [["duelist"]], hp: 9, name: "街头剑客" },
   },
   guards: {
     title: "回雨港 · 清掉刽子手的手下", hint: "过天桥回雨港，桥头有人拦路。哨兵开枪前会亮一条线，别站在线上", x: 1480, y: 1720, reward: 40,

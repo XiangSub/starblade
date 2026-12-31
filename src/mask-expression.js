@@ -24,7 +24,8 @@ export function resolveMaskExpression(game) {
   const bloodrush = (Number(p.chainsawState?.mastery?.bloodrushTimer) || 0) > 0;
 
   const isLowHp = hpRatio <= 0.35;
-  const isFrenzy = combo >= 12 || energy >= 100 || riposte || bloodrush;
+  const roused = (Number(p.spirit?.fury) || 0) >= 0.75; // 剑鬼战意高了，面具双眼跟着亮
+  const isFrenzy = combo >= 12 || energy >= 100 || riposte || bloodrush || roused;
   const crackDepth = isLowHp ? +clamp((0.38 - hpRatio) / 0.35, 0.35, 1).toFixed(3) : 0;
 
   let base = MASK_STATES.calm;

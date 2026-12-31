@@ -1,6 +1,6 @@
 // Persistent Meta-Progression, Starcore Tech Tree, Records & 12 Achievements (unified versioned save)
 import { unifiedSave } from "./unified-save.js";
-import { writeTogether } from "./save-journal.js";
+import { changeStores, writeTogether } from "./save-journal.js";
 
 const SAVE_KEY = "starblade_save_v2";
 
@@ -227,6 +227,20 @@ export class MetaStore {
     giveBack();
     unifiedSave.reload();
     this.onUnsaved?.();
+    return false;
+  }
+
+  // 拿别的仓库里的东西换星尘、领星尘：星尘和那几份仓库是一笔，见 changeStores
+  settleWith(stores, shards, change) {
+    const had = this.data.shards;
+    const ok = changeStores(stores, () => {
+      this.data.shards = (Number.isFinite(had) ? had : 0) + Math.round(shards);
+      change();
+      if (!this.save()) throw Error("星尘没有写进去");
+    });
+    if (ok) return true;
+    this.data.shards = had;
+    unifiedSave.reload();
     return false;
   }
 

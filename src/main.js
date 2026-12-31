@@ -221,7 +221,7 @@ const ui = {
     const dfHost = $("diff-picker");
     if (dfHost) {
       dfHost.innerHTML = DIFFICULTIES.map(df =>
-        `<button type="button" class="pick-pill diff${df.id === d.selectedDifficulty ? " active" : ""}" data-diff="${df.id}" aria-pressed="${df.id === d.selectedDifficulty}" title="${levelLine(df.id)}">${df.short}</button>`
+        `<button type="button" class="pick-pill diff${df.id === d.selectedDifficulty ? " active" : ""}" data-diff="${df.id}" aria-pressed="${df.id === d.selectedDifficulty}" title="${levelLine(df.id)}">${df.name}</button>`
       ).join("");
       setText($("diff-note"), levelLine(d.selectedDifficulty));
       dfHost.querySelectorAll("[data-diff]").forEach(btn => {

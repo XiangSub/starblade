@@ -47,6 +47,15 @@ try {
     // 涂装、伴侣机、天赋也一样
     const { skinStore, SKINS } = await import("/src/skins.js"), { droneStore, DRONES } = await import("/src/companion.js"), skin = SKINS.find(o => o.cost > 0 && !skinStore.isUnlocked(o.id)), drone = DRONES.find(o => o.cost > 0 && !droneStore.isUnlocked(o.id));
     out.解锁 = {}; for (const [name, unlock, has] of [["涂装", () => skinStore.unlockWithMeta(skin.id, g.meta), () => skinStore.isUnlocked(skin.id)], ["伴侣机", () => droneStore.unlockWithMeta(drone.id, g.meta), () => droneStore.isUnlocked(drone.id)], ["天赋", () => g.meta.buyTalent("vitality"), () => g.meta.getTalentRank("vitality") > 0]]) { const had = g.meta.data.shards, d = disk(); broken = KEYS[0]; const got = unlock(); broken = ""; out.解锁[name] = [got, has(), g.meta.data.shards === had, disk() === d, unlock(), has(), g.meta.data.shards < had]; }
+    // 材料集市、铁匠任务线：钱、材料、任务各存各的，哪一份写不进去都要全部退回，也要说清楚
+    const market = window.__STARBLADE_MAT_MARKET__, quest = window.__STARBLADE_BLACKSMITH_QUEST__, foundry = window.__STARBLADE_FOUNDRY__.store, { strongholdStore } = await import("/src/stronghold.js"), { MARKET_CATALOG } = await import("/src/material-market.js"), { getActiveQuestStep } = await import("/src/blacksmith-quest.js");
+    const ore = MARKET_CATALOG.find(o => o.source === "forge").id, STORES = ["starblade_save", "starblade_foundry_v1", "starblade_stronghold_v1", "starblade_material_market_v1", "starblade_blacksmith_quest_v1"];
+    foundry.data.materials[ore] = 9; foundry.save(); quest.store.data.progress = getActiveQuestStep(quest.store.data).target; quest.store.save(); market.store.save(); strongholdStore.save();
+    const all = () => JSON.stringify([g.meta.data.shards, foundry.data.materials, strongholdStore.data.materials, market.store.data, quest.store.data]), files = () => JSON.stringify(STORES.map(k => localStorage.getItem(k)).concat(localStorage.getItem("starblade_tx")));
+    out.材料 = {}; for (const [name, act, keys] of [["卖成星尘", () => market.sell(ore, 2), [0, 1, 3]], ["卖成建材", () => market.sell(ore, 2, "build"), [1, 2, 3]], ["铁匠任务", () => quest.claim(), [0, 1, 4]]]) {
+      const bad = []; for (const key of keys.map(i => STORES[i])) { const m = all(), d = files(); broken = key; const got = act(); broken = ""; const say = name === "铁匠任务" ? quest._lastMsg : market._lastMsg; if (got.ok || all() !== m || files() !== d || !/没有/.test(say)) bad.push(`${key} ok=${got.ok} 内存${all() === m} 磁盘${files() === d} ${say}`); }
+      const m = all(), done = act(); out.材料[name] = { bad, ok: done.ok && all() !== m };
+    }
     w._persist(); g.meta.save(); out.剩 = g.meta.data.shards; out.买到 = [w.save.bought.armor_plate, w.save.smithy.blade, w.save.moveTree.katana?.includes(move), w.save.gearOwned.includes(hat.id)];
     // 存到一半关掉：钱已经写进去，东西还没有
     const old = KEYS.map(k => [k, localStorage.getItem(k)]); put.call(localStorage, "starblade_tx", JSON.stringify(old)); g.meta.data.shards -= 60; g.meta.save(); w._persist = () => {}; g.meta.save = () => true; return out;
@@ -57,8 +66,9 @@ try {
   }
   for (const [name, r] of Object.entries(result.奖励)) { assert.ok(r.到手 > 0, `${name} 的奖励没给`); assert.ok(r.磁盘, `${name}：奖励只存了一半`); }
   for (const [name, r] of Object.entries(result.解锁)) assert.deepEqual(r, [false, false, true, true, true, true, true], `${name} 没存进去时处理不对：${r}`);
+  for (const [name, r] of Object.entries(result.材料)) { assert.deepEqual(r.bad, [], `${name}：存一半失败没有全部退回`); assert.ok(r.ok, `${name} 正常时做不成`); }
   assert.ok(result.买到.every(Boolean), `买到的东西没记上：${result.买到}`);
   await enter(); const back = await page.evaluate(() => [window.__STARBLADE__.meta.data.shards, localStorage.getItem("starblade_tx"), window.__STARBLADE__.world.save.bought.armor_plate]);
   assert.deepEqual(back, [result.剩, null, 1], "上次存到一半关掉，重开后没有退回买之前"); assert.deepEqual(errors, []);
-  console.log(`ok 五处买卖、${Object.keys(result.奖励).length} 处奖励：存一半失败都原样退回，也告诉了玩家；中途关掉重开退回买之前`);
+  console.log(`ok 五处买卖、材料集市和铁匠任务、${Object.keys(result.奖励).length} 处奖励：存一半失败都原样退回，也告诉了玩家；中途关掉重开退回买之前`);
 } finally { await browser.close(); server.close(); }

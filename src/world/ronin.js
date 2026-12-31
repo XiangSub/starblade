@@ -6,6 +6,7 @@ import { WEAPON_ART } from "./hero-weapons.js";
 import { drawArm, drawFist, drawLeg, solveArm, UPPER_ARM, FOREARM } from "./hero-limbs.js";
 import { metalGradient } from "./art-style.js";
 import { ultNeed } from "../content/relics.js";
+import { drawSpirit } from "./spirit-art.js";
 
 const FIGURE_SCALE = 1.08; // 城里和试炼场一样大：连帽子约 72 个世界单位（docs/ART_DIRECTION.md）
 const BLACK = "#050817", ICE = "#dcf9ff", GOLD = "#ffcc75";
@@ -287,7 +288,7 @@ function drawBody(g, game, anim, bloom) {
   g.translate(0, pose.bobY - 5);
   g.rotate(pose.bodyRot);
 
-  if (!bloom) mantle(g, pose, pal, character, ribbon, light, p, anim.face);
+  if (!bloom) { drawSpirit(g, p, character.id, t); mantle(g, pose, pal, character, ribbon, light, p, anim.face); }
 
   // 背挂兵器（位于披风之上、躯干之后，走路时斜背在背后气势十足！）
   if (inBackSocket) {

@@ -104,6 +104,19 @@ const CHECKS = {
     });
     assert.ok(r.bow[1] > r.bow[0], `满弦破甲 ${r.bow}`); assert.ok(r.fast); assert.deepEqual(r.swap, [0, 1]); assert.ok(r.saw >= 2 && r.saw <= 12, `五秒里幻影 ${r.saw} 次`); await page.context().close();
   },
+  // 攒了多少要在人身上看得见：同一个姿势，空的和满的差出一大片，一层和一层之间也分得开
+  async visible() {
+    const { page } = await enter("kage");
+    const r = await page.evaluate(async () => {
+      const g = window.__STARBLADE__, p = g.player, T = window.T, { characterStore } = await import("/src/characters.js"), { drawSpirit } = await import("/src/world/spirit-art.js");
+      const shape = (hero, spirit) => { const c = Object.assign(document.createElement("canvas"), { width: 240, height: 240 }).getContext("2d"); c.translate(120, 140); drawSpirit(c, { spirit }, hero, 1); return c.getImageData(0, 0, 240, 240).data.filter((v, i) => i % 4 === 3 && v > 200).length; };
+      // 真的画到主角身上了：两张只差层数，数一数变了的点
+      const seen = (hero, few, much) => { characterStore.equip(hero); T.fresh(); const grab = state => { Object.assign(T.s(), state, { t: 9 }); g._render(); const { canvas } = g, s = g.camScale * g.dpr, x = Math.round(canvas.width / 2 + (p.x - g.camX) * s), y = Math.round(canvas.height / 2 + (p.y - g.camY) * s); return canvas.getContext("2d").getImageData(x - 70, y - 110, 140, 140).data; }; const a = grab(few), b = grab(much); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 60) n++; return n; };
+      const out = { blades: [0, 1, 2, 3, 4, 5].map(n => shape("kage", { n, fury: 0 })), fire: [0, 0.3, 0.6, 1].map(fury => shape("shura", { n: 0, fury })) }; out.kage = seen("kage", { n: 0 }, { n: 5 }); out.shura = seen("shura", { fury: 0 }, { fury: 1 }); return out;
+    });
+    for (const list of [r.blades, r.fire]) { assert.equal(list[0], 0); for (let i = 1; i < list.length; i++) assert.ok(list[i] > list[i - 1] + 40, `多一层看不出来 ${list}`); }
+    assert.ok(r.kage > 250 && r.shura > 250, `画在身上看不清：行者差 ${r.kage} 个点，剑鬼差 ${r.shura} 个点`); await page.context().close();
+  },
 };
 try {
   const only = process.env.ONLY?.split(","), ids = Object.keys(CHECKS).filter(id => !only || only.includes(id)), results = await Promise.allSettled(ids.map(id => CHECKS[id]()));

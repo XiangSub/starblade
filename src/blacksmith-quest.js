@@ -1,5 +1,6 @@
 // V0268 铁匠任务线：十二步剧情任务，分三章（剑·星光太刀 / 锤·熔锻战锤 / 锯·咆哮链锯）讲清三把传奇兵器的来历，实机自动追踪进度并发放星尘与熔铸材料。
 import { iconSvg } from "./icons.js";
+import { FOUNDRY_SAVE_KEY } from "./foundry.js";
 
 export const BLACKSMITH_QUEST_SAVE_KEY = "starblade_blacksmith_quest_v1";
 export const BLACKSMITH_TOTAL_STEPS = 12;
@@ -389,7 +390,19 @@ export class BlacksmithQuestMode {
   }
 
   claim() {
-    const res = this.store.claim();
+    let res = { ok: false, progress: this.store.data.progress, target: this.store.getActiveStep()?.target };
+    const foundry = window.__STARBLADE_FOUNDRY__?.store, ready = this.store.isReadyToClaim(), stores = [[this.store, BLACKSMITH_QUEST_SAVE_KEY], ...(foundry ? [[foundry, FOUNDRY_SAVE_KEY]] : [])];
+    const saved = !ready || this.game.meta.settleWith(stores, this.store.getActiveStep().reward?.shards || 0, () => { // 任务、星尘、材料要么都存进去，要么都不动
+      res = this.store.claim();
+      if (res.ok && res.reward?.materials) foundry?.addMaterials(res.reward.materials);
+    });
+    if (!saved) {
+      this._lastMsg = "没有领到：存档没有写进去，任务还在，可以再领。浏览器可能没有空间了，先从工坊导出一份进度。";
+      this.game.audio?.playWarning?.();
+      this.render();
+      return { ok: false, reason: "unsaved" };
+    }
+    this.game.ui?.syncMeta?.(this.game.meta);
     if (!res.ok) {
       this._lastMsg = `当前步骤进度不足（${res.progress || 0}/${res.target || 0}）。`;
       this.game.audio?.playWarning?.();
@@ -397,8 +410,6 @@ export class BlacksmithQuestMode {
       return res;
     }
     const rw = res.reward || {};
-    if (rw.shards) this.game.meta?.addShards?.(rw.shards);
-    if (rw.materials) window.__STARBLADE_FOUNDRY__?.store?.addMaterials?.(rw.materials);
     this.game.audio?.playSynergy?.();
     this._viewStepNum = res.allCompleted ? BLACKSMITH_TOTAL_STEPS : Math.min(BLACKSMITH_TOTAL_STEPS, this.store.data.currentStep + 1);
     this._lastMsg = res.allCompleted

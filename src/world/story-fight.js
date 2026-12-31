@@ -6,6 +6,7 @@ import { CHAPTER_1_STEPS } from "./story-ch1.js";
 
 const START = 270, STAY = 760; // 走到多近开打；开打后离多远算走开
 const GAP = 0.8, WAKE = 0.55; // 两批之间歇多久；冒出来以后多久才动手
+const BOW = 1.9; // 一对一的先亮名号，名牌看清了才动手
 const RING = [150, 235]; // 出现在离玩家多远的圈里，不贴脸
 const SPOTS = 16;
 const RETRY = 0.2; // 死巷里没有合适落点时，一秒最多重试五次
@@ -103,7 +104,7 @@ export class StoryFight {
     this.foes = []; this.running = false; this.wait = GAP;
   }
 
-  _spawn({ waves, hp = 1 }) {
+  _spawn({ waves, hp = 1, name }) {
     const { adv, game: g } = this, p = g.player, types = waves[this.wave], alone = types.length === 1, turn = Math.atan2(p.vy || 0, p.vx || 1);
     // 整批先找好落脚点，玩家退入死巷时稍等再试，不能生成半批或把几只叠到同一个街口。
     const occupied = this._taken();
@@ -117,14 +118,14 @@ export class StoryFight {
     this.foes = types.map((type, i) => {
       const { x, y } = spots[i], t = adv.map.tier(x, y);
       const e = createEnemy(type, x, y, t * t * (g.difficulty.hpMult || 1) * hp, { speedMult: (g.difficulty.speedMult || 1) * (0.94 + t * 0.11), warm: true });
-      Object.assign(e, { alert: true, state: "idle", stateTimer: WAKE + i * 0.18, fight: this.id, champion: alone });
+      Object.assign(e, { alert: true, state: "idle", stateTimer: alone ? BOW : WAKE + i * 0.18, fight: this.id, champion: alone });
       this._land(e);
       return e;
     });
     g.enemies.push(...this.foes);
     this.running = true;
     g.audio.playWarning();
-    if (alone) g.showBanner("", unit(types[0]).name, "一对一");
+    if (alone) g.showBanner("", name || unit(types[0]).name, "一对一");
   }
 
   _spot(angle, i, occupied, radius) {

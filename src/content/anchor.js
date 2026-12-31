@@ -300,7 +300,7 @@ export const anchor = {
   status({ player: p }) {
     const st = p.anchorState;
     if (st?.plant) return { icon: "anchor", label: "下锚", frac: st.plant.t / st.plant.max, bright: true };
-    return st?.hookCd > 0 ? { icon: "anchor", label: "收锚", frac: 1 - st.hookCd / (st.hookMax || st.hookCd), bright: false } : null;
+    return st?.hookCd > 0 || st?.readyFlash > 0 ? { icon: "anchor", label: "收锚", frac: 1 - st.hookCd / (st.hookMax || st.hookCd || 1), bright: st.readyFlash > 0 } : null;
   },
 
   update(game, dt, realDt) {
@@ -308,7 +308,8 @@ export const anchor = {
     const p = game.player;
     if (!p) return;
     const st = getAnchorState(p);
-    if ((st.hookCd || 0) > 0) st.hookCd = Math.max(0, st.hookCd - dt);
+    st.readyFlash = Math.max(0, (st.readyFlash || 0) - dt);
+    if ((st.hookCd || 0) > 0 && (st.hookCd = Math.max(0, st.hookCd - dt)) <= 0) { st.readyFlash = 0.35; game.audio?.playGuardReady?.(); } // 锚收回来了：和别的兵器一样，闪一下、响一声
     if ((st.plantCd || 0) > 0) st.plantCd = Math.max(0, st.plantCd - dt);
     if ((st.counterCd || 0) > 0) st.counterCd = Math.max(0, st.counterCd - dt);
     if (st.swing) {

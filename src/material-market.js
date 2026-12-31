@@ -1,8 +1,8 @@
 // V0269 材料行情：每日确定性生成熔铸材料与冰海材料的当日价格行情（含暴涨热销与 7 日走势图），支持将多余材料按当日价格兑换星尘或据点建材！
 import { iconSvg } from "./icons.js";
-import { FORGE_MATERIALS, foundryStore } from "./foundry.js";
-import { ICE_MATERIALS, craftingStore } from "./crafting.js";
-import { strongholdStore } from "./stronghold.js";
+import { FORGE_MATERIALS, FOUNDRY_SAVE_KEY, foundryStore } from "./foundry.js";
+import { CRAFTING_SAVE_KEY, ICE_MATERIALS, craftingStore } from "./crafting.js";
+import { STRONGHOLD_SAVE_KEY, strongholdStore } from "./stronghold.js";
 import { getDailyDateKey } from "./daily-weapon.js";
 
 export const MARKET_SAVE_KEY = "starblade_material_market_v1";
@@ -226,23 +226,21 @@ export class MaterialMarketMode {
     const unit = currency === "build" ? q.buildPrice : q.shardPrice;
     const payout = unit * amount;
 
-    if (item.source === "forge") {
-      foundryStore.data.materials[matId] = have - amount;
-      foundryStore.save();
-    } else {
-      craftingStore.data.materials[matId] = have - amount;
-      craftingStore.save();
+    const forge = item.source === "forge", bag = forge ? foundryStore : craftingStore, rec = { dateKey: mkt.dateKey, matId, name: item.name, qty: amount, currency, unit, payout, at: Date.now() };
+    const stores = [[bag, forge ? FOUNDRY_SAVE_KEY : CRAFTING_SAVE_KEY], [this.store, MARKET_SAVE_KEY], ...(currency === "build" ? [[strongholdStore, STRONGHOLD_SAVE_KEY]] : [])];
+    const ok = this.game.meta.settleWith(stores, currency === "build" ? 0 : payout, () => { // 材料、星尘、建材要么都存进去，要么都不动
+      bag.data.materials[matId] = have - amount;
+      bag.save();
+      if (currency === "build") strongholdStore.addMaterials(payout);
+      this.store.recordTrade(rec);
+    });
+    this.game.ui?.syncMeta?.(this.game.meta);
+    if (!ok) {
+      this._lastMsg = "没有卖成：存档没有写进去，材料还在。浏览器可能没有空间了，先从工坊导出一份进度。";
+      this.game.audio?.playWarning?.();
+      if (this.isOpen()) this.render();
+      return { ok: false, reason: "unsaved" };
     }
-
-    if (currency === "build") {
-      strongholdStore.addMaterials(payout);
-    } else {
-      this.game.meta?.addShards?.(payout);
-      this.game.ui?.syncMeta?.(this.game.meta);
-    }
-
-    const rec = { dateKey: mkt.dateKey, matId, name: item.name, qty: amount, currency, unit, payout, at: Date.now() };
-    this.store.recordTrade(rec);
     this._lastMsg = `成交：按今日行情卖出「${item.name} ×${amount}」，兑换 ${payout} ${currency === "build" ? "据点建材" : "✦ 星尘"}！`;
     this.game.audio?.playPickup?.(true);
     try { window.dispatchEvent(new CustomEvent("starblade:market-trade", { detail: rec })); } catch {}

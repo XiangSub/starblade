@@ -1,4 +1,5 @@
 // 教学从新存档走到第一章巡逻。通过实际输入事件操作，不给教学改步数或填命中数。
+import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -31,7 +32,7 @@ try {
     await page.click("#btn-armory");
     await page.click(`#weapon-picker [data-weapon="${equipped}"]`);
     await page.click("#btn-armory-close");
-    await page.click("#btn-adventure");
+    await enterCity(page);
     await page.waitForFunction(() => window.__STARBLADE__.world?.lesson?.active);
     await page.keyboard.press("Escape");
     const result = await page.evaluate(dry => {

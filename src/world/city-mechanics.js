@@ -1204,7 +1204,7 @@ export function createCityMechanics() {
         }
 
         // Contextual discoverable pill prompt when player stands nearby!
-        if (!done && Math.hypot(p.x - sec.x, p.y - sec.y) < 155) {
+        if (!done && !w.brawl && Math.hypot(p.x - sec.x, p.y - sec.y) < 155) {
           const action = sec.kind === "wall" ? "挥刀破墙" : sec.kind === "roof" ? "按 G 攀爬开箱" : "靠近 / 按 G 拾取";
           const msg = `${sec.name} · ${action}`;
           const pt = v.point(sec.x, sec.y - 46, 18);

@@ -23,7 +23,8 @@ export class Score {
     const now = this.game.audio.ctx?.currentTime ?? 0;
     if (this.nextZone?.id !== id) { this.nextZone = { id, at: now }; return; }
     if (now - this.nextZone.at < ZONE_STAY) return;
-    this.zone = id; this.nextZone = null; this._changeCalm();
+    this.zone = id; this.nextZone = null;
+    this._changeCalm().catch(error => console.warn("这个区的曲子没有换成，先接着放原来的", error)); // 音乐出错不打断游戏
   }
   _calmSpec() { return this.want?.zones?.[this.zone] || this.want?.explore; }
   async _changeCalm() {
@@ -107,7 +108,7 @@ export class Score {
     if (!to) {
       const { source } = lane;
       if (source) {
-        if (lane.calm && lane.from != null) { const p = ac.currentTime - lane.from, s = source.loopStart, e = source.loopEnd; lane.pos = p < e ? p : s + (p - s) % (e - s); }
+        if (lane.calm && lane.from != null) { const p = Math.max(lane.offset || 0, ac.currentTime - lane.from) /* 排在下一小节、还没响就又换走，算出来会比起点还早，再放时浏览器报错 */, s = source.loopStart, e = source.loopEnd; lane.pos = p < e ? p : s + (p - s) % (e - s); }
         try { source.stop(when + time + 0.05); } catch { /* 已停止 */ }
       }
       lane.source = lane.gain = null;

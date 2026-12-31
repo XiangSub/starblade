@@ -66,6 +66,7 @@ const CROWD_RANGE = 340, crowdLimit = tier => (tier < 1.15 ? 1 : tier < 1.6 ? 2 
 const STROLL_HINT = 3; // 一口气走这么多秒还没跑过，提醒一次可以加速跑
 const QUIET_START = 160; // 教学刚做完时，这么近的地方先不放怪
 const BOSS_SIGHT = 260, FOE_SIGHT = 400; // 首领和小怪多远看得见人
+const CHAT_RANGE = 420; // 这么近有人在打你，住民就先不说话
 const ENTER_GAP = 340; // 首领进场时至少离人这么远
 const FACE_OFF = 1.2, ARRIVE = 3; // 首领要和人面对面站这么久才动手；刚进图、刚跳到岛上、刚站起来的这几秒不算
 const INTRO_HOLD = 2.8, AFTER_INTRO = 0.45; // 对决画面放着的时候首领和手下都等一等；一跳过就动手
@@ -441,7 +442,8 @@ export class Adventure {
     let turn = Math.atan2(p.y - e.y, p.x - e.x) - e.angle; turn = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
     const closeSpot = turn < 1.15 ? 120 : 38;
     const inSmoke = this.items?.inSmoke, sight = e.isBoss ? BOSS_SIGHT : FOE_SIGHT;
-    const seen = !this.sheltered && !inSmoke && (d < closeSpot || (d < sight && (e.isBoss || turn < 0.95) && this.map.sight(e.x, e.y, p.x, p.y)));
+    const settled = e.isBoss || this.game.time - this.arrivedAt > ARRIVE; // 刚读档、刚进图、刚站起来的几秒，小怪还没发现你；先动手打他就不算
+    const seen = settled && !this.sheltered && !inSmoke && (d < closeSpot || (d < sight && (e.isBoss || turn < 0.95) && this.map.sight(e.x, e.y, p.x, p.y)));
     if (this.down <= 0 && (e.hp < e.maxHp || (e.isBoss ? this._squaresUp(e, seen, dt) : seen))) { this._raise(e); return true; }
     const [tx, ty] = e.post[e.leg], gap = Math.hypot(tx - e.x, ty - e.y); e.vx = e.vy = 0;
     if (gap < 8) { e.idle = (e.idle || 0) + dt; if (e.idle > 1.3) { e.idle = 0; e.leg = 1 - e.leg; } }
@@ -574,7 +576,8 @@ export class Adventure {
     const bossNear = g.enemies.some(e => e.isBoss && e.alert && e.hp > 0 && near(e, 520));
     // 集市商店与住民互斥靠近检测：打开商店自身时不再触发自闭，只屏蔽其他冲突弹窗提示
     const keeper = FOLK.shopkeeper, wanted = this.story.current?.folk; // 几个人挨着站时，先跟主线要找的那个说话
-    const canBase = this.down <= 0 && !bossNear;
+    this.brawl = bossNear || this.fight.running || g.enemies.some(e => e.alert && e.hp > 0 && near(e, CHAT_RANGE)); // 正打着：住民不搭话、不冒气泡、不弹对话牌
+    const canBase = this.down <= 0 && !this.brawl;
     const otherForShop = this.mapOpen || this.dialogue?.open || this.smithy?.open || this.sideQuests?.boardOpen || this.trialGate?.open;
     const otherForDlg = this.mapOpen || this.shop?.open || this.smithy?.open || this.sideQuests?.boardOpen || this.trialGate?.open;
     const keeperDist = (canBase && !otherForShop && keeper && near(keeper, 155)) ? (wanted === "shopkeeper" ? 0 : Math.hypot(keeper.x - p.x, keeper.y - p.y)) : Infinity;
@@ -826,6 +829,7 @@ export class Adventure {
         const main = goal?.x === f.x && goal.y === f.y;
         const near = Math.hypot(f.x - this.game.player.x, f.y - this.game.player.y) < 330;
         // 交谈气泡始终与敌人的红色血条形状不同。近处才写名字，避开主角与主线菱形。
+        if (this.brawl) continue;
         const y = f.y - (main ? 83 : 60);
         if (Math.abs(f.x - this.game.player.x) < 54 && Math.abs(y - this.game.player.y + 6) < 50) continue;
         ctx.save(); ctx.translate(f.x, y);
