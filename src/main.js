@@ -567,7 +567,7 @@ function renderKeybinds() {
   }
   const instructions = [ // 和 index.html 操作说明里的行一一对应
     ["up", "left", "down", "right"].map(key).join(" "), "左键", "右键 / " + key("parry"),
-    key("dash"), "按住 " + key("sprint"), key("burst") + " / " + key("finisher"), "F / " + key("map") + " / " + key("pause"),
+    key("dash"), "按住 " + key("sprint"), key("burst") + " / " + key("finisher"), key("swap"), "F / " + key("map") + " / " + key("pause"),
   ];
   setText(setOverlay.querySelectorAll(".controls-grid .ctrl span")[2], game.weapon.rightName || "兵器右键");
   setOverlay.querySelectorAll(".controls-grid kbd").forEach((el, i) => setText(el, instructions[i]));

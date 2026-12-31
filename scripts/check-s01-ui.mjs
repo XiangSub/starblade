@@ -98,7 +98,7 @@ try {
     shake: document.getElementById("set-shake").checked,
     flash: document.getElementById("set-flash").checked,
   }));
-  assert.deepEqual(settingOpen, { visible: true, rows: 14, quality: "auto", min: true, shake: true, flash: true });
+  assert.deepEqual(settingOpen, { visible: true, rows: 15, quality: "auto", min: true, shake: true, flash: true });
 
   // 4) 画质：低 / 均衡 / 高 切换影响 DPR 与泛光
   await page.selectOption("#set-quality", "low");
