@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS;
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -47,7 +48,7 @@ const kill = async weapon => {
 };
 
 try {
-  const list = process.env.ONLY?.split(",") || ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"];
+  const list = process.env.ONLY?.split(",") || WEAPON_IDS;
   for (let i = 0; i < list.length; i += 2) await Promise.all(list.slice(i, i + 2).map(kill));
 
   // 不该演的：小怪、破防、变阶段、直接调用伤害；演到一半暂停、回标题都不出错；关了闪光不用大红

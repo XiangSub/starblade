@@ -210,9 +210,9 @@ export const combatMethods = {
     }
 
     if (hitCount > 0) {
-      const heavyStop = w.style === "scythe" || w.style === "gauntlets" || w.style === "hammer" ? 0.062 : 0.048;
+      const heavyStop = w.style === "scythe" || w.style === "gauntlets" || w.style === "hammer" || w.style === "greatsword" || w.style === "bulwark" ? 0.062 : 0.048;
       this.hitstop = Math.max(this.hitstop, riposte ? 0.068 : isHeavy ? heavyStop : 0.022);
-      this.vfx.addShake(isHeavy ? (w.style === "scythe" || w.style === "gauntlets" || w.style === "hammer" ? 15 : 11) : 4.5, Math.cos(aim), Math.sin(aim));
+      this.vfx.addShake(isHeavy ? (w.style === "scythe" || w.style === "gauntlets" || w.style === "hammer" || w.style === "greatsword" || w.style === "bulwark" ? 15 : 11) : 4.5, Math.cos(aim), Math.sin(aim));
     }
     w.onAfterSlash?.(this, attack, { hitCount, barrelHits, radius, arc });
     return true;

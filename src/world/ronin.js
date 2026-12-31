@@ -1,14 +1,13 @@
 import { cracks, drawCracks } from "../low-health.js";
 import { characterStore } from "../characters.js";
 import { ink } from "../combat-art.js";
-import { computeHeroAnim, mixHex } from "./hero-anim.js";
+import { computeHeroAnim, mixHex, FIGURE_SCALE } from "./hero-anim.js";
 import { WEAPON_ART } from "./hero-weapons.js";
 import { drawArm, drawFist, drawLeg, solveArm, UPPER_ARM, FOREARM } from "./hero-limbs.js";
 import { metalGradient } from "./art-style.js";
 import { ultNeed } from "../content/relics.js";
 import { drawSpirit } from "./spirit-art.js";
 
-const FIGURE_SCALE = 1.08; // 城里和试炼场一样大：连帽子约 72 个世界单位（docs/ART_DIRECTION.md）
 const BLACK = "#050817", ICE = "#dcf9ff", GOLD = "#ffcc75";
 const ARM_MAX = UPPER_ARM + FOREARM - 0.5;
 const READY_STAR = "M-6 0L-1.2 -1.2L0 -6L1.2 -1.2L6 0L1.2 1.2L0 6L-1.2 1.2Z";
@@ -155,6 +154,10 @@ function computeOffTarget(rig, mainWrist, angle) {
     }
     return ideal;
   }
+  if (hold.shield) { // 盾：平时挂在身前，举起来就顶出去
+    const out = 5 + rig.shieldOut * 11, aim = rig.aim, down = relaxed * 3.5 * (1 - Math.min(1, rig.shieldOut));
+    return [2 + Math.cos(aim) * out, -4 + Math.sin(aim) * out * 0.8 + down + Math.sin(phase + Math.PI) * 1.6 * run];
+  }
   if (hold.off === "own") {
     if (punchActive) return [punch ? 7 : 4, -5];
     const strideX = Math.cos(phase + Math.PI) * 5.5 * run;
@@ -177,7 +180,7 @@ function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaSca
   g.save();
   g.translate(x, y);
   g.rotate(angle);
-  g.scale(pose.weaponScale * scaleMul, pose.weaponScale * scaleMul * flipY);
+  g.scale(pose.weaponScale * scaleMul * (rig.stretch || 1), pose.weaponScale * scaleMul * flipY);
   g.translate(-rig.hold.grip, 0);
   if (alphaScale < 1) g.globalAlpha *= alphaScale;
   if (bloom) g.globalAlpha *= stowed ? 0.16 : (0.42 + pose.glow * 0.23);
@@ -243,7 +246,7 @@ function drawBody(g, game, anim, bloom) {
   const mainWrist = mainIK.end;
 
   const offGoal = swapPunch ? rig.hand : computeOffTarget(rig, mainWrist, mainAngle);
-  const offAngle = own
+  const offAngle = rig.hold.shield && sh?.phase !== "stowed" ? (swapPunch ? rig.angle : lerpTo(aim, 0.2, rig.relaxed * (1 - Math.min(1, rig.shieldOut)))) : own
     ? (swapPunch ? rig.angle : sh?.phase === "stowed" ? mainAngle : lerpTo(aim + rig.hold.guard + 0.42, (rig.hold.runAngle ?? rig.hold.rest) + 0.52, rig.relaxed))
     : mainAngle;
   const offIK = solveArm(NEAR_SHOULDER, offGoal, 1);
@@ -301,6 +304,7 @@ function drawBody(g, game, anim, bloom) {
     });
   }
 
+  if (rig.underBody) weapon(); // 剑躺在身后更远的地方，先画
   if (!bloom) {
     if (armed) sheath(g, rig.hold.sheath || (eq?.relic?.sheath && "katana"), pal.scabbard);
     torso(g, pal, character, ribbon, light, eq?.relic?.core, eq?.relic?.core && p.energy >= ultNeed(game));
@@ -326,13 +330,15 @@ function drawBody(g, game, anim, bloom) {
 
   // 副手与第二件兵器
   if (!bloom) drawArm(g, NEAR_SHOULDER, offWrist, pal, 1, false, offIK);
-  if (own) second();
+  const shieldFirst = rig.hold.shield && rig.shieldOut > 0.4; // 举着的盾在最外面，最后画
+  if (own && !shieldFirst) second();
   if (!bloom) shoulderGuard(g, pal, light, cracks(p));
 
-  if (behindHead) weapon();
+  if (behindHead && !rig.underBody) weapon();
   if (!bloom) drawArm(g, MAIN_SHOULDER, mainWrist, pal, 1, false, mainIK);
   skull();
-  if (!behindHead) weapon();
+  if (!behindHead && !rig.underBody) weapon();
+  if (shieldFirst) second();
 
   // 拳头（重拳自带机械拳套不叠拳头；其余兵器拳头严密锁死在 IK 手腕）
   if (!bloom && rig.hold.move !== "punch") {
@@ -352,7 +358,7 @@ function drawBody(g, game, anim, bloom) {
     } else if (sh.phase === "stowed" && sh.firstDrawReady) {
       const readyPos = socket.kind === "scabbard" ? socket.mouth
         : socket.kind === "twin_scabbard" ? socket.mouth0
-        : socket.kind === "sleeve" ? mainWrist
+        : socket.kind === "sleeve" || socket.kind === "drag" ? mainWrist
         : socket.pos || [-4, -6];
       drawSocketGlint(g, readyPos, bloom ? 0.95 : 0.62, light, t);
     }
@@ -404,7 +410,8 @@ export function drawRonin(g, game, bloom, ground = !bloom) {
     const strong = p.guard.value / 100, tremble = strong < 0.4 ? Math.sin(game.time * 60) * 1.6 : 0; // 快撑不住时刀在抖
     g.save();
     g.rotate(p.aimAngle);
-    g.beginPath(); g.arc(tremble, 0, 40, -1.05, 1.05);
+    const half = game.weapon.guardArc || 1.05; // 盾画多宽就挡多宽
+    g.beginPath(); g.arc(tremble, 0, 40, -half, half);
     g.strokeStyle = strong < 0.4 ? "#ff4d67" : ICE; g.lineWidth = 1.6 + strong * 3; g.globalAlpha *= 0.45 + strong * 0.4; g.stroke();
     g.restore();
   }

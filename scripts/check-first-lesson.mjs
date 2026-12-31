@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const port = process.env.PORT || "18463";
@@ -23,7 +24,7 @@ try {
   await page.goto(`http://127.0.0.1:${port}/?seed=1234`);
   await page.waitForFunction(() => window.__STARBLADE_COMPANION__);
   const weapons = await page.locator("#weapon-picker button").evaluateAll(els => els.map(el => el.dataset.weapon));
-  assert.equal(weapons.length, 10);
+  assert.equal(weapons.length, WEAPON_IDS.length);
 
   for (const weapon of [...weapons, "chainsaw-dry"]) {
     const equipped = weapon.split("-")[0];

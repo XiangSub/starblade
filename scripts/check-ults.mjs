@@ -1,11 +1,12 @@
-// 三十招 Q：十把兵器 × 三个角色。每招都放得出来、收得回来、数值还原、不留尾巴；充能时间落在设计里；长按、取消、再按一次、换兵器都不出错
+// 每一招 Q：每把兵器 × 三个角色。每招都放得出来、收得回来、数值还原、不留尾巴；充能时间落在设计里；长按、取消、再按一次、换兵器都不出错
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-ults.mjs   ONLY=katana,bow 只跑几把   SHOTS=<目录> 另存截图   PAGES=同时几页
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS, PAGES = +process.env.PAGES || 3;
-const WEAPONS = process.env.ONLY?.split(",") || ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"], HEROES = ["kage", "shura", "yuki"];
+const WEAPONS = process.env.ONLY?.split(",") || WEAPON_IDS, HEROES = ["kage", "shura", "yuki"];
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] }), errors = [], rows = [];
 

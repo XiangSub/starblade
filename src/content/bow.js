@@ -1074,7 +1074,7 @@ export const bow = {
       const firstDrawSpd = p.sheathe?.bowFirstDraw ? 2.0 : 1.0;
       // 攻速与初拔迅矢只让拉弓变快，拉满后的完美窗口照常走，不会跟着缩短
       st.drawTime = before < BOW_DRAW_TIME
-        ? Math.min(BOW_DRAW_TIME, before + Math.max(0, dt) * (p.moveMods?.bowDraw || 1) * p.atkSpeedMult * Math.max(firstDrawSpd, drawSpeed(p)) * moonDrag(game))
+        ? Math.min(BOW_DRAW_TIME, before + Math.max(0, dt) * (p.moveMods?.bowDraw || 1) * (globalThis.window?.__STARBLADE_MASTERY__?.hasVariant("bow", "frost_nock") ? 1.14 : 1) * p.atkSpeedMult * Math.max(firstDrawSpd, drawSpeed(p)) * moonDrag(game))
         : Math.min(BOW_MAX_DRAW_HOLD, before + Math.max(0, dt));
       if (guard && before < BOW_DRAW_TIME && st.drawTime >= BOW_DRAW_TIME) p.invuln = Math.max(p.invuln || 0, guard); // 蓄满那一刻短暂无敌
     } else {

@@ -184,6 +184,50 @@ const ABOVE = {
   wheels(ctx, u, f, time, open) {
     for (const [x, y] of corners(f, open)) art(ctx, "chakram", x, y, time * 3, 1.9, time, u.color);
   },
+  // 一堵盾墙：三面巨盾并排立着
+  rampart(ctx, u, f, time, open) {
+    const side = f.aim + Math.PI / 2;
+    for (const i of [-1, 0, 1].sort((a, b) => Math.sin(side) * (a - b))) {
+      const d = i * f.radius * 0.64;
+      ctx.save();
+      ctx.translate(f.x + Math.cos(side) * d, f.y + Math.sin(side) * d - 14);
+      ctx.scale(1.25, 1.25 * open);
+      ink(ctx, "M-32 -40L0 -52L32 -40L38 6L26 38L0 50L-26 38L-38 6Z", "#29324e", INK, 3.4);
+      ink(ctx, "M-27 -35L0 -45L27 -35L32 5L21 33L0 43L-21 33L-32 5Z", "#52607e");
+      ink(ctx, "M-30 10L-12 -16L-4 -6L10 -28L24 -4L31 8L21 33L0 43L-21 33Z", "#6d86dd");
+      ink(ctx, "M10 -28L24 -4L14 -2L8 -12L2 -4L-1 -11ZM-12 -16L-4 -6L-10 0L-17 -8Z", "#f2feff");
+      ink(ctx, "M-29 -24H29M-28 22H28", null, "#ffcc75", 3);
+      ctx.restore();
+    }
+  },
+  // 四面盾影绕着人转
+  panes(ctx, u, f, time, open) {
+    for (let i = 0; i < 4; i++) {
+      const a = f.spin * 1.9 + (i / 4) * TAU, r = f.radius * 0.8 * open;
+      ctx.save();
+      ctx.translate(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.84);
+      ctx.scale(0.55 + 0.45 * Math.abs(Math.sin(a)), 1);
+      ctx.globalAlpha *= 0.86;
+      ink(ctx, "M-24 -34L0 -43L24 -34L28 6L19 32L0 42L-19 32L-28 6Z", "#7fb6e8", INK, 3);
+      ink(ctx, "M-19 -29L0 -36L19 -29L23 5L15 27L0 35L-15 27L-23 5Z", "#d4efff");
+      ink(ctx, "M-21 9L-8 -11L-2 -3L8 -19L18 0L22 8L15 27L0 35L-15 27Z", "#a9d7f7");
+      ctx.restore();
+    }
+  },
+  // 三面冰镜立着绕圈
+  mirrors(ctx, u, f, time, open) {
+    for (let i = 0; i < 3; i++) {
+      const a = f.spin * 2.6 + (i / 3) * TAU, r = f.radius * 0.82 * open;
+      ctx.save();
+      ctx.translate(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.86);
+      ctx.scale(0.62 + 0.38 * Math.abs(Math.sin(a)), 1);
+      ink(ctx, "M0 -40L17 -26L20 4L0 40L-20 4L-17 -26Z", "#6fb7e6", INK, 3);
+      ink(ctx, "M0 -33L12 -22L14 3L0 31L-14 3L-12 -22Z", "#d8f3ff");
+      ink(ctx, "M-9 -17L6 -28L-10 6Z", "#ffffff");
+      ink(ctx, "M0 31L14 3L4 6Z", "#9bd4f5");
+      ctx.restore();
+    }
+  },
   rain(ctx, u, f, time) {
     for (let i = 0; i < 16; i++) {
       // 位置用固定的散布，每支箭落地、再从上面来

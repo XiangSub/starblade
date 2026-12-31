@@ -1,4 +1,4 @@
-// 十把兵器通用「收械 / 拔刃 / 初拔首击」系统：
+// 每把兵器通用「收械 / 拔刃 / 初拔首击」系统：
 // - 行走脱战自动收械（城内和平探索默认收起武器，行走移速 +8% 更自然轻快）；
 // - 按 [R] 键随时主动收械/拔刃（任何帧均可被冲刺/弹反/攻击打断，零卡手）；
 // - 收械状态下首次出手触发专属拔刃动画 + 每把兵器独有的「初拔首击」战斗属性加成！
@@ -6,6 +6,8 @@ import { remapKey } from "./settings.js";
 import { hitGuard } from "./finisher.js";
 import { getChainsawState } from "./content/chainsaw.js";
 import { getHammerState } from "./content/hammer.js";
+import { heaveState } from "./content/greatsword.js";
+import { guardOf } from "./content/guard.js";
 import { getAnchorState } from "./content/anchor.js";
 
 export const SHEATHE_KEY = "KeyR";
@@ -13,7 +15,7 @@ export const STOWED_SPEED_MULT = 1.08;
 export const FIRST_DRAW_COOLDOWN = 3.2;
 export const AUTO_SHEATHE_DELAY = 2.4;
 
-// 十把兵器的收械挂点类型、收拔节奏与初拔首击属性定义
+// 各把兵器的收械挂点类型、收拔节奏与初拔首击属性定义
 export const SHEATHE_SPECS = Object.freeze({
   katana: {
     socket: "hip_scabbard",
@@ -86,6 +88,30 @@ export const SHEATHE_SPECS = Object.freeze({
     firstDrawName: "燃炉初锻",
     firstDrawColor: "#ff6b35",
     firstDrawDesc: "摘锤燃炉重砸，伤害 +45%、范围 +25%，直接预叠 2 层锻打印记",
+  },
+  bulwark: {
+    socket: "back_diagonal",
+    drawSec: 0.28,
+    sheatheSec: 0.44,
+    firstDrawName: "山门开",
+    firstDrawColor: "#8ea6ff",
+    firstDrawDesc: "卸盾砸地，伤害 +35%、范围 +30%，防御值当场补满",
+  },
+  swordshield: {
+    socket: "back_diagonal",
+    drawSec: 0.2,
+    sheatheSec: 0.34,
+    firstDrawName: "玉阙开门",
+    firstDrawColor: "#5fe0b4",
+    firstDrawDesc: "亮盾直刺，伤害 +35%、范围 +25%，防御值当场补满",
+  },
+  greatsword: {
+    socket: "drag",
+    drawSec: 0.26,
+    sheatheSec: 0.42,
+    firstDrawName: "开江第一剑",
+    firstDrawColor: "#e2c275",
+    firstDrawDesc: "剑从地上抡起来顺势横斩，伤害 +40%、范围 +25%，紧接着的蓄力从一级开始",
   },
   chainsaw: {
     socket: "hip_lock",
@@ -476,6 +502,31 @@ export class WeaponSheatheMode {
       g.vfx?.addShake?.(10, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 56, `卸锚 · ${spec.firstDrawName}!`, "#7dd3fc", 20, -46, 0.8);
       g.audio?.playWallSlam?.({ style: "anchor", x: p.x, y: p.y });
+    } else if (wid === "bulwark") {
+      attack.damageMult *= 1.35;
+      attack.rangeMult *= 1.30;
+      Object.assign(guardOf(p, "bulwark"), { value: 100, held: 0, flash: 0.35 });
+      g.vfx?.addRing?.(p.x, p.y, 150, "#8ea6ff", 6, 0.3);
+      g.vfx?.addShake?.(10, ux, uy);
+      g.vfx?.addText?.(p.x, p.y - 60, `卸盾 · ${spec.firstDrawName}!`, "#e6ecff", 20, -46, 0.8);
+      g.audio?.playWallSlam?.({ style: "bulwark", x: p.x, y: p.y });
+    } else if (wid === "swordshield") {
+      attack.damageMult *= 1.35;
+      attack.rangeMult *= 1.25;
+      Object.assign(guardOf(p, "swordshield"), { value: 100, held: 0, flash: 0.35 });
+      p.vx += ux * 190; p.vy += uy * 190;
+      g.vfx?.addRing?.(p.x, p.y, 110, "#5fe0b4", 5, 0.26);
+      g.vfx?.addShake?.(6, ux, uy);
+      g.vfx?.addText?.(p.x, p.y - 56, `亮盾 · ${spec.firstDrawName}!`, "#dcfff2", 20, -46, 0.78);
+      g.audio?.playGuardReady?.();
+    } else if (wid === "greatsword") {
+      attack.damageMult *= 1.40;
+      attack.rangeMult *= 1.25;
+      heaveState(p).head = 0.35;
+      g.vfx?.addRing?.(p.x, p.y, 150, "#e2c275", 5, 0.28);
+      g.vfx?.addShake?.(9, ux, uy);
+      g.vfx?.addText?.(p.x, p.y - 58, `起剑 · ${spec.firstDrawName}!`, "#fff1c9", 20, -46, 0.8);
+      g.audio?.playWallSlam?.({ style: "greatsword", x: p.x, y: p.y });
     } else if (wid === "hammer") {
       attack.damageMult *= 1.45;
       attack.rangeMult *= 1.25;
@@ -524,7 +575,7 @@ export class WeaponSheatheMode {
 
     // 任意进攻/拉弓/链锯/弹反动作，立即无缝取消收械
     const activeAction = p.slashSwingTimer > 0 || p.parryActive > 0 || !!this.game.weapon?.isGuarding?.(this.game)
-      || !!p.bowState?.drawing || !!p.chainsawState?.sawing;
+      || !!p.bowState?.drawing || !!p.chainsawState?.sawing || !!p.ult?.stance;
     if (activeAction && (st.phase === "stowed" || st.phase === "sheathing")) {
       this._beginDraw(p, wid, true);
     }

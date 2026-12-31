@@ -1,11 +1,18 @@
-// Only pass static path literals. Animation uses the canvas transform, never new cache keys.
-const paths = new Map();
+// Prefer static path literals and animate with the canvas transform. Shapes that do change every
+// frame still work: the cache keeps two generations and forgets whatever has not been drawn lately.
+const GENERATION = 3000;
+let recent = new Map(), older = new Map();
+export const cachedPaths = () => recent.size + older.size;
+function pathOf(d) {
+  let path = recent.get(d);
+  if (path) return path;
+  path = older.get(d) || new Path2D(d);
+  if (recent.size >= GENERATION) { older = recent; recent = new Map(); }
+  recent.set(d, path);
+  return path;
+}
 export function ink(ctx, d, fill, stroke, width = 1) {
-  let path = paths.get(d);
-  if (!path) {
-    path = new Path2D(d);
-    paths.set(d, path);
-  }
+  const path = pathOf(d);
   if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(path); }
 }

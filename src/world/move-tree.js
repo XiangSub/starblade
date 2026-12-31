@@ -1,4 +1,4 @@
-// V0047 兵器招式树：十把兵器各 6 个永久可解锁招式（3 阶分支树，共 60 招），解锁后永久生效，在冒险模式彻底替代随机三选一！
+// V0047 兵器招式树：每把兵器各 6 个永久可解锁招式（3 阶分支树），解锁后永久生效，在冒险模式彻底替代随机三选一！
 import { WEAPONS } from "../weapons.js";
 import { iconSvg } from "../icons.js";
 import { getChainsawState } from "../content/chainsaw.js";
@@ -79,6 +79,30 @@ export const WEAPON_TREES = {
     { id: "h5", tier: 3, col: 3, req: ["h3"],       cost: 110, icon: "parry",     name: "铁砧回响",   desc: "成功看破震出 20 米冲击（90 伤害），清掉近身弹幕。" },
     { id: "h6", tier: 3, col: 2, req: ["h2", "h3"], cost: 145, icon: "hammer",    name: "炉心坠落",   desc: "重砸时前方再落下一柄熔金巨锤（140 伤害 + 强力击飞）。" },
   ],
+  bulwark: [
+    { id: "bw1", tier: 1, col: 2, req: [],             cost: 45,  icon: "bulwark", name: "宽盾",   desc: "平推和下砸够得更远，范围大 15%。" },
+    { id: "bw2", tier: 2, col: 1, req: ["bw1"],        cost: 75,  icon: "bomb",    name: "盾缘裂地", desc: "下砸在落点炸开 15 米（85 伤害）。" },
+    { id: "bw3", tier: 2, col: 3, req: ["bw1"],        cost: 75,  icon: "parry",   name: "还山",   desc: "顿盾看破以后 4 秒内，下一次冲撞不花防御值。" },
+    { id: "bw4", tier: 3, col: 1, req: ["bw2"],        cost: 110, icon: "wave",    name: "余震",   desc: "下砸向前推出一道穿透的震波（70 伤害）。" },
+    { id: "bw5", tier: 3, col: 3, req: ["bw3"],        cost: 110, icon: "heavy",   name: "借山",   desc: "冲撞伤害提高六成。" },
+    { id: "bw6", tier: 3, col: 2, req: ["bw2", "bw3"], cost: 145, icon: "bulwark", name: "崩岳",   desc: "冲撞到头时震开 17 米（130 伤害）。" },
+  ],
+  swordshield: [
+    { id: "ss1", tier: 1, col: 2, req: [],             cost: 45,  icon: "swordshield", name: "快盾",     desc: "盾击恢复快三成。" },
+    { id: "ss2", tier: 2, col: 1, req: ["ss1"],        cost: 75,  icon: "wave",        name: "玉锋",     desc: "每一下刺都送出一道穿透剑气（26 伤害）。" },
+    { id: "ss3", tier: 2, col: 3, req: ["ss1"],        cost: 75,  icon: "clash",       name: "还盾",     desc: "成功看破时震开身边的人（60 伤害），回复 +10 能量。" },
+    { id: "ss4", tier: 3, col: 1, req: ["ss2"],        cost: 110, icon: "bomb",        name: "裂风拍",   desc: "盾缘横拍在身前炸开 13 米（80 伤害）。" },
+    { id: "ss5", tier: 3, col: 3, req: ["ss3"],        cost: 110, icon: "parry",       name: "盾后有锋", desc: "举着盾刺，伤害不再打折。" },
+    { id: "ss6", tier: 3, col: 2, req: ["ss2", "ss3"], cost: 145, icon: "swordshield", name: "千重玉阙", desc: "盾缘横拍时甩出三面玉盾，一路撞过去（各 60 伤害）。" },
+  ],
+  greatsword: [
+    { id: "gs1", tier: 1, col: 2, req: [],             cost: 45,  icon: "heavy",      name: "沉肩起势", desc: "蓄力快 18%，更早到三级。" },
+    { id: "gs2", tier: 2, col: 1, req: ["gs1"],        cost: 75,  icon: "wave",       name: "断浪剑气", desc: "竖劈向前劈出一道穿透剑气（70 伤害）。" },
+    { id: "gs3", tier: 2, col: 3, req: ["gs1"],        cost: 75,  icon: "clash",      name: "铁肩",     desc: "肩撞恢复快四分之一，撞到人回复 +6 能量。" },
+    { id: "gs4", tier: 3, col: 1, req: ["gs2"],        cost: 110, icon: "bomb",       name: "裂地",     desc: "二级以上的竖劈在落点炸开 16 米（95 伤害）。" },
+    { id: "gs5", tier: 3, col: 3, req: ["gs3"],        cost: 110, icon: "parry",      name: "不动如山", desc: "成功看破后 3 秒内，下一次蓄力直接从二级开始。" },
+    { id: "gs6", tier: 3, col: 2, req: ["gs2", "gs3"], cost: 145, icon: "greatsword", name: "江断两岸", desc: "三级竖劈的两侧再各落下一剑（各 120 伤害 + 击飞）。" },
+  ],
   chainsaw: [
     { id: "w1", tier: 1, col: 2, req: [],           cost: 45,  icon: "heavy",     name: "加大油箱",   desc: "油箱容量 +25%，空转掉油慢两成。" },
     { id: "w2", tier: 2, col: 1, req: ["w1"],       cost: 75,  icon: "rapid",     name: "锯屑飞溅",   desc: "锯中敌人时，每 6 下甩出 2 枚火花弹（各 38 伤害）。" },
@@ -147,6 +171,9 @@ export class WeaponMoveTree {
     p.moveMods = {
       bowDraw: pick("bow", "b1", 1.18, 1), bowSpeed: pick("bow", "b1", 1.12, 1), bowWindow: pick("bow", "b5", 0.14, 0), bowGuard: pick("bow", "b5", 0.35, 0),
       chainLength: pick("anchor", "an1", 1.1, 1), chainCharge: pick("anchor", "an3", 1.3, 1), chainExtra: pick("anchor", "an3", 0.4, 0),
+      wallReach: pick("bulwark", "bw1", 1.15, 1), chargeDamage: pick("bulwark", "bw5", 1.6, 1), chargeBlast: pick("bulwark", "bw6", 130, 0),
+      bashCool: pick("swordshield", "ss1", 0.7, 1), shieldStab: pick("swordshield", "ss5", 1, 0),
+      heaveSpeed: pick("greatsword", "gs1", 1.18, 1), ramCool: pick("greatsword", "gs3", 0.75, 1), ramEnergy: pick("greatsword", "gs3", 6, 0),
       hammerWave: pick("hammer", "h1", 1.16, 1), hammerWhiff: pick("hammer", "h3", 0.5, 1),
       sawTank: pick("chainsaw", "w1", 1.25, 1), sawIdle: pick("chainsaw", "w1", 0.8, 1), sawKill: pick("chainsaw", "w3", 12, 0), sawParry: pick("chainsaw", "w5", 30, 0),
     };
@@ -221,6 +248,7 @@ export class WeaponMoveTree {
         this._dodgeBuff = false; att.forceCrit = true; att.damageMult *= 1.35;
       }
       if (wid === "daggers" && this.has("daggers", "d4") && att.isHeavy) { att.forceCrit = true; att.damageMult *= 1.4; }
+      if (wid === "swordshield" && this.has("swordshield", "ss2") && !att.isHeavy) this._fireBolt(p.x + Math.cos(att.aim) * 44, p.y + Math.sin(att.aim) * 44, att.aim, 820, 26, "#5fe0b4", 12, true);
       if (wid === "lance" && this.has("lance", "l4") && att.isHeavy) { att.forceCrit = true; att.damageMult *= 1.35; }
     });
 
@@ -276,6 +304,17 @@ export class WeaponMoveTree {
         if (this.has("anchor", "an2")) this._fireBolt(fx, fy, aim, 680, 40, "#7dd3fc", 16);
         if (this.has("anchor", "an4")) this._aoeBlast(fx, fy, 190, 64, "#38f2ff", true, 0.4, 340);
         if (this.has("anchor", "an6")) this._aoeBlast(p.x, p.y, 175, 86, "#bae6fd", false, 0, 320);
+      } else if (wid === "bulwark") {
+        if (this.has("bulwark", "bw2")) this._aoeBlast(p.x + Math.cos(aim) * 96, p.y + Math.sin(aim) * 96, 150, 85, "#8ea6ff", false, 0.4, 460);
+        if (this.has("bulwark", "bw4")) this._fireBolt(fx, fy, aim, 700, 70, "#e6ecff", 22, true);
+      } else if (wid === "swordshield") {
+        if (this.has("swordshield", "ss4") && att.isHeavy) this._aoeBlast(p.x + Math.cos(aim) * 80, p.y + Math.sin(aim) * 80, 130, 80, "#5fe0b4", false, 0.3, 420);
+        if (this.has("swordshield", "ss6") && att.isHeavy) for (const off of [-0.32, 0, 0.32]) this._fireBolt(fx, fy, aim + off, 640, 60, "#dcfff2", 20, true);
+      } else if (wid === "greatsword") {
+        const level = att.heave || 0, spot = { x: p.x + Math.cos(aim) * 130, y: p.y + Math.sin(aim) * 130 };
+        if (this.has("greatsword", "gs2")) this._fireBolt(fx, fy, aim, 780, 70, "#e2c275", 18, true);
+        if (this.has("greatsword", "gs4") && level >= 2) this._aoeBlast(spot.x, spot.y, 160, 95, "#e2c275", false, 0.6, 400);
+        if (this.has("greatsword", "gs6") && level >= 3) for (const off of [-0.55, 0.55]) { const x = p.x + Math.cos(aim + off) * 150, y = p.y + Math.sin(aim + off) * 150; this._aoeBlast(x, y, 105, 120, "#fff1c9", false, 0, 620); g.vfx?.addBeam?.(x, y - 280, x, y, "#fff1c9", 20, 0.2); }
       } else if (wid === "hammer") {
         const ahead = { x: p.x + Math.cos(aim) * 120, y: p.y + Math.sin(aim) * 120 };
         if (this.has("hammer", "h2")) this._fireBolt(fx, fy, aim, 700, 70, "#ff6b35", 18);
@@ -365,6 +404,12 @@ export class WeaponMoveTree {
     g.events.on("parry", () => {
       if (!this.adv.active && !g.sandbox) return;
       const wid = g.weapon?.id, p = g.player;
+      if (wid === "bulwark" && this.has("bulwark", "bw3") && p.wall) p.wall.freeUntil = g.time + 4;
+      if (wid === "swordshield" && this.has("swordshield", "ss3")) {
+        p.energy = Math.min(100, p.energy + 10);
+        this._aoeBlast(p.x, p.y, 150, 60, "#5fe0b4", false, 0.4, 460);
+      }
+      if (wid === "greatsword" && this.has("greatsword", "gs5") && p.heave) p.heave.steady = g.time + 3;
       if (wid === "katana" && this.has("katana", "k5")) {
         let n = 0;
         for (const e of g.enemies.slice()) {

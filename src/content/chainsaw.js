@@ -48,6 +48,9 @@ export const CHAINSAW_CONFIG = Object.freeze({
   bluntKnock: 340,
 });
 
+// 每秒热起来多少。熟练度「瞬转拉锯」快三成半
+const rampOf = overloading => (overloading ? CHAINSAW_MASTERY_CONFIG.overloadRampPerSec : CHAINSAW_CONFIG.rampPerSec) * (globalThis.window?.__STARBLADE_MASTERY__?.hasVariant("chainsaw", "rev_boost") ? 1.35 : 1);
+
 export function getChainsawState(p) {
   if (!p.chainsawState) {
     p.chainsawState = {
@@ -331,7 +334,7 @@ function performSawTick(game, p, st) {
   }
 
   const maxRamp = overloading ? CHAINSAW_MASTERY_CONFIG.overloadMaxRampMult : CHAINSAW_CONFIG.maxRampMult;
-  const rampRate = overloading ? CHAINSAW_MASTERY_CONFIG.overloadRampPerSec : CHAINSAW_CONFIG.rampPerSec;
+  const rampRate = rampOf(overloading);
   const mult = Math.min(maxRamp, 1 + st.grindTime * rampRate);
   st.heatMult = +mult.toFixed(3);
   if (st.heatMult > st.maxHeatMult) st.maxHeatMult = st.heatMult;
@@ -538,7 +541,7 @@ export const chainsaw = {
     const overloading = route === "overload" && (st.mastery?.overloadTimer || 0) > 0;
     const isDual = route === "dual";
     const maxRamp = overloading ? CHAINSAW_MASTERY_CONFIG.overloadMaxRampMult : CHAINSAW_CONFIG.maxRampMult;
-    const rampRate = overloading ? CHAINSAW_MASTERY_CONFIG.overloadRampPerSec : CHAINSAW_CONFIG.rampPerSec;
+    const rampRate = rampOf(overloading);
 
     if (st.sawing) {
       const bladeLen = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * (p.rangeMult || 1);

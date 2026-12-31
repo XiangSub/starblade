@@ -229,7 +229,7 @@ export class NewGame {
     this.picked.second = others.some(w => w.id === saved) ? saved : others[0].id;
     this._arsenal(others, this.picked.second, id => { this.picked.second = id; }, id => getWeapon(id));
   }
-  // 左边十把，右边是选中那把的立绘、活动预览和三行说明
+  // 左边是兵器名单，右边是选中那把的立绘、活动预览和三行说明
   _arsenal(list, picked, choose) {
     const poster = el("canvas", { width: 880, height: 760, aria: { hidden: "true" } }), live = el("canvas", { className: "live", aria: { hidden: "true" } }), name = el("strong"), tag = el("em"), moves = el("div", { className: "ng-moves" });
     const paint = id => {

@@ -34,6 +34,9 @@ try {
         if (f % 90 === 30) g.events.emit("parry", { player: p }); if (f % 60 === 10) g.events.emit("dodge", { player: p });
         if (charge(weaponId)) { const drawn = p.bowState?.drawTime || 0, hold = weaponId === "bow" ? drawn < (p.bowState?.shots % 3 === 2 ? 0.6 : 0.9) : f < 400; // 弓：两箭完美、一箭没拉满
           if (weaponId === "bow") p.invuln = Math.min(p.invuln, 0.35); if (hold && !g.lmbDown) { g.lmbDown = g.mouseDown = true; g.weapon.onPrimaryDown?.(g); } else if (!hold && g.lmbDown) { g.lmbDown = g.mouseDown = false; g.weapon.onPrimaryUp?.(g); } }
+        else if (weaponId === "greatsword") { /* 每一下都蓄满再松手，肩撞一好就用 */ const full = p.heave?.charging && p.heave.t >= 1.5; g.lmbDown = g.mouseDown = !full; g.buffers.slash = full ? 0 : 0.1; g.buffers.parry = 0.1; }
+        else if (weaponId === "bulwark") { /* 前半段推和砸，后半段架着盾一直撞；看破以后有一次不花防御值 */ g.mouseDown = true; g.buffers.slash = 0.1; g.rmbDown = f > 200; if (f > 200 && f < 220) g.buffers.parry = 0.1; }
+        else if (weaponId === "swordshield") { /* 前半段放开盾连招，后半段举着盾刺 */ g.mouseDown = true; g.buffers.slash = 0.1; g.rmbDown = f > 240; g.buffers.parry = 0.1; }
         else { g.mouseDown = f % 90 < 60; g.buffers.slash = 0.1; }
         if (f === 300 && weaponId === "hammer") { for (const e of foes) e.dummy = [HOME[0] + 2000, HOME[1]]; }
         if (f === 180 || f === 300 || f === 420) { /* 多杀几个，击杀类的招式才看得出差别 */ const prey = createEnemy("rusher", p.x + 60, p.y, 1, {}); prey.hp = 1; g.enemies.push(prey); g.damageEnemy(prey, 50, false, 0, 0); }
@@ -42,7 +45,7 @@ try {
         for (const b of g.bullets) if (b.friendly) { if (!flying.has(b)) seen.bolts++; if (b.bowPerfect) seen.perfect++; } for (const b of bullets) if (b.life <= 0) seen.cleared++;
         for (const e of foes) { seen.damage += Math.min(4000, Math.max(0, 1e6 - e.hp)); e.hp = 1e6; if (!g.enemies.includes(e)) g.enemies.push(e); seen.chill += e.chillTimer > 0 ? 1 : 0; seen.stun += e.stunTimer > 0 ? 1 : 0; } seen.energy += p.energy; seen.heal = Math.max(seen.heal, p.hp); seen.dash = Math.max(seen.dash, p.dashes); seen.invuln += p.invuln > 0 ? 1 : 0; seen.fast += p.speedBoostTimer > 0 ? 1 : 0; seen.fuel += p.chainsawFuel || 0; if (p.energy >= 99) p.energy = 0; p.hp = Math.min(p.hp, p.maxHp * 0.9);
       }
-      for (const stop of off) stop?.(); g.lmbDown = g.mouseDown = false;
+      for (const stop of off) stop?.(); g.lmbDown = g.mouseDown = g.rmbDown = false;
       return [Math.round(seen.damage), Math.round(seen.energy), seen.bolts, seen.chill, seen.stun, Math.round(seen.push), seen.cleared, Math.round(seen.heal), seen.dash, seen.swings, seen.perfect, seen.invuln, Math.round(seen.fuel), +(p.speedMult || 1).toFixed(3), +(p.critChance || 0).toFixed(3), seen.fast, seen.swings ? Math.round(seen.reach / seen.swings) : 0];
     };
     const NAMES = ["总伤害", "能量", "弹道", "减速", "晕眩", "击退", "清弹", "回血", "冲刺", "出手", "完美箭", "无敌", "油量", "移速", "暴击", "加速", "平均范围"], SLACK = [0.01 /* 四次对照之间只差万分之二 */, 0.05, 0, 3, 3, 0.06, 0, 1, 0, 0, 0, 3, 0.02, 0, 0, 3, 0.02], out = { base: {}, missing: WEAPONS.filter(o => (WEAPON_TREES[o.id] || []).length !== 6).map(o => o.name), rows: [] };

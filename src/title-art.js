@@ -25,10 +25,14 @@ export const mounts = {
   anchor:    { angle: -2.06, scale: 0.80, center: 165, length: 910 },
   bow:       { angle: -2.85, scale: 0.83, center: 0, length: 900 },
   hammer:    { angle: -2.04, scale: 0.77, center: 130, length: 880 },
+  bulwark:   { angle: -1.9, scale: 0.9, center: 0, length: 620 },
+  swordshield: { angle: -2.3, scale: 0.92, center: 150, length: 760 },
+  greatsword: { angle: -2.02, scale: 0.76, center: 214, length: 1010 },
   chainsaw:  { angle: -1.99, scale: 0.9, center: 170, length: 766 },
 };
 
-export function drawRelic(c, id, light) {
+// part：剑盾的左右手各拿一样，"sword"、"shield" 只画其中一件；不写就一起画
+export function drawRelic(c, id, light, part = "") {
   c.save();
   c.lineJoin = "round";
   const { block, fill, edge } = brush(c);
@@ -126,6 +130,68 @@ export function drawRelic(c, id, light) {
       fill("M311 0L439 -53L482 -100L514 -149L490 -73L480 -80L417 0Z", light);
     });
     crest(376,0,2.45);
+  } else if (id === "bulwark") {
+    c.save(); if (!part) c.rotate(0.95);
+    block("M-120 -262L20 -300L150 -262L196 -90L200 74L150 222L24 300L-112 236L-164 72L-168 -92Z", BLUE, 13);
+    block("M-104 -234L20 -268L132 -234L170 -84L174 68L130 202L22 268L-96 212L-138 66L-142 -86Z", STEEL, 7);
+    fill("M-104 -234L20 -268L132 -234L120 -222L20 -246L-88 -216L-122 -80L-142 -86Z", RIM);
+    fill("M-142 -86L-122 -80L-118 62L-82 196L-96 212L-138 66Z", "#7f90b4");
+    block("M-78 -190L20 -214L108 -188L140 -76L142 60L106 176L20 230L-74 184L-106 58L-110 -76Z", "#34426e", 5);
+    fill("M-106 58L-46 -58L-18 -16L34 -120L78 -30L98 -58L141 40L142 60L106 176L20 230L-74 184Z", "#7f97ee"); // 山
+    fill("M34 -120L78 -30L60 -8L38 -46L22 -20L8 -60ZM-46 -58L-18 -16L-34 6L-50 -18L-66 -8Z", WHITE);
+    fill("M34 -120L78 -30L98 -58L141 40L142 60L106 176L40 60Z", "#5f76cf");
+    edge("M-150 -132L176 -142M-146 126L172 118", GOLD, 15);
+    edge("M-150 -137L176 -147", "#fff4bf", 4);
+    for (const [x, y] of [[-126, -134], [-40, -137], [90, -140], [156, -142], [-122, 125], [-30, 122], [90, 120], [152, 118]]) { c.save(); c.translate(x, y); block("M-9 0L0 -9L9 0L0 9Z", "#fff0c4", 4); c.restore(); }
+    c.save(); c.translate(18, -176); c.scale(1.7, 1.7); block("M-24 0L0 -19L24 0L0 19Z", GOLD, 4); fill("M-15 0L0 -13L15 0L0 13Z", INK); fill("M-9 0L0 -8L9 0L0 8Z", light); fill("M-9 0L0 -8V0Z", WHITE); c.restore();
+    edge("M-100 -238L20 -271L128 -238", WHITE, 5);
+    c.restore();
+  } else if (id === "swordshield") {
+    if (part !== "shield") {
+      c.save(); if (!part) { c.translate(-40, -30); c.rotate(-0.1); }
+      haft(-150, 236, 28);
+      block("M-172 0L-148 -26L-122 -18V18L-148 26Z", GOLD, 6);
+      block("M92 -42L430 -46L556 0L430 46L92 42Z", STEEL, 8);
+      fill("M100 -32L424 -36L520 -4L100 -2Z", RIM);
+      fill("M118 -9L420 -10L466 0L420 9L118 10Z", light);
+      fill("M118 -9L420 -10L440 -5L122 -2Z", WHITE);
+      edge("M104 -37L426 -41L540 -3", WHITE, 4);
+      block("M52 -96L98 -72L84 0L98 72L52 96L64 0Z", GOLD, 7);
+      fill("M60 -80L86 -62L74 -8L66 -18Z", "#fff4bf");
+      c.restore();
+    }
+    if (part !== "sword") {
+      c.save(); if (!part) { c.translate(196, 34); c.rotate(1.16); c.scale(0.94, 0.94); }
+      block("M-20 -236L92 -262L188 -190L214 -36L186 134L78 282L-42 208L-98 24L-84 -128Z", "#25304d", 12);
+      block("M-12 -206L86 -228L160 -168L184 -34L158 118L74 236L-28 176L-70 20L-58 -114Z", GOLD, 6);
+      fill("M-12 -206L86 -228L160 -168L148 -160L84 -208L-4 -188L-44 -108L-58 -114Z", "#fff4bf");
+      block("M0 -172L82 -190L138 -144L156 -32L134 106L70 194L-12 146L-46 18L-36 -100Z", "#2f8f77", 5);
+      fill("M0 -172L82 -190L76 0L-46 18L-36 -100Z", "#74e6c1");
+      fill("M82 -190L138 -144L156 -32L76 0Z", "#48b998");
+      fill("M76 0L156 -32L134 106L70 194Z", "#1f6b59");
+      fill("M-20 -132L48 -158L20 -70L-34 -40Z", "#ffffff70");
+      edge("M80 -186L70 190M-44 16L154 -30", GOLD, 9);
+      edge("M80 -186L74 60", "#fff4bf", 3);
+      crest(76, 0, 2.9);
+      c.restore();
+    }
+  } else if (id === "greatsword") {
+    haft(-236, 300, 32);
+    block("M-262 0L-232 -34L-200 -26V26L-232 34Z", GOLD, 7);
+    fill("M-254 -4L-230 -28L-204 -22L-212 -4Z", "#fff4bf");
+    block("M74 -84L520 -104L640 -76L742 4L632 58L524 82L74 80L104 0Z", STEEL, 9);
+    fill("M86 -72L520 -92L634 -66L724 0L520 -34L112 -24Z", RIM);
+    fill("M86 68L522 70L626 48L724 6L524 32L112 28Z", "#6d7b9b");
+    fill("M330 -84L418 -88L372 -30L300 -28Z", "#ffffff66");
+    block("M168 -20L528 -26L604 0L528 24L168 20L140 0Z", BLUE, 6);
+    fill("M184 -10L524 -14L576 0L524 12L184 10L168 0Z", light);
+    fill("M184 -10L524 -14L548 -7L190 -3Z", WHITE);
+    edge("M88 -74L520 -95L636 -69L732 2", WHITE, 5);
+    edge("M250 46L300 44M352 48L430 46", INK, 6);
+    block("M30 -132L88 -108L112 -44L96 0L112 44L88 108L30 132L14 58L36 0L14 -58Z", GOLD, 8);
+    fill("M38 -114L80 -96L96 -48L54 -14L34 -58Z", "#fff4bf");
+    fill("M38 114L80 96L96 48L58 22L36 62Z", "#c5822f");
+    crest(64, 0, 1.9);
   } else if (id === "hammer") {
     haft(-221, 720, 36);
     block("M309 -106L353 -148L509 -136L535 -74L517 27L558 93L510 159L335 149L287 83L330 8Z", STEEL, 9);
@@ -319,9 +385,11 @@ export function drawPilot(c, hero) {
   block("M524 449L581 460L680 482L720 551L580 526L511 488Z", BLUE);
   fill("M542 461L680 481L693 507L628 486L542 471Z", STEEL);
   edge("M561 478L594 493M571 468L606 482M655 504L690 520", light, 4);
+  // Catchlight on the far forearm. A wide blade has to cover it.
+  edge("M181 517L160 492L268 381", "#fbe1ce", 3);
   // Fist at the front of the wrist; the weapon rotates around its grip only.
   const mount = mounts[weapon.id] || mounts.katana;
-  const twin = weapon.id === "daggers" || weapon.id === "gauntlets";
+  const twin = weapon.id === "daggers" || weapon.id === "gauntlets", shielded = weapon.id === "swordshield";
   if (twin) {
     c.save(); c.translate(166, 532); c.rotate(-1.68); c.scale(0.8, 0.8);
     block("M-47 -37L23 -38L43 33L-30 63L-143 182L-152 93Z", alloy);
@@ -345,10 +413,11 @@ export function drawPilot(c, hero) {
   c.save(); c.translate(289, 601); c.rotate(mount.angle); c.scale(mount.scale, mount.scale);
   c.save();
   if (weapon.id === "scythe") c.scale(1, -1); // keep the cutting edge outside the face
-  drawRelic(c, weapon.id, light);
+  const tower = weapon.id === "bulwark"; // 双手在盾后面顶着，盾最后画
+  if (!tower) drawRelic(c, weapon.id, light, shielded ? "sword" : "");
   c.restore();
   if (weapon.id === "bow") c.rotate(Math.PI / 2);
-  if (weapon.id !== "gauntlets") {
+  if (weapon.id !== "gauntlets" && !tower) {
     block("M-64 -39L-30 -60L44 -45L62 -11L49 45L13 74L-48 55Z", INK, 7);
     fill("M-46 18L27 11L52 -4L41 39L9 59L-42 45Z", STEEL);
     for (let i = 0; i < 4; i++) {
@@ -361,9 +430,16 @@ export function drawPilot(c, hero) {
     fill("M-22 34L-6 9L26 0L13 10L-2 14Z", WHITE);
   }
   c.restore();
+  if (tower) { // 盾顶在胸口以下，露出整张脸
+    c.save(); c.translate(206, 700); c.rotate(0.1); c.scale(-1.02, 1.02);
+    drawRelic(c, weapon.id, light, "shield"); c.restore();
+  }
+  if (shielded) { // 盾举在最前面，压低一点，不挡脸
+    c.save(); c.translate(150, 640); c.rotate(0.16); c.scale(-0.92, 0.92); c.translate(-60, 0);
+    drawRelic(c, weapon.id, light, "shield"); c.restore();
+  }
   // Narrow outline and cold catchlights on the exposed edge.
   edge("M484 359L548 308L687 352L760 464M714 549L837 583", light, 3.2);
-  edge("M181 517L160 492L268 381", "#fbe1ce", 3);
   c.restore();
 }
 

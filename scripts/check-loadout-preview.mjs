@@ -1,11 +1,12 @@
-// 选人页会动的预览：三个角色 × 十把兵器都演得出左键、右键看破和大招；不出声、不写存档、不碰正式那一局；收起就停，坏了就退回立绘
+// 选人页会动的预览：三个角色 × 每把兵器都演得出左键、右键看破和大招；不出声、不写存档、不碰正式那一局；收起就停，坏了就退回立绘
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-loadout-preview.mjs   ONLY=bow,lance 只演几把
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
-const WEAPONS = process.env.ONLY?.split(",") || ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"];
+const WEAPONS = process.env.ONLY?.split(",") || WEAPON_IDS;
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] }), errors = [];
 

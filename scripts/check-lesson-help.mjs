@@ -4,6 +4,7 @@ import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS, STEPS = ["move", "slash", "dash", "parry", "save"];
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -63,7 +64,7 @@ const run = async weapon => {
 
 try {
   const known = await (async () => { const page = await browser.newPage(); await page.goto(url); await page.waitForFunction(() => window.__STARBLADE_COMPANION__); const ids = await page.locator("#weapon-picker button").evaluateAll(els => els.map(o => o.dataset.weapon)); await page.close(); return ids; })();
-  const list = process.env.ONLY?.split(",") || known; assert.equal(known.length, 10);
+  const list = process.env.ONLY?.split(",") || known; assert.equal(known.length, WEAPON_IDS.length);
   for (let i = 0; i < list.length; i += 3) await Promise.all(list.slice(i, i + 3).map(run));
 
   // 弹反按早了、按晚了：木人打中三拳就示范；最后按对一次马上过

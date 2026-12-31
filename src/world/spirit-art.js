@@ -22,13 +22,23 @@ function blades(g, n, t) {
   }
 }
 
+// 一条火舌。形状每帧都在变，直接画，不能走 ink()：ink 会把每个新形状永远记住
+function tongue(g, x, y, wide, tall, lean, k, fill, stroke) {
+  g.beginPath();
+  g.moveTo(x - wide * k, y);
+  g.quadraticCurveTo(x - wide * k * 0.6 + lean * 0.4, y - tall * k * 0.55, x + lean * k, y - tall * k);
+  g.quadraticCurveTo(x + wide * k * 0.9 + lean * 0.3, y - tall * k * 0.45, x + wide * k, y);
+  g.closePath();
+  g.fillStyle = fill; g.fill();
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.4; g.stroke(); }
+}
+
 function fire(g, fury, t) {
   for (const [i, [x, y, size]] of FLAMES.entries()) {
     const lick = 0.8 + 0.2 * Math.sin(t * 13 + i * 2.1), tall = 34 * size * fury * lick, wide = 8.5 * size * (0.4 + 0.6 * fury), lean = -5 * fury - 2 * Math.sin(t * 9 + i);
     if (tall < 2) continue;
-    const tongue = k => `M${x - wide * k} ${y}Q${x - wide * k * 0.6 + lean * 0.4} ${y - tall * k * 0.55} ${x + lean * k} ${y - tall * k}Q${x + wide * k * 0.9 + lean * 0.3} ${y - tall * k * 0.45} ${x + wide * k} ${y}Z`;
-    ink(g, tongue(1), RED, BLACK, 1.4);
-    ink(g, tongue(0.55), fury > 0.75 ? "#fff2c2" : EMBER);
+    tongue(g, x, y, wide, tall, lean, 1, RED, BLACK);
+    tongue(g, x, y, wide, tall, lean, 0.55, fury > 0.75 ? "#fff2c2" : EMBER);
   }
 }
 

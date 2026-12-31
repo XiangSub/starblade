@@ -1,6 +1,7 @@
 // V0089 主页面整改检查：雨夜屋顶标题场景、唯一主入口+四个次级入口、旧元素移除、二级页收纳、版本统一、1080p 零溢出、鼠标/键盘可进。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-title.mjs
 import { enterCity } from "./enter-city.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -227,7 +228,7 @@ try {
       return { clipped: [...clipped], pilots: pilots.size, weapons: weapons.size, combos: chars.length * arms.length };
     });
     assert.deepEqual(result.clipped, [], `${width}×${height} 工坊裁切`);
-    assert.equal(result.weapons, 10, "兵器预览缺失或重复");
+    assert.equal(result.weapons, WEAPON_IDS.length, "兵器预览缺失或重复");
     assert.equal(result.pilots, result.combos, "切换配置后出战立绘未更新");
   }
   await page.click("#armory-more");

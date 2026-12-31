@@ -286,3 +286,17 @@ export function awaken(game, u, { haste = 1, right = 1, speed = 1, range = 1, da
   if (range !== 1) boost(game, u, "rangeMult", range);
   Object.assign(u, { harder: damage, leech, extend, echo, execute });
 }
+
+// 身前 d 远的地方
+export const ahead = (p, d) => ({ x: p.x + Math.cos(p.aimAngle) * d, y: p.y + Math.sin(p.aimAngle) * d });
+
+// 往身前重重一下
+export const cleave = (game, u, reach, damage, more = {}) => {
+  const p = game.player,
+    o = ahead(p, reach * 0.45);
+  p.slashSwingTimer = 0.22;
+  p.comboStep = 0;
+  game.vfx.addSlash({ x: p.x, y: p.y, angle: p.aimAngle, arc: 2.6, radius: reach, dir: 1, color: u.color, core: "#ffffff", width: 46, life: 0.3 });
+  game.audio.playSlash(2, 0, game.weapon.style, { x: p.x, y: p.y });
+  blast(game, u, o.x, o.y, reach * 0.75, damage, { shatter: true, push: 700, stun: 0.7, ...more });
+};

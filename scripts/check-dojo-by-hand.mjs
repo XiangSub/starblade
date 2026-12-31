@@ -1,4 +1,4 @@
-// 兵器道场的每一课，真人用鼠标键盘能不能做完：十把兵器加全部进阶路线，每课把下面这些打法挨个试，一种都过不去的就是死路
+// 兵器道场的每一课，真人用鼠标键盘能不能做完：每把兵器加全部进阶路线，每课把下面这些打法挨个试，一种都过不去的就是死路
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-dojo-by-hand.mjs   ONLY=hammer 只试名字里带这个的   PAGES=2 机器忙时少开几页
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -37,13 +37,13 @@ const tryLessons = async part => {
     const slash = n => times(n, () => { click(0); tick(9); }), shoot = (n, hold, gap = 6) => times(n, () => { click(0, hold); tick(gap); }), dash = code => { key(code, true); press("Space"); tick(10); key(code, false); };
     const isStriking = () => g.enemies.some(e => e.hp > 0 && /windup|lunge|arming/.test(e.state) && near(e) < 135);
     const WAYS = [
-      () => slash(26), () => { click(0, 260); tick(20); }, () => { tick(50); click(0); tick(30); click(0); tick(40); }, () => shoot(5, 52), () => shoot(5, 26), () => shoot(2, 52, 60), () => { tick(30); shoot(4, 56, 14); },
+      () => slash(26), () => { click(0, 260); tick(20); }, () => { click(0, 125); tick(20); }, () => { tick(50); click(0); tick(30); click(0); tick(40); }, () => shoot(5, 52), () => shoot(5, 26), () => shoot(2, 52, 60), () => { tick(30); shoot(4, 56, 14); },
       () => { tick(4); click(2, 3); tick(50); }, () => { click(2, 50); tick(60); }, () => { click(2, 130); tick(60); }, () => { click(2, 3); tick(24); slash(6); }, () => { shoot(1, 34, 9); click(2, 3); tick(60); }, () => { shoot(1, 52, 22); click(2, 3); tick(60); }, () => { slash(14); click(2, 3); tick(60); }, () => { click(0); tick(14); click(2, 3); tick(60); },
       () => { times(5, () => { press("KeyT"); tick(20); }); tick(60); }, () => times(5, () => { press("KeyT"); tick(8); click(0); tick(18); }), () => times(5, () => { press("KeyT"); shoot(1, 52, 40); }),
       () => times(4, () => { dash("KeyS"); click(0); tick(20); click(0); tick(20); }), () => times(4, i => { dash(i % 2 ? "KeyA" : "KeyD"); click(0); tick(30); }), () => times(3, () => { dash("KeyS"); shoot(1, 56, 24); }), () => times(4, () => { press("KeyT"); tick(26); dash("KeyS"); click(0, 6); tick(50); }),
       () => { key("KeyD", true); slash(14); key("KeyD", false); }, () => { key("KeyA", true); shoot(4, 52); key("KeyA", false); }, () => { mouse(true, 0); tick(30); dash("KeyA"); tick(30); mouse(false, 0); tick(40); }, () => { mouse(true, 0); tick(120); dash("KeyD"); tick(120); mouse(false, 0); tick(30); },
       () => { mouse(true, 2); times(300, () => { if (!isStriking()) tick(1); }); mouse(false, 2); tick(20); times(6, () => { press("KeyT"); tick(12); }); }, // 按住右键，等他出手再松开，捡起兵器扔回去
-      () => { times(40, () => { click(0); tick(7); }); tick(60); }, () => { P().energy = 100; press("KeyQ"); tick(90); },
+      () => { mouse(true, 2); tick(20); slash(6); mouse(false, 2); }, () => { times(40, () => { click(0); tick(7); }); tick(60); }, () => { P().energy = 100; press("KeyQ"); tick(90); },
     ];
     const letGo = () => { for (const button of [0, 2]) mouse(false, button); for (const code of ["KeyA", "KeyD", "KeyS", "KeyW"]) key(code, false); };
     const canPass = lesson => Object.values(LOOK).some(where => WAYS.some(way => {

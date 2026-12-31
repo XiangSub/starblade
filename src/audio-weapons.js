@@ -1,7 +1,7 @@
 // V0078 兵器音色与定位：六把兵器 × 挥空/命中/破甲/撞墙 四类音色，按左右与距离做声像和衰减；屏幕外危险可听出方向。
 export const SFX_CATEGORIES = Object.freeze(["miss", "hit", "armorBreak", "wall"]);
-export const WEAPON_STYLES = Object.freeze(["arc", "twin", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow"]);
-export const WEAPON_STYLE_NAMES = Object.freeze({ arc: "太刀", twin: "双刃", scythe: "镰刀", lance: "长枪", chakram: "飞轮", gauntlets: "重拳", anchor: "霜鲸锚", bow: "冰弦弓" });
+export const WEAPON_STYLES = Object.freeze(["arc", "twin", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "greatsword", "swordshield", "bulwark"]);
+export const WEAPON_STYLE_NAMES = Object.freeze({ arc: "太刀", twin: "双刃", scythe: "镰刀", lance: "长枪", chakram: "飞轮", gauntlets: "重拳", anchor: "霜鲸锚", bow: "冰弦弓", greatsword: "巨剑", swordshield: "剑盾", bulwark: "巨盾" });
 
 // 每把兵器 4 类音色，参数两两不同（振荡器/滑音/噪声/包络/低频冲击）
 export const WEAPON_SFX = Object.freeze({
@@ -46,6 +46,27 @@ export const WEAPON_SFX = Object.freeze({
     hit:      { wave: "square",   f0: 120, f1: 44,   dur: 0.16, noise: 0.52, bp: 720, q: 1.1, sub: 80, vol: 0.76 },
     armorBreak: { wave: "square", f0: 480, f1: 110,  dur: 0.26, noise: 0.72, bp: 2100, q: 2.6, sub: 95, vol: 0.82 },
     wall:     { wave: "sine",     f0: 92,  f1: 28,   dur: 0.24, noise: 0.68, bp: 240, q: 0.9, sub: 72, vol: 0.78 },
+  },
+  bulwark: {
+    name: "巨盾",
+    miss:     { wave: "triangle", f0: 110, f1: 260,  dur: 0.24, noise: 0.70, bp: 520,  q: 1.2, sub: 58,  vol: 0.48 },
+    hit:      { wave: "square",   f0: 96,  f1: 34,   dur: 0.22, noise: 0.46, bp: 760,  q: 1.6, sub: 92,  vol: 0.78 },
+    armorBreak: { wave: "square", f0: 420, f1: 70,   dur: 0.36, noise: 0.60, bp: 1400, q: 2.0, sub: 110, vol: 0.84 },
+    wall:     { wave: "triangle", f0: 88,  f1: 28,   dur: 0.28, noise: 0.68, bp: 260,  q: 1.1, sub: 96,  vol: 0.80 },
+  },
+  swordshield: {
+    name: "剑盾",
+    miss:     { wave: "triangle", f0: 560, f1: 1080, dur: 0.12, noise: 0.44, bp: 2600, q: 2.0, sub: 0,   vol: 0.42 },
+    hit:      { wave: "square",   f0: 320, f1: 112,  dur: 0.12, noise: 0.42, bp: 2100, q: 1.8, sub: 62,  vol: 0.62 },
+    armorBreak: { wave: "sawtooth", f0: 920, f1: 210, dur: 0.24, noise: 0.62, bp: 2900, q: 2.6, sub: 78, vol: 0.74 },
+    wall:     { wave: "square",   f0: 230, f1: 74,   dur: 0.17, noise: 0.52, bp: 880,  q: 2.2, sub: 70,  vol: 0.66 },
+  },
+  greatsword: {
+    name: "巨剑",
+    miss:     { wave: "sawtooth", f0: 140, f1: 540,  dur: 0.22, noise: 0.64, bp: 940,  q: 1.6, sub: 64,  vol: 0.48 },
+    hit:      { wave: "square",   f0: 132, f1: 40,   dur: 0.19, noise: 0.50, bp: 1120, q: 1.2, sub: 84,  vol: 0.74 },
+    armorBreak: { wave: "sawtooth", f0: 560, f1: 96, dur: 0.32, noise: 0.68, bp: 1900, q: 2.4, sub: 104, vol: 0.82 },
+    wall:     { wave: "triangle", f0: 108, f1: 32,   dur: 0.22, noise: 0.64, bp: 340,  q: 1.0, sub: 88,  vol: 0.74 },
   },
   anchor: {
     name: "霜鲸锚",

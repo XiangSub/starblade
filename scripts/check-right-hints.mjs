@@ -1,10 +1,11 @@
-// 十把兵器的右键：任务提示跟着兵器走；「弹反窗口」类的加成对每一把都有用；冷却按游戏时间走
+// 每把兵器的右键：任务提示跟着兵器走；「弹反窗口」类的加成对每一把都有用；冷却按游戏时间走
 // node scripts/check-right-hints.mjs
 import assert from "node:assert/strict";
 import { fightHint } from "../src/content/right-hints.js";
 import { rightSpeed, freshCooldown, startCooldown, stepCooldown, cooldownLeft, isFacing, alongLine } from "../src/content/right-click.js";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
-const IDS = ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"];
+const IDS = WEAPON_IDS;
 for (const step of ["first_fight", "docks", "duelist"]) {
   const lines = IDS.map(id => fightHint(step, id));
   assert.equal(new Set(lines).size, IDS.length, `${step} 有两把兵器说的一样`);
@@ -24,4 +25,4 @@ assert.equal(wait(plain), 4); assert.ok(wait(geared) < 3.1); assert.ok(wait(tigh
 const p = { x: 0, y: 0, aimAngle: 0 };
 assert.ok(isFacing(p, { x: 100, y: 10, r: 10 }, 120, 0.5)); assert.ok(!isFacing(p, { x: -100, y: 0, r: 10 }, 120, 0.5)); assert.ok(isFacing(p, { x: -20, y: 0, r: 10 }, 120, 0.5), "贴在身上的不看方向"); assert.ok(!isFacing(p, { x: 200, y: 0, r: 10 }, 120, 0.5));
 assert.ok(alongLine(p, { x: 100, y: 0 }, 10)({ x: 50, y: 8 })); assert.ok(!alongLine(p, { x: 100, y: 0 }, 10)({ x: 130, y: 0 }));
-console.log("ok 右键提示跟着兵器走，加成对十把都有用");
+console.log("ok 右键提示跟着兵器走，加成对每把都有用");

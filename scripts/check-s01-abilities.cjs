@@ -470,8 +470,8 @@ app.whenReady().then(async () => {
       g.meta.data.shards = 600;
       g.meta.save();
 
-      // 1. All 10 weapons have exactly 6 distinct branching moves (60 total)
-      const allWeapons = WEAPONS.length === 10 && WEAPONS.every(wp => (WEAPON_TREES[wp.id] || []).length === 6);
+      // 1. All weapons have exactly 6 distinct branching moves
+      const allWeapons = WEAPONS.length >= 11 && WEAPONS.every(wp => (WEAPON_TREES[wp.id] || []).length === 6);
 
       // 2. Tier 2 locked before Tier 1 root; unlocking k1 enables k2; unlocking k2 fires real slash wave on Katana heavy hit!
       const blockedBeforeReq = !mt.canUnlock("katana", "k2");

@@ -1,4 +1,4 @@
-// V0078 兵器音色与定位检查：八把兵器 × 四类音色各不相同，左右声像与距离衰减，屏幕外危险可听出方向。
+// V0078 兵器音色与定位检查：十一种兵器音色 × 四类音色各不相同，左右声像与距离衰减，屏幕外危险可听出方向。
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-s01-weapons-audio.mjs
 import { enterCity } from "./enter-city.mjs";
 import { createRequire } from "node:module";
@@ -54,7 +54,7 @@ try {
   await page.waitForTimeout(300);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); g.audio.unlock(); g.player.invuln = 1e9; });
 
-  // 1) 纯配置：8 兵器 × 4 类 = 32 套互不相同参数；定位函数左右/远近/屏外正确
+  // 1) 纯配置：11 种 × 4 类 = 44 套互不相同参数；定位函数左右/远近/屏外正确
   const pure = await page.evaluate(async () => {
     const W = await import("/src/audio-weapons.js");
     const cats = W.SFX_CATEGORIES, styles = W.WEAPON_STYLES;
@@ -76,10 +76,10 @@ try {
       spatial: { left, right, center, farLeft, nearGain: nearM.gain, farGain: farM.gain },
     };
   });
-  assert.deepEqual(pure.styles, ["arc", "twin", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow"]);
+  assert.deepEqual(pure.styles, ["arc", "twin", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "greatsword", "swordshield", "bulwark"]);
   assert.deepEqual(pure.cats, ["miss", "hit", "armorBreak", "wall"]);
-  assert.equal(pure.count, 32, "八兵器四类音色应共 32 套");
-  assert.equal(pure.unique, 32, `兵器音色参数存在重复：${pure.unique}/32`);
+  assert.equal(pure.count, 44, "十一种音色 × 四类应共 44 套");
+  assert.equal(pure.unique, 44, `兵器音色参数存在重复：${pure.unique}/44`);
   for (const p of pure.presets) assert.ok(p.f0 > 0 && p.f1 > 0 && p.dur > 0.05, `音色参数异常：${JSON.stringify(p)}`);
   assert.ok(pure.spatial.left.pan < -0.5 && pure.spatial.left.side === "left", "左侧目标声像未偏左");
   assert.ok(pure.spatial.right.pan > 0.5 && pure.spatial.right.side === "right", "右侧目标声像未偏右");
@@ -88,7 +88,7 @@ try {
   assert.equal(pure.spatial.left.offscreen, false, "屏内目标误标记为屏外");
   assert.ok(pure.spatial.nearGain > pure.spatial.farGain + 0.15, `距离衰减不足：${pure.spatial.nearGain} vs ${pure.spatial.farGain}`);
 
-  // 2) 浏览器 API：32 套全部记录、声像进入 StereoPanner、远近增益、攻击/命中/破甲/撞墙联动
+  // 2) 浏览器 API：44 套全部记录、声像进入 StereoPanner、远近增益、攻击/命中/破甲/撞墙联动
   const live = await page.evaluate(async () => {
     const g = window.__STARBLADE__, a = g.audio, p = g.player;
     const { WEAPON_STYLES, SFX_CATEGORIES } = await import("/src/audio-weapons.js");
@@ -96,7 +96,7 @@ try {
     const out = { pannerNode: typeof a.ctx.createStereoPanner === "function", logs: [] };
     a.weaponSoundLog.length = 0;
     const base = { x: p.x, y: p.y };
-    // 全部 32 组合各调用一次，并记录声像
+    // 全部 44 组合各调用一次，并记录声像
     for (const s of WEAPON_STYLES) for (const c of SFX_CATEGORIES) {
       const e = a.playWeaponSFX(s, c, { x: p.x + 120, y: p.y });
       out.logs.push({ style: e.style, category: e.category, pan: e.pan, gain: e.gain, weapon: e.weapon });
@@ -105,7 +105,7 @@ try {
     out.uniqueCombos = new Set(a.weaponSoundLog.map(e => `${e.style}:${e.category}`)).size;
     out.uniquePresetKeys = new Set(a.weaponSoundLog.map(e => JSON.stringify(e.preset))).size;
     // 左右声像 & 距离衰减（实际 API 日志 + lastPanner）
-    await new Promise(r => setTimeout(r, 900)); // 前面一口气放了 32 声，等同时发声的名额空出来
+    await new Promise(r => setTimeout(r, 900)); // 前面一口气放了 44 声，等同时发声的名额空出来
     const leftE = a.playWeaponSFX("arc", "hit", { x: p.x - 420, y: p.y });
     const leftPanner = { ...a.lastPanner };
     await new Promise(r => setTimeout(r, 300)); // 同一种声音不能紧挨着放两次
@@ -194,9 +194,9 @@ try {
     return { ...out, leftThreat, rightThreat, cooldown: { before: countBefore, after: countAfter }, bulletThreat, direct };
   });
   assert.equal(live.pannerNode, true, "浏览器不支持 StereoPanner");
-  assert.equal(live.logCount, 32, `32 套兵器音色未全部触发：${live.logCount}`);
-  assert.equal(live.uniqueCombos, 32, "兵器音色组合重复");
-  assert.equal(live.uniquePresetKeys, 32, "32 套音色预设存在重复");
+  assert.equal(live.logCount, 44, `44 套兵器音色未全部触发：${live.logCount}`);
+  assert.equal(live.uniqueCombos, 44, "兵器音色组合重复");
+  assert.equal(live.uniquePresetKeys, 44, "44 套音色预设存在重复");
   assert.ok(live.spatial.leftPan < -0.3 && live.spatial.rightPan > 0.3, "左右声像未进入空间参数");
   assert.ok(live.spatial.leftPanner < -0.3 && live.spatial.rightPanner > 0.3, `StereoPanner 未按左右设置 ${JSON.stringify(live.spatial)}`);
   assert.equal(live.spatial.leftSide, "left"); assert.equal(live.spatial.rightSide, "right");

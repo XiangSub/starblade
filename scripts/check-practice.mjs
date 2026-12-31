@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS;
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -41,7 +42,7 @@ const drill = async weapon => {
       const seconds = T.until(() => { seen.landed ||= l.demo.landed; seen.deflect ||= l.wobble > 0.5; seen.slow ||= g.timeScale < 0.5; return !l.demo.active; }, 60 * 12, `${id} 示范停不下来`);
       seen.dodge = g.stats.perfectDodges - dodges; out.demos[id] = { ...seen, waited, seconds, same: l.stepId === id };
       // 自己来
-      if (id === "combo") { T.stand(l.dummy.x + T.reach(), l.dummy.y); T.aim(); g.lmbDown = true; if (g.weapon.chargePrimary) g.weapon.onPrimaryDown(g); let n = 0; while (!(l.wait > 0) && n++ < 400) { T.aim(); if (g.weapon.id === "bow" && n === 56) { g.lmbDown = false; g.weapon.onPrimaryUp(g); } T.tick(); } g.lmbDown = false; if (g.weapon.id !== "bow") g.weapon.onPrimaryUp?.(g); if (!(l.wait > 0)) throw Error(`${g.weapon.id} 打完一套还不算 · mode=${l.mode} step=${l.stepId} demo=${l.demo.active} 离木人 ${Math.hypot(p.x - l.dummy.x, p.y - l.dummy.y) | 0} 敌人 ${g.enemies.filter(e => e.alert).length}`); out.combo = n / 60; }
+      if (id === "combo") { T.stand(l.dummy.x + T.reach(), l.dummy.y); T.aim(); g.lmbDown = true; if (g.weapon.chargePrimary) g.weapon.onPrimaryDown(g); let n = 0; while (!(l.wait > 0) && n++ < 400) { T.aim(); if (g.weapon.id === "bow" && n === 56) { g.lmbDown = false; g.weapon.onPrimaryUp(g); } if (g.weapon.id === "greatsword" && n === 125) g.lmbDown = false; /* 蓄满了松手 */ T.tick(); } g.lmbDown = false; if (g.weapon.id !== "bow") g.weapon.onPrimaryUp?.(g); if (!(l.wait > 0)) throw Error(`${g.weapon.id} 打完一套还不算 · mode=${l.mode} step=${l.stepId} demo=${l.demo.active} 离木人 ${Math.hypot(p.x - l.dummy.x, p.y - l.dummy.y) | 0} 敌人 ${g.enemies.filter(e => e.alert).length}`); out.combo = n / 60; }
       if (id === "perfect") { T.stand(l.dummy.x + 95, l.dummy.y); const [soon, late] = g.weapon.id === "hammer" ? [0.5, 0.65] : [0.8, 0.9]; /* 锤子落地要 0.1 秒 */ T.until(() => l.arm > soon && l.arm < late, 400, "不出拳"); const before = l.missed; g.buffers.parry = 0.14; T.until(() => l.arm === 0, 60, "没打过来"); out.early = [l.wait > 0, l.missed - before]; T.tick(20); T.stand(l.dummy.x + 95, l.dummy.y); /* 弓会跳开，走回来 */ T.until(() => l.arm > 0.96, 400, "不出拳"); p.parryCd = 0; g.buffers.parry = 0.14; T.until(() => l.wait > 0, 30, "准时弹开还不算"); }
       if (id === "graze") { T.stand(l.dummy.x + 60, l.dummy.y); out.tooClose = l._instruction().text; T.stand(l.dummy.x + 240, l.dummy.y); T.until(() => l.orb, 400, "没有子弹"); const hp = p.hp; T.until(() => !l.orb, 400, "子弹不消失"); out.hitFree = p.hp === hp; T.until(() => l.orb && Math.hypot(l.orb.x - p.x, l.orb.y - p.y) < 62, 600, "子弹没飞过来"); T.key("ArrowLeft", true); g.buffers.dash = 0.14; T.tick(3); T.key("ArrowLeft", false); if (!(l.wait > 0)) throw Error("擦身闪过还不算"); }
       T.until(() => l.stepId !== id || !l.active, 240, `${id} 做到了却不往下走`);
@@ -59,7 +60,7 @@ const drill = async weapon => {
 };
 
 try {
-  const list = process.env.ONLY?.split(",") || ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"];
+  const list = process.env.ONLY?.split(",") || WEAPON_IDS;
   for (let i = 0; i < list.length; i += 3) await Promise.all(list.slice(i, i + 3).map(drill));
 
   // 没用过的兵器：站在存档点旁才问；第一场架打完之前不问；用熟了不问；练过不再问

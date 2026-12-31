@@ -1,9 +1,10 @@
-// 工坊里的「新手引导」：十把兵器都用真的鼠标和按键从头打到尾；打完不冒怪、星尘只给一次、回车能进城；卡住能跳一步，长按能全跳
+// 工坊里的「新手引导」：每把兵器都用真的鼠标和按键从头打到尾；打完不冒怪、星尘只给一次、回车能进城；卡住能跳一步，长按能全跳
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-tutorial.mjs   ONLY=katana,bow 只跑几把   SHOTS=<目录> 另存截图
 import { enterCity } from "./enter-city.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS;
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -80,7 +81,7 @@ const whole = async weapon => {
 };
 
 try {
-  const all = ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"], list = process.env.ONLY?.split(",") || all, taught = [];
+  const all = WEAPON_IDS, list = process.env.ONLY?.split(",") || all, taught = [];
   for (let i = 0; i < list.length; i += 4) taught.push(...await Promise.all(list.slice(i, i + 4).map(whole)));
   assert.equal(new Set(taught).size, list.length, "每把兵器的右键要教自己的打法");
 

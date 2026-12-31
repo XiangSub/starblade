@@ -826,6 +826,12 @@ export class SoundEngine {
     this.zzfx(1.2, 0.03, 180, 0.02, 0.16, 0.48, 2, 1.7, 14, -4, 380, 0.09, 0, 0.6, 0, 0.12, 0.08, 0.85);
   }
 
+  // 巨剑的剑尖在地上拖着走：很轻的一声
+  playBladeDrag() {
+    if (!this.ctx || this.muted) return;
+    this.zzfx(0.1, 0.12, 74, 0.05, 0.1, 0.16, 4, 0.7, -0.6, 0, 0, 0, 0, 1.6);
+  }
+
   // V0028 受伤手感：掉血瞬间音乐断 0.1 秒，然后恢复
   cutMusicForGap(durationSec = 0.1, opts = {}) {
     const durationMs = Math.max(1, Math.round((Number(durationSec) || 0.1) * 1000));

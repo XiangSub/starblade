@@ -429,6 +429,75 @@ export const WEAPON_DOJO_STEPS = {
   ],
   hammer: HAMMER_BASE_DOJO_STEPS,
   chainsaw: CHAINSAW_BASE_DOJO_STEPS,
+  bulwark: [
+    comboStep(0, "巨盾 · 平推", "按鼠标左键，把盾往前一推。"),
+    comboStep(1, "巨盾 · 下砸", "趁连段未断，再点一下左键，盾缘砸下去，它最重。", true),
+    {
+      id: "plant", title: "顿盾 · 镇住他",
+      hint: "靠近木桩按一下右键，把盾往地上一顿。敌人正要出手时顿下去，就是看破。",
+      goal: () => "用顿盾碰到木桩",
+      setup(c) { const p = c.player; c.dojo._clearArena(); p.slashCd = 0; p.vx = p.vy = 0; p.wall = null; c.dojo._spawnTargets(1, { anchor: true, dist: 78 }); c.state.ok = false; },
+      onEvent(c, type) { if (type === "right") c.state.ok = true; },
+      check: c => !!c.state.ok,
+    },
+    {
+      id: "hold", title: "架盾 · 站得住",
+      hint: "按住右键别松，把盾架在身前一秒。正面都挡得住，可是走得慢、转身也慢。",
+      goal: c => `架盾 ${Math.min(1, c.player.guard?.up ? c.player.guard.held : 0).toFixed(1)} / 1 秒`,
+      setup(c) { const p = c.player; c.dojo._clearArena(); p.slashCd = 0; p.vx = p.vy = 0; p.guard = null; c.dojo._spawnTargets(1, { anchor: true, dist: 100 }); },
+      check: c => !!c.player.guard?.up && c.player.guard.held >= 1,
+    },
+    {
+      id: "charge", title: "冲撞 · 顶着盾冲",
+      hint: "按住右键架着盾别松，再点一下左键，顶着盾往前冲。要花三分之一的防御值。",
+      goal: () => "架着盾冲撞一次",
+      setup(c) { const p = c.player; c.dojo._clearArena(); p.slashCd = 0; p.vx = p.vy = 0; p.guard = null; p.wall = null; c.dojo._spawnTargets(1, { anchor: false, dist: 150 }); c.state.ok = false; },
+      onEvent(c, type, d) { if (type === "slash" && d.attack.charge) c.state.ok = true; },
+      check: c => !!c.state.ok,
+    },
+  ],
+  swordshield: [
+    comboStep(0, "剑盾 · 直刺", "按鼠标左键，从盾边上刺出第 1 剑。"),
+    comboStep(1, "剑盾 · 再刺", "趁连段未断，再点一下左键，跟上第 2 剑。"),
+    comboStep(2, "剑盾 · 盾拍", "再点一下，第 3 下用盾缘横拍，它最重。", true),
+    {
+      id: "bash", title: "盾击 · 撞上去",
+      hint: "靠近木桩按一下右键，举盾往前一撞。敌人正要出手时撞上去，就是看破。",
+      goal: () => "用盾击撞到木桩",
+      setup(c) { const p = c.player; c.dojo._clearArena(); p.slashCd = 0; p.vx = p.vy = 0; p.bash = null; c.dojo._spawnTargets(1, { anchor: true, dist: 70 }); c.state.ok = false; },
+      onEvent(c, type) { if (type === "right") c.state.ok = true; },
+      check: c => !!c.state.ok,
+    },
+    {
+      id: "stab", title: "举盾 · 盾后刺",
+      hint: "按住右键举着盾别松，再点左键从盾后面刺。刺两下。",
+      goal: c => `盾后刺 ${Math.min(2, c.state.stabs || 0)} / 2`,
+      setup(c) { const p = c.player; c.dojo._clearArena(); p.slashCd = 0; p.vx = p.vy = 0; p.guard = null; c.dojo._spawnTargets(1, { anchor: true, dist: 76 }); c.state.stabs = 0; },
+      onEvent(c, type, d) { if (type === "slash" && d.attack.guarded) c.state.stabs++; },
+      check: c => c.state.stabs >= 2,
+    },
+  ],
+  greatsword: [
+    comboStep(0, "巨剑 · 横扫", "按鼠标左键，抡出断江巨剑的第 1 段横扫。点一下就松手。"),
+    comboStep(1, "巨剑 · 反撩", "趁连段未断，再点一下左键反撩回来。"),
+    comboStep(2, "巨剑 · 竖劈", "再点一下，打出第 3 段竖劈。它窄，但是最重。", true),
+    {
+      id: "heave", title: "蓄满 · 断江",
+      hint: "按住左键不放：挥完一刀就开始蓄力。等剑光变白（三级）再松手，别拖太久，拖久了会散。",
+      goal: c => `蓄力 ${c.player.heave?.level || 0} / 3`,
+      setup(c) { const p = c.player; c.dojo._clearArena(); p.comboStep = 0; p.comboReset = 0; p.slashCd = 0; p.vx = p.vy = 0; p.heave = null; c.dojo._spawnTargets(1, { anchor: true, dist: 100 }); c.state.ok = false; },
+      onEvent(c, type, d) { if (type === "slash" && d.weapon?.id === "greatsword" && d.attack.heave >= 3) c.state.ok = true; },
+      check: c => !!c.state.ok,
+    },
+    {
+      id: "ram", title: "肩撞 · 贴上去",
+      hint: "对着木桩按右键，一肩撞过去。撞出去的一瞬挨打只算一半，蓄着的力也不会断。",
+      goal: () => "用肩撞撞到木桩",
+      setup(c) { const p = c.player; c.dojo._clearArena(); p.slashCd = 0; p.vx = p.vy = 0; p.heave = null; c.dojo._spawnTargets(1, { anchor: false, dist: 130 }); c.state.ok = false; },
+      onEvent(c, type) { if (type === "right") c.state.ok = true; },
+      check: c => !!c.state.ok,
+    },
+  ],
 };
 
 // 修正 katana 居合步骤：记录进入本步时的 lastDraw 基线（避免上一轮拔刀残留）
@@ -596,7 +665,7 @@ export class WeaponDojo {
     g.events.on("draw", ({ ctx, isBloom }) => { if (this.active && !isBloom && !this.completed) this.drawGuides(ctx); });
     g.events.on("start", () => { if (!this._starting && this.active) this.stop(false, false); });
     g.events.on("title", () => { if (this.active) this.stop(false, false); });
-    for (const type of ["slash", "hit", "parry", "dodge", "swapchain", "bow:shot", "bow:perfect", "bow:embed", "bow:kick", "bow:trap", "bow:slide", "bow:slide_end", "bow:type", "bow:hook", "bow:return", "bow:counter", "bow:counter_volley", "hammer:slam", "hammer:forge", "hammer:anvilDrop", "hammer:anvilPickup", "hammer:anvilThrow", "hammer:grazeCounter", "hammer:grazeCounterImpact", "hammer:aftershock", "hammer:throw", "hammer:throw_catch", "hammer:enchant", "hammer:enchant_hit", "chainsaw:tick", "chainsaw:fuel_refill", "chainsaw:fuel_empty", "chainsaw:blunt", "chainsaw:wall_slide", "chainsaw:wall_spark_hit", "chainsaw:graze_throw", "chainsaw:graze_catch", "chainsaw:overload_start", "chainsaw:overload_burst", "chainsaw:dual_shear", "chainsaw:butcher_exec", "chainsaw:butcher_rush", "chainsaw:butcher_dash"]) {
+    for (const type of ["slash", "hit", "parry", "right", "dodge", "swapchain", "bow:shot", "bow:perfect", "bow:embed", "bow:kick", "bow:trap", "bow:slide", "bow:slide_end", "bow:type", "bow:hook", "bow:return", "bow:counter", "bow:counter_volley", "hammer:slam", "hammer:forge", "hammer:anvilDrop", "hammer:anvilPickup", "hammer:anvilThrow", "hammer:grazeCounter", "hammer:grazeCounterImpact", "hammer:aftershock", "hammer:throw", "hammer:throw_catch", "hammer:enchant", "hammer:enchant_hit", "chainsaw:tick", "chainsaw:fuel_refill", "chainsaw:fuel_empty", "chainsaw:blunt", "chainsaw:wall_slide", "chainsaw:wall_spark_hit", "chainsaw:graze_throw", "chainsaw:graze_catch", "chainsaw:overload_start", "chainsaw:overload_burst", "chainsaw:dual_shear", "chainsaw:butcher_exec", "chainsaw:butcher_rush", "chainsaw:butcher_dash"]) {
       g.events.on(type, data => { if (this.active && !this.completed) this._onGameEvent(type, data); });
     }
   }

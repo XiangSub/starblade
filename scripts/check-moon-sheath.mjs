@@ -1,4 +1,4 @@
-// 残月刀鞘：连招最后一刀过后原地再补一刀，十把兵器都算；冲刺、换兵器就没有；收刀慢三成；打赢街头剑客必得，旧存档补一件，钥匙不变
+// 残月刀鞘：连招最后一刀过后原地再补一刀，每把兵器都算；冲刺、换兵器就没有；收刀慢三成；打赢街头剑客必得，旧存档补一件，钥匙不变
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-moon-sheath.mjs   SHOTS=<目录> 另存截图
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

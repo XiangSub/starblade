@@ -4,12 +4,12 @@ import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import assert from "node:assert/strict";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const root = new URL("../", import.meta.url).pathname;
 const mod = await import("../src/weapon-dojo.js");
 const { WEAPON_DOJO_STEPS, DOJO_SAVE_KEY, formatDojoTime, recordDojoTime } = mod;
 const { WEAPONS } = await import("../src/weapons.js");
-assert.equal(WEAPONS.length, 10, "兵器数量应为 10");
 for (const w of WEAPONS) {
   const steps = WEAPON_DOJO_STEPS[w.id];
   assert.ok(Array.isArray(steps) && steps.length === 5, `${w.id} 应有五步连招，实际 ${steps?.length}`);
@@ -61,7 +61,7 @@ try {
     closeVisible: (() => { const b = document.getElementById("dojo-close"); b.scrollIntoView({ block: "nearest" }); const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight; })(),
   }));
   assert.equal(menu.open, true, "兵器道场面板打不开");
-  assert.equal(menu.cards.length, 10, "道场面板应有十张兵器卡");
+  assert.equal(menu.cards.length, WEAPON_IDS.length, "道场面板应当每把兵器一张卡");
   for (const c of menu.cards) assert.ok(c.steps === 5 && c.btn && c.best?.includes("尚未通关"), `兵器卡内容异常：${JSON.stringify(c)}`);
   assert.equal(menu.closeVisible, true);
   await page.click("#dojo-close");
@@ -299,7 +299,7 @@ try {
   assert.equal(result.weapons.bow.finish.completed, true, "冰弦弓未完成五步");
   assert.ok(result.weapons.bow.hitCount >= 3, `完美箭未穿透 3 个木桩：${result.weapons.bow.hitCount}`);
   assert.ok(result.finalMenu.open, "完成后换把兵器未打开道场面板");
-  assert.equal(result.finalMenu.summary, "8 / 10 已通关", "道场通关进度未汇总"); // 上面打完了 8 把
+  assert.equal(result.finalMenu.summary, `8 / ${WEAPON_IDS.length} 已通关`, "道场通关进度未汇总"); // 上面打完了 8 把
   assert.ok(result.finalMenu.bests.filter(t => t.includes("最快")).length === 8, `道场最快用时未显示：${result.finalMenu.bests}`);
   assert.equal(result.finalMenu.mode, "title", "换把兵器后应返回标题");
   assert.equal(result.finalMenu.cardHidden, true, "结束后提示卡未隐藏");

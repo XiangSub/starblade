@@ -73,15 +73,15 @@ const CHECKS = {
     assert.deepEqual([r.face, r.back, r.dodge, r.row], [0, 1, 1, 1]); assert.equal(r.three, 3); assert.equal(r.zero, 0); assert.ok(r.phantom >= 40 && r.chill && r.stop === 0, `幻影 ${r.phantom}`); assert.ok(r.echo > 0.2 && r.echo < 0.4, `末击幻影 ${r.echo}`); assert.equal(r.old, 1); assert.deepEqual(r.lord, [0, true]); assert.deepEqual(r.burst, [78, 0, 0]);
     await page.evaluate(() => { const g = window.__STARBLADE__, T = window.T; const a = T.foe(850, 1700), b = T.foe(900, 1780); T.fresh(a, b); for (let i = 0; i < 20; i++) { T.tick(1); g._render(); } a.frostMark = { n: 3, t: g.time, at: 0 }; b.frostMark = { n: 2, t: g.time, at: 0 }; T.swing(true); for (let i = 0; i < 15; i++) { T.tick(1); g._render(); } }); await shot(page, "被动-霜印"); await page.context().close();
   },
-  // 右键打中人以后：十把都要报到；行者下一刀更重更快，剑鬼推得更开、多削架势，霜月影必留印、幻影再来一下
+  // 右键打中人以后：每把都要报到；行者下一刀更重更快，剑鬼推得更开、多削架势，霜月影必留印、幻影再来一下
   async right() {
     const { page } = await enter("kage");
     const r = await page.evaluate(async () => {
       const g = window.__STARBLADE__, p = g.player, T = window.T, out = {}, { characterStore } = await import("/src/characters.js"), { getAnchorState } = await import("/src/content/anchor-hook.js");
       const press = (n = 1) => { g.buffers.parry = 0.15; g.rmbDown = true; T.tick(n); g.rmbDown = false; T.tick(1); };
       const ready = (id, ...foes) => { if (g.weapon.id !== id) g.selectWeapon(id); T.fresh(...foes); Object.assign(p, { quake: null, leap: null, soulHook: null, brace: null, sawRev: null, shadowStep: null, guard: null, parryCd: 0, parryActive: 0, glide: null }); if (p.anchorState) Object.assign(getAnchorState(p), { hookCd: 0, hook: null, plant: null, rmbHold: 0 }); if (p.gauntletFury) Object.assign(p.gauntletFury, { ki: 6, decayTimer: 99 }); };
-      // 十把都用自己的右键打中一次
-      out.told = {}; for (const id of ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"]) {
+      // 每把都用自己的右键打中一次
+      out.told = {}; for (const id of (await import("/src/weapons.js")).WEAPONS.map(o => o.id)) {
         const e = T.foe(835, 1720, { guard: 1e9 }); ready(id, e); T.tick(1); if (p.gauntletFury) p.gauntletFury.ki = 6; let n = 0; const off = g.events.on("right", ({ foes }) => { if (foes.includes(e)) n++; });
         if (id === "chakram") { g.buffers.slash = 0.14; T.tick(12); e.x = 850; press(); } else if (id === "lance") { p.x = 760; g.buffers.parry = 0.15; g.rmbDown = true; for (let i = 0; i < 20 && !n; i++) { e.x = 850; e.vx = -300; T.tick(1); } g.rmbDown = false; } else if (id === "katana") { g.rmbDown = true; T.tick(24); p.invuln = 0; g.damagePlayer(10, e.x, e.y); g.rmbDown = false; } else if (id === "hammer") press(6); else press(2);
         T.tick(12); off(); out.told[id] = n; }
@@ -111,11 +111,11 @@ const CHECKS = {
       const g = window.__STARBLADE__, p = g.player, T = window.T, { characterStore } = await import("/src/characters.js"), { drawSpirit } = await import("/src/world/spirit-art.js");
       const shape = (hero, spirit) => { const c = Object.assign(document.createElement("canvas"), { width: 240, height: 240 }).getContext("2d"); c.translate(120, 140); drawSpirit(c, { spirit }, hero, 1); return c.getImageData(0, 0, 240, 240).data.filter((v, i) => i % 4 === 3 && v > 200).length; };
       // 真的画到主角身上了：两张只差层数，数一数变了的点
-      const seen = (hero, few, much) => { characterStore.equip(hero); T.fresh(); const grab = state => { Object.assign(T.s(), state, { t: 9 }); g._render(); const { canvas } = g, s = g.camScale * g.dpr, x = Math.round(canvas.width / 2 + (p.x - g.camX) * s), y = Math.round(canvas.height / 2 + (p.y - g.camY) * s); return canvas.getContext("2d").getImageData(x - 70, y - 110, 140, 140).data; }; const a = grab(few), b = grab(much); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 60) n++; return n; };
-      const out = { blades: [0, 1, 2, 3, 4, 5].map(n => shape("kage", { n, fury: 0 })), fire: [0, 0.3, 0.6, 1].map(fury => shape("shura", { n: 0, fury })) }; out.kage = seen("kage", { n: 0 }, { n: 5 }); out.shura = seen("shura", { fury: 0 }, { fury: 1 }); return out;
+      const seen = (hero, few, much, at) => { characterStore.equip(hero); T.fresh(); let zoom = 1; const grab = state => { Object.assign(T.s(), state, { t: 9 }); g.time = at; p.invuln = p.hitFlash = 0; g._render(); const { canvas } = g, s = zoom = g.camScale * g.dpr, x = Math.round(canvas.width / 2 + (p.x - g.camX) * s), y = Math.round(canvas.height / 2 + (p.y - g.camY) * s); return canvas.getContext("2d").getImageData(Math.round(x - 70 * s), Math.round(y - 110 * s), Math.round(140 * s), Math.round(140 * s)).data; }; const a = grab(few), b = grab(much); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 60) n++; return Math.round(n / zoom / zoom); }; /* 机器忙会自动降分辨率，折算成原大再比 */
+      const out = { blades: [0, 1, 2, 3, 4, 5].map(n => shape("kage", { n, fury: 0 })), fire: [0, 0.3, 0.6, 1].map(fury => shape("shura", { n: 0, fury })) }; const typical = (...how) => [200, 200.4, 200.8, 201.2, 201.6].map(at => seen(...how, at)).sort((a, b) => a - b)[2]; /* 刀影和火苗一直在动，取几个时刻的中间值 */ out.kage = typical("kage", { n: 0 }, { n: 5 }); out.shura = typical("shura", { fury: 0 }, { fury: 1 }); return out;
     });
     for (const list of [r.blades, r.fire]) { assert.equal(list[0], 0); for (let i = 1; i < list.length; i++) assert.ok(list[i] > list[i - 1] + 40, `多一层看不出来 ${list}`); }
-    assert.ok(r.kage > 250 && r.shura > 250, `画在身上看不清：行者差 ${r.kage} 个点，剑鬼差 ${r.shura} 个点`); await page.context().close();
+    assert.ok(r.kage > 400 && r.shura > 400, `画在身上看不清：行者差 ${r.kage} 个点，剑鬼差 ${r.shura} 个点`); await page.context().close();
   },
 };
 try {

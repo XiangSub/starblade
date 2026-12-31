@@ -68,20 +68,35 @@ export const PUNCH_STEPS = {
   perfect: { keys: RIGHT_CLICK, text: "等圈变金，抢在它前面出拳", now: "现在出拳", done: "看破成功" },
   lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，等它到跟前一拳打回去" },
 };
+export const SHOULDER_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "对着木人撞过去，挨打也不怕", now: "撞它", done: "撞开了" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，趁它出拳撞断它", now: "现在撞", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，等它到跟前一肩撞断它" },
+};
+export const SHIELD_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "对着木人按右键，一盾撞过去", now: "撞它", done: "撞开了" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，趁它出拳撞断它", now: "现在撞", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，等它到跟前一盾撞断它" },
+};
+export const WALL_STEPS = {
+  parry: { keys: RIGHT_CLICK, text: "靠近木人按右键，把盾往地上一顿", now: "顿盾", done: "顿住了" },
+  perfect: { keys: RIGHT_CLICK, text: "等圈变金，趁它出拳把盾一顿", now: "现在顿", done: "看破成功" },
+  lunge: { keys: RIGHT_CLICK, text: "靶机亮出红线，等它到跟前把盾一顿" },
+};
 // 右键不是弹反的兵器，木人出拳那两步教它自己的
 export const RIGHT_STEPS = {
   daggers: SHADOW_STEPS, scythe: SOUL_STEPS, lance: BRACE_STEPS, chakram: RECALL_STEPS, gauntlets: PUNCH_STEPS,
-  anchor: HOOK_STEPS, bow: LEAP_STEPS, hammer: QUAKE_STEPS, chainsaw: REV_STEPS,
+  anchor: HOOK_STEPS, bow: LEAP_STEPS, hammer: QUAKE_STEPS, chainsaw: REV_STEPS, greatsword: SHOULDER_STEPS, swordshield: SHIELD_STEPS, bulwark: WALL_STEPS,
 };
 
 export const guardText = id => (id === "katana" ? "按住右键架刀，挡住木人的拳头" : STEPS.parry.text);
 
-const HIT = { katana: "砍一刀", scythe: "砍一刀", daggers: "砍一刀", gauntlets: "打一拳", lance: "刺一枪", hammer: "砸一锤", anchor: "砸一锚" };
+const HIT = { katana: "砍一刀", scythe: "砍一刀", daggers: "砍一刀", gauntlets: "打一拳", lance: "刺一枪", hammer: "砸一锤", anchor: "砸一锚", greatsword: "劈一剑", swordshield: "刺一剑", bulwark: "推一盾" };
 export const hitText = id => "对准木人，" + (HIT[id] || "攻击一次");
 
 const COMBO = {
   katana: "连砍三刀，第三刀最重", daggers: "连按四下，第四下掷出影钉", scythe: "连砍三刀，第三刀转一整圈", lance: "连刺三枪，第三枪最重",
-  chakram: "连掷三次，第三次一起飞出三枚", gauntlets: "连打三拳，第三拳最重", anchor: "连砸三下，第三下最重", hammer: "连砸两锤，第二锤最重",
+  chakram: "连掷三次，第三次一起飞出三枚", gauntlets: "连打三拳，第三拳最重", anchor: "连砸三下，第三下最重", hammer: "连砸两锤，第二锤最重", greatsword: "按住别松，蓄满力再放手", swordshield: "连刺两剑，第三下用盾拍，最重", bulwark: "先平推，第二下盾缘砸下去，最重",
   bow: "拉满弓再松手", chainsaw: "对准木人，别松手，一直锯",
 };
 export const comboText = id => COMBO[id] || "连着按，最后一下最重";

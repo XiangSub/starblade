@@ -2,6 +2,7 @@
 // 1) 收械/拔刃/持械全周期连续驱动：收械行走双臂自然摆动、太刀真入鞘/拔刀出鞘、背挂武器过肩摘挂与磁轨折叠、拳套胸前对撞点火、链锯拉绳启动；
 // 2) 最短弧角度插值 + 速度惯性滞后：待机、奔跑拖刃、战斗警戒之间顺滑流转；
 // 3) 攻击三段连续曲线：起手从上一帧真实握姿平滑蓄势（零单帧跳变）→ 高速挥斩（记录角速度驱动刀身拖影）→ 收招缓冲停顿衔接连段或回跑。
+import { DRAG, dragPose, stepTrail } from "./drag-carry.js";
 import { skinStore, getSkin } from "../skins.js";
 import { HOLD, STOW_SOCKET } from "./hero-weapons.js";
 import { spiritGlow } from "../game/spirit.js";
@@ -19,7 +20,7 @@ export const HERO_ACTION_DEFS = Object.freeze([
 export const HERO_TOTAL_FRAMES = HERO_ACTION_DEFS.reduce((n, a) => n + a.frames, 0);
 export const HERO_ACTION_BY_ID = Object.freeze(Object.fromEntries(HERO_ACTION_DEFS.map(a => [a.id, a])));
 
-// 十把兵器各自的收刀角、挥砍幅度、冲刺姿态与重击加成（保持每把三元组唯一）
+// 每把兵器各自的收刀角、挥砍幅度、冲刺姿态与重击加成（保持每把三元组唯一）
 export const WEAPON_MOTION = Object.freeze({
   katana:    { idle: 0.42, swing: 1.55, heavy: 1.28, dash: -0.72, parry: 1.05, lunge: 0.08, trail: "#7ff2ff" },
   daggers:   { idle: 0.36, swing: 1.30, heavy: 1.18, dash: -0.55, parry: 1.25, lunge: 0.05, trail: "#c084fc" },
@@ -29,6 +30,9 @@ export const WEAPON_MOTION = Object.freeze({
   gauntlets: { idle: 0.30, swing: 1.02, heavy: 1.42, dash: -0.48, parry: 0.90, lunge: 0.12, trail: "#ffa04a" },
   anchor:    { idle: 0.58, swing: 1.66, heavy: 1.46, dash: -0.80, parry: 0.88, lunge: 0.10, trail: "#7dd3fc" },
   bow:       { idle: 0.24, swing: 0.62, heavy: 1.08, dash: -0.36, parry: 0.78, lunge: 0.04, trail: "#a5f3fc" },
+  greatsword: { idle: 0.56, swing: 1.70, heavy: 1.60, dash: -0.84, parry: 0.80, lunge: 0.09, trail: "#f3dc9c" },
+  bulwark:   { idle: 0.10, swing: 0.72, heavy: 1.50, dash: -0.40, parry: 0.70, lunge: 0.13, trail: "#b9c7ff" },
+  swordshield: { idle: 0.40, swing: 0.96, heavy: 1.36, dash: -0.52, parry: 1.10, lunge: 0.12, trail: "#9df5d6" },
   hammer:    { idle: 0.62, swing: 1.82, heavy: 1.54, dash: -0.86, parry: 0.84, lunge: 0.11, trail: "#ff9f43" },
   chainsaw:  { idle: 0.34, swing: 1.18, heavy: 1.38, dash: -0.60, parry: 0.92, lunge: 0.14, trail: "#ff5a48" },
 });
@@ -92,6 +96,7 @@ export function heroSkinPalette(eq, skinId) {
 const animStates = new WeakMap();
 const SWING_TIME = 0.13, HEAVY_TIME = 0.22, DASH_TIME = 0.18, PARRY_TIME = 0.25, DOWN_TIME = 1.6, SWAP_TIME = 0.22;
 const READY_TIME = 1.45;
+export const FIGURE_SCALE = 1.08; // 城里和试炼场一样大：连帽子约 72 个世界单位（docs/ART_DIRECTION.md）
 const STRIDE = 84;
 const CHEST = [0, -10], GROUND = 24;
 
@@ -123,8 +128,11 @@ function currentAction(game, p, speed) {
   if (down > 0) return ["down", clamp(1 - down / DOWN_TIME, 0, 1)];
   if (p.hitFlash > 0) return ["hurt", clamp(1 - p.hitFlash / 0.2, 0, 1)];
   if (p.parryActive > 0) return ["parry", clamp(1 - p.parryActive / PARRY_TIME, 0, 1)];
-  if (game.weapon?.isGuarding?.(game)) return ["parry", 0.5]; // 架着刀不动
+  if (game.weapon?.isGuarding?.(game) && !(p.slashSwingTimer > 0)) return ["parry", 0.5]; // 架着刀不动；举着盾能刺
+  if (p.bash?.t > 0 || p.wall?.t > 0 || p.wall?.run > 0) return ["parry", 0.5]; // 盾击、顿盾、冲撞
+  if (p.ult?.stance) return game.weapon?.isGuarding ? ["parry", 0.5] : ["charge", 0.7]; // 大招：架着等人来
   if (p.quake?.charging && p.dashTimer <= 0) return ["charge", p.quake.t];
+  if (p.heave?.charging && !p.glide && p.dashTimer <= 0) return ["charge", Math.min(1, p.heave.t / 1.45)];
   if (p.brace?.up && p.dashTimer <= 0) return ["brace", 0.5];
   if (p.glide) return [p.glide.kind, clamp(1 - p.glide.t / p.glide.time, 0, 1)]; // 后跳或者被锚拽过去
   if (p.dashTimer > 0) return ["dash", clamp(1 - p.dashTimer / (p.dashTotal || DASH_TIME), 0, 1)];
@@ -141,7 +149,7 @@ function handAt(angle, reach, yLift = 2.5) {
 
 // 三段连续攻击轨迹：起手平滑蓄力 → 爆发鞭甩 → 收招缓冲
 function strikeContinuous(hold, k, aim, dir, heavy, fromAngle, fromHand, stage, outOfFuel) {
-  const move = hold.move === "saw" && outOfFuel ? "smash" : hold.move;
+  const move = hold.move === "saw" && outOfFuel ? "smash" : (heavy && hold.heavyMove) || hold.move;
   const swell = heavy ? 1.14 : 1.0;
 
   if (move === "thrust") {
@@ -453,6 +461,17 @@ function computeSheathePose(weaponId, sh, socket, runCarry, phase, breath, stepB
     };
   }
 
+  // 断江巨剑：没有地方挂，收了劲就换成单手拖着，另一只手空出来摆
+  if (socket.kind === "drag") {
+    return {
+      stow, phase: sPhase, inSocket: false, stowedLook: stow > 0.5,
+      extract: 1, collapse: 1, blend: stow,
+      handOverride: null, offOverride: stow > 0.5 ? freeOff : null, angleOverride: null,
+      socketBlendPos: null, socketBlendAngle: null, socketScale: 1,
+      firstDrawReady, clashSpark: sPhase === "drawing" ? Math.sin(drawK * Math.PI) : 0,
+    };
+  }
+
   // C. 裂星重拳：一直戴在双臂，收甲时自然垂摆卸压熄火；启拳时双拳胸前对撞迸出烈焰点火！
   if (socket.kind === "sleeve") {
     const hangAngle = lerp(1.18, 0.95 - Math.cos(phase) * 0.45, runCarry);
@@ -677,6 +696,7 @@ export function computeHeroAnim(game, p, t) {
 
   const lunge = isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
   let leanGoal = (p.sprinting ? 0.3 : 0.14) * run * moveDir; // 加速跑时身子压低往前倾
+  if (hold.drag) leanGoal += DRAG.lean * run * moveDir;
   if (state === "dash") leanGoal = (0.48 - prog * 0.18) * moveDir;
   else if (isSlash) {
     leanGoal = hold.move === "smash"
@@ -740,6 +760,15 @@ export function computeHeroAnim(game, p, t) {
     directDrive = true;
     st.lastSlashEndAngle = targetAngle;
     st.lastSlashEndHand = targetHand;
+  } else if (state === "parry" && hold.tower) { // 双手把盾顶在身前；顿盾那一下往下压
+    const down = p.wall?.t > 0 ? 5 : 0;
+    targetAngle = aim * 0.6;
+    targetHand = [CHEST[0] + Math.cos(aim) * 13, CHEST[1] + Math.sin(aim) * 9 + 6 + down];
+    followRate = 30;
+  } else if (state === "parry" && hold.shield) { // 盾在前面，剑收在身侧，剑尖朝前
+    targetAngle = aim - 0.12;
+    targetHand = [-5, -3];
+    followRate = 30;
   } else if (state === "parry") {
     targetAngle = -1.15 - bell(prog) * 0.25;
     targetHand = [14 + bell(prog) * 3, -8];
@@ -812,6 +841,26 @@ export function computeHeroAnim(game, p, t) {
     handX = go("handX", targetHand[0], followRate);
     handY = go("handY", targetHand[1], followRate);
   }
+  // 拖在地上的剑：人走到哪，剑尖按地面上的方向跟过来
+  const poseTurn = Math.abs(turn) < 0.18 ? 0.18 * face : turn;
+  const bobY = stepBob + crouch + tired * 1.6 * (1 - run) - (state === "leap" ? bell(prog) * 15 : 0) + breath * 0.7 * (1 - run);
+  let drag = null, dragK = 0;
+  if (hold.drag) {
+    st.trail = snap || st.trail === undefined ? (face > 0 ? Math.PI : 0) : stepTrail(st.trail, p, dt);
+    if (isSlash) st.trail = p.aimAngle || 0; // 劈出去，剑就落在前面
+    const loose = !["slash", "charge", "hurt", "down"].includes(state) && st.followT <= 0;
+    if (!loose) st.drop = 0;
+    else if (!st.drop) st.dropFrom = { angle, hand: [handX, handY] };
+    if (loose) st.drop = snap ? 1 : Math.min(1, (st.drop || 1e-4) + dt / DRAG.drop); // 同一帧画两遍（身体、泛光）不能差一点点
+    if (loose) {
+      drag = dragPose({ trail: st.trail, turn: poseTurn, lean, bobY, ground: GROUND });
+      dragK = st.drop * st.drop; // 越落越快
+      angle = st.angle = lerpAngle(st.dropFrom.angle, drag.angle, dragK);
+      [handX, handY] = mix2(st.dropFrom.hand, drag.hand, dragK);
+      Object.assign(st, { handX, handY });
+    }
+    st.tip = { down: dragK >= 1, x: p.x + (drag?.tip[0] || 0) * FIGURE_SCALE, y: p.y + (drag?.tip[1] || 0) * FIGURE_SCALE };
+  }
   const rawVel = dt > 0.001 ? clamp(wrapAngle(angle - prevRenderedAngle) / dt, -36, 36) : 0;
   const angVel = snap ? 0 : go("angVel", rawVel, 22);
 
@@ -838,10 +887,14 @@ export function computeHeroAnim(game, p, t) {
     draw: go("draw", drawingBow ? clamp((p.bowState.drawTime || 0) / 0.55, 0.14, 1) : 0, drawingBow ? 28 : 48),
     rev: sawBlend,
     flip: flipSign,
+    aim,
+    stretch: drag ? lerp(1, drag.stretch, dragK) : 1,
+    underBody: !!drag?.behind && dragK > 0.6,
     angVel: isSlash ? angVel : 0,
     swingPeak,
     spin: (st.spin = (st.spin ?? 0.6) + dt * (isSlash ? 28 : sheathePose.stowedLook ? 0 : 1.8 + runCarry * 3.5)),
-    punch: isSlash && st.swingStage % 2 === 1,
+    punch: isSlash && (hold.slam ? st.swingStage === hold.slam : st.swingStage % 2 === 1),
+    shieldOut: go("shieldOut", hold.shield ? (p.bash?.t > 0 ? 1.7 : p.ult?.stance || game.weapon?.isGuarding?.(game) ? 1 : 0) : 0, 26),
     punchActive: isSlash && hold.move === "punch",
     punchProg: isSlash && hold.move === "punch" ? prog : 0,
     relaxed,
@@ -879,10 +932,10 @@ export function computeHeroAnim(game, p, t) {
     state, frame, frameCount, prog, comboStage: isSlash ? comboStage(game, p) : 0,
     offsetX: Math.sin(t * 74) * shake + Math.cos(p.aimAngle || 0) * lunge,
     offsetY: Math.cos(t * 61) * shake * 0.4 + Math.sin(p.aimAngle || 0) * lunge * 0.7 + 7 * fallen,
-    bobY: stepBob + crouch + tired * 1.6 * (1 - run) - (state === "leap" ? bell(prog) * 15 : 0) + breath * 0.7 * (1 - run),
+    bobY,
     scale: (1 - 0.08 * fallen) * (1 + 0.03 * swapT),
     scaleX: go("stretch", state === "dash" ? 1.12 : 1, 22),
-    turn: Math.abs(turn) < 0.18 ? 0.18 * face : turn,
+    turn: poseTurn,
     bodyRot: lean,
     sway: Math.sin(t * 2.1) * 2.4 + Math.sin(st.phase) * 1.6 * run,
     capeFlow: go("cape", state === "dash" ? 20 : isSlash ? 13 : state === "hurt" ? -4 : 10 * run + 1.5 + breath, 11) + Math.sin(t * 9) * 1.4 * run,
@@ -902,5 +955,7 @@ export function computeHeroAnim(game, p, t) {
   return { state, action, frame, frameCount, progress: prog, pose, pal, rig, aim, face, weaponId, weaponMotion: wm, swapT, speed };
 }
 
+// 剑尖拖在地上的位置（世界坐标），没拖着就是 null
+export const dragTipOf = game => animStates.get(game)?.tip || null;
 export function resetHeroAnim(game) { if (game && typeof game === "object") animStates.delete(game); }
 export { mixHex, rgbHex };

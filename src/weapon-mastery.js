@@ -3,6 +3,7 @@
 
 import { WEAPONS } from "./weapons.js";
 import { iconSvg } from "./icons.js";
+import { PERKS, PERK_EVENTS } from "./content/mastery-perks.js";
 
 const MASTERY_SAVE_KEY = "starblade_weapon_mastery_v1";
 
@@ -11,74 +12,95 @@ export const LEVEL_XP = [0, 0, 50, 130, 240, 380, 560, 780, 1050, 1380, 1800];
 
 export const WEAPON_VARIANTS = {
   katana: [
-    { lv: 2, id: "fast_sheath",  name: "速收居合", desc: "收刀进架势时间由 0.6 秒缩短至 0.42 秒。" },
-    { lv: 4, id: "linger_wave",  name: "双轨留刃", desc: "留刃开始召回瞬间向最近敌人发射一道青光剑波。" },
-    { lv: 6, id: "parry_iai",    name: "弹反瞬居合", desc: "弹反成功瞬间立刻进入满闪光真·居合架势。" },
-    { lv: 8, id: "cross_draw",   name: "十字拔刀", desc: "真·居合拔刀斩附加垂直交叉斩击波。" },
-    { lv: 10, id: "storm_linger", name: "无双星闪", desc: "留刃旋斩期间周期向周围敌军劈出居合雷弧。" },
+    { lv: 2, id: "fast_sheath",  name: "速收居合", desc: "收刀进居合只要 0.42 秒，原来是 0.6 秒。" },
+    { lv: 4, id: "linger_wave",  name: "双轨留刃", desc: "留刃开始往回收时，朝最近的敌人劈出一道剑波（40 伤害）。" },
+    { lv: 6, id: "parry_iai",    name: "弹反瞬居合", desc: "弹反成功，立刻进入居合，下一刀必暴。" },
+    { lv: 8, id: "cross_draw",   name: "十字拔刀", desc: "掐准的居合，在刀尖处再横着斩一道（48 伤害）。" },
+    { lv: 10, id: "storm_linger", name: "无双星闪", desc: "留刃原地旋转时，每 0.35 秒电一下旁边的敌人（20 伤害）。" },
   ],
   daggers: [
-    { lv: 2, id: "chain_pin",    name: "疾影连钉", desc: "影步瞬杀击杀目标后立刻向附近新敌甩出追击影钉。" },
-    { lv: 4, id: "dash_clone",   name: "分身影刃", desc: "冲刺起点释放一枚爆裂影刃环切割周围敌人。" },
-    { lv: 6, id: "parry_knives", name: "看破双星", desc: "看破成功时额外发射 2 枚自动追踪紫色飞刃。" },
-    { lv: 8, id: "frost_blink",  name: "霜影背刺", desc: "影步瞬杀落地对 13 米内敌群施加冰缓冲击环。" },
-    { lv: 10, id: "shadow_fan",  name: "幻影绝杀", desc: "每累计 8 次命中自动释放全周 360° 交叉影阵。" },
+    { lv: 2, id: "chain_pin",    name: "疾影连钉", desc: "瞬移追杀杀掉目标后，自动朝下一个敌人掷出影钉。" },
+    { lv: 4, id: "dash_clone",   name: "分身影刃", desc: "冲刺的起点留下一圈影刃，切开 10 米内的敌人（30 伤害）。" },
+    { lv: 6, id: "parry_knives", name: "看破双星", desc: "看破时多射出两把会追人的飞刃（各 28 伤害）。" },
+    { lv: 8, id: "frost_blink",  name: "霜影背刺", desc: "瞬移追杀落地时，13 米内的敌人被冻慢 2 秒（18 伤害）。" },
+    { lv: 10, id: "shadow_fan",  name: "幻影绝杀", desc: "每打中 8 下，身边 13 米内的敌人都挨一刀（22 伤害）。" },
   ],
   scythe: [
-    { lv: 2, id: "vortex_pull",  name: "磁吸旋风", desc: "第 3 击旋风触发范围聚怪，将周围 21 米敌军拉向中心。" },
-    { lv: 4, id: "parry_soul",   name: "续魂看破", desc: "成功看破直接叠 +1 层吸魂并刷新 8 秒持续时间。" },
-    { lv: 6, id: "soul_clear",   name: "魂爆清弹", desc: "满 3 层吸魂状态下旋风可震碎身周 15 米敌方弹幕。" },
-    { lv: 8, id: "reap_nova",    name: "收割余震", desc: "重镰击杀敌人时原地爆发小型猩红灵魂冲击波。" },
-    { lv: 10, id: "abyss_wake",  name: "裂渊镰域", desc: "满层吸魂冲刺时在路径引爆灼热裂渊星环。" },
+    { lv: 2, id: "vortex_pull",  name: "磁吸旋风", desc: "第三刀转圈时，把 21 米内的敌人往身边拉。" },
+    { lv: 4, id: "parry_soul",   name: "续魂看破", desc: "看破多叠一层吸魂，并把时间续满 8 秒。" },
+    { lv: 6, id: "soul_clear",   name: "魂爆清弹", desc: "吸魂满三层时，第三刀转圈会震碎 15 米内的子弹。" },
+    { lv: 8, id: "reap_nova",    name: "收割余震", desc: "重镰杀掉敌人时，原地炸开 11 米（24 伤害）。" },
+    { lv: 10, id: "abyss_wake",  name: "裂渊镰域", desc: "吸魂满三层时冲刺，沿路一连炸开几圈（各 26 伤害）。" },
   ],
   lance: [
-    { lv: 2, id: "kick_recall",  name: "闪电回矛", desc: "空手飞踢命中敌军时立刻将插墙星矛的召回倒计时缩短 0.5 秒。" },
-    { lv: 4, id: "wall_emp",     name: "磁爆落点", desc: "投掷星矛钉入墙壁瞬间触发 15 米高压电磁震荡环。" },
-    { lv: 6, id: "parry_rail",   name: "看破轨道炮", desc: "看破成功时自动向最近敌人轰出一道穿透细轨激光。" },
-    { lv: 8, id: "catch_shock",  name: "回程震击", desc: "捡回或召回星矛归手瞬间释放电弧震飞贴身敌人。" },
-    { lv: 10, id: "twin_rails",  name: "双轨共振", desc: "第 3 击重刺额外向左右 ±14° 射出两道辅轨电磁光束。" },
+    { lv: 2, id: "kick_recall",  name: "闪电回矛", desc: "矛掷在外面时，每踢中一下，它早 0.5 秒飞回来。" },
+    { lv: 4, id: "wall_emp",     name: "磁爆落点", desc: "掷出去的矛扎中第一个人时，炸开 12 米电磁环（45 伤害，晕 0.5 秒）。" },
+    { lv: 6, id: "parry_rail",   name: "看破轨道炮", desc: "看破时朝一名敌人射出一道穿甲光束（46 伤害）。" },
+    { lv: 8, id: "catch_shock",  name: "回程震击", desc: "矛回到手里的一瞬，把贴身的敌人震开（34 伤害）。" },
+    { lv: 10, id: "twin_rails",  name: "双轨共振", desc: "第三枪左右各多一道光束（各 34 伤害）。" },
   ],
   chakram: [
-    { lv: 2, id: "parry_ring",   name: "看破增环", desc: "成功看破同样获得 +1 枚同场相位光环（上限仍为 3）。" },
-    { lv: 4, id: "catch_dash",   name: "接环瞬冲", desc: "亲手接住返回的光环时立刻恢复 1 段体力。" },
-    { lv: 6, id: "mirror_throw", name: "双环交叉", desc: "接环增幅状态掷环时额外射出一枚反角度副环。" },
-    { lv: 8, id: "wall_shards",  name: "相位折射", desc: "回旋刃撞墙折返时向外散射 2 枚追踪青绿星片。" },
-    { lv: 10, id: "tether_beam", name: "风暴电弧", desc: "场上同时存在 3 枚光环时周期电击连线附近的敌人。" },
+    { lv: 2, id: "parry_ring",   name: "看破增环", desc: "看破时多攒一枚光环，最多同时三枚。" },
+    { lv: 4, id: "catch_dash",   name: "接环瞬冲", desc: "亲手接住飞回来的光环，恢复一段体力。" },
+    { lv: 6, id: "mirror_throw", name: "双环交叉", desc: "接住以后的下一掷，朝背后也掷出一枚（26 伤害）。" },
+    { lv: 8, id: "wall_shards",  name: "相位折射", desc: "光环撞墙弹回来时，散出两片会追人的星片（各 24 伤害）。" },
+    { lv: 10, id: "tether_beam", name: "风暴电弧", desc: "场上有三枚光环时，不停电击旁边的敌人（18 伤害）。" },
   ],
   gauntlets: [
-    { lv: 2, id: "parry_ki",     name: "看破聚劲", desc: "成功看破直接获得 +3 格拳劲！" },
-    { lv: 4, id: "aftershock",   name: "碎地余波", desc: "第 3 击重轰后释放一圈震散近身弹幕的烈焰气浪。" },
-    { lv: 6, id: "wall_det",     name: "贯墙爆破", desc: "爆气冲击波消散或撞墙时引爆 18 米烈日范围震爆。" },
-    { lv: 8, id: "dash_tackle",  name: "冲锋铁山靠", desc: "冲刺擦过或撞击近身敌军时额外 +2 格拳劲。" },
-    { lv: 10, id: "back_blast",  name: "双星爆气", desc: "满 10 格爆气时同步向身后释放保护性反冲气浪。" },
+    { lv: 2, id: "parry_ki",     name: "看破聚劲", desc: "看破直接攒三格拳劲。" },
+    { lv: 4, id: "aftershock",   name: "碎地余波", desc: "第三拳震散 13 米内的子弹，并把人推开。" },
+    { lv: 6, id: "wall_det",     name: "贯墙爆破", desc: "十格冲击波到头或撞墙时，炸开 18 米（60 伤害）。" },
+    { lv: 8, id: "dash_tackle",  name: "冲锋铁山靠", desc: "冲刺擦过敌人，每个人给两格拳劲。" },
+    { lv: 10, id: "back_blast",  name: "双星爆气", desc: "放十格冲击波时，背后也炸开一片（50 伤害），追在后面的人被掀飞。" },
   ],
   anchor: [
-    { lv: 2, id: "ice_drag",     name: "寒链拖拽", desc: "投锚命中目标后收链附带寒霜减速冲击波。" },
-    { lv: 4, id: "parry_slam",   name: "看破沉砸", desc: "看破成功瞬间下一次重锚砸击范围扩大 25%。" },
-    { lv: 6, id: "anchor_quake", name: "冰海震潮", desc: "第 3 击重砸落地掀起环状寒潮推开贴身弹幕。" },
-    { lv: 8, id: "chain_pull",   name: "回链聚敌", desc: "召回霜鲸锚路径上的小怪向锚点微幅聚拢。" },
-    { lv: 10, id: "whale_wake",  name: "深海鲸啸", desc: "蓄满重锚击杀敌军触发冰晶碎裂二次震爆。" },
+    { lv: 2, id: "ice_drag",     name: "寒链拖拽", desc: "把人拽到面前时，炸开一圈寒霜，冻慢 2 秒（20 伤害）。" },
+    { lv: 4, id: "parry_slam",   name: "看破沉砸", desc: "看破以后，下一次「砸」够得远四分之一。" },
+    { lv: 6, id: "anchor_quake", name: "冰海震潮", desc: "「砸」落地时，震碎 14 米内的子弹，把人推开并冻慢。" },
+    { lv: 8, id: "chain_pull",   name: "回链聚敌", desc: "抛锚拽人时，锚链旁边的小怪一起被带过来。" },
+    { lv: 10, id: "whale_wake",  name: "深海鲸啸", desc: "链条放到够长再砸死人，尸体炸开 13 米（48 伤害）。" },
   ],
   bow: [
-    { lv: 2, id: "frost_nock",   name: "速弦凝霜", desc: "满蓄力拉弓耗时缩短，箭矢附带冰霜轨迹。" },
-    { lv: 4, id: "parry_volley", name: "看破冰齐射", desc: "成功看破立刻朝目标散射三支寒冰追箭。" },
-    { lv: 6, id: "pierce_chill", name: "贯霜穿矢", desc: "满蓄重箭穿透首名敌人后维持满额伤害。" },
-    { lv: 8, id: "backstep_ice", name: "后跳霜阵", desc: "冲刺拉开身位时在原地留下短暂冰霜减速区。" },
-    { lv: 10, id: "aurora_shot", name: "极光箭雨", desc: "满蓄暴击命中时引发小范围极光晶矢落雨。" },
+    { lv: 2, id: "frost_nock",   name: "速弦凝霜", desc: "拉满弓快一成多。" },
+    { lv: 4, id: "parry_volley", name: "看破冰齐射", desc: "看破时射出三支会追人的冰箭（各 30 伤害），身边的人被冻慢。" },
+    { lv: 6, id: "pierce_chill", name: "贯霜穿矢", desc: "完美箭射穿一个人时，他身后炸开一片冰刺（28 伤害）。" },
+    { lv: 8, id: "backstep_ice", name: "后跳霜阵", desc: "冲刺的起点留下一片冰面，站在上面的人走不快。" },
+    { lv: 10, id: "aurora_shot", name: "极光箭雨", desc: "完美箭命中后，再落下三支冰矢（各 26 伤害）。1.2 秒一次。" },
   ],
   hammer: [
-    { lv: 2, id: "beat_spark",   name: "合拍溅火", desc: "踩中锻打节拍挥锤时迸发环形熔铁火花。" },
-    { lv: 4, id: "parry_anvil",  name: "看破铁砧", desc: "成功看破直接叠满锻锤蓄势与破韧加成。" },
-    { lv: 6, id: "molten_crack", name: "裂地熔缝", desc: "第 3 击重砸沿地面留下一道短暂炽热余烬带。" },
-    { lv: 8, id: "heavy_guard",  name: "重锻霸体", desc: "重砸后摇段获得短暂抗打断与小幅减伤。" },
-    { lv: 10, id: "forge_nova",  name: "地心轰鸣", desc: "破韧击杀敌军时引爆 16 米熔心震荡波。" },
+    { lv: 2, id: "beat_spark",   name: "合拍溅火", desc: "踩中锻打的拍子时，火花溅到 11 米内的人（22 伤害）。" },
+    { lv: 4, id: "parry_anvil",  name: "看破铁砧", desc: "看破后马上砸他，直接当作踩中第三拍，当场碎甲。" },
+    { lv: 6, id: "molten_crack", name: "裂地熔缝", desc: "第二下重砸，在身前留下一道烧两秒多的裂缝（每次 14 伤害）。" },
+    { lv: 8, id: "heavy_guard",  name: "重锻霸体", desc: "重砸后 0.7 秒内挨打，少掉三成半的血。" },
+    { lv: 10, id: "forge_nova",  name: "地心轰鸣", desc: "杀掉被碎甲的敌人时，炸开 16 米（60 伤害）。" },
+  ],
+  bulwark: [
+    { lv: 2, id: "steady_feet",   name: "稳步", desc: "架着盾走得更快，从平时的三成提到四成多。" },
+    { lv: 4, id: "heavy_charge",  name: "推山", desc: "冲撞少花三成防御值，满防御能连撞四次。" },
+    { lv: 6, id: "quick_turn",    name: "转盾", desc: "架着盾转身快六成，不容易被绕到侧面。" },
+    { lv: 8, id: "wall_mender",   name: "夯土", desc: "放下盾打中人，防御值多恢复一半。" },
+    { lv: 10, id: "echo_plant",   name: "镇地", desc: "顿盾看破时，把身边一圈人一起震开（80 伤害）。" },
+  ],
+  swordshield: [
+    { lv: 2, id: "quick_rest",    name: "收放自如", desc: "放下盾 0.4 秒就开始恢复防御值，原来要 0.8 秒。" },
+    { lv: 4, id: "borrow_force",  name: "借劲", desc: "每挡住一下，回复 3 点能量。" },
+    { lv: 6, id: "long_hold",     name: "久守", desc: "举盾 3.6 秒以后才开始累，原来是 2.4 秒。" },
+    { lv: 8, id: "sharp_answer",  name: "以牙还牙", desc: "盾击看破以后的那一剑，伤害再加四分之一。" },
+    { lv: 10, id: "last_stand",   name: "不破", desc: "快被打崩时撑住一次，防御值回到四分之一。20 秒一次。" },
+  ],
+  greatsword: [
+    { lv: 2, id: "quick_heave",  name: "一息蓄势", desc: "第一级蓄力来得更快，按住 0.22 秒就有。" },
+    { lv: 4, id: "iron_ram",     name: "扛山", desc: "肩撞扛下一击时，回复 8 点生命。" },
+    { lv: 6, id: "crisp_edge",   name: "恰到好处", desc: "刚蓄满的一瞬松手，竖劈再重两成。" },
+    { lv: 8, id: "wave_breaker", name: "断浪", desc: "蓄到二级以上的竖劈，劈碎身前一路的子弹。" },
+    { lv: 10, id: "river_split", name: "开山", desc: "三级竖劈对首领和精英多削一次架势。" },
   ],
   chainsaw: [
-    { lv: 2, id: "rev_boost",    name: "瞬转拉锯", desc: "起手连锯更快进入高转数红热切割状态。" },
-    { lv: 4, id: "parry_vent",   name: "看破泄压", desc: "成功看破立刻排散过热积蓄并延续高转数。" },
-    { lv: 6, id: "oil_spray",    name: "炽油飞溅", desc: "高转锯切命中时向外泼洒灼热火花削弱护盾。" },
-    { lv: 8, id: "slide_rip",    name: "滑铲撕裂", desc: "冲刺滑铲贴近目标后首段锯切必触发暴击。" },
-    { lv: 10, id: "overrev_saw", name: "狂啸超转", desc: "满转锯切击杀敌人延长超频锯刃并清碎近弹。" },
+    { lv: 2, id: "rev_boost",    name: "瞬转拉锯", desc: "锯转得更快热起来，快三成半。" },
+    { lv: 4, id: "parry_vent",   name: "看破泄压", desc: "看破时引擎立刻凉下来，转速留在高处。" },
+    { lv: 6, id: "oil_spray",    name: "炽油飞溅", desc: "锯热以后，火油不停溅到旁边的人（12 伤害），也削他们的架势。" },
+    { lv: 8, id: "slide_rip",    name: "滑铲撕裂", desc: "冲刺后 1.2 秒内第一下锯上去，多撕一道暴击（46 伤害起）。" },
+    { lv: 10, id: "overrev_saw", name: "狂啸超转", desc: "锯热时杀掉敌人，补 10 点油，震碎身边的子弹。" },
   ],
 };
 
@@ -94,8 +116,7 @@ export class WeaponMasterySystem {
   constructor(game) {
     this.game = game;
     this.data = this._load();
-    this._hitTick = 0;
-    this._tetherCd = 0;
+    this._mem = {}; // 每条词条自己记的东西，开新的一局就清
     this._hookEvents();
   }
 
@@ -175,104 +196,38 @@ export class WeaponMasterySystem {
       if (g.sandbox || !g.weapon?.id) return;
       const wId = g.weapon.id;
       this.addXp(wId, enemy?.isBoss ? 40 : enemy?.elite ? 20 : 10, "kill");
-
-      // Scythe Lv 8: Reap Nova on kill!
-      if (wId === "scythe" && this.hasVariant("scythe", "reap_nova") && enemy) {
-        g.vfx?.addRing?.(enemy.x, enemy.y, 115, "#ff3b6b", 5, 0.28);
-        for (const other of g.enemies.slice()) {
-          if (other.hp > 0 && other !== enemy && Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 115) {
-            g.damageEnemy(other, Math.round(24 * g.player.dmgMult), false, 0, 0, false);
-          }
-        }
-      }
-
-      // Daggers Lv 2: Chain Pin if killed right after shadow warp!
-      if (wId === "daggers" && this.hasVariant("daggers", "chain_pin") && g.player?.shadowPin?.lastWarp?.targetId === enemy?.id) {
-        const nxt = g.enemies.find(o => o.hp > 0 && o !== enemy);
-        if (nxt) {
-          const a = Math.atan2(nxt.y - g.player.y, nxt.x - g.player.x);
-          g.player.shadowPin.proj = { x: g.player.x, y: g.player.y, vx: Math.cos(a) * 1180, vy: Math.sin(a) * 1180, angle: a, life: 0.46 };
-        }
-      }
     });
 
     g.events.on("parry", ({ player }) => {
       if (!g.weapon?.id || !player) return;
       const wId = g.weapon.id;
       if (!g.sandbox) this.addXp(wId, 25, "parry");
-
-      // Katana Lv 6: Parry immediately readies Just-Frame Iaijutsu!
-      if (wId === "katana" && this.hasVariant("katana", "parry_iai") && player.iaijutsu) {
-        player.iaijutsu.ready = true;
-        player.iaijutsu.flashTimer = 0.55;
-        g.vfx?.addText?.(player.x, player.y - 54, "弹反瞬居合!", "#f5c451", 19, -46, 0.7);
-      }
-      // Daggers Lv 6: Parry fires 2 homing violet throwing knives!
-      if (wId === "daggers" && this.hasVariant("daggers", "parry_knives")) {
-        for (const off of [-0.32, 0.32]) {
-          const a = player.aimAngle + off;
-          g.bullets.push({
-            x: player.x, y: player.y, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760,
-            r: 8, dmg: Math.round(28 * player.dmgMult), color: "#c084fc",
-            friendly: true, homing: true, life: 0.9, angle: a,
-          });
-        }
-      }
-      // Scythe Lv 4: Parry stacks +1 Soul Siphon & refreshes 8s timer!
-      if (wId === "scythe" && this.hasVariant("scythe", "parry_soul") && player.scytheSoul) {
-        player.scytheSoul.stacks = Math.min(3, player.scytheSoul.stacks + 1);
-        player.scytheSoul.timer = 8.0;
-      }
-      // Lance Lv 6: Parry fires a piercing counter railbeam at nearest enemy!
-      if (wId === "lance" && this.hasVariant("lance", "parry_rail")) {
-        const t = g.enemies.find(e => e.hp > 0);
-        if (t) {
-          g.vfx?.addBeam?.(player.x, player.y, t.x, t.y, "#38bdf8", 18, 0.22);
-          g.damageEnemy(t, Math.round(46 * player.dmgMult), true, 0, 0, true);
-        }
-      }
-      // Chakram Lv 2: Parry grants +1 extra chakram ring (up to 3 total)!
-      if (wId === "chakram" && this.hasVariant("chakram", "parry_ring") && player.chakramMastery) {
-        player.chakramMastery.extraRings = Math.min(2, player.chakramMastery.extraRings + 1);
-      }
-      // Gauntlets Lv 2: Parry grants +3 Fist Ki!
-      if (wId === "gauntlets" && this.hasVariant("gauntlets", "parry_ki") && player.gauntletFury) {
-        player.gauntletFury.ki = Math.min(player.gauntletFury.maxKi, player.gauntletFury.ki + 3);
-        player.gauntletFury.decayTimer = 5.0;
-      }
     });
 
-    g.events.on("hit", () => {
-      if (g.weapon?.id !== "daggers" || !this.hasVariant("daggers", "shadow_fan")) return;
-      this._hitTick++;
-      if (this._hitTick % 8 === 0 && g.player) {
-        g.vfx?.addRing?.(g.player.x, g.player.y, 130, "#c084fc", 6, 0.25);
-        for (const e of g.enemies.slice()) {
-          if (e.hp > 0 && Math.hypot(e.x - g.player.x, e.y - g.player.y) <= 135) {
-            g.damageEnemy(e, Math.round(22 * g.player.dmgMult), true, 0, 0, false);
-          }
-        }
-      }
+    // 词条：手里这把已经解锁的，挨个去叫（src/content/mastery-perks.js）
+    for (const name of PERK_EVENTS) g.events.on(name, d => this._runPerks(name, d));
+    g.events.on("start", () => { this._mem = {}; });
+    g.events.on("step", d => {
+      const p = g.player;
+      if (g.mode !== "playing" || !p) return;
+      this._runPerks("step", d);
+      const dashing = p.dashTimer > 0;
+      if (dashing && !this._dashing) this._runPerks("dash", d);
+      if (dashing) this._runPerks("dashing", d);
+      this._dashing = dashing;
     });
+  }
 
-    g.events.on("step", ({ dt }) => {
-      if (g.mode !== "playing" || !g.player) return;
-      // Chakram Lv 10: Storm Tether Beam when 3 rings are active simultaneously!
-      if (g.weapon?.id === "chakram" && this.hasVariant("chakram", "tether_beam")) {
-        const rings = g.bullets.filter(b => b.isChakram);
-        if (rings.length >= 3) {
-          this._tetherCd -= dt;
-          if (this._tetherCd <= 0) {
-            this._tetherCd = 0.25;
-            const target = g.enemies.find(e => e.hp > 0 && Math.hypot(e.x - rings[0].x, e.y - rings[0].y) < 180);
-            if (target) {
-              g.vfx?.addBolt?.(rings[0].x, rings[0].y, target.x, target.y, "#1ed760", 3, 0.16);
-              g.damageEnemy(target, Math.round(18 * g.player.dmgMult), false, 0, 0, false);
-            }
-          }
-        }
-      }
-    });
+  _runPerks(event, d) {
+    const g = this.game, p = g.player, wId = g.weapon?.id, list = PERKS[wId];
+    if (!list || !p || (this._busy && event === "hit")) return; // 词条自己打中的不再触发「打中」类的词条
+    for (const id in list) {
+      const run = list[id][event];
+      if (!run || !this.hasVariant(wId, id)) continue;
+      const was = this._busy;
+      this._busy = true;
+      try { run({ g, p, d, dt: d?.dt || 0, mem: (this._mem[`${wId}:${id}`] ||= {}) }); } finally { this._busy = was; }
+    }
   }
 
   renderMasteryPanelHtml() {
@@ -281,7 +236,7 @@ export class WeaponMasterySystem {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
           <div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:#38f2ff">
             <span style="width:18px;height:18px;display:inline-flex">${iconSvg("blade")}</span>
-            <span>十大兵器熟练度 · 1–10 级（每两级解锁专属招式变体）</span>
+            <span>兵器熟练度 · 1–10 级（每两级解锁一条）</span>
           </div>
           <span style="font-size:11.5px;color:#94a3b8">击杀 +10 经验 · 看破 +25 经验</span>
         </div>

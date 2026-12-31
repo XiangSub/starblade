@@ -1,5 +1,5 @@
 // 教学里的慢动作示范：连着三次没做到，主角自己做一遍，按键跟着亮。
-// 用的是真实的操作和动作，十把兵器都不用另画；做到了不算玩家做到，演完就把操作还给玩家
+// 用的是真实的操作和动作，每把兵器都不用另画；做到了不算玩家做到，演完就把操作还给玩家
 const STROLL = 1.1; // 走路只示范一段，剩下的留给玩家自己走
 const WALK_LIMIT = 3.2; // 隔着东西走不过去就不演了，不能一直占着操作
 const LEAD = 0.45; // 站定以后停一下再动手，看得清是从哪里开始的
@@ -120,7 +120,7 @@ export class LessonDemo {
     if (this.t >= (this.landedAt || LEAD + COMBO_LIMIT + 1) + AFTER.combo) this.lesson.endDemo();
   }
 
-  _parry() { if (this.game.weapon.isGuarding) this._brace(); else this._punch(0.92); }
+  _parry() { if (this.game.weapon.isGuarding && !this.game.weapon.rightClick) this._brace(); else this._punch(0.92); }
 
   // 太刀：按住右键架着刀，等拳头砸上来
   _brace() {

@@ -1,10 +1,11 @@
-// 打斗不乱：十把兵器围着四个敌人连打，火花、大圆圈、数字都有上限；连着跳的数字合成一个，加起来和真打的伤害一样
+// 打斗不乱：每把兵器围着四个敌人连打，火花、大圆圈、数字都有上限；连着跳的数字合成一个，加起来和真打的伤害一样
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-calm-fx.mjs   SHOW=1 逐把列出来
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
-const { chromium } = createRequire(import.meta.url)("playwright-core"), IDS = ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"], PAGES = 3;
+const { chromium } = createRequire(import.meta.url)("playwright-core"), IDS = WEAPON_IDS, PAGES = 3;
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] }), errors = [], rows = [];
 const arena = async () => {

@@ -1,11 +1,12 @@
-// 逆流星核：能量过半就能放 Q，三十招都是一半的份量，放完清空；满能照旧；不到一半、没戴着放不出来；打赢第一个首领必得，旧存档补一件
+// 逆流星核：能量过半就能放 Q，每一招都是一半的份量，放完清空；满能照旧；不到一半、没戴着放不出来；打赢第一个首领必得，旧存档补一件
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-star-core.mjs   SHOW=1 逐招列出来   SHOTS=<目录> 另存截图
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS, PAGES = +process.env.PAGES || 3;
-const HEROES = ["kage", "shura", "yuki"], WEAPONS = ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"];
+const HEROES = ["kage", "shura", "yuki"], WEAPONS = WEAPON_IDS;
 const FIGHTS = ["first_fight", "docks", "lantern", "duelist", "guards"], BASE = { introSeen: true, lesson: "done", met: true, ch1Plan: 2, shrine: "harbor", visitedShrines: ["harbor", "market"] };
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] }), errors = [];
@@ -89,6 +90,6 @@ try {
     if (!half.cast || half.spent > 1) wrong.push(`没放出来、没清空 ${say}`); if (!half.restored) wrong.push(`数值没还原 ${say}`);
     if (share < 0.4 || share > 0.62) wrong.push(`不是一半 ${say}`); if (full.time && Math.abs(half.left / full.left - 0.5) > 0.12) wrong.push(`时间不是一半 ${say}`);
   }
-  assert.equal(rows.length, 30); assert.deepEqual(wrong, [], wrong.join("\n")); assert.deepEqual(errors, []);
-  console.log("ok 逆流星核：过半就能放，三十招都是一半的份量，满能照旧；打赢第一个首领必得，旧存档补一件");
+  assert.equal(rows.length, WEAPONS.length * HEROES.length); assert.deepEqual(wrong, [], wrong.join("\n")); assert.deepEqual(errors, []);
+  console.log("ok 逆流星核：过半就能放，每一招都是一半的份量，满能照旧；打赢第一个首领必得，旧存档补一件");
 } finally { await browser.close(); server.close(); }

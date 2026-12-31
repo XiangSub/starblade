@@ -77,7 +77,7 @@ function* combo(g, hits = g.weapon.comboLen) {
 const RIGHT = {
   katana: { near: 112, at: 34, hold: 40 }, daggers: { near: 150, at: 22, then: 1 }, scythe: { near: 190, at: 26, then: 1 }, lance: { near: 250, run: 3, at: 10, hold: 70, then: 1 },
   chakram: { near: 170, at: 24, first: g => { g.buffers.slash = 0.14; } }, gauntlets: { near: 96, at: 34, first: g => { g.player.gauntletFury.ki = 6; } }, anchor: { near: 132, at: 26, then: 1 },
-  bow: { near: 96, at: 34, room: 96 }, hammer: { near: 130, at: 4, hold: 62, then: 1 }, chainsaw: { near: 100, at: 26, hold: 60 },
+  bow: { near: 96, at: 34, room: 96 }, hammer: { near: 130, at: 4, hold: 62, then: 1 }, greatsword: { near: 170, at: 24, then: 1 }, swordshield: { near: 104, at: 34, hold: 46, then: 1 }, bulwark: { near: 96, at: 34, hold: 46, then: 1 }, chainsaw: { near: 100, at: 26, hold: 60 },
 };
 function* right(g, [foe]) {
   const { near, run = 0, at, hold = 4, then = 0, room = 0, first } = RIGHT[g.weapon.id] || RIGHT.katana;

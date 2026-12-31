@@ -3,7 +3,8 @@
 import { drawFootRing } from "../foot-ring.js";
 import { drawSpinBlade } from "../slash-art.js";
 import { heatedColor } from "../weapon-heat-tint.js";
-import { GUARD, freshGuard, guardHit, onPrecise, updateGuard, restGuard } from "./katana-guard.js";
+import { guardStatus } from "./guard.js";
+import { GUARD, freshGuard, guardHit, katanaGuard, onPrecise, updateGuard, restGuard } from "./katana-guard.js";
 
 function getIaiState(p) {
   if (!p.iaijutsu) {
@@ -169,16 +170,11 @@ export const katana = {
 
   rightName: "架刀",
   onStow: ({ player: { guard: s } }) => { if (s) s.up = false; },
-  onReturn: (game, seconds) => restGuard(game.player.guard, seconds), // 收着的时候一样在恢复
+  onReturn: (game, seconds) => restGuard(katanaGuard(game.player), seconds), // 收着的时候一样在恢复
   onHurt: guardHit, // 架着刀的时候，先挡再算伤害
   isGuarding: game => !!game.player.guard?.up,
   moveMult: ({ player: { guard: s } }) => (s?.up ? 0.5 : s?.broken > 0 ? 0.35 : 1),
-  // 血条旁边显示的状态：满着又没在用就不显示
-  status({ player: { guard: s } }) {
-    if (!s || (s.value >= GUARD.max && !s.up && s.flash <= 0)) return null;
-    const frac = s.value / GUARD.max, low = s.value < GUARD.half, label = s.broken > 0 ? "被打崩" : "架刀";
-    return { icon: "parry", label, frac, low, bright: s.flash > 0 };
-  },
+  status: game => guardStatus(game, GUARD, "parry", "架刀"),
 
   update(game, dt) {
     ensureKatanaHooks(game);

@@ -4,7 +4,7 @@ import { stepGlides } from "../content/glide.js";
 import { onHeroLoss } from "../content/elite-traits.js";
 // V0096 玩家实体、移动输入、受击复活与连击风格（从 src/game.js 拆分）
 import { updateStep } from "../content/dagger-step.js";
-import { stepStowedGuard } from "../content/katana-guard.js";
+import { stepStowedGuard } from "../content/guard.js";
 import { landDash } from "../content/relics.js";
 import { dashSilhouette } from "../world/ronin.js";
 import { fxRandom } from "../rng.js";

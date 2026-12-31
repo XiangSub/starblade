@@ -1,4 +1,4 @@
-// 大招的排场：十把兵器的起手声各不相同、不爆音；每一招只有第一次停得久；打死首领时直接接上斩杀剪影，不再慢慢拉近第二遍
+// 大招的排场：每把兵器的起手声各不相同、不爆音；每一招只有第一次停得久；打死首领时直接接上斩杀剪影，不再慢慢拉近第二遍
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-ult-show.mjs   SHOTS=<目录> 另存截图
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -20,9 +20,9 @@ try {
 
   // 每一招的声音离线算出来：不爆音、听得见、兵器之间差得开
   const sounds = await page.evaluate(async () => {
-    const g = window.__STARBLADE__, real = g.audio, { playUltVoice } = await import("/src/content/ults/show.js"), rate = 22050, out = {}; g._loop = () => {};
-    for (const weapon of ["none", "katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"]) for (const hero of weapon === "katana" ? ["kage", "shura", "yuki"] : ["kage"]) {
-      const ctx = new OfflineAudioContext(1, rate * 1.6, rate), sfxGain = ctx.createGain(); sfxGain.gain.value = real.sfxGain.gain.value; sfxGain.connect(ctx.destination);
+    const g = window.__STARBLADE__, real = g.audio, { playUltVoice } = await import("/src/content/ults/show.js"), rate = 22050, DEFAULT_GAIN = 0.73 /* 没调过设置时的音效音量；现读的话设置可能还没生效 */, out = {}; g._loop = () => {};
+    for (const weapon of ["none", ...(await import("/src/weapons.js")).WEAPONS.map(o => o.id)]) for (const hero of weapon === "katana" ? ["kage", "shura", "yuki"] : ["kage"]) {
+      const ctx = new OfflineAudioContext(1, rate * 1.6, rate), sfxGain = ctx.createGain(); sfxGain.gain.value = DEFAULT_GAIN; sfxGain.connect(ctx.destination);
       const audio = Object.create(real, { ctx: { value: ctx }, sfxGain: { value: sfxGain }, muted: { value: false, writable: true }, playUlt: { value: Object.getPrototypeOf(real).playUlt } }); playUltVoice(audio, weapon, hero);
       const d = (await ctx.startRendering()).getChannelData(0); let peak = 0, sum = 0; for (const v of d) { peak = Math.max(peak, Math.abs(v)); sum += v * v; }
       // 按过零次数粗看每一小段有多尖，再加上每一小段有多响，当成这一招的样子

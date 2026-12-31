@@ -1,4 +1,4 @@
-// 十把高精度手持兵器：与工坊大图（src/title-art.js drawRelic）共享同一套锻钢层次、切面高光与宝石徽记，
+// 高精度手持兵器：与工坊大图（src/title-art.js drawRelic）共享同一套锻钢层次、切面高光与宝石徽记，
 // 并定义各自的握柄原点、收械身体挂点（腰鞘/背挂/折叠/腰扣/卸压拳套）、出鞘裁剪与展开状态。
 // 注意：所有传给 ink() 的 SVG 路径均为静态字面量，动画位移一律走 canvas transform，避免 Path2D 缓存增长。
 import { ink } from "../combat-art.js";
@@ -40,7 +40,7 @@ function crest(g, x, y, r, light) {
   g.restore();
 }
 
-// 十把兵器的手持/挥砍参数
+// 每把兵器的手持/挥砍参数
 export const HOLD = Object.freeze({
   katana: {
     grip: 0, off: -9,
@@ -90,6 +90,24 @@ export const HOLD = Object.freeze({
     runAngle: 0.48, runHand: [14, 4], runSway: 0.07,
     guard: 0.04, reach: 18, move: "bow",
   },
+  greatsword: {
+    grip: -4, off: -17, drag: true, // 提不起来，不出手时剑尖拖在地上（drag-carry.js）
+    rest: 2.9, restHand: [-7, 7],
+    runAngle: 2.9, runHand: [-7, 7], runSway: 0,
+    guard: 2.6, reach: 14, move: "smash", from: 2.12, to: 0.72,
+  },
+  bulwark: {
+    grip: 0, off: -7, tower: true, // 双手顶着，盾面一直朝前，不跟着上下乱转
+    rest: 0.06, restHand: [10, 3],
+    runAngle: 0.16, runHand: [8, 2], runSway: 0.03,
+    guard: 0, reach: 11, move: "thrust", heavyMove: "smash", from: 1.3, to: 0.3,
+  },
+  swordshield: {
+    grip: -2, off: "own", shield: true, slam: 2, // 左手的盾一直朝着前面；第三下是盾拍出去
+    rest: 0.5, restHand: [11, 4],
+    runAngle: 0.82, runHand: [8, 6], runSway: 0.1,
+    guard: -0.5, reach: 13, move: "thrust", from: 0.9, to: 0.3,
+  },
   hammer: {
     grip: -6, off: -20, shoulderCarry: true,
     rest: -2.18, restHand: [8, -4],
@@ -104,7 +122,7 @@ export const HOLD = Object.freeze({
   },
 });
 
-// 十把兵器收械时的真实身体挂点（供 hero-anim.js 伸手摸柄与 ronin.js 渲染共用，坐标完全一致）
+// 各把兵器收械时的真实身体挂点（供 hero-anim.js 伸手摸柄与 ronin.js 渲染共用，坐标完全一致）
 export const STOW_SOCKET = Object.freeze({
   katana:    { kind: "scabbard", mouth: [0, 1], inAngle: 2.823, outAngle: -0.318, gripPos: [5.4, -0.7], offPos: [-3.5, 2.2], scale: 1.0 },
   daggers:   { kind: "twin_scabbard", mouth0: [-2, 1.5], mouth1: [-5, 6.2], inAngle: 2.823, outAngle: -0.318, gripPos: [3.2, 0], offPos: [-0.5, 4.8], scale: 1.0 },
@@ -114,6 +132,9 @@ export const STOW_SOCKET = Object.freeze({
   gauntlets: { kind: "sleeve", clashMain: [8, -5], clashOff: [3, -5] },
   anchor:    { kind: "back", pos: [-4, -4], angle: -2.30, reachHand: [0, -12], scale: 0.96 },
   bow:       { kind: "back", pos: [-6, -7], angle: -0.68, reachHand: [-2, -12], scale: 0.95 },
+  greatsword: { kind: "drag" }, // 不背着，收了劲也还是拖着走
+  bulwark:   { kind: "back", pos: [-13, 0], angle: 3.02, reachHand: [-1, -10], scale: 0.92 },
+  swordshield: { kind: "back", pos: [-9, -3], angle: -2.5, reachHand: [-1, -11], scale: 0.94 },
   hammer:    { kind: "back", pos: [-4, -4], angle: -2.34, reachHand: [0, -12], scale: 0.96 },
   chainsaw:  { kind: "back", pos: [-6, 2], angle: 2.38, reachHand: [-4, 4], scale: 0.92, pullCord: true },
 });
@@ -345,6 +366,69 @@ export const WEAPON_ART = {
   },
 
   // 9. 熔锻战锤：背挂时炉槽暗红余烬，摘锤后烈焰燃亮
+  // 镇岳巨盾：半人多高的铁盾，盾面刻着山
+  bulwark(g, t, light, { stowed = false } = {}) {
+    ink(g, "M-5 -8H4V-3H-5ZM-5 4H4V9H-5Z", DEEP, BLACK, 1.6);
+    ink(g, "M3 -35L11 -41L23 -36L29 -14L30 6L25 25L15 38L5 33L0 14L-1 -14Z", NAVY, BLACK, 2.5);
+    ink(g, "M5 -32L11.6 -37L21 -33L26.4 -13L27.4 5.6L22.8 23L14.6 33.6L7 29.6L2.8 13L1.8 -13Z", STEEL);
+    ink(g, "M5 -32L11.6 -37L13 -36.4L9 -30L5.2 -12L6 12L9.6 30.8L7 29.6L2.8 13L1.8 -13Z", RIM);
+    ink(g, "M9.6 -28.6L19 -29.4L23.4 -12L24 5L20 20L13.8 29L9 14L8 -11Z", stowed ? "#2b3556" : "#3f4f80", BLACK, 1.3);
+    ink(g, "M9 13L13.6 -4L16 1L18.6 -8L23.6 7L20 20L13.8 29Z", stowed ? "#4b5a86" : "#8ea6ff"); // 山
+    ink(g, "M13.6 -4L16 1L14.6 3.4L12.4 0.6ZM18.6 -8L20.8 -1.4L18.4 -0.4L17 -3Z", WHITE);
+    ink(g, "M3.4 -21L25 -23.4M4.6 22.4L23.4 21.4", null, GOLD, 2.2);
+    ink(g, "M3.4 -21.8L25 -24.2", null, GOLD_HI, 0.8);
+    for (const y of [-30, -17, 16.4, 27]) ink(g, y < 0 ? (y < -20 ? "M8 -32.4l2.4 -1.4l1.4 2.2l-2.4 1.4Z" : "M4.4 -17.6l2.6 -0.6l0.6 2.6l-2.6 0.6Z") : (y > 20 ? "M8.6 26l2.6 -0.4l0.6 2.4l-2.4 0.8Z" : "M4.8 15.6l2.6 -0.2l0.4 2.6l-2.6 0.4Z"), GOLD, BLACK, 0.8);
+    crest(g, 16.4, -17.4, 4.2, stowed ? "#4b5a86" : light);
+    if (!stowed) ink(g, "M4.6 -32.4L11.4 -37.6L21.2 -33.4", null, WHITE, 1.1);
+  },
+
+  // 玉阙剑盾：右手直身短剑（hand 0），左手鸢形盾（hand 1）；背着的时候剑插在盾后面
+  swordshield(g, t, light, { hand = 0, stowed = false } = {}) {
+    if (!hand || stowed) {
+      ink(g, "M-13.5 0L-11 -3.2L-8 -2.2V2.2L-11 3.2Z", GOLD, BLACK, 1.2);
+      ink(g, "M-9 -1.9H4V1.9H-9Z", DEEP, BLACK, 1.6);
+      ink(g, "M-7 -1.7L-5.4 1.7M-3.6 -1.7L-2 1.7M-0.2 -1.7L1.4 1.7", null, GOLD, 1);
+      ink(g, "M7 -4.2L38 -4.4L49.5 0L38 4.4L7 4.2Z", STEEL, BLACK, 1.8);
+      ink(g, "M8 -3.2L37.4 -3.4L46.5 0H8Z", RIM);
+      ink(g, "M10 -0.8H37L41 0L37 0.9H10Z", stowed ? "#2c6b58" : light);
+      ink(g, "M3 -8.4L8.4 -6L7.2 0L8.4 6L3 8.4L4.2 0Z", GOLD, BLACK, 1.4);
+      ink(g, "M4 -6.8L7 -5.2L6 -0.8L4.8 -1.6Z", GOLD_HI);
+      if (!stowed) ink(g, "M9 -3.9L38 -4L48.4 -0.3", null, WHITE, 0.9);
+      if (!stowed) return;
+      g.translate(17, 0); g.rotate(0.12);
+    }
+    ink(g, "M-4 -18.5L5 -21L12.5 -15.5L15 -3L12.5 11L4 23L-5 16.5L-8.5 2L-7.5 -10Z", NAVY, BLACK, 2.2);
+    ink(g, "M-3 -16L4.6 -18.2L10.4 -13.6L12.6 -3L10.4 9.6L4 19L-3 13.8L-6 2L-5.2 -9Z", GOLD);
+    ink(g, "M-1.8 -13.4L4.4 -15.2L8.6 -11.6L10.4 -2.6L8.6 8.4L3.8 15.4L-1.6 11.4L-3.8 1.8L-3.2 -7.8Z", stowed ? "#23564a" : "#2f8f77", BLACK, 1.2);
+    ink(g, "M-1.8 -13.4L4.4 -15.2L4 0L-3.8 1.8L-3.2 -7.8Z", stowed ? "#2f6d5e" : "#63d9b4");
+    ink(g, "M4.4 -15.2L8.6 -11.6L10.4 -2.6L4 0Z", stowed ? "#28604f" : "#46b797");
+    ink(g, "M4 -14V13.6M-3 0.8L10 -1.8", null, GOLD_HI, 1.3);
+    crest(g, 4, 0, 4.8, stowed ? "#23564a" : light);
+    if (!stowed) ink(g, "M-3.4 -15.6L4.6 -17.8L10 -13.6", null, WHITE, 1);
+  },
+
+  // 断江巨剑：比人还高的宽刃，剑身中间一道血槽，剑脊根部嵌菱形徽记
+  greatsword(g, t, light, { stowed = false } = {}) {
+    ink(g, "M-25 0L-21.5 -4.4L-18 -3.4V3.4L-21.5 4.4Z", GOLD, BLACK, 1.35);
+    ink(g, "M-19 -2.8H5V2.8H-19Z", DEEP, BLACK, 1.9);
+    ink(g, "M-17 -2.6L-14.4 2.6M-12.4 -2.6L-9.8 2.6M-7.8 -2.6L-5.2 2.6M-3.2 -2.6L-0.6 2.6", null, GOLD, 1.15);
+    ink(g, "M8 -8.6L58 -10.4L76 -7.6L90 0.6L74 6.4L60 8.4L8 8.2L12 0Z", STEEL, BLACK, 2.1);
+    ink(g, "M9.6 -7L58 -8.8L75 -6.4L87 0L58 -3.4L12.4 -2.4Z", RIM);
+    ink(g, "M9.6 6.6L59 6.9L73 5L87 0.8L60 3.2L12.6 3Z", "#7d8cab");
+    ink(g, "M20 -2.1L60 -2.5L69 0L60 2.2L20 2.1L16.6 0Z", NAVY, BLACK, 1.2);
+    ink(g, "M22 -1L59 -1.3L65.4 0L59 1L22 1L20 0Z", stowed ? "#6b5a33" : light);
+    if (!stowed) ink(g, "M10 -7.6L58 -9.4L76 -6.7L89 0.4", null, WHITE, 1.1);
+    ink(g, "M3.4 -13.4L9.8 -11L12.4 -4.6L10.8 0L12.4 4.6L9.8 11L3.4 13.4L1.8 6L4 0L1.8 -6Z", GOLD, BLACK, 1.6);
+    ink(g, "M4.4 -11.4L8.8 -9.6L10.4 -5L6 -1.4L4 -5.8Z", GOLD_HI);
+    crest(g, 7, 0, 5, stowed ? "#6b5a33" : light);
+    if (!stowed) {
+      g.save();
+      g.translate(50 + 24 * Math.sin(t * 1.7), -5.4);
+      ink(g, GLINT_STAR, WHITE);
+      g.restore();
+    }
+  },
+
   hammer(g, t, light, { stowed = false } = {}) {
     ink(g, "M-41 0L-36.5 -4.2H-33V4.2H-36.5Z", GOLD, BLACK, 1.35);
     ink(g, "M-35 -2.9H34V2.9H-35Z", NAVY, BLACK, 2.0);

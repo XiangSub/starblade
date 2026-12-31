@@ -6,6 +6,7 @@ import { once } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const root = new URL("../", import.meta.url).pathname;
 const { WEAPONS, getWeapon } = await import("../src/weapons.js");
@@ -18,7 +19,6 @@ const { ICONS } = await import("../src/icons.js");
 const AW = await import("../src/audio-weapons.js");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "assets/portraits/manifest.json"), "utf8"));
 
-assert.equal(WEAPONS.length, 10, "兵器列表应有十把兵器");
 assert.ok(WEAPONS.some(w => w.id === "bow"), "兵器列表里没有冰弦弓");
 assert.equal(getWeapon("bow").name, "冰弦弓");
 assert.equal(registry.weapons.get("bow"), B.bow);
@@ -31,13 +31,13 @@ assert.equal(B.BOW_PERFECT_WINDOW, 0.22);
 assert.equal(B.BOW_PERFECT_DAMAGE_MULT, 2);
 assert.equal(B.BOW_MIN_SPEED, 520);
 assert.equal(B.BOW_MAX_SPEED, 1080);
-assert.ok(WEAPON_MOTION.bow && new Set(WEAPONS.map(w => { const m = WEAPON_MOTION[w.id]; return m ? `${m.idle}/${m.swing}/${m.dash}` : ""; })).size === 10, "十把兵器动作参数未全部区分");
+assert.ok(WEAPON_MOTION.bow && new Set(WEAPONS.map(w => { const m = WEAPON_MOTION[w.id]; return m ? `${m.idle}/${m.swing}/${m.dash}` : ""; })).size === WEAPON_IDS.length, "有兵器的动作参数和别的重了");
 assert.equal((WEAPON_TREES.bow || []).length, 6, "冰弦弓招式树应有六节点");
 assert.equal((WEAPON_DOJO_STEPS.bow || []).length, 5, "冰弦弓道场应有五步");
 assert.ok(AW.WEAPON_STYLES.includes("bow"), "冰弦弓缺少兵器音色");
 assert.equal(AW.WEAPON_STYLE_NAMES.bow, "冰弦弓");
 const bowPresets = new Set(AW.WEAPON_STYLES.flatMap(s => AW.SFX_CATEGORIES.map(c => JSON.stringify(AW.getWeaponPreset(s, c)))));
-assert.equal(bowPresets.size, 32, "八兵器四类应共 32 套唯一音色");
+assert.equal(bowPresets.size, AW.WEAPON_STYLES.length * AW.SFX_CATEGORIES.length, "有两套兵器音色一样");
 const bowHeroFiles = Object.keys(manifest.heroes).filter(k => k.includes("-bow-"));
 assert.equal(bowHeroFiles.length, 24, "冰弦弓应生成 3 角色 × 8 涂装共 24 张立绘");
 
@@ -72,7 +72,7 @@ try {
   await page.click("#btn-armory");
   await page.waitForTimeout(160);
   const picker = await page.evaluate(() => ({ count: document.querySelectorAll("#weapon-picker [data-weapon]").length, hasBow: !!document.querySelector('#weapon-picker [data-weapon="bow"]') }));
-  assert.equal(picker.count, 10, "工坊兵器选择器应为 10 把");
+  assert.equal(picker.count, WEAPON_IDS.length, "工坊兵器选择器少了兵器");
   assert.equal(picker.hasBow, true, "工坊缺少冰弦弓选项");
   await page.click('#weapon-picker [data-weapon="bow"]');
   await page.waitForFunction(() => { const im = document.getElementById("armory-hero-img"); return im && im.getAttribute("src")?.includes("-bow-") && im.complete && im.naturalWidth > 0; }, null, { timeout: 5000 });

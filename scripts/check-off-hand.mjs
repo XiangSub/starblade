@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { createStaticServer } from "../server.mjs";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS;
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -29,7 +30,7 @@ try {
     out.single = ["normal", "hard", "nightmare"].map(id => {
       g.selectDifficulty(id); pair("katana", "scythe"); fresh(foe(840)); tick(20); toasts.length = 0; g.offHand.refusedAt = undefined;
       const slashes = watch(() => { wheel(120); key("KeyV"); key("KeyV"); tick(2); }).slash, held = g.weapon.id; g._syncHud(); const chip = !!document.querySelector(".offhand.show");
-      fresh(); tick(200); key("KeyV"); const calmV = g.weapon.id, seenAll = new Set(); for (let i = 0; i < 10; i++) { wheel(120); seenAll.add(g.weapon.id); }
+      fresh(); tick(200); key("KeyV"); const calmV = g.weapon.id, seenAll = new Set(); for (let i = 0; i < WEAPONS.length; i++) { wheel(120); seenAll.add(g.weapon.id); }
       return { held, slashes, chip, calmV, told: toasts.filter(t => t.includes("一刀修罗")).length, all: seenAll.size };
     });
     g.selectDifficulty("shura");
@@ -37,7 +38,7 @@ try {
     // 没选过第二把：太刀配弓。V 来回互换
     delete g.meta.data.offWeapon; g.selectWeapon("katana"); out.start = both(); fresh(foe(840)); key("KeyV"); tick(1); out.v1 = both(); key("KeyV"); tick(1); out.v2 = both();
     // 滚轮：打架时互换；没人的时候一把一把挑，跳过背后那把，不出换刃斩
-    fresh(foe(840)); tick(20); out.busy = w.busyNearby; wheel(120); out.wheelFight = both(); wheel(-120); fresh(); tick(200); out.calm = w.busyNearby; const seen = watch(() => { out.browse = []; for (let i = 0; i < 9; i++) { wheel(120); out.browse.push(g.weapon.id); } }); out.browseOff = off(); out.browseSlash = seen.slash + seen.arrows; wheel(-120); out.back = g.weapon.id;
+    fresh(foe(840)); tick(20); out.busy = w.busyNearby; wheel(120); out.wheelFight = both(); wheel(-120); fresh(); tick(200); out.calm = w.busyNearby; const seen = watch(() => { out.browse = []; for (let i = 0; i < WEAPONS.length - 1; i++) { wheel(120); out.browse.push(g.weapon.id); } }); out.browseOff = off(); out.browseSlash = seen.slash + seen.arrows; wheel(-120); out.back = g.weapon.id;
     // 在选人页挑了背后那把：两把对调；存档里记着
     pair("katana", "scythe"); g.selectWeapon("scythe"); out.picked = both(); out.saved = g.meta.data.offWeapon;
     // 换到弓：一箭，不挥刀；换到链锯：轰一声；换到重镰：挥一刀
@@ -60,8 +61,8 @@ try {
     pair("katana", "hammer"); fresh(foe(840)); g._syncHud(); const el = document.querySelector(".offhand"); out.boxes = document.querySelectorAll(".offhand").length; out.hud = [el.classList.contains("show"), el.querySelector(".name").textContent, el.querySelector("b").textContent, el.classList.contains("ready")]; key("KeyV"); tick(1); key("KeyV"); g._syncHud(); out.cooling = el.classList.contains("ready"); const keep = settingsStore.data.keybinds; settingsStore.data.keybinds = { ...keep, swap: "KeyB" }; g._syncHud(); out.label = el.querySelector("b").textContent; const cur = g.weapon.id; key("KeyV"); const same = g.weapon.id === cur; key("KeyB"); out.remap = [same, g.weapon.id !== cur]; settingsStore.data.keybinds = keep; g.trial = { on: true }; g._syncHud(); out.trial = el.classList.contains("show"); g.trial = null; g._syncHud();
     pair("scythe", "hammer"); g.meta.save?.(); return out;
   });
-  for (const one of r.single) assert.deepEqual(one, { held: "katana", slashes: 0, chip: false, calmV: "katana", told: 1, all: 10 });
-  assert.deepEqual([r.start, r.v1, r.v2], [["katana", "bow"], ["bow", "katana"], ["katana", "bow"]]); assert.ok(r.busy && !r.calm); assert.deepEqual(r.wheelFight, ["bow", "katana"]); assert.equal(new Set(r.browse).size, 9, `挑兵器 ${r.browse}`); assert.ok(!r.browse.includes("bow")); assert.equal(r.browse.at(-1), "katana"); assert.equal(r.browseOff, "bow"); assert.equal(r.browseSlash, 0); assert.equal(r.back, "chainsaw");
+  for (const one of r.single) assert.deepEqual(one, { held: "katana", slashes: 0, chip: false, calmV: "katana", told: 1, all: WEAPON_IDS.length });
+  assert.deepEqual([r.start, r.v1, r.v2], [["katana", "bow"], ["bow", "katana"], ["katana", "bow"]]); assert.ok(r.busy && !r.calm); assert.deepEqual(r.wheelFight, ["bow", "katana"]); assert.equal(new Set(r.browse).size, WEAPON_IDS.length - 1, `挑兵器 ${r.browse}`); assert.ok(!r.browse.includes("bow")); assert.equal(r.browse.at(-1), "katana"); assert.equal(r.browseOff, "bow"); assert.equal(r.browseSlash, 0); assert.equal(r.back, WEAPON_IDS.at(-1));
   assert.deepEqual(r.picked, ["scythe", "katana"]); assert.equal(r.saved, "katana"); assert.deepEqual(r.toBow, { slash: 0, arrows: 1 }); assert.ok(r.bowHurt); assert.equal(r.toSaw.slash, 0); assert.ok(r.sawHurt >= 26); assert.equal(r.toScythe.slash, 1);
   for (const v of [...r.link, r.linkBow]) assert.ok(Math.abs(v - 1.3) < 0.03, `连携 ${r.link} ${r.linkBow}`); assert.ok(r.after < 1, `第二刀也加了 ${r.after}`); assert.deepEqual(r.hook, [true, true]); assert.ok(r.guardDown && r.guard > 28 && r.guard < 50, `防御 ${r.guard}`); assert.deepEqual(r.shatter, ["katana", "hammer"], `打崩的硬直里换了兵器 ${r.shatter}`); assert.deepEqual(r.broken, [true, true, true], `打崩后换兵器一直锁着 ${r.broken}`); assert.deepEqual(r.saw, [0, 0]); assert.deepEqual(r.hammer, [true, false]); assert.equal(r.bow, false); assert.deepEqual(r.lance, [true, false]);
   assert.deepEqual(r.spear, ["flying", "daggers", true]); assert.equal(r.home, "held"); assert.deepEqual(r.hud, [true, "熔锻战锤", "V", true]); assert.equal(r.cooling, false); assert.equal(r.boxes, 1); assert.equal(r.label, "B"); assert.deepEqual(r.remap, [true, true]); assert.equal(r.trial, false);

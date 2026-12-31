@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const port = process.env.PORT || "18871";
@@ -78,10 +79,10 @@ try {
     return results;
   });
   assert.deepEqual(errors, []);
-  assert.equal(reports.length, 80);
+  assert.equal(reports.length, WEAPON_IDS.length * 8);
   const failures = reports.filter(r => !r.done || r.lit === false || r.relit === false || r.ink === false);
   assert.deepEqual(failures, [], JSON.stringify(failures));
-  console.log("城外八区攻击机关通过，十把兵器共", reports.length, "组，灯桥可重新点亮。");
+  console.log("城外八区攻击机关通过，每把兵器共", reports.length, "组，灯桥可重新点亮。");
 } finally {
   await browser?.close();
   server.kill();

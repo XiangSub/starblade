@@ -1,26 +1,17 @@
-// 十把兵器 × 三个角色，三十招 Q。名字和打法照 docs/URGENT.md 的组合表。
+// 每把兵器 × 三个角色各一招 Q。名字和打法照 docs/URGENT.md 的组合表。
 // kind 五种：瞬间爆发、持续觉醒、混合、领域、蓄力释放。charge 是正常打架从空到满要多少秒；time 是持续多久。
 // hold：长按瞄准，松手才放。line 是一条线，spot 是一块地方；power 0～1 是蓄了多少，perfect 是刚好蓄满那一下松手
-import { at, away, awaken, barrage, blast, blinkCuts, field, gather, ghost, isHeavy, lineCut, nearest, skyfall, strike } from "./parts.js";
+import { ahead, at, away, awaken, barrage, blast, blinkCuts, cleave, field, gather, ghost, isHeavy, lineCut, nearest, skyfall, strike } from "./parts.js";
 import { isOpen } from "../dagger-step.js";
 import { glideTo } from "../glide.js";
 import { alongLine } from "../right-click.js";
+import { SHIELD_ULTS } from "./shields.js";
 
 const ICE = "#bae6fd",
   GOLD = "#f5c451";
 const line = (range, time = 0.8) => ({ kind: "line", range, time }),
   spot = (range, radius, time = 0.7) => ({ kind: "spot", range, radius, time });
-const ahead = (p, d) => ({ x: p.x + Math.cos(p.aimAngle) * d, y: p.y + Math.sin(p.aimAngle) * d });
 const grow = u => (0.55 + 0.45 * u.power) * (u.perfect ? 1.2 : 1); // 蓄多少打多少，掐准再加两成
-const cleave = (game, u, reach, damage, more = {}) => {
-  const p = game.player,
-    o = ahead(p, reach * 0.45);
-  p.slashSwingTimer = 0.22;
-  p.comboStep = 0;
-  game.vfx.addSlash({ x: p.x, y: p.y, angle: p.aimAngle, arc: 2.6, radius: reach, dir: 1, color: u.color, core: "#ffffff", width: 46, life: 0.3 });
-  game.audio.playSlash(2, 0, game.weapon.style, { x: p.x, y: p.y });
-  blast(game, u, o.x, o.y, reach * 0.75, damage, { shatter: true, push: 700, stun: 0.7, ...more });
-};
 // 幻影从几个方向一起穿过同一个人
 const cross = (game, u, count, damage, more = {}) => {
   const e = nearest(game, game.player, 460)[0],
@@ -57,6 +48,7 @@ const burnOut = (game, u) => {
 };
 
 export const ULTS = {
+  ...SHIELD_ULTS,
   katana: {
     kage: {
       name: "一瞬千斩",
@@ -504,6 +496,81 @@ export const ULTS = {
       },
       end(game, u) {
         blast(game, u, u.ring.x, u.ring.y, 240, 380, { chill: 0, stun: 1, color: ICE, push: 200 });
+      },
+    },
+  },
+  greatsword: {
+    kage: {
+      name: "借势断江",
+      kind: "混合",
+      charge: 30,
+      time: 1.8,
+      tip: "架剑站定，谁先出手就反手劈开谁；没人来，就自己劈下去",
+      begin(game, u) {
+        u.safe = 2;
+        u.stance = true; // 架着不动，画在 hero-anim.js
+        game.audio.playGuardReady();
+      },
+      step(game, u) {
+        const p = game.player;
+        p.slashCd = Math.max(p.slashCd, 0.1);
+        p.vx *= 0.8; p.vy *= 0.8;
+        const e = nearest(game, p, 170).find(o => o.state === "windup" || o.state === "lunge"),
+          shot = game.bullets.some(b => !b.friendly && Math.hypot(b.x - p.x, b.y - p.y) < 90);
+        if (u.t < 0.25 || (!e && !shot)) return;
+        if (e) p.aimAngle = Math.atan2(e.y - p.y, e.x - p.x);
+        u.answered = true;
+        u.left = 0;
+      },
+      end(game, u) {
+        const p = game.player, power = u.answered ? 1 : 0.7;
+        u.stance = false;
+        u.aim = p.aimAngle;
+        p.slashSwingTimer = 0.22; p.comboStep = 0;
+        lineCut(game, u, { length: 560, width: 40, damage: 860 * power, shatter: true, stun: 0.8, color: u.answered ? GOLD : u.color });
+        game.audio.playQuake(2);
+      },
+    },
+    shura: {
+      name: "断头台",
+      kind: "持续觉醒",
+      charge: 40,
+      time: 7,
+      tip: "七秒里蓄力快一倍，打中回血，残血的直接斩了，每杀一个多撑一会儿",
+      begin(game, u) {
+        awaken(game, u, { haste: 1.2, leech: 1, extend: 0.8, execute: 0.18 });
+        u.heaveSpeed = 2;
+      },
+      end(game, u) {
+        cleave(game, u, 260, 430);
+      },
+    },
+    yuki: {
+      name: "迟来的剑",
+      kind: "混合",
+      charge: 38,
+      time: 7,
+      tip: "走过的地方留下剑痕，最多八道，再按一次或时间到了一起落下来，最后一剑落在脚边，最大",
+      begin(game, u) {
+        u.scars = [];
+        u.trail = 0;
+      },
+      step(game, u, dt) {
+        const p = game.player, last = u.scars.at(-1);
+        if ((u.trail -= dt) > 0 || u.scars.length >= 8 || (last && away(last, p) < 60)) return;
+        u.trail = 0.3;
+        const scar = { x: p.x, y: p.y, t: 0, life: 99, art: "spike", spike: true };
+        u.scars.push(scar);
+        u.sprouts.push(scar);
+        game.vfx.spawnSparks(p.x, p.y, 6, ICE);
+      },
+      again(game, u) {
+        u.left = 0;
+      },
+      end(game, u) {
+        const { x, y } = game.player, falls = [...u.scars.slice(0, 7).map(o => ({ x: o.x, y: o.y, radius: 105 })), { x, y, radius: 150 }]; // 站着没动也有最后这一剑
+        u.sprouts = u.sprouts.filter(o => !o.spike);
+        falls.forEach((o, i) => skyfall(game, u, { ...o, delay: 0.18 + i * 0.07, damage: 240, art: "lance", chill: 1.6, push: 60, stun: 0.5, color: ICE }));
       },
     },
   },

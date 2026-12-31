@@ -28,7 +28,7 @@ try {
     const setHeat = t => { heat.temp = t; heat.hold = 9; heat._share(); };
     const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 320 }), pen = canvas.getContext("2d", { willReadFrequently: true });
     const look = () => { pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 320, 320); pen.setTransform(1.6, 0, 0, 1.6, 160 - q.x * 1.6, 160 - q.y * 1.6); drawRonin(pen, g, false); return pen.getImageData(0, 0, 320, 320).data.slice(); };
-    for (const w of WEAPONS.slice(0, 10)) {
+    for (const w of WEAPONS) {
       g.selectWeapon(w.id); g.weapon = w; Object.assign(q, { x: 1240, y: 1700, vx: 0, vy: 0, aimAngle: 0 }); step(80);
       Object.assign(q.sheathe, { phase: "drawn", stow: 0, manualHoldT: 9, firstDrawReady: false, firstDrawGrace: 0 }); step(30);
       setHeat(0); const cold = look(); setHeat(1); const hot = look(); let changed = 0; for (let i = 0; i < cold.length; i++) if (cold[i] !== hot[i]) changed++;
@@ -63,5 +63,5 @@ try {
   assert.deepEqual(out.pin, [true, false], `换掉双匕以后影钉标记还在：${out.pin}`);
   assert.deepEqual(out.shared, [0, 0]); assert.equal(out.afterRestart, 0, "重新开局还带着上一局的热度");
   assert.deepEqual(errors, []);
-  console.log(`ok 十把兵器打热后外形不变、范围变红；连中 ${out.hits} 下打热，停手 ${out.coolSeconds.toFixed(1)} 秒退热`);
+  console.log(`ok 每把兵器打热后外形不变、范围变红；连中 ${out.hits} 下打热，停手 ${out.coolSeconds.toFixed(1)} 秒退热`);
 } finally { await browser?.close(); server.kill(); }

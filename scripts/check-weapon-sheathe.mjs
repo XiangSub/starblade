@@ -1,4 +1,4 @@
-// 十把兵器通用收械 / 拔刃 / [R] 键切换 / 初拔首击属性回归检查
+// 每把兵器通用收械 / 拔刃 / [R] 键切换 / 初拔首击属性回归检查
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-weapon-sheathe.mjs
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -85,8 +85,8 @@ try {
     g._trySlash();
     const afterCancelSlash = p.sheathe.phase;
 
-    // 5. 逐把验证全部 10 把兵器的初拔首击属性加成！
-    const ids = ["katana", "daggers", "scythe", "lance", "chakram", "gauntlets", "anchor", "bow", "hammer", "chainsaw"];
+    // 5. 逐把验证每一把兵器的初拔首击属性加成！
+    const ids = (await import("/src/weapons.js")).WEAPONS.map(o => o.id);
     const perWeapon = {};
     for (const id of ids) {
       g.selectWeapon(id);
@@ -195,7 +195,7 @@ try {
   assert.equal(Boolean(report.lateKatanaDraw?.forceCrit), false, "太刀居合闪光过期后不应强行必暴");
 
   console.log(JSON.stringify(report, null, 2));
-  console.log("十把兵器收械/拔刃/R键切换/初拔首击检查全部通过");
+  console.log("每把兵器收械/拔刃/R键切换/初拔首击检查全部通过");
 } finally {
   await browser?.close();
   server.kill();

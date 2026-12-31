@@ -6,6 +6,7 @@ import { once } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
+import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const root = new URL("../", import.meta.url).pathname;
 const { WEAPONS, getWeapon } = await import("../src/weapons.js");
@@ -16,7 +17,6 @@ const { WEAPON_TREES } = await import("../src/world/move-tree.js");
 const { WEAPON_DOJO_STEPS } = await import("../src/weapon-dojo.js");
 const AW = await import("../src/audio-weapons.js");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "assets/portraits/manifest.json"), "utf8"));
-assert.equal(WEAPONS.length, 10, "兵器列表应包含十把兵器");
 assert.equal(getWeapon("anchor").id, "anchor");
 assert.equal(WEAPONS[6].id, "anchor", "霜鲸锚应在第七位、冰弦弓之前");
 assert.equal(WEAPONS[7].id, "bow");
@@ -27,7 +27,7 @@ assert.equal(unit("anchor"), undefined, "霜鲸锚不应误注册为敌人");
 assert.ok(WEAPON_MOTION.anchor, "霜鲸锚缺少主角运动参数");
 const { ICONS } = await import("../src/icons.js");
 assert.equal(anchor.icon, "anchor"); assert.ok(ICONS.anchor, "霜鲸锚缺少专属矢量图标");
-assert.ok(new Set(WEAPONS.map(w => { const m = WEAPON_MOTION[w.id]; return m ? `${m.swing}/${m.dash}/${m.idle}` : ""; })).size === 10, "十把兵器动作参数未全部区分");
+assert.ok(new Set(WEAPONS.map(w => { const m = WEAPON_MOTION[w.id]; return m ? `${m.swing}/${m.dash}/${m.idle}` : ""; })).size === WEAPON_IDS.length, "有兵器的动作参数和别的重了");
 assert.equal((WEAPON_TREES.anchor || []).length, 6, "霜鲸锚招式树应有六节点");
 assert.equal((WEAPON_DOJO_STEPS.anchor || []).length, 5, "霜鲸锚道场应有五步");
 assert.ok(AW.WEAPON_STYLES.includes("anchor"), "霜鲸锚缺少兵器音色");
@@ -57,7 +57,7 @@ try {
     count: document.querySelectorAll("#weapon-picker [data-weapon]").length,
     hasAnchor: !!document.querySelector('#weapon-picker [data-weapon="anchor"]'),
   }));
-  assert.equal(picker.count, 10, "工坊兵器选择器应为 10 把");
+  assert.equal(picker.count, WEAPON_IDS.length, "工坊兵器选择器少了兵器");
   assert.equal(picker.hasAnchor, true, "工坊缺少霜鲸锚选项");
   await page.click('#weapon-picker [data-weapon="anchor"]');
   await page.waitForFunction(() => { const im = document.getElementById("armory-hero-img"); return im && im.getAttribute("src")?.includes("-anchor-") && im.complete && im.naturalWidth > 0; }, null, { timeout: 5000 });
