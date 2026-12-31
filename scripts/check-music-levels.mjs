@@ -15,8 +15,9 @@ const { Score } = await import("../src/world/score.js"), score = new Score({ aud
 assert.equal(feel("explore", 1), "explore"); assert.equal(feel("boss", 0.1), "boss", "首领一出现就该换曲");
 assert.equal(feel("explore", 1), "boss", "首领战里闪一下就掉回平时的曲子"); assert.equal(feel("boss", 0.1), "boss"); assert.equal(feel("explore", 6), "explore", "打完以后一直不回到平时");
 
+// 各区平时的曲子有轻有响（水厂那首开头很轻），只录开头会量低，这几页反正只量一段，多录一会
 // 前五个是录音载不到时的备用合成器，后面是真正在放的录音。城外平时那段特意薄一点、轻一点（用户对比着选的）
-const AREAS = ["harbor", "market", "forge", "ice", "core"], TAPES = ["city", "city-market", "city-forge", "city-ice", "city-core", "metro", "temple", "wreck", "mirror"], SECONDS = 9, TOLERANCE = 3, TARGET = { ...MUSIC_TARGET, final: -20.5 };
+const AREAS = ["harbor", "market", "forge", "ice", "core"], TAPES = ["city", "city-market", "city-forge", "city-ice", "city-core", "metro", "temple", "wreck", "mirror"], SECONDS = 9, CALM_SECONDS = 30, TOLERANCE = 3, TARGET = { ...MUSIC_TARGET, final: -20.5 };
 const moodsOf = area => area === "city" ? ["explore", "battle", "boss", "final"] : area.startsWith("city-") ? ["explore"] : ["explore", "battle", "boss"], targetOf = (area, mood) => TARGET[mood] - (TAPES.includes(area) && !area.startsWith("city") && mood === "explore" ? 1 : 0);
 const biquad = (kind, rate) => {
   const shelf = kind === "shelf", Q = shelf ? 0.7071752369554193 : 0.5003270373253953, fc = shelf ? 1681.9744509555319 : 38.13547087613982, K = Math.tan(Math.PI * fc / rate), a0 = 1 + K / Q + K * K, a1 = 2 * (K * K - 1) / a0, a2 = (1 - K / Q + K * K) / a0;
@@ -52,7 +53,7 @@ try {
     for (const mood of moodsOf(area)) {
       await page.evaluate(([area, mood]) => { const a = window.__STARBLADE__.audio; const score = window.__STARBLADE__.world.score; if (score.on) score._switchMood(mood, a.ctx.currentTime); else { a.setMusicZone(area); a.startBgm(mood); } clearInterval(window.layerClock); window.layerClock = setInterval(() => { a.setAdaptiveMusicState({ explore: mood === "explore", combat: mood !== "explore", boss: mood === "boss" }); a.layers.update(); }, 30); }, [area, mood]);
       await page.waitForTimeout(5200);
-      assert.equal(await page.evaluate(() => window.__STARBLADE__.audio.layers.applied.drums), mood !== "explore", `${area} ${mood} 的鼓点没有按气氛开关，量出来不算数`); await page.evaluate(() => { window.take.length = 0; }); await page.waitForTimeout(SECONDS * 1000);
+      assert.equal(await page.evaluate(() => window.__STARBLADE__.audio.layers.applied.drums), mood !== "explore", `${area} ${mood} 的鼓点没有按气氛开关，量出来不算数`); await page.evaluate(() => { window.take.length = 0; }); await page.waitForTimeout((area.startsWith("city-") ? CALM_SECONDS : SECONDS) * 1000);
       const { text, rate } = await page.evaluate(() => { const list = window.take.splice(0), all = new Int16Array(list.reduce((n, c) => n + c.length, 0)); let at = 0; for (const c of list) { all.set(c, at); at += c.length; } const bytes = new Uint8Array(all.buffer); let text = ""; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768)); return { text: btoa(text), rate: window.__STARBLADE__.audio.ctx.sampleRate }; });
       const bytes = Buffer.from(text, "base64"); levels[mood] = loudness(new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length >> 1), rate);
     }
