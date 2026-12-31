@@ -256,7 +256,7 @@ export class BreathHoldMode {
   // 刚屏住的几秒说明一下，之后只留脚下的光环；体温条上本来就写着 ×2
   _offerBreathHint(p) {
     if (this.state.holdDuration > BREATH_HINT_TIME) return;
-    this.game.prompts?.offer({ kind: "status", text: "屏息 · 零前摇（体温 ×2）", x: p.x, y: p.y + HINT_DROP, color: "#e0f7ff" });
+    this.game.prompts?.offer({ kind: "status", text: p.tempDrains === false ? "屏息 · 零前摇" : "屏息 · 零前摇（体温 ×2）", x: p.x, y: p.y + HINT_DROP, color: "#e0f7ff" });
   }
 
   getDiagnostics() {

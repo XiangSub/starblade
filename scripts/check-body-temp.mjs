@@ -76,6 +76,14 @@ try {
     document.getElementById("pause-overlay")?.classList.add("hidden");
     g.player.invuln = 1e9;
 
+    // 水厂里走路、站着都不掉体温（用户 2026-12-31：没必要），音乐也不会断；屏息照样能用，敌人的冻气照样能冻住人
+    const plant = {}, walk = (seconds, keys) => { for (let i = 0; i < seconds * 60; i++) { g.enemies.length = 0; g.keys.clear(); if (keys) g.keys.add(Math.floor(i / 60) % 2 ? "KeyA" : "KeyD"); g._stepPlaying(1 / 60); } g.keys.clear(); };
+    const enter = () => { Object.assign(g.player, { x: 420, y: 380, safeX: 420, safeY: 380, vx: 0, vy: 0 }); g.camX = 420; g.camY = 380; Object.assign(bt.state, { temp: 100, frozen: false, freezeCount: 0 }); };
+    enter(); walk(20, true); plant.walk = [bt.state.temp, bt.state.freezeCount]; enter(); walk(20, false); plant.stand = [bt.state.temp, bt.state.freezeCount]; plant.breath = !!g.player.breathHolding;
+    plant.quiet = window.__STARBLADE_BODY_HEARTBEAT__?.getDiagnostics?.().mix?.ambientGain ?? 1; plant.hud = document.getElementById("hud-temp-row").classList.contains("hidden");
+    enter(); g.events.emit("player:frost_hit", { amount: 100, reason: "cryo_blast" }); plant.frost = bt.state.frozen; walk(1.2, false); plant.thaw = !bt.state.frozen;
+    bt._forceColdZone = true; // 下面照旧测真正的寒区（远征那些地方）
+
     // 移至冰封水厂冰面 (ICE_SHEETS: x=255..635, y=245..515)，清空周边干扰怪以测纯被动掉温
     g.enemies.length = 0;
     g.player.x = 420; g.player.y = 380;
@@ -100,10 +108,13 @@ try {
       tempAfterFight: +tempAfterFight.toFixed(1),
       hudVisible: !document.getElementById("hud-temp-row")?.classList.contains("hidden"),
       hudText: document.getElementById("temp-text")?.textContent,
-      playerBodyTemp: g.player.bodyTemp,
+      playerBodyTemp: g.player.bodyTemp, plant,
     };
   });
 
+  const { plant } = coldRes;
+  assert.deepEqual([plant.walk, plant.stand], [[100, 0], [100, 0]], `水厂里还在掉体温 ${JSON.stringify(plant)}`); assert.equal(plant.breath, true, "水厂里屏息用不了了"); assert.equal(plant.quiet, 1); assert.equal(plant.hud, true, "体温不掉了，体温条还挂着");
+  assert.deepEqual([plant.frost, plant.thaw], [true, true], "敌人的冻气冻不住人了");
   assert.ok(coldRes.tempAfterCold < 70, `在冰封水厂停留 3s 体温应降至 <70%，实际 ${coldRes.tempAfterCold}`);
   assert.ok(coldRes.tempAfterFight > coldRes.tempAfterCold + 20, `攻击+击杀应显著回温，实际 ${coldRes.tempAfterCold} -> ${coldRes.tempAfterFight}`);
   assert.equal(coldRes.hudVisible, true, "寒区中 HUD 体温槽必须清晰显现");
