@@ -1,4 +1,5 @@
 // V0211 熔锻战锤基础 + V0212 锻打 + V0213 铁砧弹反 + V0214 擦弹反击 + V0215 精通三路线（地震/投锤/附魔）
+import { secondaryDamage } from "../game/secondary-damage.js";
 import { hitGuard } from "../finisher.js";
 import { ensureAnvilState, onAnvilParry, tryPickupDroppedWeapon, throwHeldEnemyWeapon, updateAnvilWeapons, drawAnvilWeapons } from "./hammer-anvil.js";
 import { ensureCounterState, performHammerGrazeCounter, updateHammerCounters, drawHammerCounters } from "./hammer-counter.js";
@@ -304,14 +305,13 @@ function resolveForgeCadence(game, p, st, target, now) {
   } else if (st.forgeStacks === 2) {
     // 2nd on-beat forge strike: metallic chime + heated anvil damage boost!
     bonusDmg = Math.round(HAMMER_CONFIG.baseDmg * (HAMMER_CONFIG.forgeBeat2DmgMult - 1) * (p.dmgMult || 1));
-    target.hp -= bonusDmg;
-    target.hitFlash = 0.14;
+    bonusDmg = secondaryDamage(game, target, bonusDmg);
+    if (bonusDmg) target.hitFlash = 0.14;
     if (getActiveHammerRoute() === "enchant") igniteHammerEnchant(game, st, { cycle: false });
     game.audio?.playPickup?.(true);
     game.vfx?.addRing?.(target.x, target.y, (target.r || 20) + 46, "#ffd166", 5, 0.28);
     game.vfx?.spawnSparks?.(target.x, target.y, 18, "#ffd166", null, Math.PI * 2, 120, 340);
-    game.vfx?.addText?.(target.x, target.y - (target.r || 20) - 34, `锻打 II · 节拍精准 +${bonusDmg}`, "#ffd166", 18, -48, 0.78);
-    if (target.hp <= 0) game._killEnemy?.(target);
+    game.vfx?.addText?.(target.x, target.y - (target.r || 20) - 34, bonusDmg ? `锻打 II · 节拍精准 +${bonusDmg}` : "锻打 II · 节拍精准", "#ffd166", 18, -48, 0.78);
   } else if (st.forgeStacks >= 3) {
     // 3rd on-beat forge strike: ARMOR DIRECTLY SHATTERED!
     armorShattered = true;
@@ -358,9 +358,8 @@ function resolveForgeCadence(game, p, st, target, now) {
     game.vfx?.addText?.(target.x, target.y - (target.r || 20) - 42, hadArmor ? "三拍锻碎 · 护甲直接碎裂!!" : "三拍锻碎 · 破防崩裂!!", "#ffd166", 22, -56, 1.05);
 
     if (target.hp > 0) {
-      target.hp -= bonusDmg;
-      target.hitFlash = 0.2;
-      if (target.hp <= 0) game._killEnemy?.(target);
+      bonusDmg = secondaryDamage(game, target, bonusDmg);
+      if (bonusDmg) target.hitFlash = 0.2;
     }
   }
 

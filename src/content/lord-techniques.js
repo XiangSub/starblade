@@ -94,9 +94,26 @@ export function beginTechnique(e, g, turn) {
   return true;
 }
 
-/** 修罗：残血时先把三连绝技放完才倒得下。返回这一下实际掉多少血。最多护 STAND_MAX 秒，出了意外也不会打不死 */
+// 收招、破防和部位破坏走同一个出口。普通变招被打断不能提前消耗残血绝技。
+export function endTechnique(e) {
+  if (e.lastStand) e.stood = true;
+  e.technique = null;
+}
+
+export function resetTechniques(e) {
+  Object.assign(e, { technique: null, techTurn: undefined, techDue: false, techNamed: false,
+    turnIdx: 0, patternIdx: 0, standAt: undefined, lastStand: null, stood: false });
+}
+
+/** 修罗：三连绝技放完或被打断前保留最后一点血。最多护 STAND_MAX 秒。 */
 export function holdLastStand(g, e, amount) {
-  if (g.difficulty?.id !== "shura" || !g.world || !e.isLord || e.caller || !KIT[e.type] || e.stood) return amount;
+  if (!e.isBoss || g.difficulty?.id !== "shura" || !g.world || e.caller || e.stood || !KIT[e.type]) return amount;
+  if (!e.isLord && g.world.boss !== e) return amount;
+  // 反击和三拍锻碎会在下一次 AI 更新前直接结算伤害。
+  if (e.lastStand && e.staggerTimer > 0) {
+    endTechnique(e);
+    return amount;
+  }
   const floor = Math.floor(e.maxHp * LAST_STAND);
   if (e.hp - amount > floor) return amount;
   if (e.standAt === undefined) {
@@ -105,6 +122,16 @@ export function holdLastStand(g, e, amount) {
   }
   if (g.time - e.standAt > STAND_MAX) return amount;
   return Math.max(0, Math.min(amount, e.hp > floor ? e.hp - floor : e.hp - 1));
+}
+
+// 预警消失，血条上的招名也要一起收。已用掉保护后再出三连，不再提示锁血。
+export function lastStandLabel(g, e) {
+  const held = !e.stood && e.standAt !== undefined && g.time - e.standAt <= STAND_MAX;
+  if (!e.lastStand) return held ? "修罗 · 绝技将至" : null;
+  if (e.state !== "technique" || !e.technique || e.staggerTimer > 0) return null;
+  const beat = e.technique.index + 1;
+  const hint = held && e.hp <= 1 ? "破防可斩杀" : "破防可打断";
+  return `${e.lastStand} ${beat}/3 · ${hint}`;
 }
 
 function impact(z, e, g) {
@@ -138,8 +165,7 @@ export function advanceTechnique(e, g, dt) {
       return true;
     }
   }
-  if (e.lastStand) e.stood = true; // 放完了，或者被打断了：接下来打得倒
-  e.technique = null;
+  endTechnique(e);
   e.state = "idle";
   e.stateTimer = 1.15;
   return true;

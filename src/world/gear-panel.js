@@ -1,6 +1,7 @@
 // 暂停菜单右边的「身上带着」：手里的兵器和五个部位各是什么、有什么用、什么代价。手上有几件的点一下就换，打架时只能看。
 import { iconSvg } from "../icons.js";
 import { WEAPON_VARIANTS } from "../weapon-mastery.js";
+import { PATHS, knowsPath } from "../content/paths/index.js";
 import { DEFAULT_GEAR, GEAR_CATALOG, GEAR_SLOTS } from "./gear.js";
 
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
@@ -27,7 +28,7 @@ export class GearPanel {
   _draw() {
     this.root.replaceChildren(
       el("h3", { textContent: "身上带着" }),
-      this._weapon(), ...GEAR_SLOTS.map(slot => this._slot(slot)),
+      this._weapon(), ...this._path(), ...GEAR_SLOTS.map(slot => this._slot(slot)),
       el("p", { className: "pg-note", textContent: this.locked ? "附近还有敌人，打完再换。" : "有几件的，点一下就换上。更多装备在老陈那里。" }));
   }
 
@@ -46,6 +47,24 @@ export class GearPanel {
       el("p", { textContent: `熟练 ${level} 级，学会 ${known.length}/${all.length} 样${last ? `。最新：${last.name}，${last.desc}` : ""}` }),
       ...(next ? [el("p", { className: "pg-price", textContent: `${next.lv} 级学会：${next.name}，${next.desc}` })] : []),
     ]);
+  }
+
+  // 传承：学会了才有这一行。随时换，不花钱
+  _path() {
+    const { adv } = this, known = Object.values(PATHS).filter(o => knowsPath(adv.save, o.id)), now = known.find(o => o.id === adv.save.gear?.path);
+    if (!known.length) return [];
+    const picks = [...known, null].map(o => {
+      const button = el("button", { type: "button", textContent: o?.name ?? "先不走", disabled: this.locked, onclick: () => this._walk(o?.id ?? null) });
+      button.setAttribute("aria-pressed", String((o?.id ?? null) === (now?.id ?? null))); button.dataset.path = o?.id ?? "none";
+      return button;
+    });
+    const lines = now ? [el("p", { textContent: now.lines.slice(0, 2).join("") }), el("p", { className: "pg-price", textContent: `代价：${now.price}` })] : [el("p", { textContent: `学会了${known.map(o => o.name).join("、")}，现在没在用` })];
+    return [this._row("path", now?.icon ?? known[0].icon, "传承", now?.name ?? "空着", lines, picks)];
+  }
+  _walk(id) {
+    if (this.locked || !this.adv.pathTrial.choose(id)) return;
+    this._draw();
+    this.root.querySelector(`[data-path="${id ?? "none"}"]`)?.focus({ preventScroll: true });
   }
 
   _slot({ id, label, icon: iconName }) {

@@ -49,6 +49,7 @@ export const CHAINSAW_CONFIG = Object.freeze({
 });
 
 // 每秒热起来多少。熟练度「瞬转拉锯」快三成半
+const PRIME_HEAT = 1.75; // 倍率过 2.7 的那一口算末击
 const rampOf = overloading => (overloading ? CHAINSAW_MASTERY_CONFIG.overloadRampPerSec : CHAINSAW_CONFIG.rampPerSec) * (globalThis.window?.__STARBLADE_MASTERY__?.hasVariant("chainsaw", "rev_boost") ? 1.35 : 1);
 
 export function getChainsawState(p) {
@@ -440,6 +441,7 @@ export const chainsaw = {
   onStow(game) { this.onPrimaryUp(game); if (game.player.sawRev) game.player.sawRev.on = false; },
   onReturn: (game, seconds) => coolRev(game.player.sawRev, seconds),
   swapStrike: game => { roar(game); return null; }, // 换到链锯：先轰一声震开
+  primeFinisher({ player }) { const st = getChainsawState(player); st.grindTime = Math.max(st.grindTime, PRIME_HEAT / rampOf(false)); }, // 武极：截断、看破以后，锯片已经是热的，第一口就算末击
   status: revStatus,
 
   onPrimaryDown(game) {

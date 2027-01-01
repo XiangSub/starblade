@@ -4,6 +4,7 @@
 import { hitGuard } from "../finisher.js";
 import { random } from "../rng.js";
 import { drawOutSwords } from "../world/sword-array.js";
+import { isPrimed } from "./paths/prime.js";
 import { alongLine, clearBullets, cooldownLeft, freshCooldown, inCircle, isStriking, landed, pressing, startCooldown, stepCooldown } from "./right-click.js";
 
 const ID = "flyswords", STAR = "#9fb4ff", PALE = "#eef2ff", GOLD = "#ffd166";
@@ -198,7 +199,7 @@ export const flyswords = {
     }
     // 剩几把就是连招的第几下，最后一把才是末击；放完了再按左键就收回来
     const left = ready(s).length;
-    if (left > 0) p.comboStep = left === 1 ? flyswords.comboLen - 1 : Math.min(flyswords.comboLen - 2, countOf(p) - left);
+    if (left > 0) p.comboStep = left === 1 || isPrimed(game) ? flyswords.comboLen - 1 : Math.min(flyswords.comboLen - 2, countOf(p) - left);
     else {
       if ((game.lmbDown || game.buffers.slash > 0) && !s.call && s.since > ARRAY.settle) recall(game, s);
       p.slashCd = Math.max(p.slashCd, 0.06); game.buffers.slash = 0;

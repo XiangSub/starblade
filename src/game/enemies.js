@@ -1,5 +1,6 @@
 import { chargeBonus, chargeOnHit } from "./ult.js";
 import { onAllyDeath, traitDamage } from "../content/elite-traits.js";
+import { secondaryDamage } from "./secondary-damage.js";
 import { holdLastStand } from "../content/lord-techniques.js";
 // V0096 敌人更新、空间分离、伤害击杀、自爆蜂、油桶与激光（从 src/game.js 拆分）
 import { renderUnitImage } from "../content/unit-image.js";
@@ -15,6 +16,7 @@ export const enemyMethods = {
     const bossStaggerMult = e.isBoss && e.staggerTimer > 0 ? 2.5 : 1;
     const thermalProc = p.synergies.has("thermal_shatter") && e.chillTimer > 0 && (triggerChains || e.burnTimer > 0);
     const finalDmg = holdLastStand(this, e, traitDamage(this, e, Math.round(dmg * bossStaggerMult * (thermalProc ? 1.85 : 1))));
+    if (finalDmg === 0 && e.standAt !== undefined && !e.stood) return;
     if (e.hp <= finalDmg && this.finale.begin(e, () => this.damageEnemy(e, dmg, isCrit, kbX, kbY, triggerChains, isBarrelKill, cause))) return;
     e.hp -= finalDmg;
     this.events.emit("hit", { enemy: e, damage: finalDmg, isCrit, isBarrelKill, cause });
@@ -41,9 +43,7 @@ export const enemyMethods = {
       for (const o of this.enemies.slice().reverse()) {
         if (o.hp <= 0) continue;
         if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= 145 + o.r) {
-          o.hp -= Math.round(finalDmg * 0.65);
-          o.hitFlash = 0.09;
-          if (o.hp <= 0) this._killEnemy(o, isBarrelKill);
+          if (secondaryDamage(this, o, Math.round(finalDmg * 0.65), isBarrelKill)) o.hitFlash = 0.09;
         }
       }
     }
@@ -84,10 +84,9 @@ export const enemyMethods = {
       visited.add(best.id);
       jumped = true;
       this.vfx.addBolt(curr.x, curr.y, best.x, best.y, "#38f2ff", 3.5, 0.24);
-      best.hp -= dmg;
-      best.hitFlash = 0.09;
-      this.vfx.addText(best.x, best.y - best.r - 6, String(dmg), "#38f2ff", 15, -60, 0.55);
-      if (best.hp <= 0) this._killEnemy(best);
+      const dealt = secondaryDamage(this, best, dmg);
+      if (dealt > 0) best.hitFlash = 0.09;
+      if (dealt > 0) this.vfx.addText(best.x, best.y - best.r - 6, String(dealt), "#38f2ff", 15, -60, 0.55);
       curr = best;
     }
     if (jumped) this.audio.playLightning();
@@ -101,10 +100,10 @@ export const enemyMethods = {
     for (const e of this.enemyGrid.queryRadius(x, y, 108, []).reverse()) {
       if (e.hp <= 0) continue;
       if (Math.hypot(e.x - x, e.y - y) <= 108 + e.r) {
-        e.hp -= dmg;
+        const dealt = secondaryDamage(this, e, dmg);
+        if (!dealt) continue;
         e.hitFlash = 0.1;
-        this.vfx.addText(e.x, e.y - 24, `★${dmg}`, "#f5c451", 17, -64, 0.6);
-        if (e.hp <= 0) this._killEnemy(e);
+        this.vfx.addText(e.x, e.y - 24, `★${dealt}`, "#f5c451", 17, -64, 0.6);
       }
     }
   },
@@ -181,8 +180,7 @@ export const enemyMethods = {
         if (o.hp <= 0) continue;
         if (Math.hypot(o.x - e.x, o.y - e.y) <= 130 + o.r) {
           o.chillTimer = 3.0;
-          o.hp -= Math.round(28 * p.mods.frost * p.dmgMult);
-          if (o.hp <= 0) this._killEnemy(o);
+          secondaryDamage(this, o, Math.round(28 * p.mods.frost * p.dmgMult));
         }
       }
     }
@@ -402,15 +400,14 @@ export const enemyMethods = {
       if ((slammed || pillarSlam) && e.state !== "lunge") {
         this.stats.wallSlams++;
         if (this.stats.wallSlams >= 8) this.meta.unlockAchievement("wall_crusher");
-        const slamDmg = Math.round(30 * p.dmgMult * p.knockMult);
+        const slamDmg = secondaryDamage(this, e, Math.round(30 * p.dmgMult * p.knockMult));
         this.audio.playWallSlam({ style: this.weapon?.style, x: e.x, y: e.y });
         this.vfx.addShake(8);
         this.vfx.spawnSparks(e.x, e.y, 18, "#f5c451");
-        this.vfx.addText(e.x, e.y - e.r - 12, `撞墙 ${slamDmg}`, "#f5c451", 17, -65, 0.78);
-        e.hp -= slamDmg;
+        if (slamDmg > 0) this.vfx.addText(e.x, e.y - e.r - 12, `撞墙 ${slamDmg}`, "#f5c451", 17, -65, 0.78);
+        if (e.hp <= 0) continue;
         hitGuard(this, e, "slam");
         e.stunTimer = Math.max(e.stunTimer, 0.55);
-        if (e.hp <= 0) { this._killEnemy(e); continue; }
       }
     }
 

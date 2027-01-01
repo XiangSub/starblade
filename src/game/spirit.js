@@ -27,7 +27,7 @@ export const spiritOf = p => (p.spirit ||= fresh());
 export const spiritGlow = p => (p.spirit ? Math.max(p.spirit.n / SPIRIT.kage.max, p.spirit.fury) : 0);
 
 // 这一下是不是连招末击。弓看满弦，链锯没有末击，锯到最热的那一口算
-function isFinisher(game, s, cause) {
+export function isFinisher(game, s, cause) {
   if (cause?.phantom) return false;
   if (cause?.slash) return !!s.swing?.isHeavy && s.swing.at === game.time;
   if (cause?.ranged) return !!cause.heavy;

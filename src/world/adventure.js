@@ -1,3 +1,4 @@
+import { resetTechniques } from "../content/lord-techniques.js";
 import { clearLair, nearestLit, offShrine } from "./boss-lair.js";
 import { VIEW_UNITS } from "./art-style.js";
 import { drawControls, drawSubtitle } from "./guide-panels.js";
@@ -29,6 +30,7 @@ import { MapUsageTracker } from "./map-usage.js";
 import { StreetEventSystem } from "./street-events.js";
 import { StoryChapter1 } from "./story-ch1.js";
 import { StoryFight } from "./story-fight.js";
+import { PathTrial } from "./path-trial.js";
 import { Growth, startingXp } from "./level.js";
 import { PLAN, migrateStep } from "./chapter-ids.js";
 import { getAtmosphere, atmosphereLabel, drawTimeOfDay, WEATHERS, TIMES } from "./atmosphere.js";
@@ -117,7 +119,7 @@ export class Adventure {
     this.usage = new MapUsageTracker(this);
     this.streetEvents = new StreetEventSystem(this);
     this.story = new StoryChapter1(this);
-    this.fight = new StoryFight(this);
+    this.fight = new StoryFight(this); this.pathTrial = new PathTrial(this);
     this.growth = new Growth(this);
     this.guide = new GuideSystem(this); this.recap = new Recap(this);
     this.ending = new Ending(this);
@@ -187,6 +189,8 @@ export class Adventure {
       } else if (code === "KeyG" && !e.repeat && this._atGate(this.askGate)) {
         e.preventDefault(); e.stopImmediatePropagation(); this._go(this.askGate.to); this.askGate = null;
       } else if (code === "KeyG" && !e.repeat && this.phases.usePad()) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      } else if (code === "KeyG" && !e.repeat && this.pathTrial.talk()) {
         e.preventDefault(); e.stopImmediatePropagation();
       } else if (code === "KeyG" && !e.repeat && this.lesson.tryStart()) {
         e.preventDefault(); e.stopImmediatePropagation();
@@ -355,6 +359,7 @@ export class Adventure {
   // 站在主角南边的人离镜头更近，画在主角前面；北边的画在后面
   _drawResidents(ctx, inFront) {
     if (this.lesson.first) return;
+    this.pathTrial.draw(ctx, inFront);
     const { player, time, enemies } = this.game;
     for (const [id, f] of Object.entries(FOLK)) {
       if (f.y > player.y !== inFront || !this.view.sees(f.x, f.y, 110)) continue;
@@ -466,11 +471,11 @@ export class Adventure {
   }
   // 玩家离开首领的地盘，它就不追了；不然会一路跟进集市，没法说话也进不了店
   _leftLair(e) { const p = this.game.player; return !!(e.isLord && e.key) && Math.hypot(p.x - e.key.x, p.y - e.key.y) > LAIR_RANGE; }
-  _calm(e) { e.alert = false; e.lost = 0; e.state = "idle"; e.hp = e.maxHp; if (e.isBoss) { e.phase = 1; e.beam = null; e.lift = 0; e.staggerTimer = 0; this.game.bossCapacity = 0; this.game.audio.setBossMode(false); } [e.x, e.y] = e.post[0]; e.safeX = undefined; }
+  _calm(e) { e.alert = false; e.lost = 0; e.state = "idle"; e.hp = e.maxHp; if (e.isBoss) { resetTechniques(e); e.phase = 1; e.beam = null; e.lift = 0; e.staggerTimer = 0; this.game.bossCapacity = 0; this.game.audio.setBossMode(false); } [e.x, e.y] = e.post[0]; e.safeX = undefined; }
 
   // 倒下不结算，2 秒内从最近的存档点站起来，拿到的东西都还在，但敌人也都回来了。
   fall() {
-    if (this.down > 0) return;
+    if (this.down > 0 || this.pathTrial.catchFall()) return;
     this.down = FALL_DURATION;
     this.wakeAt = nearestLit(this.map, this.save, this.game.player); // 倒在哪儿，就从最近的、点亮过的那个起来
     this.save.falls++;
@@ -487,7 +492,7 @@ export class Adventure {
   update(realDt, dt) {
     const g = this.game, p = g.player, map = this.map, near = (o, r) => Math.hypot(p.x - o.x, p.y - o.y) < r;
     if (this.travel) { const t = this.travel; t.t += realDt; if (t.t > 0.35 && !t.moved) { t.moved = true; const next = this._mapOf(t.to), door = next.gates.find(k => k.to === map.id) || next.start; this._load(next, { x: door.x, y: door.y }); } if (t.t > 0.8) this.travel = null; return; }
-    this.guide.update(realDt); this.recap.update(realDt); this.gear.card.update(realDt);
+    this.guide.update(realDt); this.recap.update(realDt); this.gear.card.update(realDt); this.pathTrial.update();
     this.ending.update(realDt); this._entrance(dt); this.lesson.update(dt, realDt);
     if (this.save.clock >= 0 && !this.isModalOpen()) this.save.clock += realDt;
     if (this.down > 0 && (this.down -= realDt) <= 0) this._stand();
@@ -823,6 +828,7 @@ export class Adventure {
     this.lesson.drawAbove(ctx);
     if (this.strolled > STROLL_HINT) this.game.prompts.offer({ kind: "status", text: "按住 Shift 加速跑", x: this.game.player.x, y: this.game.player.y - 84, teach: "sprint" });
     this.view.above(ctx, this.game.time);
+    this.pathTrial.offerPrompt();
     if (this.lesson.first) return; // 教学时不画机关、名牌这些还用不到的东西
     this.map.play?.above?.(this, ctx, this.game.time);
     this.grapple.drawAbove(ctx, this.game.time);
@@ -1068,7 +1074,7 @@ export class Adventure {
     }
     // 集市商店、雨港修刀铺与试炼门标记
     if (map === city) {
-      for (const [npc, kind, col] of [[FOLK.shopkeeper, "shop", "#ffb347"], [FOLK.bladesmith, "shop", "#ff7a2e"], [this.trialGate.inStreet && TRIAL_GATE_POS, "optional", "#c084fc"]]) {
+      for (const [npc, kind, col] of [[FOLK.shopkeeper, "shop", "#ffb347"], [FOLK.bladesmith, "shop", "#ff7a2e"], [this.trialGate.inStreet && TRIAL_GATE_POS, "optional", "#c084fc"], [this.pathTrial.spot, "optional", "#f5c451"]]) {
         if (!npc || !known(npc)) continue;
         drawGuideMarker(ctx, npc.x * s, npc.y * s, kind, (big ? 6.5 : 3.2) * z, col);
       }

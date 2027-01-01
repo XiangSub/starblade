@@ -4,6 +4,7 @@
 import { hitGuard } from "../finisher.js";
 import { drawFootRing } from "../foot-ring.js";
 import { random } from "../rng.js";
+import { isPrimed } from "./paths/prime.js";
 import { pressing, strikeFront } from "./right-click.js";
 
 const ID = "pistols", STAR = "#ff8fb0", PALE = "#ffe9f0", GOLD = "#ffd166", TAU = Math.PI * 2;
@@ -195,7 +196,7 @@ export const pistols = {
       else { p.slashCd = Math.max(p.slashCd, 0.05); game.buffers.slash = 0; }
     } else if (s.ammo < sizeOf(p) && (s.idle += dt) > MAG.top) load(game, s, s.hot);
     // 第几发就是连招的第几下，最后一发才是末击
-    p.comboStep = s.ammo <= 1 ? pistols.comboLen - 1 : Math.min(pistols.comboLen - 2, sizeOf(p) - s.ammo);
+    p.comboStep = s.ammo <= 1 || isPrimed(game) ? pistols.comboLen - 1 : Math.min(pistols.comboLen - 2, sizeOf(p) - s.ammo);
     p.comboReset = 0.5;
     if (!(p.dashTimer > 0)) { s.met = null; return; }
     s.met ||= new Set();

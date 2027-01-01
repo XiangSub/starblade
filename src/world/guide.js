@@ -349,7 +349,8 @@ export class GuideSystem {
     const cityMode = map === adv.city || map.id === "city";
     const dist = t => t && Number.isFinite(t.x) && Number.isFinite(t.y) ? Math.round(Math.hypot(t.x - p.x, t.y - p.y) / 10) : null;
     let obj;
-    if (cityMode) {
+    if (adv.pathTrial?.running) obj = adv.pathTrial.goal;
+    else if (cityMode) {
       if (adv.story?.isActive) {
         const cur = adv.story.current, { goal } = adv.story;
         const zone = map.area(cur.x, cur.y);
@@ -510,6 +511,7 @@ export class GuideSystem {
     const opt = [], journal = actionLabel("journal"), chart = actionLabel("map");
     if (cityMode) {
       const sq = adv.sideQuests?.activeQuest;
+      if (adv.pathTrial?.waiting) opt.push("街头剑客在集市南街等你");
       if (sq) opt.push(`支线「${sq.title}」[${journal}]`);
       if (adv.streetEvents?.active?.def?.name) opt.push(`街头事件「${adv.streetEvents.active.def.name}」`);
     }

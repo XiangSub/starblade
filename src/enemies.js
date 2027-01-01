@@ -1,4 +1,4 @@
-import { beginTechnique, advanceTechnique } from "./content/lord-techniques.js";
+import { beginTechnique, advanceTechnique, endTechnique } from "./content/lord-techniques.js";
 import { planBlink } from "./content/assassin.js";
 import { prepareSpread, fireSpread } from "./content/spread.js";
 import { updateShooter } from "./content/shooter.js";
@@ -647,7 +647,8 @@ function updateBossAI(b, dt, g, dx, dy, dist, toPlayer) {
   }
 
   if (b.staggerTimer > 0) {
-    if (b.state === "technique") { b.technique = null; b.state = "idle"; b.stateTimer = 0.5; }
+    if (b.technique) endTechnique(b);
+    if (b.state === "technique") { b.state = "idle"; b.stateTimer = 0.5; }
     b.staggerTimer = Math.max(0, b.staggerTimer - dt);
     b.vx *= Math.exp(-8 * dt);
     b.vy *= Math.exp(-8 * dt);

@@ -1,5 +1,5 @@
 import { random, fxRandom } from "../rng.js";
-import { beginTechnique, advanceTechnique } from "./lord-techniques.js";
+import { beginTechnique, advanceTechnique, endTechnique } from "./lord-techniques.js";
 import { drawLordArt } from "./lord-art.js";
 import { PART_MOVES, isAlone, lunge } from "./lord-parts.js";
 import { crowdRoom } from "../world/boss-lair.js";
@@ -37,7 +37,7 @@ const lord = (id, name, title, color, accent, stats, look, adds, phases) => ({
 });
 
 function update(e, dt, g, { dist, toPlayer }) {
-  if (e.staggerTimer > 0) { e.staggerTimer = Math.max(0, e.staggerTimer - dt); e.technique = null; e.beam = null; e.lift = 0; e.vx *= Math.exp(-8 * dt); e.vy *= Math.exp(-8 * dt); if (e.state !== "idle") set(e, "idle", 0.5); return; }
+  if (e.staggerTimer > 0) { e.staggerTimer = Math.max(0, e.staggerTimer - dt); if (e.technique) endTechnique(e); e.beam = null; e.lift = 0; e.vx *= Math.exp(-8 * dt); e.vy *= Math.exp(-8 * dt); if (e.state !== "idle") set(e, "idle", 0.5); return; }
   const def = e.def ||= LORD_INDEX.get(e.type), phase = e.hp / e.maxHp <= 1 / 3 ? 3 : e.hp / e.maxHp <= 2 / 3 ? 2 : 1, pace = [1.12, 1.34, 1.56][e.phase - 1];
   if (phase > e.phase) { e.phase = phase; e.turnIdx = 0; e.techTurn = undefined; e.techDue = !e.techNamed; e.technique = null; e.beam = null; e.lift = 0; set(e, "idle", 1); g.audio.playBossRoar(); g.vfx.addShake(20); g.vfx.addFlash(e.color, 0.2, 0.16); g.vfx.addRing(e.x, e.y, 280, "#f5c451", 9, 0.55); g.vfx.addText(e.x, e.y - e.r - 34, phase === 3 ? "狂怒" : "变招", "#f5c451", 30, -34, 1.2); g.world?.mercy(e); if (!isAlone(e)) g.world?.call(e, e.adds, Math.min(phase, crowdRoom(g))); return; }
   if (advanceTechnique(e, g, dt)) return;

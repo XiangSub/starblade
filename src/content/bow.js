@@ -7,6 +7,7 @@ import { bowRouteStore } from "./bow-routes.js";
 import { heatedColor } from "../weapon-heat-tint.js";
 import { pressLeap, updateLeap, rewardPrecision, drawSpeed, spendDraw, leapStatus } from "./bow-leap.js";
 import { moonDrag } from "./moon-sheath.js";
+import { takePrime } from "./paths/prime.js";
 const TAU = Math.PI * 2;
 
 export const BOW_DRAW_TIME = 0.8;
@@ -638,7 +639,7 @@ export function startBowDraw(game) {
   const st = getBowState(p);
   if (st.drawing) return st;
   st.drawing = true;
-  st.drawTime = 0;
+  st.drawTime = takePrime(game) ? BOW_DRAW_TIME : 0; // 武极：截断、看破以后，一抬手弦就是满的
   st.drawId++;
   st.drawLog.push({ id: st.drawId, time: game.time });
   if (st.drawLog.length > 30) st.drawLog.shift();

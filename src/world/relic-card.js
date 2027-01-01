@@ -1,4 +1,4 @@
-// 打赢送的遗物：等打完、安静下来，时间停住，亮一张卡：是什么、有什么用、什么代价，戴不戴自己选。
+// 打赢送的遗物：等打完、安静下来，时间停住，亮一张卡：是什么、有什么用、什么代价，戴不戴自己选。传承的问话也用这张卡（ask）
 // 东西在亮卡之前就已经存好了，这时候关掉游戏也不会丢
 import { padName } from "../settings.js";
 
@@ -17,7 +17,16 @@ export class RelicCard {
   }
 
   get open() { return !!this.now; }
-  offer(slot, def, taken) { this.waiting = [...this.waiting, { slot, def, taken }]; }
+  offer(slot, def, taken) {
+    this.waiting = [...this.waiting, {
+      art: ART[def.id]?.[0], tag: "得到遗物", title: def.name, lines: [def.trait], price: `代价：${def.price}`,
+      note: `一次只能戴一件，${taken ? `现在戴着「${taken}」。` : ""}之后按 ${padName("pause") ?? "Esc"} 随时能换。`,
+      yes: taken ? "换上这件" : "戴上", no: "先收着", careful: !!taken, // 已经戴着一件的，手快按回车不会把它换掉
+      done: wear => { if (wear) this.wear(slot, def.id); else this.adv.game.audio?.playPickup?.(false); },
+    }];
+  }
+  // 马上亮一张问话的卡，不等四周安静。done(true) 是选了左边那个
+  ask(card) { if (this.now) return false; this.now = card; this._show(); return true; }
   clear() { this.waiting = []; this._hide(); }
 
   // 每帧看一眼：打着架、说着话、放着过场的时候都先等着
@@ -32,26 +41,26 @@ export class RelicCard {
   }
 
   _show() {
-    const { game } = this.adv, { def, taken } = this.now, el = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+    const { game } = this.adv, { art, tag, title, lines, price, note, yes, no, careful } = this.now, el = (tag, props, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
     game._clearInputs();
     game.audio?.playSynergy?.();
     this.root = el("section", { id: "relic-card", className: "relic-card" },
-      el("div", { className: "relic-art", innerHTML: `<svg viewBox="-4 -6 128 132" fill="none" stroke="#050817" stroke-width="5" stroke-linejoin="round" aria-hidden="true">${ART[def.id]?.[0] ?? ""}</svg>` }),
+      el("div", { className: "relic-art", innerHTML: `<svg viewBox="-4 -6 128 132" fill="none" stroke="#050817" stroke-width="5" stroke-linejoin="round" aria-hidden="true">${art ?? ""}</svg>` }),
       el("div", { className: "relic-say" },
-        el("em", { textContent: "得到遗物" }), el("h2", { id: "relic-name", textContent: def.name }), el("p", { textContent: def.trait }), el("p", { className: "price", textContent: `代价：${def.price}` }),
-        el("p", { className: "note", textContent: `一次只能戴一件，${taken ? `现在戴着「${taken}」。` : ""}之后按 ${padName("pause") ?? "Esc"} 随时能换。` }),
+        el("em", { textContent: tag }), el("h2", { id: "relic-name", textContent: title }), ...lines.map(textContent => el("p", { textContent })), ...(price ? [el("p", { className: "price", textContent: price })] : []),
+        el("p", { className: "note", textContent: note }),
         el("div", { className: "relic-pick" },
-          el("button", { type: "button", id: "relic-wear", textContent: taken ? "换上这件" : "戴上", onclick: () => this._done(true) }),
-          el("button", { type: "button", id: "relic-keep", textContent: "先收着", onclick: () => this._done(false) }))));
+          el("button", { type: "button", id: "relic-wear", textContent: yes, onclick: () => this._done(true) }),
+          el("button", { type: "button", id: "relic-keep", textContent: no, onclick: () => this._done(false) }))));
     this.root.setAttribute("role", "dialog"); this.root.setAttribute("aria-modal", "true"); this.root.setAttribute("aria-labelledby", "relic-name");
     document.getElementById("title-overlay").after(this.root);
     this.shownAt = performance.now();
-    document.getElementById(taken ? "relic-keep" : "relic-wear").focus({ preventScroll: true }); // 已经戴着一件的，手快按回车不会把它换掉
+    document.getElementById(careful ? "relic-keep" : "relic-wear").focus({ preventScroll: true });
   }
-  _done(wear) {
-    const { slot, def } = this.now;
+  _done(picked) {
+    const { done } = this.now;
     this._hide();
-    if (wear) this.wear(slot, def.id); else this.adv.game.audio?.playPickup?.(false);
+    done(picked);
   }
   _hide() { this.now = null; this.root?.remove(); this.root = null; }
 

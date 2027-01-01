@@ -1,4 +1,5 @@
 // 首领的部位：记打在哪边、打坏时换招、框出现在正打着哪里。规则和表在 content/lord-parts.js
+import { endTechnique } from "./content/lord-techniques.js";
 import { lords } from "./content/lords.js";
 import { PART_RULE, partsOf, sideOf, swapPhases } from "./content/lord-parts.js";
 
@@ -44,7 +45,8 @@ export class BossParts {
     e.brokenParts = [...(e.brokenParts || []), part.id];
     const whole = wholeDef(e);
     e.def = { ...whole, phases: swapPhases(e.type, whole.phases, e.brokenParts) };
-    if (!(e.staggerTimer > 0)) Object.assign(e, { state: "idle", stateTimer: PART_RULE.stop, technique: null, beam: null, lift: 0 }); // 正破着防就不再叠一次停顿
+    endTechnique(e);
+    if (!(e.staggerTimer > 0)) Object.assign(e, { state: "idle", stateTimer: PART_RULE.stop, beam: null, lift: 0 }); // 正破着防就不再叠一次停顿
     window.__STARBLADE_PART_BREAK__?.engine.triggerBreak(e, { id: part.id, label: "", color: "#ffd166", ox: (box.x * flip) / e.r, oy: box.y / e.r, debrisKinds: part.debris || ["plate"] }, g);
     g.vfx.addText(e.x, e.y - e.r - 46, part.gone, "#ffcf68", 28, -30, 1.3);
     g.vfx.addShake(9);

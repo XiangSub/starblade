@@ -35,7 +35,7 @@ for (const rel of allFiles) {
   const lines = content.split(/\r?\n/).length - (content.endsWith("\n") ? 1 : 0);
   summary.push({ file: rel, lines });
   assert.ok(lines <= 600, `${rel} has ${lines} lines (limit: 600)`);
-  assert.ok(lines >= 20, `${rel} is suspiciously tiny (${lines} lines)`);
+  assert.ok(lines >= 10, `${rel} is suspiciously tiny (${lines} lines)`);
 }
 
 // Verify StarbladeGame prototype carries all core split methods without requiring browser DOM

@@ -1,4 +1,5 @@
 // V0215 熔锻战锤精通三路线运行时逻辑（地震级联余震 / 回旋投锤 / 炎狱霜铁雷锻三符文附魔）
+import { secondaryDamage } from "../game/secondary-damage.js";
 import { hitGuard } from "../finisher.js";
 import { hammerRouteStore, HAMMER_RUNES } from "./hammer-routes.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
@@ -123,9 +124,7 @@ export function triggerEnchantOnSlam(game, st, impactX, impactY, targets, baseDm
     for (const e of targets) {
       if (!e || e.hp <= 0) continue;
       e.burnTimer = Math.max(e.burnTimer || 0, 4.0);
-      e.hp -= bonus;
-      e.hitFlash = 0.12;
-      if (e.hp <= 0) game._killEnemy?.(e);
+      if (secondaryDamage(game, e, bonus)) e.hitFlash = 0.12;
       hits++;
     }
   } else if (rune.id === "frost") {
@@ -154,16 +153,13 @@ export function triggerEnchantOnSlam(game, st, impactX, impactY, targets, baseDm
       if (!next) break;
       visited.add(next.id);
       game.vfx?.addBolt?.(curr.x, curr.y, next.x, next.y, rune.color, 4, 0.24);
-      next.hp -= dmg;
-      next.hitFlash = 0.1;
-      if (next.hp <= 0) game._killEnemy?.(next);
+      if (secondaryDamage(game, next, dmg)) next.hitFlash = 0.1;
       curr = next;
       hits++;
     }
     if (hits === 0 && origin && origin.hp > 0) {
       game.vfx?.addRing?.(origin.x, origin.y, 88, rune.color, 5, 0.24);
-      origin.hp -= dmg;
-      if (origin.hp <= 0) game._killEnemy?.(origin);
+      secondaryDamage(game, origin, dmg);
       hits = 1;
     }
     game.audio?.playLightning?.();

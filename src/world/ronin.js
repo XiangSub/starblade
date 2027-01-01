@@ -13,6 +13,7 @@ import { readyCount } from "../content/flyswords.js";
 import { isWhipOut } from "../content/whipsword.js";
 
 const BLACK = "#050817", ICE = "#dcf9ff", GOLD = "#ffcc75";
+const SWATH = "#9fb0d0", SWATH_EDGE = "#dfe7f6"; // 巨剑抡过来那道弧
 const ARM_MAX = UPPER_ARM + FOREARM - 0.5;
 const READY_STAR = "M-6 0L-1.2 -1.2L0 -6L1.2 -1.2L6 0L1.2 1.2L0 6L-1.2 1.2Z";
 
@@ -206,13 +207,31 @@ function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaSca
   g.restore();
 }
 
+// 巨剑抡过来的那段路：behind 是从身后绕过去的那几道，先画，不盖在人身上
+function drawGhosts(g, anim, light, t, hand, behind) {
+  const { rig } = anim;
+  for (const o of rig.ghosts || []) if (!!o.behind === behind) paintWeaponOnce(g, { ...anim, rig: { ...rig, stretch: o.stretch } }, light, false, t, o.hand, o.angle, hand, o.alpha);
+}
+
+// 剑带起来的一道弧，贴着剑，平涂两层。只是划过去的影子，要看得穿，画实了就像剑上长了个镰刀头
+function drawSwath(g, { outer, inner }) {
+  const shown = g.globalAlpha;
+  const layer = (depth, color, alpha) => {
+    g.beginPath();
+    for (const [i, [x, y]] of outer.entries()) g[i ? "lineTo" : "moveTo"](x, y);
+    for (let i = outer.length - 1; i >= 0; i--) g.lineTo(lerpTo(outer[i][0], inner[i][0], depth), lerpTo(outer[i][1], inner[i][1], depth));
+    g.closePath(); g.globalAlpha = shown * alpha; g.fillStyle = color; g.fill();
+  };
+  g.save(); layer(1, SWATH, 0.3); layer(0.3, SWATH_EDGE, 0.55); g.restore();
+}
+
 function drawWeapon(g, anim, light, bloom, t, pos, angle, hand = 0, optsOverride = null) {
   const { rig } = anim;
   if (!bloom && !optsOverride && rig.smear) { // 整面盾扫过来的路
     const { hand: from, angle: start, power } = rig.smear;
     for (const [k, alpha] of [[0.25, 0.14], [0.6, 0.3]]) paintWeaponOnce(g, anim, light, false, t, [lerpTo(from[0], pos[0], k), lerpTo(from[1], pos[1], k)], start + Math.atan2(Math.sin(angle - start), Math.cos(angle - start)) * k, hand, alpha * power);
   }
-  if (!bloom && !optsOverride) for (const o of rig.ghosts || []) paintWeaponOnce(g, { ...anim, rig: { ...rig, stretch: o.stretch } }, light, false, t, o.hand, o.angle, hand, o.alpha); // 巨剑抡下来的那段路
+  if (!bloom && !optsOverride) drawGhosts(g, anim, light, t, hand, false);
   if (!bloom && !hand && !optsOverride && !rig.ghosts && Math.abs(rig.angVel) > 8.5 && rig.swingPeak > 0.15) {
     const lag = Math.max(-0.34, Math.min(0.34, -rig.angVel * 0.011));
     paintWeaponOnce(g, anim, light, false, t, pos, angle + lag * 1.45, hand, 0.14 * rig.swingPeak);
@@ -270,9 +289,7 @@ function drawBody(g, game, anim, bloom) {
   const inBackSocket = inSocket && socket.kind === "back";
   const inScabbard = inSocket && (socket.kind === "scabbard" || socket.kind === "twin_scabbard");
 
-  const behindHead = !inSocket && (rig.hold.shoulderCarry
-    ? Math.sin(mainAngle) < -0.35
-    : Math.sin(mainAngle) < -0.62);
+  const behindHead = !inSocket && (rig.shouldered || Math.sin(mainAngle) < (rig.hold.shoulderCarry ? -0.35 : -0.62));
 
   const weapon = () => {
     if (!armed || inSocket) return;
@@ -320,6 +337,7 @@ function drawBody(g, game, anim, bloom) {
     });
   }
 
+  if (!bloom && armed) { if (rig.swath) drawSwath(g, rig.swath); drawGhosts(g, anim, light, t, 0, true); }
   if (rig.underBody) weapon(); // 剑躺在身后更远的地方，先画
   if (!bloom) {
     if (armed) sheath(g, rig.hold.sheath || (eq?.relic?.sheath && "katana"), pal.scabbard);

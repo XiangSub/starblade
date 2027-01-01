@@ -3,8 +3,9 @@
 // 2) 最短弧角度插值 + 速度惯性滞后：待机、奔跑拖刃、战斗警戒之间顺滑流转；
 // 3) 攻击三段连续曲线：起手从上一帧真实握姿平滑蓄势（零单帧跳变）→ 高速挥斩（记录角速度驱动刀身拖影）→ 收招缓冲停顿衔接连段或回跑。
 import { ANCHOR_HEAD } from "./anchor-art.js";
-import { CHOP, chopGhosts, chopPose, chopSpot } from "./chop-pose.js";
+import { chopSpot } from "./chop-pose.js";
 import { DRAG, dragPose, stepTrail } from "./drag-carry.js";
+import { RAM, heaveBody, heaveGhosts, heavePose, heaveSwath, heaveSwing, restAngle, shouldered, sweepSpot } from "./heave-pose.js";
 import { skinStore, getSkin } from "../skins.js";
 import { HOLD, STOW_SOCKET } from "./hero-weapons.js";
 import { spiritGlow } from "../game/spirit.js";
@@ -137,6 +138,7 @@ function currentAction(game, p, speed) {
   if (p.bash?.t > 0 || p.wall?.t > 0 || p.wall?.run > 0) return ["parry", 0.5]; // 盾击、顿盾、冲撞
   if (p.ult?.stance) return game.weapon?.isGuarding ? ["parry", 0.5] : ["charge", 0.7]; // 大招：架着等人来
   if (p.quake?.charging && p.dashTimer <= 0) return ["charge", p.quake.t];
+  if (p.heave?.ram > 0) return ["dash", p.glide ? clamp(1 - p.glide.t / p.glide.time, 0, 1) : 1]; // 肩撞
   if (p.heave?.charging && !p.glide && p.dashTimer <= 0) return ["charge", Math.min(1, p.heave.t / 1.45)];
   if (p.brace?.up && p.dashTimer <= 0) return ["brace", 0.5];
   if (p.glide) return [p.glide.kind, clamp(1 - p.glide.t / p.glide.time, 0, 1)]; // 后跳或者被锚拽过去
@@ -722,21 +724,22 @@ export function computeHeroAnim(game, p, t) {
 
   const prog = isSlash ? clamp(1 - p.slashSwingTimer / Math.max(0.05, st.swingDur || SWING_TIME), 0, 1) : rawProg;
 
-  // 巨剑竖劈：砸下去、剑还插在地上的这段时间。since 按真实时间走，顿帧里剑影也在收
-  const chop = hold.chop && st.swingHeavy && (isSlash || (st.followT > 0 && !["charge", "brace", "leap"].includes(state))) ? { since: t - st.swingAt, back: isSlash ? 0 : 1 - st.followT / st.followDur } : null;
-  const chopLunge = hold.chop ? go("chopLunge", chop ? CHOP.lunge * (1 - chop.back) : 0, isSlash ? 45 : 10) : 0;
-  const lunge = chopLunge > 0.1 ? chopLunge : hold.guns ? 0 : hold.tower ? go("shieldLunge", isSlash ? SHIELD_LUNGE[st.swingStage] ?? 8 : p.wall?.run > 0 ? 10 : 0, isSlash ? 60 : 12) : isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
+  // 巨剑出手、剑还没收回来的这段时间，和右键肩撞（heave-pose.js）
+  const heave = hold.heave ? heaveSwing(st, { isSlash, state, prog, t }) : null, ramming = p.heave?.ram > 0;
+  const body = heave ? heaveBody(heave) : ramming ? RAM : null;
+  const heaveLunge = hold.heave ? go("heaveLunge", body?.lunge || 0, isSlash || ramming ? 45 : 10) : 0;
+  const lunge = heaveLunge > 0.1 ? heaveLunge : hold.guns ? 0 : hold.tower ? go("shieldLunge", isSlash ? SHIELD_LUNGE[st.swingStage] ?? 8 : p.wall?.run > 0 ? 10 : 0, isSlash ? 60 : 12) : isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
   let leanGoal = (p.sprinting ? 0.3 : 0.14) * run * moveDir; // 加速跑时身子压低往前倾
   if (hold.drag) leanGoal += DRAG.lean * run * moveDir;
-  if (state === "dash") leanGoal = (0.48 - prog * 0.18) * moveDir;
+  if (body) leanGoal = body.lean;
+  else if (state === "dash") leanGoal = (0.48 - prog * 0.18) * moveDir;
   else if (isSlash) {
-    leanGoal = chop ? CHOP.lean : hold.guns ? 0.04 : hold.tower ? SHIELD_LEAN[st.swingStage] ?? 0.2 : hold.move === "smash"
+    leanGoal = hold.guns ? 0.04 : hold.tower ? SHIELD_LEAN[st.swingStage] ?? 0.2 : hold.move === "smash"
       ? lerp(-0.22, 0.30, easeOutCubic(prog))
       : hold.move === "thrust"
         ? lerp(-0.12, 0.24, easeOutCubic(prog))
         : (0.06 + bell(prog) * 0.13) * (st.swingHeavy ? 1.25 : 1);
-  } else if (chop) leanGoal = CHOP.lean * (1 - chop.back);
-  else if (sawBlend > 0.05) leanGoal = lerp(leanGoal, 0.20, sawBlend);
+  } else if (sawBlend > 0.05) leanGoal = lerp(leanGoal, 0.20, sawBlend);
   else if (drawingBow) leanGoal = -0.10;
   else if (p.wall?.run > 0) leanGoal = 0.46; // 顶着盾冲，整个人压在盾上
   else if (state === "parry") leanGoal = -0.12;
@@ -744,8 +747,8 @@ export function computeHeroAnim(game, p, t) {
   else if (state === "brace") leanGoal = 0.2;
   else if (state === "leap") leanGoal = -0.5 + prog * 0.35; // 蹬出去身子往后仰
   else if (state === "hurt") leanGoal = -0.26;
-  const lean = go("lean", leanGoal, isSlash || state === "leap" ? 30 : 14);
-  const crouch = go("crouch", chop ? CHOP.crouch * (1 - chop.back * 0.6) : isSlash ? 2.6 : state === "dash" ? 4.0 : state === "parry" ? 2.2 : state === "charge" ? 2.5 + rawProg * 2 : state === "brace" ? 4.2 : sawBlend * 2.2, 18);
+  const lean = go("lean", leanGoal, isSlash || ramming || state === "leap" ? 30 : 14);
+  const crouch = go("crouch", body ? body.crouch : isSlash ? 2.6 : state === "dash" ? 4.0 : state === "parry" ? 2.2 : state === "charge" ? 2.5 + rawProg * 2 : state === "brace" ? 4.2 : sawBlend * 2.2, 18);
 
   const relaxed = go("relaxed", st.ready > 0 ? 0 : 1, st.ready > 0 ? 11 : 4.2);
   const strideSway = Math.sin(st.phase) * (hold.runSway || 0.08) * runCarry;
@@ -777,7 +780,7 @@ export function computeHeroAnim(game, p, t) {
   }
 
   const bobY = stepBob + crouch + tired * 1.6 * (1 - run) - (state === "leap" ? bell(prog) * 15 : 0) + breath * 0.7 * (1 - run);
-  const stuck = chop && chopPose({ ...chop, aim, lean, bobY, ground: GROUND });
+  const view = { aim, lean, bobY, ground: GROUND }, stuck = heave && heavePose(heave, view);
   let targetAngle = baseAngle;
   let targetHand = baseHand;
   let followRate = 13;
@@ -789,7 +792,7 @@ export function computeHeroAnim(game, p, t) {
     targetAngle = aim - kick * 0.42;
     targetHand = handAt(aim, hold.reach + 4 - kick * 7, 0.5 - kick * 2);
     directDrive = true;
-  } else if (chop) {
+  } else if (heave) {
     if (!isSlash) st.followT = Math.max(0, st.followT - dt * (speed > 180 ? 1.55 : 1));
     targetAngle = stuck.angle;
     targetHand = stuck.hand;
@@ -831,6 +834,9 @@ export function computeHeroAnim(game, p, t) {
     targetAngle = aim;
     targetHand = handAt(aim, hold.reach + 5, 3.5);
     followRate = 26;
+  } else if (state === "dash" && p.heave?.charging) { // 蓄着力撞过去、闪过去，剑还扛在肩上
+    ({ angle: targetAngle, hand: targetHand } = shouldered(lean));
+    followRate = 24;
   } else if (state === "dash") {
     targetAngle = (hold.off === "own" ? 2.55 : hold.shoulderCarry ? -2.28 : 2.35) + prog * 0.24;
     targetHand = hold.shoulderCarry ? [4, -4] : [-5 + prog * 4, 1];
@@ -895,9 +901,9 @@ export function computeHeroAnim(game, p, t) {
   const poseTurn = Math.abs(turn) < 0.18 ? 0.18 * face : turn;
   let drag = null, dragK = 0;
   if (hold.drag) {
-    st.trail = snap || st.trail === undefined ? (face > 0 ? Math.PI : 0) : stepTrail(st.trail, p, dt);
-    if (isSlash) st.trail = p.aimAngle || 0; // 劈出去，剑就落在前面
-    const loose = !["slash", "charge", "hurt", "down"].includes(state) && st.followT <= 0;
+    st.trail = snap || st.trail === undefined ? (face > 0 ? Math.PI : 0) : ramming ? stepTrail(st.trail, { vx: Math.cos(p.aimAngle) * DRAG.fullSpeed, vy: Math.sin(p.aimAngle) * DRAG.fullSpeed }, dt * RAM.rush) : stepTrail(st.trail, p, dt);
+    if (isSlash) { const a = restAngle(heave, aim); st.trail = Math.atan2(Math.sin(a), Math.cos(a) * face); } // 剑停在哪边，就落在哪边
+    const loose = !["slash", "charge", "hurt", "down"].includes(state) && st.followT <= 0 && !p.heave?.charging;
     if (!loose) st.drop = 0;
     else if (!st.drop) st.dropFrom = { angle, hand: [handX, handY], stretch: st.reach || 1 };
     if (loose) st.drop = snap ? 1 : Math.min(1, (st.drop || 1e-4) + dt / DRAG.drop); // 同一帧画两遍（身体、泛光）不能差一点点
@@ -909,7 +915,8 @@ export function computeHeroAnim(game, p, t) {
       Object.assign(st, { handX, handY });
     }
     st.reach = stuck?.stretch ?? (drag ? lerp(st.dropFrom.stretch, drag.stretch, dragK) : 1);
-    st.tip = { down: dragK >= 1, x: p.x + (drag?.tip[0] || 0) * FIGURE_SCALE, y: p.y + (drag?.tip[1] || 0) * FIGURE_SCALE };
+    const end = drag ? drag.tip : stuck?.down ? [stuck.tip[0] * poseTurn + Math.cos(p.aimAngle) * lunge, stuck.tip[1] + Math.sin(p.aimAngle) * lunge * 0.7] : [0, 0];
+    st.tip = { down: dragK >= 1 || !!stuck?.down, x: p.x + end[0] * FIGURE_SCALE, y: p.y + end[1] * FIGURE_SCALE };
   }
   const rawVel = dt > 0.001 ? clamp(wrapAngle(angle - prevRenderedAngle) / dt, -36, 36) : 0;
   const angVel = snap ? 0 : go("angVel", rawVel, 22);
@@ -940,8 +947,9 @@ export function computeHeroAnim(game, p, t) {
     aim,
     smear: hold.tower && isSlash && prog < SMEAR ? { hand: st.swingFromHand, angle: st.swingFromAngle, power: 1 - prog / SMEAR } : null,
     chainOut: weaponId === "anchor" ? go("chainOut", isSlash && prog < 0.8 ? chainReach(game, p, st.swingHeavy) : 0, isSlash ? 46 : 15) : 0,
-    ghosts: chop && isSlash ? chopGhosts({ aim, lean, since: chop.since }) : null,
+    ghosts: heave && heaveGhosts(heave, view), swath: heave && heaveSwath(heave, view),
     stretch: hold.drag ? st.reach : 1,
+    shouldered: state === "dash" && !!p.heave?.charging,
     underBody: stuck ? stuck.behind : !!drag?.behind && dragK > 0.6,
     angVel: isSlash ? angVel : 0,
     swingPeak,
@@ -967,7 +975,7 @@ export function computeHeroAnim(game, p, t) {
       if (state === "leap") { // 前脚蹬出去再收回来，后脚拖在下面
         return side > 0 ? { x: lerp(27, 10, prog), y: GROUND - lerp(17, 0, prog), turn: -0.9 * (1 - prog) } : { x: lerp(-4, -9, prog), y: GROUND - bell(prog) * 4, turn: 0.35 * bell(prog) };
       }
-      return isSlash ? { ...foot, x: foot.x + side * (chop ? CHOP.stance : st.swingHeavy ? 4.2 : 2.6) + lunge * 0.4 } : foot;
+      return isSlash ? { ...foot, x: foot.x + side * (heave ? body.stance : st.swingHeavy ? 4.2 : 2.6) + lunge * 0.4 } : foot;
     }),
   };
 
@@ -1013,5 +1021,7 @@ export function computeHeroAnim(game, p, t) {
 export const dragTipOf = game => animStates.get(game)?.tip || null;
 // 竖劈砸在地上哪一点（世界坐标）
 export const chopSpotOf = (p, aim) => chopSpot(p, aim, FIGURE_SCALE, GROUND);
+// 横扫停住时剑尖磕在地上哪一点（世界坐标）
+export const sweepSpotOf = p => { const face = Math.cos(p.aimAngle || 0) < 0 ? -1 : 1; return sweepSpot(p, Math.atan2(Math.sin(p.aimAngle || 0), Math.abs(Math.cos(p.aimAngle || 0))), face, FIGURE_SCALE, GROUND); };
 export function resetHeroAnim(game) { if (game && typeof game === "object") animStates.delete(game); }
 export { mixHex, rgbHex };

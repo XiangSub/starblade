@@ -472,12 +472,13 @@ const ui = {
       }
       const bp = `${(s.boss.hpFrac * 100).toFixed(1)}%`;
       $("boss-fill").style.width = bp;
+      $("boss-fill").style.minWidth = s.boss.hpFrac > 0 ? "2px" : "0";
       $("boss-lag").style.width = bp;
-      setText($("boss-phase"), s.boss.lastStand ? `修罗 · ${s.boss.lastStand}` : s.boss.isCarrier
+      setText($("boss-phase"), s.boss.lastStand ?? (s.boss.isCarrier
         ? (s.boss.phase === 3 ? "第三阶段 · 轨道齐射" : s.boss.phase === 2 ? "第二阶段 · 舰母过载" : "轨道航母")
         : s.boss.isTwins
         ? (s.boss.phase >= 2 ? "双影狂暴" : "双子形态")
-        : (s.boss.phase === 3 ? "第三阶段 · 狂暴" : s.boss.phase === 2 ? "第二阶段" : "第一阶段"));
+        : (s.boss.phase === 3 ? "第三阶段 · 狂暴" : s.boss.phase === 2 ? "第二阶段" : "第一阶段")));
       $("boss-stagger").classList.toggle("hidden", !s.boss.staggered);
       const bossFrame = $("boss-portrait-frame");
       if (bossFrame) bossFrame.classList.toggle("staggered", !!s.boss.staggered);

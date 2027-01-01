@@ -97,7 +97,7 @@ export const HOLD = Object.freeze({
     grip: -4, off: -17, drag: true, // 提不起来，不出手时剑尖拖在地上（drag-carry.js）
     rest: 2.9, restHand: [-7, 7],
     runAngle: 2.9, runHand: [-7, 7], runSway: 0,
-    guard: 2.6, reach: 14, move: "smash", from: 2.12, to: 0.72, chop: true, // 末击是竖劈，砸在地上（chop-pose.js）
+    guard: 2.6, reach: 14, move: "smash", from: 2.12, to: 0.72, heave: true, // 出手的样子在 heave-pose.js：横扫、反撩、竖劈
   },
   whipsword: {
     grip: 0, off: null,

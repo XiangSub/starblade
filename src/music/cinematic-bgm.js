@@ -9,11 +9,11 @@ const ROOT = "assets/music/";
 export const CINEMATIC_TRACKS = Object.freeze({
   title: Object.freeze({
     id: "title",
-    file: "title-threshold.m4a",
-    bpm: 68,
-    start: 2.15,
-    end: 62.1153,
-    gain: 1.86,
+    file: "ice-rain.m4a", // 雨落钢琴，和水厂同一首：用户看着标题画面挑的（2027-01-01）
+    bpm: 104.16,
+    start: 16.51, // 前面是钢琴慢慢进来，只放一遍
+    end: 62.592,
+    gain: 1.75,
     overlapBeats: 2,
     loop: true,
     fadeIn: 1.2,
@@ -188,7 +188,7 @@ export class CinematicBgm {
     return hadTitle;
   }
 
-  // 推开巨门过门桥：清澈星光竖琴泛音 + 极轻风息共鸣，把 B 小调登录曲余韵自然过渡到主城
+  // 推开巨门过门桥：清澈星光竖琴泛音 + 极轻风息共鸣。标题曲和雨港都是 A 小调，这一声也是，三段接得上
   playGateOpenBridge() {
     const s = this.sound, ac = s?.ctx;
     this.bridgeCount++;
@@ -197,8 +197,8 @@ export class CinematicBgm {
     const out = s.sfxGain || s.master;
     if (!out) return false;
     const t0 = ac.currentTime + 0.01;
-    // B 小调清澈星光挂留和弦泛音（B4 -> F#5 -> C#6 -> D6 -> A6）
-    const notes = [[0, 493.88, 0.09], [0.055, 739.99, 0.08], [0.11, 1108.73, 0.07], [0.17, 1174.66, 0.075], [0.24, 1760.0, 0.045]];
+    // A 小调清澈星光挂留和弦泛音（A4 -> E5 -> B5 -> C6 -> G6）
+    const notes = [[0, 440, 0.09], [0.055, 659.26, 0.08], [0.11, 987.77, 0.07], [0.17, 1046.5, 0.075], [0.24, 1567.98, 0.045]];
     for (const [off, hz, vol] of notes) {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = "triangle";

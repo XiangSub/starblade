@@ -1,5 +1,5 @@
 // 钝器打人的画面：兵器到哪，打到哪。没有刀光、没有剑气，只有被推开的空气、碰上那一下的迸裂和地上的裂缝。
-// 巨盾、剑盾的盾拍和盾击、霜鲸锚、两把盾的大招、断江巨剑的竖劈都用这里的
+// 巨盾、剑盾的盾拍和盾击、霜鲸锚、两把盾的大招、断江巨剑都用这里的
 import { ink } from "../combat-art.js";
 import { random } from "../rng.js";
 import { isOpen } from "./dagger-step.js";
@@ -91,7 +91,7 @@ const DRAW = {
 
 function paint(ctx, game, kinds) {
   for (const o of game.__bluntHits) {
-    if (!kinds.includes(o.kind)) continue;
+    if (!kinds.includes(o.kind) || o.t < 0) continue; // 还没轮到它
     ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.aim || 0);
     if (o.kind === "slam") ctx.rotate(-(o.aim || 0)); // 贴着地面，不跟着转
     DRAW[o.kind](ctx, o, o.t / LIFE[o.kind]);
@@ -115,10 +115,10 @@ export function clash(game, aim, foes, heavy = false) {
   if (foes.length) game.vfx.addShake(heavy ? 9 : 5, Math.cos(aim), Math.sin(aim));
 }
 
-/** 贴地滚开一圈土，几块碎石翘起来。只是画面 */
-export function kickUp(game, x, y, size) {
+/** 贴地滚开一圈土，几块碎石翘起来。只是画面。wait：过多久才扬起来 */
+export function kickUp(game, x, y, size, wait = 0) {
   const stones = Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * Math.PI * 2 + random() * 0.5, far: 0.7 + random() * 0.5, big: 8 + random() * 8 }));
-  add(game, { kind: "slam", x, y, size, stones });
+  add(game, { kind: "slam", x, y, size, stones, t: -wait });
 }
 
 /** 砸在地上。style 是谁砸的，null 就只画不响 */

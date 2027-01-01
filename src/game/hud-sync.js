@@ -1,4 +1,5 @@
 // V0096 HUD 界面同步、方向威胁提示、三选一草稿与结算汇总（从 src/game.js 拆分）
+import { lastStandLabel } from "../content/lord-techniques.js";
 import { ultStatus } from "./ult.js";
 import { ultNeed } from "../content/relics.js";
 import { duelPortraitPath, getDuelOpponent } from "../portraits.js";
@@ -141,7 +142,7 @@ export const hudSyncMethods = {
         name: resolvedName,
         hpFrac: Math.max(0, Math.min(1, totalHp / cap)),
         phase: maxPhase,
-        lastStand: inWorld && maxPhase === 3 ? primary.lastStand : null,
+        lastStand: inWorld ? lastStandLabel(this, primary) : null,
         isTwins: bosses.some(b => b.isTwinBoss),
         isCarrier: bosses.some(b => b.isCarrier),
         staggered: anyStagger,

@@ -1,6 +1,7 @@
 // 电影级无缝循环 BGM（未开门登录曲 + 主线落幕曲 + 推门过门桥 + 等功率淡化 + 极限反杀/无伤归鞘/倒地挽歌）回归验证
 // 用法：NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-bgm-seamless.mjs
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -47,6 +48,7 @@ try {
     const titleLane = cin.lanes.title;
     const titleCheck = {
       activeTrack: cin.activeTrack,
+      file: titleLane?.spec.file,
       loop: !!titleLane?.source?.loop,
       loopStart: +(titleLane?.source?.loopStart || 0).toFixed(2),
       loopEnd: +(titleLane?.source?.loopEnd || 0).toFixed(4),
@@ -137,8 +139,8 @@ try {
   assert.deepEqual(errors, [], "Console errors: " + errors.join(" | "));
   assert.equal(report.titleCheck.activeTrack, "title");
   assert.equal(report.titleCheck.loop, true);
-  assert.equal(report.titleCheck.loopStart, 2.15);
-  assert.ok(report.titleCheck.loopEnd > 61.5 && report.titleCheck.loopEnd <= 63);
+  const { city: { zones: { ice } } } = JSON.parse(fs.readFileSync(new URL("../assets/music/index.json", import.meta.url), "utf8"));
+  assert.deepEqual([report.titleCheck.file, report.titleCheck.loopStart, report.titleCheck.loopEnd], [ice.file, +ice.start.toFixed(2), +ice.end.toFixed(4)], "标题和水厂是同一首，循环的那一段要一样");
   assert.equal(report.titleCheck.scoreActive, true);
   assert.equal(report.titleCheck.fadeCurve, "equal-power");
   assert.equal(report.hitsDuringRealM4a, 0, "播放真实录制 .m4a 时不应叠加合成器鼓点");

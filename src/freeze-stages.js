@@ -1,4 +1,5 @@
 // V0103 冻结三段：减速(Stage 1) -> 冰壳(Stage 2) -> 全冻(Stage 3)。全冻敌人挨下一次重击必碎，飞溅冰片打伤周围并联动 V0178 碎冰连音。
+import { secondaryDamage } from "./game/secondary-damage.js";
 import { fxRandom } from "./rng.js";
 
 export const FREEZE_STAGE = {
@@ -174,10 +175,8 @@ export class FreezeStagesMode {
       // 全冻目标必碎：非 Boss 立即粉碎，Boss 承受巨额脆冰爆裂伤害
       if (e.hp > 0) {
         if (e.isBoss) {
-          const bossChunk = bossShatterDamage(e.maxHp);
-          e.hp = Math.max(0, e.hp - bossChunk);
-          g.vfx?.addText?.(ex, ey - er - 18, `碎冰重创 -${bossChunk}!`, "#38f2ff", 22, -62, 0.85);
-          if (e.hp <= 0) g._killEnemy?.(e, false, { iceShatter: true });
+          const bossChunk = secondaryDamage(g, e, bossShatterDamage(e.maxHp), false, { iceShatter: true });
+          if (bossChunk > 0) g.vfx?.addText?.(ex, ey - er - 18, `碎冰重创 -${bossChunk}!`, "#38f2ff", 22, -62, 0.85);
         } else {
           e.hp = 0;
           g._killEnemy?.(e, false, { iceShatter: true });

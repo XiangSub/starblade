@@ -5,8 +5,8 @@ import { hitGuard } from "../finisher.js";
 import { isOpen } from "./dagger-step.js";
 import { glideTo } from "./glide.js";
 import { DragMarks } from "../world/drag-carry.js";
-import { chopSpotOf, dragTipOf } from "../world/hero-anim.js";
-import { kickUp, splitGround } from "./blunt-hit.js";
+import { chopSpotOf, dragTipOf, sweepSpotOf } from "../world/hero-anim.js";
+import { clash, kickUp, pushAir, splitGround } from "./blunt-hit.js";
 import { alongLine, clearBullets, cooldownLeft, cooldownStatus, freshCooldown, inCircle, isFacing, isStriking, landed, pressing, startCooldown, stepCooldown } from "./right-click.js";
 
 export const HEAVE = Object.freeze({
@@ -27,6 +27,7 @@ export const SHOULDER = Object.freeze({
   reach: 46, damage: 26, push: 430, stun: 0.4, follow: 0.9,
 });
 const BURIED = 46; // 竖劈时剑尖这么长一截埋在沟里
+const BITE = 0.075; // 横扫出手后这么久剑尖磕到地上
 const FULL = HEAVE.levels.at(-1).at, TOP = HEAVE.levels.length - 1;
 const BRASS = "#e2c275", PALE = "#fff1c9", HOT = "#ff8a3d";
 
@@ -81,7 +82,8 @@ function pressShoulder(game) {
   const a = p.aimAngle, spot = [1, 0.75, 0.5, 0.25].map(k => ({ x: p.x + Math.cos(a) * SHOULDER.distance * k, y: p.y + Math.sin(a) * SHOULDER.distance * k })).find(o => isOpen(game, o.x, o.y));
   if (spot && !dummy) glideTo(p, spot, SHOULDER.time, "dash");
   Object.assign(s, { ram: SHOULDER.time + 0.05, brace: SHOULDER.brace, hit: new Set(), aim: a, fed: false });
-  game.vfx.addSlash({ x: p.x, y: p.y, angle: a, arc: 1.5, radius: 62, dir: 1, color: BRASS, core: PALE, width: 24, life: 0.2 });
+  pushAir(game, a, 6, 1.1); // 拿肩膀撞：风只在身后，脚底下蹬起一团土
+  kickUp(game, p.x - Math.cos(a) * 14, p.y + 24, 44);
   game.audio.playDash(false);
   game.audio.playWallSlam({ style: "greatsword", x: p.x, y: p.y });
   if (dummy) { game.world.lesson.countered(); return true; }
@@ -109,7 +111,7 @@ function ram(game, s, dt) {
   }
   if (met.length) {
     p.energy = Math.min(100, p.energy + (s.fed ? 0 : p.moveMods?.ramEnergy || 0)); s.fed = true;
-    landed(game, met); game.vfx.addShake(8, Math.cos(s.aim), Math.sin(s.aim)); game.hitstop = Math.max(game.hitstop, 0.04);
+    clash(game, s.aim, met, true); landed(game, met); game.hitstop = Math.max(game.hitstop, 0.04);
   }
 }
 
@@ -173,10 +175,14 @@ export const greatsword = {
     game.audio.playQuake(s.heaving - 1);
   },
 
-  // 横扫、反撩是刀光；竖劈是一整块铁砸在地上：剑自己抡下来（chop-pose.js），地上从剑尖往前裂开一道沟，裂到打得到的地方为止
-  swing(game, { aim, radius, isHeavy }) {
-    if (!isHeavy) return false;
-    const p = game.player, { heaving } = heaveState(p), spot = chopSpotOf(p, aim), from = { x: spot.x - Math.cos(aim) * BURIED, y: spot.y - Math.sin(aim) * BURIED };
+  // 三下都是剑自己抡过去（heave-pose.js），没有飞出去的刀光。横扫完剑尖磕在地上；竖劈从剑尖往前裂开一道沟，裂到打得到的地方为止
+  swing(game, { aim, radius, isHeavy, step }) {
+    const p = game.player;
+    if (!isHeavy) {
+      if (step === 0) { const bite = sweepSpotOf(p); kickUp(game, bite.x, bite.y, 30, BITE); }
+      return true;
+    }
+    const { heaving } = heaveState(p), spot = chopSpotOf(p, aim), from = { x: spot.x - Math.cos(aim) * BURIED, y: spot.y - Math.sin(aim) * BURIED };
     splitGround(game, from, aim, Math.max(BURIED * 2, radius - Math.hypot(from.x - p.x, from.y - p.y) + 20), 12 + heaving * 3);
     kickUp(game, spot.x, spot.y, 56 + heaving * 14);
     game.vfx.spawnSparks(spot.x, spot.y, 4 + heaving * 3, heaving === TOP ? PALE : BRASS, aim, 1.4, 120, 340);
