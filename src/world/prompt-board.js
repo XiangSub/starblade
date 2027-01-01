@@ -15,12 +15,13 @@ const PLATE_GAP = 24; // 两块牌子上下至少隔这么远
 const EDGE = 18;
 const CORNER = { w: 388, h: 316 }; // 左上角的血条和任务卡
 const MAP_CORNER = { w: 290, h: 215 }; // 右下角的小地图
+const cornerWidth = game => Math.max(CORNER.w, game.world?.guide?.card?.right || 0); // 大屏上目标的字跟着放大，要让得更宽
 const HINT_BAR = 140; // 最下面一行按键说明
 export const TEACH_TIMES = 5; // 教学类的话说过几次就够了；已经会做的，冒险里直接记成这么多次
 const TEACH_GAP = 4; // 几秒内反复冒出来只算一次
 const BRIEF_GAP = 1; // 说几秒就收的牌子，条件断开这么久再回来才重新说
 
-// 除了提示牌，画面上还有几处会说话。谁在说：回来那张卡 > 身边能搭话的人（字幕连同 [G]）> 走反了的提醒 > 阿洛隔着街喊话 > 新地方的地名
+// 除了提示牌，画面上还有几处会说话。谁在说：回来那张卡 > 身边能搭话的人（字幕连同 [G]）> 走反了的提醒 > 阿洛隔着街喊话 > 第一次见到的新东西 > 新地方的地名
 export function voiceOf(world) {
   if (!world) return "";
   if (world.recap?.showing) return "recap";
@@ -28,10 +29,11 @@ export function voiceOf(world) {
   if (!takenG && (world.dialogue?.nearNpcId || world.shop?.nearKeeper || world.trialGate?.nearKind)) return "folk";
   if (world.guide?.offCourse) return "turn";
   if (!takenG && world.talkAt >= 0) return "folk";
+  if (world.news?.showing) return "news";
   return world.zoneCardUp ? "zone" : "";
 }
 // 它们说话时，只有这么要紧的提示牌能插嘴；插嘴的时候它们先收起来，所以哪一刻都只有一处在说话
-const INTERRUPTS = { recap: RANK.danger, folk: RANK.strike, turn: RANK.strike, zone: RANK.strike };
+const INTERRUPTS = { recap: RANK.danger, folk: RANK.strike, turn: RANK.strike, news: RANK.strike, zone: RANK.strike };
 
 const inFight = game => game.enemies.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - game.player.x, e.y - game.player.y) < FIGHT_RANGE);
 const isCovered = game => game.duelIntro?.active || game.finale?.active || game.tutorial?.active || game.world?.lesson?.active || game.world?.mapOpen || game.world?.isModalOpen?.() || game.world?.down > 0;
@@ -93,7 +95,7 @@ export class PromptBoard {
     const p = game.player, s = game.camScale, halfW = game.viewW / 2, halfH = game.viewH / 2;
     const w = halfWidth * s + EDGE, sx = Math.max(w, Math.min(game.viewW - w, halfW + (offer.x - game.camX) * s));
     const x = game.camX + (sx - halfW) / s;
-    const top = sx - w < CORNER.w ? CORNER.h : EDGE;
+    const top = sx - w < cornerWidth(game) ? CORNER.h : EDGE;
     const bottom = game.viewH - (sx + w > game.viewW - MAP_CORNER.w ? MAP_CORNER.h : HINT_BAR);
     const fit = y => game.camY + (Math.max(top, Math.min(bottom, halfH + (y - game.camY) * s)) - halfH) / s;
     const y = fit(offer.y);

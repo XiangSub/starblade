@@ -45,41 +45,41 @@ export const KIND_META = {
 // 30 Distinct Street Events (5 per each of the 6 objective archetypes = 30 total!)
 export const STREET_EVENTS = [
   // === rescue (5) ===
-  { id: "ev_lost_child",     kind: "rescue",   name: "迷路的小孩",     desc: "击退围堵杂兵，护送雨夜迷路的小孩到安全点",     reward: 45 },
-  { id: "ev_trapped_medic",  kind: "rescue",   name: "夜班医生遇袭",   desc: "解救被围困在街角的夜班医生",                   reward: 50 },
-  { id: "ev_courier_escort", kind: "rescue",   name: "星尘信使求助",   desc: "替受伤信使清理障碍并抵达接应光圈",             reward: 45 },
-  { id: "ev_broken_drone",   kind: "rescue",   name: "故障快递机",     desc: "靠近重启卡在路边的民用快递机并保护它",         reward: 40 },
-  { id: "ev_elder_umbrella", kind: "rescue",   name: "雨巷拾伞老人",   desc: "赶走滋事恶徒，帮老人找回发光雨伞",             reward: 45 },
+  { id: "ev_lost_child",     kind: "rescue",   name: "迷路的小孩",     desc: "打退围着小孩的人，再走到小孩身边", reward: 45 },
+  { id: "ev_trapped_medic",  kind: "rescue",   name: "夜班医生遇袭",   desc: "打退围着医生的人，再走到医生身边", reward: 50 },
+  { id: "ev_courier_escort", kind: "rescue",   name: "星尘信使求助",   desc: "打退拦路的人，再走到受伤的信使身边", reward: 45 },
+  { id: "ev_broken_drone",   kind: "rescue",   name: "故障快递机",     desc: "打退捣乱的人，再走到坏掉的快递机旁边", reward: 40 },
+  { id: "ev_elder_umbrella", kind: "rescue",   name: "雨巷拾伞老人",   desc: "赶走找茬的人，再走到老人身边", reward: 45 },
   // === bounty (5) ===
-  { id: "ev_alley_muggers",  kind: "bounty",   name: "雨巷抢匪团伙",   desc: "拦下正在洗劫摊位的霓虹抢匪小队",               reward: 50 },
-  { id: "ev_fleeing_thief",  kind: "bounty",   name: "追捕疾驰窃贼",   desc: "追上携带赃物的滑轮窃贼并将其击倒",             reward: 55 },
-  { id: "ev_neon_gang",      kind: "bounty",   name: "飞车帮截杀",     desc: "击溃在街头飙车滋事的霓虹飞车帮",               reward: 55 },
-  { id: "ev_blackmarket_hit",kind: "bounty",   name: "黑市通缉犯",     desc: "清剿潜伏在街区暗角的黑市高价通缉犯",           reward: 60 },
-  { id: "ev_rogue_hound",    kind: "bounty",   name: "失控机械猎犬",   desc: "清除冲上主街的失控巡逻机械犬",                 reward: 45 },
+  { id: "ev_alley_muggers",  kind: "bounty",   name: "雨巷抢匪团伙",   desc: "打倒两个抢摊子的人", reward: 50 },
+  { id: "ev_fleeing_thief",  kind: "bounty",   name: "追捕疾驰窃贼",   desc: "追上踩滑轮的小偷，把他们打倒", reward: 55 },
+  { id: "ev_neon_gang",      kind: "bounty",   name: "飞车帮截杀",     desc: "打倒在街上乱窜的飞车帮", reward: 55 },
+  { id: "ev_blackmarket_hit",kind: "bounty",   name: "黑市通缉犯",     desc: "打倒躲在街角的通缉犯", reward: 60 },
+  { id: "ev_rogue_hound",    kind: "bounty",   name: "失控机械猎犬",   desc: "打倒冲上街的机械狗", reward: 45 },
   // === recover (5) ===
-  { id: "ev_stolen_cargo",   kind: "recover",  name: "追回被劫货箱",   desc: "找回散落在街角的两只星尘商铺货箱",             reward: 45 },
-  { id: "ev_dropped_data",   kind: "recover",  name: "散落黑匣子",     desc: "回收坠落街面的 2 枚加密飞行黑匣子",            reward: 50 },
-  { id: "ev_train_drop",     kind: "recover",  name: "快车抛投包裹",   desc: "在被拾荒者抢走前拾取 2 只深渊快车空投包",      reward: 45 },
-  { id: "ev_lost_blueprint", kind: "recover",  name: "阿洛遗失图纸",   desc: "替机修师阿洛捡回被风吹散的 2 份零件图纸",      reward: 50 },
-  { id: "ev_energy_cells",   kind: "recover",  name: "泄漏星核电池",   desc: "紧急回收 2 颗掉落在街面的高能星核电池",        reward: 50 },
+  { id: "ev_stolen_cargo",   kind: "recover",  name: "追回被劫货箱",   desc: "走到两只被抢的货箱旁边，捡回来", reward: 45 },
+  { id: "ev_dropped_data",   kind: "recover",  name: "散落黑匣子",     desc: "走到两只掉在街上的黑匣子旁边，捡起来", reward: 50 },
+  { id: "ev_train_drop",     kind: "recover",  name: "快车抛投包裹",   desc: "走到两只包裹旁边，捡起来", reward: 45 },
+  { id: "ev_lost_blueprint", kind: "recover",  name: "阿洛遗失图纸",   desc: "走到两张图纸旁边，替阿洛捡回来", reward: 50 },
+  { id: "ev_energy_cells",   kind: "recover",  name: "泄漏星核电池",   desc: "走到两颗掉在街上的电池旁边，捡起来", reward: 50 },
   // === sabotage (5) ===
-  { id: "ev_power_blackout", kind: "sabotage", name: "街区突发停电",   desc: "挥刀劈开过载短路箱，重启周边霓虹路灯",         reward: 50 },
-  { id: "ev_jammer_tower",   kind: "sabotage", name: "信号干扰塔",     desc: "斩断两座非法架设的电磁信号干扰柱",             reward: 50 },
-  { id: "ev_illegal_turret", kind: "sabotage", name: "非法棱镜炮塔",   desc: "劈毁暗巷里自动锁敌的违章棱镜炮桩",             reward: 55 },
-  { id: "ev_hacked_billboard",kind:"sabotage", name: "暴走全息桩",     desc: "击碎乱发高频闪光的被黑全息广告桩",             reward: 45 },
-  { id: "ev_mine_sweep",     kind: "sabotage", name: "清理街头星雷",   desc: "安全斩爆黑帮埋在路口的 2 枚遥控星雷桩",        reward: 50 },
+  { id: "ev_power_blackout", kind: "sabotage", name: "街区突发停电",   desc: "砍开两只短路的电箱，路灯就亮了", reward: 50 },
+  { id: "ev_jammer_tower",   kind: "sabotage", name: "信号干扰塔",     desc: "砍断两根干扰柱", reward: 50 },
+  { id: "ev_illegal_turret", kind: "sabotage", name: "非法棱镜炮塔",   desc: "砍掉两座乱装的炮桩", reward: 55 },
+  { id: "ev_hacked_billboard",kind:"sabotage", name: "暴走全息桩",     desc: "砍掉两块乱闪的广告桩", reward: 45 },
+  { id: "ev_mine_sweep",     kind: "sabotage", name: "清理街头星雷",   desc: "砍爆两颗埋在路口的地雷", reward: 50 },
   // === survive (5) ===
-  { id: "ev_grid_surge",     kind: "survive",  name: "电网过载守点",   desc: "站在稳压信标圈内坚守 6 秒直至电压恢复",        reward: 55 },
-  { id: "ev_drone_swarm",    kind: "survive",  name: "无人机群袭",     desc: "守住紧急通讯光圈 6 秒并顶住巡飞蜂袭扰",        reward: 55 },
-  { id: "ev_siren_lockdown", kind: "survive",  name: "街区封锁扫描",   desc: "留在屏蔽干扰圈内 6 秒躲过天眼全频扫描",        reward: 50 },
-  { id: "ev_cryo_leak",      kind: "survive",  name: "冷媒管道泄压",   desc: "守在泄压阀旁 6 秒完成自动密封抢修",            reward: 50 },
-  { id: "ev_ember_squall",   kind: "survive",  name: "熔炉灰暴来袭",   desc: "坚守避风补给圈 6 秒护住露天货摊",              reward: 50 },
+  { id: "ev_grid_surge",     kind: "survive",  name: "电网过载守点",   desc: "站进蓝圈里守 6 秒", reward: 55 },
+  { id: "ev_drone_swarm",    kind: "survive",  name: "无人机群袭",     desc: "站进蓝圈里守 6 秒，顶住无人机", reward: 55 },
+  { id: "ev_siren_lockdown", kind: "survive",  name: "街区封锁扫描",   desc: "站进蓝圈里守 6 秒，别被扫到", reward: 50 },
+  { id: "ev_cryo_leak",      kind: "survive",  name: "冷媒管道泄压",   desc: "站进蓝圈里守 6 秒，等阀门关上", reward: 50 },
+  { id: "ev_ember_squall",   kind: "survive",  name: "熔炉灰暴来袭",   desc: "站进蓝圈里守 6 秒，等灰暴过去", reward: 50 },
   // === duel (5) ===
-  { id: "ev_ronin_challenge",kind: "duel",     name: "流浪浪人切磋",   desc: "迎战街头游侠剑客，一对一分出高下",             reward: 65 },
-  { id: "ev_shadow_blade",   kind: "duel",     name: "暗巷影刃挑战",   desc: "击败现身约战的蒙面影刃刺客",                   reward: 65 },
-  { id: "ev_arena_champ",    kind: "duel",     name: "地下拳王约战",   desc: "在街头正面击倒前来踢馆的地下格斗冠军",         reward: 65 },
-  { id: "ev_prism_duelist",  kind: "duel",     name: "棱镜剑客试招",   desc: "与追寻强者的棱镜剑客堂堂正正决斗",             reward: 65 },
-  { id: "ev_bounty_hunter",  kind: "duel",     name: "赏金猎人拦路",   desc: "正面击退盯上你的金牌赏金猎人",                 reward: 70 },
+  { id: "ev_ronin_challenge",kind: "duel",     name: "流浪浪人切磋",   desc: "一对一打赢这个浪人", reward: 65 },
+  { id: "ev_shadow_blade",   kind: "duel",     name: "暗巷影刃挑战",   desc: "一对一打赢这个蒙面人", reward: 65 },
+  { id: "ev_arena_champ",    kind: "duel",     name: "地下拳王约战",   desc: "一对一打赢这个拳王", reward: 65 },
+  { id: "ev_prism_duelist",  kind: "duel",     name: "棱镜剑客试招",   desc: "一对一打赢这个剑客", reward: 65 },
+  { id: "ev_bounty_hunter",  kind: "duel",     name: "赏金猎人拦路",   desc: "一对一打赢这个赏金猎人", reward: 70 },
 ];
 
 export class StreetEventSystem {
@@ -219,7 +219,6 @@ export class StreetEventSystem {
     this.cooldown = 75;
     g.audio?.playWarning?.();
     g.vfx?.addRing?.(spot.x, spot.y, 130, ev.color, 6, 0.42);
-    g.ui?.showToast?.(`街头事件：${def.name}`, `${KIND_META[def.kind].label} · ${def.desc}`, ev.color);
     return ev;
   }
 
@@ -240,24 +239,24 @@ export class StreetEventSystem {
     }
     g.audio?.playSynergy?.();
     g.vfx?.addRing?.(p.x, p.y, 160, ev.color, 7, 0.45);
-    g.vfx?.addText?.(p.x, p.y - 44, `事件完成! +${rw}✦`, ev.color, 21, -46, 1.25);
+    g.vfx?.addText?.(p.x, p.y - 44, `帮完了! +${rw}✦`, ev.color, 21, -46, 1.25);
     return true;
   }
 
   getProgressText() {
     const ev = this.active;
     if (!ev) return "";
-    if (ev.kind === "survive") return `坚守光圈 ${ev.holdTime.toFixed(1)} / ${ev.holdNeed.toFixed(0)} 秒`;
+    if (ev.kind === "survive") return `守了 ${Math.floor(ev.holdTime)} / ${ev.holdNeed.toFixed(0)} 秒`;
     if (ev.kind === "bounty" || ev.kind === "duel") {
       const alive = ev.foes.filter(e => e.hp > 0).length;
-      return `击败目标 ${ev.foes.length - alive} / ${ev.foes.length}`;
+      return `打倒 ${ev.foes.length - alive} / ${ev.foes.length}`;
     }
     if (ev.kind === "rescue") {
       const foesLeft = ev.foes.filter(e => e.hp > 0).length;
-      return foesLeft > 0 ? `先清敌（剩 ${foesLeft}）再护送` : "靠近市民完成解救";
+      return foesLeft > 0 ? `先打倒他们（剩 ${foesLeft}）` : "走到他身边";
     }
     const done = ev.nodes.filter(n => n.done).length;
-    return `${ev.kind === "sabotage" ? "挥刀击碎" : "回收"} ${done} / ${ev.nodes.length}`;
+    return `${ev.kind === "sabotage" ? "砍掉" : "捡到"} ${done} / ${ev.nodes.length}`;
   }
 
   // 主线的架打起来了，或者首领就在附近

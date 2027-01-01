@@ -1,9 +1,6 @@
-// V0066 十条支线系统：覆盖 找人 / 护送 / 清据点 / 追赃 / 解谜 五大类共 10 条独立支线，每条目标玩法互不重复，支持对话接取与 [J] 委托日志切换追踪！
+// V0066 十条支线系统：覆盖 找人 / 护送 / 清据点 / 追赃 / 解谜 五大类共 10 条独立支线，每条目标玩法互不重复，支持对话接取，在冒险日志（J）的「委托」页切换追踪！
 import { drawPasserby } from "./passersby.js";
-import { remapKey, actionLabel, padName } from "../settings.js";
 import { createEnemy } from "../enemies.js";
-import { iconSvg } from "../icons.js";
-import { FOLK } from "./city-data.js";
 import { FONT, glow } from "./city.js";
 import { nameplate } from "./landmark-art.js";
 import { drawQuestProps, questRing, questRise } from "./quest-art.js";
@@ -159,70 +156,11 @@ export const SIDE_QUESTS = [
   },
 ];
 
-const SQ_CSS = `
-.sbsq-overlay{
-  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px;
-  background:rgba(4,6,16,.76);backdrop-filter:blur(6px);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
-}
-.sbsq-overlay.open{display:flex}
-.sbsq-panel{
-  width:min(1040px,95vw);max-height:92vh;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;
-  background:linear-gradient(155deg,rgba(14,19,36,.98),rgba(8,10,22,.99));
-  border:1.5px solid rgba(56,242,255,.5);box-shadow:0 24px 68px rgba(0,0,0,.88);color:#f3f7ff;
-}
-.sbsq-head{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;
-  border-bottom:1px solid rgba(255,255,255,.1);background:rgba(56,242,255,.06);
-}
-.sbsq-title{font-size:18px;font-weight:900;color:#fff;display:flex;align-items:center;gap:10px}
-.sbsq-title .ic{width:19px;height:19px;color:#38f2ff}
-.sbsq-sub{font-size:11.5px;color:#94a3b8;font-weight:600;margin-top:2px}
-.sbsq-close{
-  border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;
-  border-radius:9px;padding:5px 12px;font-size:12px;font-weight:800;cursor:pointer;transition:border-color .15s,background .15s;
-}
-.sbsq-close:hover,.sbsq-close:focus-visible{border-color:#38f2ff;background:rgba(56,242,255,.14);outline:none}
-.sbsq-grid{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 16px 14px;overflow-y:auto;
-}
-.sbsq-grid::-webkit-scrollbar{width:7px}
-.sbsq-grid::-webkit-scrollbar-track{background:rgba(10,14,28,.65);border-radius:99px}
-.sbsq-grid::-webkit-scrollbar-thumb{background:rgba(56,242,255,.52);border-radius:99px}
-.sbsq-card{
-  display:flex;flex-direction:column;gap:4px;padding:9px 12px;border-radius:11px;
-  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
-}
-.sbsq-card.active{border-color:#38f2ff;background:rgba(56,242,255,.1);box-shadow:0 0 18px rgba(56,242,255,.16)}
-.sbsq-card.done{border-color:rgba(94,242,194,.42);background:rgba(94,242,194,.06)}
-.sbsq-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sbsq-name{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:900;color:#fff}
-.sbsq-name .ic{width:16px;height:16px;flex:none}
-.sbsq-cat{
-  font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;
-  background:rgba(255,255,255,.09);color:#e2e8f0;
-}
-.sbsq-desc{font-size:11.5px;line-height:1.38;color:#cbd5e1;margin:0}
-.sbsq-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
-.sbsq-meta{font-size:11px;color:#ffd166;font-weight:800}
-.sbsq-btn{
-  border:1px solid rgba(56,242,255,.55);background:rgba(56,242,255,.16);color:#fff;
-  border-radius:7px;padding:4px 10px;font-size:11.5px;font-weight:800;cursor:pointer;transition:border-color .15s,background .15s;
-}
-.sbsq-btn:hover:not(:disabled),.sbsq-btn:focus-visible:not(:disabled){border-color:#38f2ff;background:rgba(56,242,255,.28);outline:none}
-.sbsq-btn.tracking{border-color:#ffd166;background:rgba(255,209,102,.2);color:#ffe082}
-.sbsq-btn.done,.sbsq-btn:disabled{opacity:1;border-color:rgba(148,163,184,.28);background:#172033;color:#94a3b8;cursor:not-allowed}
-.sbsq-btn.done{border-color:rgba(94,242,194,.36);color:#6ee7b7}
-`;
-
 export class SideQuestSystem {
   constructor(adventure) {
     this.adv = adventure;
     this.game = adventure.game;
-    this.boardOpen = false;
     this.rt = null;
-    this._injectStyles();
-    this._mountDom();
     this._bindEvents();
     window.__STARBLADE_SIDEQUESTS__ = this;
   }
@@ -246,41 +184,7 @@ export class SideQuestSystem {
     }
   }
 
-  _injectStyles() {
-    if (document.getElementById("sbsq-style")) return;
-    const st = document.createElement("style");
-    st.id = "sbsq-style";
-    st.textContent = SQ_CSS;
-    document.head.appendChild(st);
-  }
-
-  _mountDom() {
-    if (!document.getElementById("sbsq-overlay")) {
-      const ov = document.createElement("div");
-      ov.id = "sbsq-overlay";
-      ov.className = "sbsq-overlay";
-      ov.addEventListener("click", e => { if (e.target === ov) this.toggleBoard(false); });
-      document.body.appendChild(ov);
-      this.overlay = ov;
-    } else {
-      this.overlay = document.getElementById("sbsq-overlay");
-    }
-  }
-
   _bindEvents() {
-    window.addEventListener("keydown", e => {
-      if (!this.adv.active || this.game.mode !== "playing") return;
-      if (remapKey(e.code) === "KeyJ" && !e.repeat && (this.boardOpen || (!this.adv.isModalOpen?.() && this.adv.down <= 0))) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        this.toggleBoard();
-      } else if (e.code === "Escape" && this.boardOpen) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        this.toggleBoard(false);
-      }
-    }, true);
-
     this.game.events.on("slash", () => {
       if (!this.adv.active || this.adv.map?.id !== "city" || !this.rt) return;
       this._onPlayerSlash();
@@ -322,7 +226,7 @@ export class SideQuestSystem {
     this.adv._persist();
     this.game.audio?.playPickup?.(true);
     this.game.ui?.showToast?.(`接取支线：${q.title}`, `${q.category} · ${q.hint}`, q.color);
-    if (this.boardOpen) this.renderBoard();
+    this.adv.journal.refresh();
     return true;
   }
 
@@ -396,7 +300,7 @@ export class SideQuestSystem {
     g.ui?.showToast?.(`支线完成：${q.title} (${sq.completed.length}/10)`, bonusTxt, q.color);
     const nextQ = this.activeQuest;
     if (nextQ && this.adv.map?.id === "city") this._initRuntime(nextQ);
-    if (this.boardOpen) this.renderBoard();
+    this.adv.journal.refresh();
     return true;
   }
 
@@ -635,8 +539,8 @@ export class SideQuestSystem {
   get secondLine() {
     const ev = this.adv.streetEvents?.active, q = this.activeQuest;
     if (this.adv.fighting) return null;
-    if (ev) return { title: ev.def.name, color: ev.color, progress: this.adv.streetEvents.getProgressText(), hint: ev.def.desc };
-    return q && this.adv.map?.id === "city" ? { title: q.title, color: q.color, progress: this.progressText, hint: q.hint } : null;
+    if (ev) return { title: `可选 · ${ev.def.name}`, color: ev.color, progress: this.adv.streetEvents.getProgressText(), hint: ev.def.desc };
+    return q && this.adv.map?.id === "city" ? { title: `可选 · ${q.title}`, color: q.color, progress: this.progressText, hint: q.hint } : null;
   }
 
   // 名字、进度，展开时多说一句怎么做。和主目标同一套样式，没有框
@@ -662,62 +566,7 @@ export class SideQuestSystem {
     return now - this.hintSince < HINT_SECONDS;
   }
 
-  toggleBoard(force) {
-    const next = typeof force === "boolean" ? force : !this.boardOpen;
-    this.boardOpen = next;
-    if (next) {
-      this.game._clearInputs?.();
-      this.renderBoard();
-      this.overlay?.classList.add("open");
-    } else {
-      this.overlay?.classList.remove("open");
-    }
-  }
-
-  renderBoard() {
-    if (!this.overlay) return;
-    const sq = this._ensureSave();
-    const doneCount = sq.completed.length;
-    this.overlay.innerHTML = `
-      <div class="sbsq-panel">
-        <div class="sbsq-head">
-          <div>
-            <div class="sbsq-title">城里的委托 ${doneCount} / ${SIDE_QUESTS.length}</div>
-            <div class="sbsq-sub">一次追踪一条，每做完 3 条最大生命永久 +6</div>
-          </div>
-          <button type="button" class="sbsq-close" id="sbsq-close">关闭</button>
-        </div>
-        <div class="sbsq-grid">
-          ${SIDE_QUESTS.map(q => {
-            const done = sq.completed.includes(q.id);
-            const active = sq.activeId === q.id && !done;
-            const giver = FOLK[q.giver]?.name || "住民";
-            const btnText = done ? "已完成" : active ? "当前追踪中" : "接取并追踪";
-            const btnCls = done ? "sbsq-btn done" : active ? "sbsq-btn tracking" : "sbsq-btn";
-            return `
-              <div class="sbsq-card ${done ? "done" : active ? "active" : ""}">
-                <div class="sbsq-row">
-                  <span class="sbsq-name" style="color:${q.color}">${iconSvg(q.icon)}<span>${q.title}</span></span>
-                  <span class="sbsq-cat" style="color:${q.color};border:1px solid ${q.color}55">${q.category}</span>
-                </div>
-                <p class="sbsq-desc">${q.desc}</p>
-                <div class="sbsq-foot">
-                  <span class="sbsq-meta">委托人：${giver} · 奖励 +${q.reward}✦</span>
-                  <button type="button" class="${btnCls}" data-sq-id="${q.id}" ${done ? "disabled" : ""}>${btnText}</button>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      </div>
-    `;
-    this.overlay.querySelector("#sbsq-close").textContent = `关闭 [${padName("back") ?? `${actionLabel("journal")} / ESC`}]`;
-    this.overlay.querySelector("#sbsq-close")?.addEventListener("click", () => this.toggleBoard(false));
-    this.overlay.querySelectorAll("[data-sq-id]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        this.accept(btn.dataset.sqId);
-        this.toggleBoard(false);
-      });
-    });
-  }
+  // 委托写在冒险日志里（journal.js）。从对话点进来的，直接翻到委托那一页
+  get boardOpen() { return !!this.adv.journal?.open; }
+  toggleBoard(force) { this.adv.journal.toggle(force, "quests"); }
 }

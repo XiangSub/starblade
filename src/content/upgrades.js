@@ -16,7 +16,7 @@ export const upgrades = [
     icon: "wave",
     epic: true,
     desc: "每次挥刀向前射出穿透型月牙剑气，中远距离即可收割炮手与脆皮怪群。",
-    stat: "剑气射程 +42 米 · 穿透伤害",
+    stat: "剑气射程 +25 米 · 穿透伤害",
     apply(p) { p.mods.wave += 1; },
   },
   {
@@ -65,9 +65,9 @@ export const upgrades = [
     tag: "极致手感",
     icon: "heavy",
     epic: false,
-    desc: "大幅扩大攻击范围与击退力，将敌人撞墙或撞柱时触发高额粉碎暴击。",
-    stat: "范围 +24% · 伤害 +24% · 撞墙重创",
-    apply(p) { p.dmgMult += 0.24; p.rangeMult += 0.24; p.knockMult += 0.55; },
+    desc: "扩大攻击范围，大幅提高击退力，将敌人撞墙或撞柱时触发高额粉碎暴击。",
+    stat: "范围 +9% · 伤害 +24% · 撞墙重创",
+    apply(p) { p.dmgMult += 0.24; p.rangeMult += 0.09; p.knockMult += 0.55; },
   },
   {
     id: "rapid",

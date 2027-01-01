@@ -1,21 +1,23 @@
 // 难度测试：一个会走位、会躲落点、会冲刺躲冲锋，但不会弹反也不用大招的机器人，逐个去打首领。
-// RIGHT=1 看准他抬手时按右键（一半按得中）；WALK=martial 走武极；RUNS=6 每场打几次取平均。量传承会不会让首领太好打：ONLY=harbor RIGHT=1 RUNS=6 再加 WALK=martial 各跑一遍
+// RIGHT=1 看准他抬手时按右键（一半按得中）；WALK=martial 走武极；RUNS=6 每场打几次取平均。量转职会不会让首领太好打：ONLY=harbor RIGHT=1 RUNS=6 再加 WALK=martial 各跑一遍
+// LEVEL=shura 换难度（转职只有修罗有，量 WALK 要带上它）
+// CYCLE=1 二周目：带着 26 级的本事从头打
 // 看每场要打多久、一共掉几管血。NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-difficulty.mjs
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const port = process.env.PORT || "14761", server = spawn(process.execPath, ["server.mjs"], { cwd: new URL("../", import.meta.url), env: { ...process.env, PORT: port, NO_OPEN: "1" }, stdio: ["ignore", "pipe", "inherit"] });
-const KEYS = ["harbor", "market", "ice", "forge"], ORDER = ["metro", "wreck", "park", "garden", "power", "temple", "mirror", "prison", "beast", "library", "clock", "airship"], LIMIT = 240, { RIGHT, WALK, RUNS = 1, WEAPON } = process.env;
+const KEYS = ["harbor", "market", "ice", "forge"], ORDER = ["metro", "wreck", "park", "garden", "power", "temple", "mirror", "prison", "beast", "library", "clock", "airship"], LIMIT = 240, { RIGHT, WALK, RUNS = 1, WEAPON, CYCLE, LEVEL } = process.env;
 let browser;
 try {
   await once(server.stdout, "data"); browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
   const tally = {};
   const fight = async (id, wins) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.on("pageerror", e => errors.push(e.message)); const inCity = KEYS.includes(id);
-    await page.addInitScript(s => localStorage.setItem("starblade_adventure_v1", s), JSON.stringify({ keys: KEYS.slice(0, inCity ? wins : 4), seals: inCity ? [] : ORDER.slice(0, wins - 4), met: true, ch1Done: true, ch1Step: 10, map: inCity ? "city" : id, been: ["city"], tasks: { [id]: [0, 1, 2, 3, 4, 5] }, ...(WALK && { gear: { path: WALK }, gearOwned: [`path_${WALK}`] }) }));
+    await page.addInitScript(s => localStorage.setItem("starblade_adventure_v1", s), JSON.stringify({ keys: KEYS.slice(0, inCity ? wins : 4), seals: inCity ? [] : ORDER.slice(0, wins - 4), met: true, ch1Done: true, ch1Step: 10, map: inCity ? "city" : id, been: ["city"], tasks: { [id]: [0, 1, 2, 3, 4, 5] }, ...(CYCLE && { cycle: Number(CYCLE), xp: 9000 }), ...(WALK && { gear: { path: WALK }, gearOwned: [`path_${WALK}`] }) }));
     await page.addInitScript(() => { if (!localStorage.getItem("starblade_adventure_v1")) localStorage.setItem("starblade_adventure_v1", '{"lesson":"done"}'); }); // 不走新手教学
-    await page.goto(`http://127.0.0.1:${port}/`); await page.waitForFunction(() => window.__STARBLADE_COMPANION__); await page.evaluate(() => { window.__STARBLADE_COMPANION__.update = () => {}; window.__STARBLADE__._render = () => {}; }); if (WEAPON) await page.evaluate(w => window.__STARBLADE__.selectWeapon(w), WEAPON); await page.click("#btn-adventure"); await page.waitForTimeout(200);
+    await page.goto(`http://127.0.0.1:${port}/`); await page.waitForFunction(() => window.__STARBLADE_COMPANION__); await page.evaluate(() => { window.__STARBLADE_COMPANION__.update = () => {}; window.__STARBLADE__._render = () => {}; }); if (WEAPON) await page.evaluate(w => window.__STARBLADE__.selectWeapon(w), WEAPON); if (LEVEL) await page.evaluate(id => window.__STARBLADE__.selectDifficulty(id), LEVEL); await page.click("#btn-adventure"); await page.waitForTimeout(200);
     const r = await page.evaluate(([id, LIMIT, RIGHT]) => {
       const g = window.__STARBLADE__, w = g.world, p = g.player; g._loop = () => {}; let lord = g.enemies.find(e => e.isLord && e.key.id === id); if (!lord) { g._stepPlaying(1 / 60); lord = g.enemies.find(e => e.isLord && e.key.id === id); } g.enemies = g.enemies.filter(e => e === lord || e.squad === id); w.map.patrols.length = 0;
       p.x = lord.x; p.y = lord.y + 200; if (!w.map.walkable(p.x, p.y, 15)) [p.x, p.y] = w.map.street(p.x, p.y); p.safeX = undefined; w.gateLock = true; w._go = () => {}; let hurt = 0, hits = 0, t = 0, falls = 0, side = 1; const off = g.events.on("hurt", d => { hurt += d.damage; hits++; }); let clashes = 0, tried = null; const offClash = g.events.on("path:clash", () => clashes++);

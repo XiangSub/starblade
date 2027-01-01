@@ -95,8 +95,8 @@ async function main() {
       const meleeE = createEnemy("warden", 720 + 78, 430, 3);
       meleeE.hp = meleeE.maxHp = 9999;
       meleeE.stateTimer = 999;
-      // Off-arc enemy: at (720 + 78, 430 + 148) -> from player angle is ~62 deg, dist 167 > heavyRange 138; from impact (798, 430) dist is 148 <= shockwave 184!
-      const shockOnlyE = createEnemy("warden", 720 + 78, 430 + 150, 3);
+      // 锤头够不着、冲击波震得到的那个：离主角 138（锤头最远 98 + 8 + 半径），离落点 (788, 430) 100，在 92 的冲击波加上半径以内
+      const shockOnlyE = createEnemy("warden", 720 + 100, 430 + 95, 3);
       shockOnlyE.hp = shockOnlyE.maxHp = 9999;
       shockOnlyE.stateTimer = 999;
       g.enemies = [meleeE, shockOnlyE];
@@ -110,7 +110,7 @@ async function main() {
       const shockHpBefore = shockOnlyE.hp;
       const shockYBefore = shockOnlyE.y;
 
-      // Swing Step 1 (Heavy 2nd slam -> 184px molten shockwave hits off-arc enemy!)
+      // Swing Step 1 (Heavy 2nd slam -> 92px molten shockwave hits off-arc enemy!)
       g._trySlash();
       const hitStep1 = { ...getHammerState(g.player).lastSlam, active: g.player.hammerWhiffActive };
       const shockHpAfter = shockOnlyE.hp;

@@ -57,7 +57,7 @@ function missingSecrets({ save }) {
   return { title: `城里还有 ${left} 处秘宝`, where: "裂渊城的墙缝、屋顶和岔路", how: "留意发光的墙缝、屋顶的爬梯和地上的霓虹箭头；盲眼周知道还差几处", outcome: "每处秘宝都永久变强一点", reward: "永久成长", target: spotOf(FOLK.fortune) };
 }
 
-const EVERYTHING_DONE = { title: "城里的事都办完了", where: "雨港 · 裂渊试炼门", how: "想再练手就去试炼门，十关、首领连战和每日试炼都在那里", outcome: "打出更高的评级和纪录", reward: "纪录", target: spotOf(TRIAL_GATE_POS) };
+const EVERYTHING_DONE = { title: "城里的事都办完了", where: "雨港 · 裂渊试炼门", how: "想再练手就去试炼门，十关、无尽深渊和首领连战都在那里", outcome: "打出更高的评级和纪录", reward: "纪录", target: spotOf(TRIAL_GATE_POS) };
 
 export function freeGoal(adventure) {
   const goal = trackedQuest(adventure) || remainingSeal(adventure) || waitingClient(adventure) || hiddenPlace(adventure) || missingSecrets(adventure) || EVERYTHING_DONE;

@@ -1,5 +1,6 @@
 // V0020 兵器道场：每把兵器一套五步连招教学，按提示打出才过关，分别记录最快用时。
 import { WEAPONS } from "./weapons.js";
+import { ownWeapons } from "./loadout-lock.js";
 import { createEnemy } from "./enemies.js";
 import { ANCHOR_ROUTES, ANCHOR_ROUTE_BY_ID, ANCHOR_ROUTE_STEPS, anchorRouteStore } from "./content/anchor-routes.js";
 import { BOW_ROUTES, BOW_ROUTE_BY_ID, BOW_ROUTE_STEPS, bowRouteStore } from "./content/bow-routes.js";
@@ -78,7 +79,7 @@ export const WEAPON_DOJO_STEPS = {
         c.state.ok = false;
       },
       onEvent(c, type, d) {
-        if (type === "slash" && d.weapon?.id === "katana" && !d.attack.swapChain && d.attack.rangeMult >= 1.5) c.state.ok = true;
+        if (type === "slash" && d.weapon?.id === "katana" && !d.attack.swapChain && d.attack.rangeMult >= 1.15) c.state.ok = true;
       },
       check: c => !!c.state.ok || !!(c.player.iaijutsu?.lastDraw && c.player.iaijutsu.lastDraw > (c.state.baseDraw ?? -1)),
       setup2: null,
@@ -169,7 +170,7 @@ export const WEAPON_DOJO_STEPS = {
         c.state.ok = false;
       },
       onEvent(c, type, d) {
-        if (type === "slash" && d.weapon?.id === "scythe" && !d.attack.swapChain && d.attack.rangeMult >= 1.1) c.state.ok = true;
+        if (type === "slash" && d.weapon?.id === "scythe" && !d.attack.swapChain && d.attack.rangeMult >= 1.05 && c.player.scytheSoul?.stacks > 0) c.state.ok = true;
       },
       check: c => !!c.state.ok,
     },
@@ -425,7 +426,7 @@ export const WEAPON_DOJO_STEPS = {
         c.game.lastBowShot = null;
         c.dojo._spawnTargets(3, { anchor: false });
         const a = p.aimAngle;
-        [120, 235, 350].forEach((dist, i) => { c.dojo.targets[i].x = p.x + Math.cos(a) * dist; c.dojo.targets[i].y = p.y + Math.sin(a) * dist; });
+        [110, 185, 260].forEach((dist, i) => { c.dojo.targets[i].x = p.x + Math.cos(a) * dist; c.dojo.targets[i].y = p.y + Math.sin(a) * dist; });
         c.dojo._targetAnchor = { anchor: false };
         c.state.ok = false;
       },
@@ -439,7 +440,7 @@ export const WEAPON_DOJO_STEPS = {
   chainsaw: CHAINSAW_BASE_DOJO_STEPS,
   whipsword: [
     comboStep(0, "链刃 · 甩", "按鼠标左键，把链刃甩出去。"),
-    rangedStep("tip", "链刃 · 用刀尖打", "站远一点再甩，让最末那一截打中木桩。贴得太近就没力。", "刀尖打中木桩", { "whip:tip": () => true }, 178),
+    rangedStep("tip", "链刃 · 用刀尖打", "站远一点再甩，让最末那一截打中木桩。贴得太近就没力。", "刀尖打中木桩", { "whip:tip": () => true }, 128),
     comboStep(3, "链刃 · 绕身一圈", "连甩四下，第四下绕着自己抽一整圈，它最重。", true),
     rangedStep("tie", "缠 · 捆住他", "对准远处的木桩按右键，甩链子缠住它。缠着的时候，怎么打都算刀尖。", "缠住木桩", { right: () => true }, 210),
     rangedStep("swing", "荡 · 切到背后", "缠住以后再按一次右键，拽着链子荡过去，从它身上切过，落在它背后。", "荡过去一次", { "whip:swing": () => true }, 210, false),
@@ -628,10 +629,10 @@ export class WeaponDojo {
   closeMenu() { this.overlay?.classList.add("hidden"); }
   _renderOverlay() {
     if (!this.grid) return;
-    const cleared = WEAPONS.filter(w => this.getBest(w.id) != null).length;
+    const own = ownWeapons(this.game), cleared = own.filter(w => this.getBest(w.id) != null).length;
     const sum = document.getElementById("dojo-summary");
-    if (sum) sum.textContent = `${cleared} / ${WEAPONS.length} 已通关`;
-    this.grid.innerHTML = WEAPONS.map(w => {
+    if (sum) sum.textContent = `${cleared} / ${own.length} 已通关`;
+    this.grid.innerHTML = own.map(w => {
       const best = this.getBest(w.id);
       const steps = WEAPON_DOJO_STEPS[w.id] || [];
       const routeHtml = w.id === "anchor" ? `<div class="dojo-routes">${ANCHOR_ROUTES.map(r => {

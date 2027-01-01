@@ -5,20 +5,20 @@ import { hammerRouteStore, HAMMER_RUNES } from "./hammer-routes.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 
 export const HAMMER_MASTERY_CONFIG = Object.freeze({
-  quakeRadiusMult: 1.30,
+  quakeRadiusMult: 1.20,
   quakeAftershockDelays: [0.16, 0.34, 0.52],
-  quakeAftershockStepDist: 96,
-  quakeAftershockRadius: [112, 134, 158],
+  quakeAftershockStepDist: 22,
+  quakeAftershockRadius: [40, 44, 48],
   quakeAftershockDmgMult: 0.42,
   throwSpeed: 1040,
-  throwOutSec: 0.36,
+  throwOutSec: 0.24,
   throwMaxLife: 1.85,
   throwRadius: 28,
   throwDmg: 84,
   enchantDuration: 6.5,
   enchantFireBonusMult: 0.28,
-  enchantFrostRadius: 136,
-  enchantBoltRange: 250,
+  enchantFrostRadius: 92,
+  enchantBoltRange: 170,
   enchantBoltDmg: 34,
 });
 
@@ -38,13 +38,14 @@ export function getActiveHammerRoute() {
 export function scheduleQuakeAftershocks(game, st, originX, originY, aim, baseDmg) {
   ensureMasteryState(st);
   const aw = game.arenaW || 1440, ah = game.arenaH || 860;
-  const ax = Math.cos(aim), ay = Math.sin(aim);
+  const ax = Math.cos(aim), ay = Math.sin(aim), struck = new Set(); // 一锤带出来的几下余震离得近，每个人只挨一次
   for (let k = 0; k < HAMMER_MASTERY_CONFIG.quakeAftershockDelays.length; k++) {
     const dist = (k + 1) * HAMMER_MASTERY_CONFIG.quakeAftershockStepDist;
     const x = Math.max(32, Math.min(aw - 32, originX + ax * dist));
     const y = Math.max(32, Math.min(ah - 32, originY + ay * dist));
     st.aftershocks.push({
       waveIndex: k + 1,
+      struck,
       x, y,
       angle: aim,
       delay: HAMMER_MASTERY_CONFIG.quakeAftershockDelays[k],
@@ -119,7 +120,7 @@ export function triggerEnchantOnSlam(game, st, impactX, impactY, targets, baseDm
 
   if (rune.id === "fire") {
     const bonus = Math.max(10, Math.round(baseDmg * HAMMER_MASTERY_CONFIG.enchantFireBonusMult));
-    game.vfx?.addRing?.(impactX, impactY, 142, rune.color, 6, 0.32);
+    game.vfx?.addRing?.(impactX, impactY, 84, rune.color, 6, 0.32);
     game.vfx?.spawnSparks?.(impactX, impactY, 22, rune.color, null, Math.PI * 2, 120, 380);
     for (const e of targets) {
       if (!e || e.hp <= 0) continue;
@@ -209,7 +210,8 @@ export function updateHammerMastery(game, st, dt) {
     for (const e of cands) {
       if (!e || e.hp <= 0) continue;
       const dx = e.x - as.x, dy = e.y - as.y;
-      if (Math.hypot(dx, dy) > as.radius + (e.r || 18)) continue;
+      if (as.struck?.has(e) || Math.hypot(dx, dy) > as.radius + (e.r || 18)) continue;
+      as.struck?.add(e);
       const a = Math.atan2(dy, dx);
       game.damageEnemy(e, as.dmg, as.waveIndex === 3, Math.cos(a) * 320, Math.sin(a) * 320, false, false, { hammerAftershock: true });
       if (e.hp > 0 && !e.knockImmune) e.stunTimer = Math.max(e.stunTimer || 0, 0.32);
@@ -240,7 +242,7 @@ export function updateHammerMastery(game, st, dt) {
         th.returning = true;
         th.hitSet.clear(); // Slice every enemy a 2nd time on the way back!
         game.audio?.playWallSlam?.({ style: "hammer", x: th.x, y: th.y });
-        game.vfx?.addRing?.(th.x, th.y, 118, "#ffd166", 7, 0.30);
+        game.vfx?.addRing?.(th.x, th.y, 70, "#ffd166", 7, 0.30);
         game.vfx?.spawnSparks?.(th.x, th.y, 20, "#ff6b35", null, Math.PI * 2, 120, 360);
       }
     } else {

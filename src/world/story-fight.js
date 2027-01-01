@@ -43,6 +43,12 @@ export class StoryFight {
     return total > 1 ? `第 ${this.wave + 1}/${total} 批 · 还剩 ${this.foes.length} 个` : ""; // 一对一的标题里已经写着了
   }
 
+  // 打了几批就走开了，还剩几批没打。0 是还没开始，或者正在打
+  get owed() {
+    const { step } = this;
+    return step && this.id === step.id && this.wave > 0 && !this.running ? this._waves(step).length - this.wave : 0;
+  }
+
   // 正在打的时候，路标指着最近的那只
   get nearest() {
     const p = this.game.player, far = e => Math.hypot(e.x - p.x, e.y - p.y);

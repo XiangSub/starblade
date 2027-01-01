@@ -9,7 +9,7 @@ import { pressing, freshCooldown, cooldownLeft, startCooldown, stepCooldown, coo
 
 export const HOOK = Object.freeze({
   cooldown: 5, kill: 1,
-  reach: 290, arc: 0.8, sweep: 150, // 勾多远、多宽；这么近的子弹顺手扫掉
+  reach: 210, arc: 0.8, sweep: 120, // 勾多远、多宽；这么近的子弹顺手扫掉
   damage: 30, stun: 0.5, pull: 0.2, gap: 26, fan: 0.5, // 勾过来在面前排成一排，隔开一点
   follow: 1,
 });
@@ -55,7 +55,7 @@ function swing(game, s, foes) {
   const p = game.player, a = p.aimAngle;
   s.souls = foes; s.t = SHOW;
   p.slashSwingTimer = 0.24; p.slashCd = Math.max(p.slashCd, 0.12);
-  game.vfx.addSlash({ x: p.x, y: p.y, angle: a, arc: HOOK.arc * 2.1, radius: foes.length ? HOOK.reach * 0.62 : HOOK.reach * 0.8, dir: -1, color: CRIMSON, core: "#ffffff", width: 34, life: 0.24 });
+  game.vfx.addSlash({ x: p.x, y: p.y, angle: a, arc: HOOK.arc * 2.1, radius: foes.length ? HOOK.reach * 0.62 : HOOK.reach * 0.75, dir: -1, color: CRIMSON, core: "#ffffff", width: 34, life: 0.24 });
   for (const e of foes) game.vfx.spawnSparks(e.x, e.y, 8, CRIMSON, a + Math.PI, 0.7, 120, 340);
   game.vfx.addShake(8, -Math.cos(a), -Math.sin(a));
   game.audio.playSlash(2, 0, "scythe", { x: p.x, y: p.y });

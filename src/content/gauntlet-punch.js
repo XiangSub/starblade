@@ -6,9 +6,9 @@ import { pressing, isFacing, strikeFront, rightSpeed } from "./right-click.js";
 export const PUNCH = Object.freeze({
   gap: 0.35, step: 260,
   tiers: Object.freeze([
-    Object.freeze({ ki: 3, name: "击退", reach: 104, arc: 0.95, damage: 58, push: 980, stun: 0.5 }),
-    Object.freeze({ ki: 6, name: "碎甲", reach: 122, arc: 1.05, damage: 112, push: 760, stun: 0.95, shatter: true }),
-    Object.freeze({ ki: 10, name: "轰飞", reach: 122, arc: 1.05, damage: 60, push: 900, stun: 0.6, wave: true }),
+    Object.freeze({ ki: 3, name: "击退", reach: 82, arc: 0.95, damage: 58, push: 980, stun: 0.5 }),
+    Object.freeze({ ki: 6, name: "碎甲", reach: 92, arc: 1.05, damage: 112, push: 760, stun: 0.95, shatter: true }),
+    Object.freeze({ ki: 10, name: "轰飞", reach: 92, arc: 1.05, damage: 60, push: 900, stun: 0.6, wave: true }),
   ]),
 });
 const ORANGE = "#fb923c", GOLD = "#f5c451";
@@ -39,8 +39,8 @@ function swing(game, tier) {
   const p = game.player, a = p.aimAngle, x = p.x + Math.cos(a) * 40, y = p.y + Math.sin(a) * 40, big = tier.ki >= 6;
   p.slashSwingTimer = 0.26; p.slashCd = Math.max(p.slashCd, PUNCH.gap);
   p.vx += Math.cos(a) * PUNCH.step; p.vy += Math.sin(a) * PUNCH.step;
-  game.vfx.addSlash({ x, y, angle: a, arc: big ? 2.1 : 1.5, radius: tier.reach * 0.86, dir: 1, color: big ? GOLD : ORANGE, core: "#ffffff", width: big ? 40 : 30, life: 0.2 });
-  game.vfx.addRing(x, y, tier.reach * 0.7, big ? GOLD : ORANGE, big ? 8 : 5, 0.24);
+  game.vfx.addSlash({ x, y, angle: a, arc: big ? 2.1 : 1.5, radius: tier.reach - 40, dir: 1, color: big ? GOLD : ORANGE, core: "#ffffff", width: big ? 40 : 30, life: 0.2 });
+  game.vfx.addRing(x, y, tier.reach - 40, big ? GOLD : ORANGE, big ? 8 : 5, 0.24);
   game.vfx.spawnSparks(x, y, big ? 26 : 14, GOLD, a, 0.9, 180, 520);
   game.vfx.addShake(big ? 13 : 8, Math.cos(a), Math.sin(a));
   game.hitstop = Math.max(game.hitstop, big ? 0.06 : 0.035);

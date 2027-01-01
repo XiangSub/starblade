@@ -5,7 +5,7 @@ export const DEFAULT_BOW_ROUTE = null; // 未选择精通路线时保持 V0116 �
 export const BOW_ROUTES = Object.freeze([
   {
     id: "sniper", name: "狙击", tag: "改『完美箭』", color: "#fff3b0",
-    desc: "拉满瞬间松手的完美箭升级为狙击箭：伤害提升到满弦的 3 倍、箭速 +25%、射程更远，贯穿整条直线。",
+    desc: "拉满瞬间松手的完美箭升级为狙击箭：伤害提升到满弦的 3 倍、箭速 +25%，贯穿整条直线。",
   },
   {
     id: "skirmish", name: "游射", tag: "改『松手放箭』", color: "#7ff2ff",

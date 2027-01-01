@@ -23,6 +23,20 @@ const KIT = {
   lord_airship: ["舰炮齐射", "fan", "track", "hammer"],
   boss:         ["王座裁决", "seal", "rails", "fan"],
 };
+// 每种落点在日志里怎么叫、怎么躲。白边以内会挨打
+const SHAPES = Object.freeze({
+  cut: { name: "横切", tip: "一条白边横在你脚下。往前或者往后走出去" },
+  track: { name: "直劈", tip: "一条白边从首领那边直指你脚下。往旁边走出去" },
+  rails: { name: "双轨", tip: "两条白边把你夹在中间。站着别动" },
+  cross: { name: "交叉", tip: "你脚下打了个叉。正对着首领，往前或者往后走出去" },
+  hammer: { name: "落锤", tip: "你脚下一个大圈。马上跑到圈外面" },
+  pulse: { name: "外环", tip: "首领身边一道环。贴到跟前，或者退到环外面" },
+  seal: { name: "圈牢", tip: "一道环把你围在中间。站着别动" },
+  traps: { name: "四面雷", tip: "四个圈围着你，中间是空的。站着别动" },
+  fan: { name: "三连线", tip: "三条白边在你脚下交叉。从两条中间的空当走出去" },
+});
+export const techniquesOf = type => KIT[type].slice(1);
+export const describeTechnique = (type, move) => ({ name: `${KIT[type][0]}·${SHAPES[move].name}`, tip: SHAPES[move].tip });
 const TIER = { hard: 1, nightmare: 2, shura: 3 };
 const TAU = Math.PI * 2, LAST_STAND = 0.15, STAND_MAX = 7;
 

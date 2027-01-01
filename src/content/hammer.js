@@ -1,6 +1,7 @@
 // V0211 熔锻战锤基础 + V0212 锻打 + V0213 铁砧弹反 + V0214 擦弹反击 + V0215 精通三路线（地震/投锤/附魔）
 import { secondaryDamage } from "../game/secondary-damage.js";
 import { hitGuard } from "../finisher.js";
+import { reachMult } from "./reach.js";
 import { ensureAnvilState, onAnvilParry, tryPickupDroppedWeapon, throwHeldEnemyWeapon, updateAnvilWeapons, drawAnvilWeapons } from "./hammer-anvil.js";
 import { ensureCounterState, performHammerGrazeCounter, updateHammerCounters, drawHammerCounters } from "./hammer-counter.js";
 import { ensureMasteryState, getActiveHammerRoute, scheduleQuakeAftershocks, performHammerThrow, igniteHammerEnchant, triggerEnchantOnSlam, updateHammerMastery, drawHammerMastery, HAMMER_MASTERY_CONFIG } from "./hammer-mastery.js";
@@ -10,8 +11,8 @@ export const HAMMER_CONFIG = Object.freeze({
   comboLen: 2,
   baseDmg: 38, // 52 时打首领比太刀快一倍多，见 docs/PACING.md
   heavyDmg: 68,
-  baseRange: 112,
-  heavyRange: 138,
+  baseRange: 94,
+  heavyRange: 94,
   baseArc: 2.15,
   heavyArc: 2.45,
   cd: 0.48,
@@ -20,8 +21,8 @@ export const HAMMER_CONFIG = Object.freeze({
   heavyLunge: 215,
   knock: 420,
   heavyKnock: 740,
-  impactOffset: [64, 78],
-  shockwaveRadius: [122, 184],
+  impactOffset: [62, 68],
+  shockwaveRadius: [56, 74],
   shockwaveDmgMult: [0.46, 0.64],
   shockwaveKnock: [290, 520],
   shockwaveStun: [0.16, 0.38],
@@ -353,7 +354,7 @@ function resolveForgeCadence(game, p, st, target, now) {
     game.audio?.playExecute?.();
     game.vfx?.addFlash?.("#ffd166", 0.30, 0.16);
     game.vfx?.addShake?.(18);
-    game.vfx?.addRing?.(target.x, target.y, (target.r || 20) + 128, "#ffd166", 10, 0.44);
+    game.vfx?.addRing?.(target.x, target.y, (target.r || 20) + 56, "#ffd166", 10, 0.44);
     game.vfx?.spawnSparks?.(target.x, target.y, 38, "#ffd166", null, Math.PI * 2, 160, 520);
     game.vfx?.addText?.(target.x, target.y - (target.r || 20) - 42, hadArmor ? "三拍锻碎 · 护甲直接碎裂!!" : "三拍锻碎 · 破防崩裂!!", "#ffd166", 22, -56, 1.05);
 
@@ -387,13 +388,13 @@ function resolveForgeCadence(game, p, st, target, now) {
 function triggerHammerShockwave(game, p, st, attack, isHeavy) {
   const idx = isHeavy ? 1 : 0;
   const aim = attack.aim ?? p.aimAngle ?? 0;
-  const offset = HAMMER_CONFIG.impactOffset[idx] * (p.rangeMult || 1);
+  const offset = HAMMER_CONFIG.impactOffset[idx];
   const rawX = p.x + Math.cos(aim) * offset;
   const rawY = p.y + Math.sin(aim) * offset;
   const impactX = Math.max(24, Math.min((game.arenaW || 1440) - 24, rawX));
   const impactY = Math.max(24, Math.min((game.arenaH || 860) - 24, rawY));
   const routeMult = getActiveHammerRoute() === "quake" ? HAMMER_MASTERY_CONFIG.quakeRadiusMult : 1;
-  const radius = HAMMER_CONFIG.shockwaveRadius[idx] * (p.moveMods?.hammerWave || 1) * routeMult * (p.rangeMult || 1) * (attack.rangeMult || 1);
+  const radius = HAMMER_CONFIG.shockwaveRadius[idx] * reachMult(p, (p.moveMods?.hammerWave || 1) * routeMult * (attack.rangeMult || 1));
   const baseSlam = (isHeavy ? HAMMER_CONFIG.heavyDmg : HAMMER_CONFIG.baseDmg) * (p.dmgMult || 1) * (attack.damageMult || 1);
   const waveDmg = Math.max(8, Math.round(baseSlam * HAMMER_CONFIG.shockwaveDmgMult[idx]));
   const kb = HAMMER_CONFIG.shockwaveKnock[idx] * (p.knockMult || 1);
@@ -481,7 +482,7 @@ export const hammer = {
   speedMult: 0.90,
   armorBonus: 0.30,
   style: "hammer",
-  riposte: { name: "巨匠虚影 · 落锤", range: 1.45, color: "#ffd166" },
+  riposte: { name: "巨匠虚影 · 落锤", range: 1.15, color: "#ffd166" },
 
   onEquip(game) {
     ensureHammerHooks(game);

@@ -84,7 +84,7 @@ export class AbyssFall {
     g.vfx?.addShake?.(7);
     g.vfx?.addRing?.(fx, fy, 115, "#38f2ff", 6, 0.38);
     g.vfx?.spawnSparks?.(fx, fy, 20, "#ffd166", null, TAU, 95, 260);
-    g.vfx?.addText?.(fx, fy - 30, "击落深渊! +15能量", "#ffd166", 20, -44, 1.0);
+    g.vfx?.addText?.(fx, fy - 30, "打下深渊! +15能量", "#ffd166", 20, -44, 1.0);
     g.damageEnemy(e, Math.max(e.hp, Math.round(e.maxHp || 100)), true, 0, 0, false);
   }
 
@@ -283,6 +283,6 @@ export class AbyssFall {
     if (!ew) return;
     const p = this.game.player;
     // 牌子放在远离悬崖的一侧，别挡住边缘的箭头
-    this.game.prompts.offer({ kind: "danger", text: "深渊边缘 · 小心坠落", x: p.x - ew.nx * 14, y: ew.ny < -0.3 ? p.y + 78 : p.y - 78, color: "#ffb3c1", cue: "danger", teach: "edge" }); // 箭头一直有，字看过几次就不再出现
+    this.game.prompts.offer({ kind: "danger", brief: 3, text: "边上是深渊，别掉下去", x: p.x - ew.nx * 14, y: ew.ny < -0.3 ? p.y + 78 : p.y - 78, color: "#ffb3c1", cue: "danger", teach: "edge" }); // 箭头一直有，字看过几次就不再出现
   }
 }

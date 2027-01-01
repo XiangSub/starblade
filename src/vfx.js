@@ -2,6 +2,7 @@ import { fxRandom } from "./rng.js";
 import { ObjectPool } from "./pool.js";
 import { drawSlash } from "./slash-art.js";
 import { heatedColor } from "./weapon-heat-tint.js";
+import { plainWords } from "./plain-words.js";
 // Starblade High-FPS VFX & Neon Glow Engine
 // Features: Dual-pass half-res bloom, persistent scorch decals, tapered plasma slash ribbons,
 // procedural jagged lightning arcs, geometric shatter shards, bouncing sparks, shockwaves,
@@ -56,6 +57,7 @@ export class VfxEngine {
     this.soft = false;
     this.slashes = [];
     this.heard = new Map(); // 每种招式名喊过几次
+    this.noMoveNames = false;
     this.shoutSize = 19; // 换算成屏幕上固定的大小，game.resize 会改
     this.rings = [];
     this.bolts = [];
@@ -295,6 +297,7 @@ export class VfxEngine {
   }
 
   addText(x, y, text, color = "#ffffff", size = 18, vy = -64, life = 0.72) {
+    text = plainWords(text);
     const isNumber = /^[-+]?\d+!?$/.test(text);
     if (isNumber && /^\d/.test(text)) {
       const old = this.texts.find(o => /^\d+!?$/.test(o.text) && o.stack < STACK.most && o.maxLife - o.life < STACK.time && Math.hypot(o.x - x, (o.y0 ?? o.y) - y) < STACK.reach);
@@ -309,7 +312,7 @@ export class VfxEngine {
     if (!isNumber) {
       const kind = text.replace(/[-+\d.!！]/g, "");
       const flourish = kind && /[!！]$/.test(text) && !KEEP_SAYING.test(text), times = this.heard.get(kind) || 0;
-      if (flourish && times >= MOVE_NAME_TIMES) return; // 招式名喊过几次就够了，再喊只会挡住画面
+      if (flourish && (this.noMoveNames || times >= MOVE_NAME_TIMES)) return; // 招式名喊过几次就够了，再喊只会挡住画面；教学时一次都不喊
       if (kind) size = this.shoutSize * Math.max(0.85, Math.min(1.3, size / 19));
       const shouts = this.texts.filter(o => /[^-+\d!]/.test(o.text));
       if (shouts.some(o => o.text.replace(/[-+\d.!！]/g, "") === kind && Math.hypot(o.x - x, o.y - y) < 260)) return; // 同一种招呼不重复喊

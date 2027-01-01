@@ -9,6 +9,8 @@ import { getAtmosphere } from "./atmosphere.js";
 export const U = 11; // 图纸一格等于多少像素
 const G = 10, W = 320 * U, H = 200 * U, COLS = W / G + 1, ROWS = H / G + 1, TAU = Math.PI * 2;
 
+export { W as REGION_W, H as REGION_H }; // 每张城外图都一样大
+
 // ---------- 形状 ----------
 const hexagon = ([x, y, r]) => Array.from({ length: 6 }, (_, i) => [x + Math.sin(i * TAU / 6) * r, y + Math.cos(i * TAU / 6) * r]);
 const coil = ([x, y, r0, r1, turns]) => Array.from({ length: 121 }, (_, i) => { const t = i / 120, a = t * turns * TAU, r = lerp(r0, r1, t); return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
@@ -43,8 +45,11 @@ function survey(floor) {
   return (x, y) => { const u = x / G, v = y / G, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= COLS - 1 || j >= ROWS - 1) return -999; const k = j * COLS + i, a = u - i, b = v - j; return (field[k] * (1 - a) + field[k + 1] * a) * (1 - b) + (field[k + COLS] * (1 - a) + field[k + COLS + 1] * a) * b; };
 }
 
+// 这张图有哪些能走的地面
+export const floorOf = def => [...FLOORS[def.id], ...def.more || []].filter((_, i) => !def.drop?.includes(i)).map(normal);
+
 export function makeRegion(def) {
-  const floor = [...FLOORS[def.id], ...def.more || []].filter((_, i) => !def.drop?.includes(i)).map(normal), depth = survey(floor), r = rng(def.seed), px = ([x, y]) => ({ x: x * U, y: y * U });
+  const floor = floorOf(def), depth = survey(floor), r = rng(def.seed), px = ([x, y]) => ({ x: x * U, y: y * U });
   const spots = []; for (let y = 40; y < H; y += 40) for (let x = 40; x < W; x += 40) if (depth(x, y) > 34) spots.push([x, y]);
   const region = { id: def.id, name: def.name, W, H, floor, depth, def, tint: def.colors[2], spots, closed: null, hidden: !!def.hidden, noLord: !!def.noLord };
   // 楼从深渊里长上来，紧贴着路边但不压路（屋顶沿用深暗底色，绝不亮于可走地面）

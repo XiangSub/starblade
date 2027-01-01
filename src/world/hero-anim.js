@@ -2,10 +2,12 @@
 // 1) 收械/拔刃/持械全周期连续驱动：收械行走双臂自然摆动、太刀真入鞘/拔刀出鞘、背挂武器过肩摘挂与磁轨折叠、拳套胸前对撞点火、链锯拉绳启动；
 // 2) 最短弧角度插值 + 速度惯性滞后：待机、奔跑拖刃、战斗警戒之间顺滑流转；
 // 3) 攻击三段连续曲线：起手从上一帧真实握姿平滑蓄势（零单帧跳变）→ 高速挥斩（记录角速度驱动刀身拖影）→ 收招缓冲停顿衔接连段或回跑。
+import { raised, wearsShield } from "../content/off-shield.js";
 import { ANCHOR_HEAD } from "./anchor-art.js";
 import { chopSpot } from "./chop-pose.js";
 import { DRAG, dragPose, stepTrail } from "./drag-carry.js";
 import { RAM, heaveBody, heaveGhosts, heavePose, heaveSwath, heaveSwing, restAngle, shouldered, sweepSpot } from "./heave-pose.js";
+import { growOf } from "../content/reach.js";
 import { skinStore, getSkin } from "../skins.js";
 import { HOLD, STOW_SOCKET } from "./hero-weapons.js";
 import { spiritGlow } from "../game/spirit.js";
@@ -100,6 +102,8 @@ export function heroSkinPalette(eq, skinId) {
 }
 
 const animStates = new WeakMap();
+const PUNCH_LUNGE = 18; // 出拳时整个人跟着往前送
+const REACH_STEP = 56; // 范围加成叠上去以后，出手时多跨多远（加满四分之一是 14）
 const SWING_TIME = 0.13, HEAVY_TIME = 0.22, DASH_TIME = 0.18, PARRY_TIME = 0.25, DOWN_TIME = 1.6, SWAP_TIME = 0.22;
 const READY_TIME = 1.45;
 export const FIGURE_SCALE = 1.08; // 城里和试炼场一样大：连帽子约 72 个世界单位（docs/ART_DIRECTION.md）
@@ -134,6 +138,7 @@ function currentAction(game, p, speed) {
   if (down > 0) return ["down", clamp(1 - down / DOWN_TIME, 0, 1)];
   if (p.hitFlash > 0) return ["hurt", clamp(1 - p.hitFlash / 0.2, 0, 1)];
   if (p.parryActive > 0) return ["parry", clamp(1 - p.parryActive / PARRY_TIME, 0, 1)];
+  if ((raised(p) || p.guard?.bash > 0) && wearsShield(game)) return ["parry", 0.5];
   if (game.weapon?.isGuarding?.(game) && !(p.slashSwingTimer > 0)) return ["parry", 0.5]; // 架着刀不动；举着盾能刺
   if (p.bash?.t > 0 || p.wall?.t > 0 || p.wall?.run > 0) return ["parry", 0.5]; // 盾击、顿盾、冲撞
   if (p.ult?.stance) return game.weapon?.isGuarding ? ["parry", 0.5] : ["charge", 0.7]; // 大招：架着等人来
@@ -163,10 +168,11 @@ const SHIELD_PATH = [
 ];
 const SHIELD_LUNGE = [15, 8, 11], SHIELD_LEAN = [0.36, -0.1, 0.4], SHIELD_HOLD = [0.2, 0.46, 0.36]; // 身子跟出去多远、怎么倾、打完停多久
 const SMEAR = 0.5; // 盾扫过去的残影留到这一下走了多少
-// 锚甩出去时链子要放多长，锚头才正好落在打得到的地方
+// 锚的链子放多长、矛杆伸出多长，尖端才正好落在打得到的地方
+const LANCE_TIP = 124; // 不伸长时矛尖离主角多远
 function chainReach(game, p, heavy) {
-  const far = (heavy ? game.weapon.heavyRange : game.weapon.baseRange) * p.rangeMult * (p.anchorState?.last?.rangeMult || 1);
-  return Math.max(0, far * 0.84 / FIGURE_SCALE - ANCHOR_HEAD - 12);
+  const far = (p.slashReach || (heavy ? game.weapon.heavyRange : game.weapon.baseRange)) / FIGURE_SCALE;
+  return Math.max(0, game.weapon.id === "lance" ? far - LANCE_TIP : far * 0.84 - ANCHOR_HEAD - 12);
 }
 function shieldPose(stage, k, aim) {
   const path = SHIELD_PATH[stage] || SHIELD_PATH[0], next = Math.max(1, path.findIndex(o => o[0] >= k)), [a, b] = [path[next - 1], path[next]];
@@ -641,7 +647,8 @@ export function computeHeroAnim(game, p, t) {
   const st = stateFor(game, t);
   const weaponId = game.weapon?.id || "katana";
   const wm = WEAPON_MOTION[weaponId] || WEAPON_MOTION.katana;
-  const hold = HOLD[weaponId] || HOLD.katana;
+  const baseHold = HOLD[weaponId] || HOLD.katana;
+  const hold = wearsShield(game) ? { ...baseHold, shield: true, wrist: true } : baseHold;
   const socket = STOW_SOCKET[weaponId] || STOW_SOCKET.katana;
   const dt = clamp(t - st.lastT, 0, 0.1);
   const snap = st.fresh;
@@ -728,7 +735,8 @@ export function computeHeroAnim(game, p, t) {
   const heave = hold.heave ? heaveSwing(st, { isSlash, state, prog, t }) : null, ramming = p.heave?.ram > 0;
   const body = heave ? heaveBody(heave) : ramming ? RAM : null;
   const heaveLunge = hold.heave ? go("heaveLunge", body?.lunge || 0, isSlash || ramming ? 45 : 10) : 0;
-  const lunge = heaveLunge > 0.1 ? heaveLunge : hold.guns ? 0 : hold.tower ? go("shieldLunge", isSlash ? SHIELD_LUNGE[st.swingStage] ?? 8 : p.wall?.run > 0 ? 10 : 0, isSlash ? 60 : 12) : isSlash ? bell(prog) * (st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4;
+  const stretched = isSlash && !hold.heave && !["lance", "anchor", "whipsword"].includes(weaponId) ? growOf(p) : 1; // 这几把自己会伸长，巨剑看地沟
+  const lunge = go("reachStep", (stretched - 1) * REACH_STEP, isSlash ? 45 : 10) + (heaveLunge > 0.1 ? heaveLunge : hold.guns ? 0 : hold.tower ? go("shieldLunge", isSlash ? SHIELD_LUNGE[st.swingStage] ?? 8 : p.wall?.run > 0 ? 10 : 0, isSlash ? 60 : 12) : isSlash ? bell(prog) * (hold.move === "punch" ? PUNCH_LUNGE : st.swingHeavy ? 5.2 : 3.2) : sawBlend * 2.4);
   let leanGoal = (p.sprinting ? 0.3 : 0.14) * run * moveDir; // 加速跑时身子压低往前倾
   if (hold.drag) leanGoal += DRAG.lean * run * moveDir;
   if (body) leanGoal = body.lean;
@@ -946,7 +954,8 @@ export function computeHeroAnim(game, p, t) {
     flip: flipSign,
     aim,
     smear: hold.tower && isSlash && prog < SMEAR ? { hand: st.swingFromHand, angle: st.swingFromAngle, power: 1 - prog / SMEAR } : null,
-    chainOut: weaponId === "anchor" ? go("chainOut", isSlash && prog < 0.8 ? chainReach(game, p, st.swingHeavy) : 0, isSlash ? 46 : 15) : 0,
+    chainOut: weaponId === "anchor" || weaponId === "lance" ? go("chainOut", isSlash && prog < 0.8 ? chainReach(game, p, st.swingHeavy) : 0, isSlash ? (weaponId === "lance" ? 200 : 46) : 15) /* 矛一出手就到头，顿帧停住的正是刺中的那一刻 */ : 0,
+    grow: go("grow", stretched, isSlash ? 200 : 9),
     ghosts: heave && heaveGhosts(heave, view), swath: heave && heaveSwath(heave, view),
     stretch: hold.drag ? st.reach : 1,
     shouldered: state === "dash" && !!p.heave?.charging,
@@ -956,7 +965,7 @@ export function computeHeroAnim(game, p, t) {
     spin: (st.spin = (st.spin ?? 0.6) + dt * (isSlash ? 28 : sheathePose.stowedLook ? 0 : 1.8 + runCarry * 3.5)),
     guns: hold.guns ? p.guns?.kick || [0, 0] : null,
     punch: isSlash && !hold.guns && (hold.slam ? st.swingStage === hold.slam : st.swingStage % 2 === 1),
-    shieldOut: go("shieldOut", hold.shield ? (p.bash?.t > 0 ? 1.7 : p.ult?.stance || game.weapon?.isGuarding?.(game) ? 1 : 0) : 0, 26),
+    shieldOut: go("shieldOut", hold.wrist ? (p.guard?.bash > 0 ? 1.7 : raised(p) ? 1 : 0) : hold.shield ? (p.bash?.t > 0 ? 1.7 : p.ult?.stance || game.weapon?.isGuarding?.(game) ? 1 : 0) : 0, 26),
     punchActive: isSlash && hold.move === "punch",
     punchProg: isSlash && hold.move === "punch" ? prog : 0,
     relaxed,

@@ -26,10 +26,10 @@ queue.clear(); pass(20); const from = shown.length; queue.push({ title: "看到�
 queue.push({ title: "暂停页里的" }); pass(5); queue.unpark(); pass(8); assert.deepEqual(shown.slice(from), ["看到一半", "暂停页里的", "看到一半", "还没轮到"], "暂停以后提示丢了或者乱了");
 
 const at = (save, player = {}, world = {}) => ({ player, world: { map: { id: "city" }, fighting: false, ...world, save: { keys: [], ch1Step: 0, ch1Done: false, ...save } } });
-assert.equal(isReady(at({}), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("shop") }), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("lantern") }), "streetEvents"), true);
+assert.equal(isReady(at({}), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("shop") }), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("lantern") }), "streetEvents"), false, "第一个首领还没打，街头事件就冒出来了"); assert.equal(isReady(at({ ch1Step: stepIndex("north") }), "streetEvents"), true); assert.equal(isReady(at({ ch1Step: stepIndex("lantern"), known: ["streetEvents"] }), "streetEvents"), true, "旧档已经有的又没了");
 assert.equal(isReady(at({}), "alarm"), false); assert.equal(isReady(at({ keys: ["harbor"] }), "alarm"), true);
 assert.equal(isReady(at({ ch1Done: true }), "sideTools"), false); assert.equal(isReady(at({ keys: ["harbor", "market"] }), "sideTools"), true);
-assert.equal(isReady(at({ ch1Step: stepIndex("lantern") }, {}, { map: { id: "temple" } }), "streetEvents"), false, "街头事件跑到城外去了");
+assert.equal(isReady(at({ ch1Step: stepIndex("north") }, {}, { map: { id: "temple" } }), "streetEvents"), false, "街头事件跑到城外去了");
 assert.equal(isReady(at({ keys: ["harbor", "market"] }, {}, { fighting: true }), "sideTools"), false, "首领战里冒出用法提示");
 assert.equal(isReady({ world: null }, "alarm"), true, "竞技场不该受影响");
 assert.equal(isColdPlace(at({})), false); assert.equal(isColdPlace(at({}, { inCold: true })), true); assert.equal(isColdPlace({ world: null }), true);

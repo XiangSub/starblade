@@ -41,6 +41,7 @@ export class Growth {
   }
 
   gain(enemy) {
+    if (enemy.replay) return; // 首领回忆里重打的不算
     const { save } = this.adv, need = xpAt(this.level + 1) - save.xp;
     save.xp += enemy.isLord || enemy.isBoss ? Math.max(xpFor(enemy), need) : xpFor(enemy); // 打倒首领必升一级
   }

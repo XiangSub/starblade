@@ -4,6 +4,7 @@
 import { hitGuard } from "../finisher.js";
 import { isOpen } from "./dagger-step.js";
 import { glideTo } from "./glide.js";
+import { reachMult } from "./reach.js";
 import { blockHit, guardOf, guardPrecise, guardStatus, inFront, restGuard, stepGuard } from "./guard.js";
 import { clash, pushAir, slamGround } from "./blunt-hit.js";
 import { clearBullets, cooldownLeft, cooldownStatus, freshCooldown, inCircle, isStriking, landed, pressing, startCooldown, stepCooldown } from "./right-click.js";
@@ -36,7 +37,7 @@ function pressWall(game) {
   if (off || (cooldownLeft(game, s) > 0 && !dummy)) return true; // 还没好，这一下就只是架盾
   const a = p.aimAngle, x = p.x + Math.cos(a) * 40, y = p.y + Math.sin(a) * 40;
   Object.assign(s, { t: PLANT.time, hit: new Set() });
-  slamGround(game, x, y + 22, 78);
+  slamGround(game, x, y + 22, 50);
   if (dummy) { game.world.lesson.countered(); return true; }
   startCooldown(game, s, PLANT.cooldown);
   return true;
@@ -53,7 +54,7 @@ function plant(game, s, dt) {
     game.counterFoes(caught, "看破 · 镇!!", swept);
     guardPrecise(game, WALL);
     s.t = 0;
-    if (perk("echo_plant")) quake(game, p.x, p.y, 160, 80);
+    if (perk("echo_plant")) quake(game, p.x, p.y, 110, 80);
   }
   if (met.length) landed(game, met);
 }
@@ -91,7 +92,7 @@ function charge(game, s, dt) {
   for (const e of met) { s.ran.add(e); shove(game, e, s.aim, CHARGE, p.moveMods?.chargeDamage || 1); }
   if (met.length) { clash(game, s.aim, met, true); game.hitstop = Math.max(game.hitstop, 0.045); }
   if (s.run > 0) carry(game, s, cos, sin); else release(game, s, cos, sin);
-  if (s.run <= 0 && p.moveMods?.chargeBlast) quake(game, p.x + cos * 50, p.y + sin * 50, 170, p.moveMods.chargeBlast);
+  if (s.run <= 0 && p.moveMods?.chargeBlast) quake(game, p.x + cos * 50, p.y + sin * 50, 100, p.moveMods.chargeBlast);
 }
 
 const carried = (game, s) => [...(s.ran || [])].filter(e => e.hp > 0 && !e.isBoss && !e.elite && !e.knockImmune && game.enemies.includes(e));
@@ -129,8 +130,8 @@ export const bulwark = {
   comboLen: 3,
   baseDmg: 42,
   heavyDmg: 88,
-  baseRange: 92,
-  heavyRange: 112,
+  baseRange: 84,
+  heavyRange: 86,
   baseArc: 1.5,
   heavyArc: 1.9,
   cd: 0.4,
@@ -142,7 +143,7 @@ export const bulwark = {
   speedMult: 0.94,
   armorBonus: 0.1,
   style: ID,
-  riposte: { name: "推山", range: 1.25, color: PALE },
+  riposte: { name: "推山", range: 1.15, color: PALE },
   rightClick: pressWall,
   rightName: "顿盾",
   guardArc: WALL.arc,
@@ -183,7 +184,7 @@ export const bulwark = {
   swing(game, { aim, isHeavy, step, radius, attack }) {
     const p = game.player;
     if (attack.charge) return true;
-    if (isHeavy) slamGround(game, p.x + Math.cos(aim) * radius * 0.6, p.y + Math.sin(aim) * radius * 0.55 + 20, radius * 0.82);
+    if (isHeavy) slamGround(game, p.x + Math.cos(aim) * radius * 0.56, p.y + Math.sin(aim) * radius * 0.52 + 18, radius * 0.5);
     else if (step === 0) pushAir(game, aim, MOVE[0].far);
     return true;
   },
@@ -191,7 +192,7 @@ export const bulwark = {
   onAfterSlash(game, attack, { hitCount }) {
     const s = guardOf(game.player, ID), p = game.player;
     if (hitCount && !attack.charge) {
-      const reach = (attack.isHeavy ? bulwark.heavyRange : bulwark.baseRange) * p.rangeMult * attack.rangeMult;
+      const reach = (attack.isHeavy ? bulwark.heavyRange : bulwark.baseRange) * reachMult(p, attack.rangeMult);
       clash(game, attack.aim, game.enemies.filter(e => inFront(p, e.x, e.y, WALL.arc) && Math.hypot(e.x - p.x, e.y - p.y) < reach + e.r), attack.isHeavy);
       game.hitstop = Math.max(game.hitstop, attack.isHeavy ? 0.075 : 0.045);
     }

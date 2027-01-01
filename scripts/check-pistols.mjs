@@ -26,7 +26,7 @@ try {
     // 按住：按下就开火，左右手轮流，第六发是末击、两颗子弹，然后自己换弹，换完接着打
     fresh(foe(880)); mouse(0, true); tick(1); out.now = cuts.length; hold(60); out.mag = { steps: cuts.map(c => c.step), heavy: cuts.map(c => c.heavy).lastIndexOf(true), reloading: p.guns.reload > 0, ammo: p.guns.ammo }; tick(60); out.refill = p.guns.ammo; out.shots = [...new Set(log.map(l => l.damage))].sort((a, b) => a - b);
     // 越远越不疼，再远就够不着
-    const at = d => { fresh(foe(p.x + d)); p.guns.ammo = 6; log = []; tap(); tick(40); return log[0]?.damage ?? 0; }; out.fall = [100, 300, 480, 760].map(at);
+    const at = d => { fresh(foe(p.x + d)); p.guns.ammo = 6; log = []; tap(); tick(40); return log[0]?.damage ?? 0; }; out.fall = [100, 250, 330, 480].map(at);
     // 轰退：面前的人崩开，自己后滑，开始换弹；正在出手的轰断算看破，枪里直接是热弹
     fresh(foe(840)); const x0 = p.x; mouse(1, true); tick(1); mouse(1, false); tick(12); out.blast = { damage: log[0]?.damage, back: Math.round(x0 - p.x), reload: p.guns.reload > 0, right }; fresh(foe(840, { state: "windup", stateTimer: 0.6, windupAngle: Math.PI })); mouse(1, true); tick(2); mouse(1, false); out.break = { counters, hot: p.guns.hot, ammo: p.guns.ammo };
     // 掐点：早了、晚了都不算，而且这次不能再试；正好就立刻装好，下一匣更疼

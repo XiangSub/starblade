@@ -25,7 +25,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.34,
     firstDrawName: "一闪居合",
     firstDrawColor: "#7ff2ff",
-    firstDrawDesc: "拔刀首击范围 +45%、伤害 +35% 必暴突进（与居合无缝联动）",
+    firstDrawDesc: "拔刀首击范围 +12%、伤害 +35% 必暴突进（与居合无缝联动）",
   },
   daggers: {
     socket: "twin_scabbard",
@@ -41,7 +41,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.38,
     firstDrawName: "死神初刈",
     firstDrawColor: "#ff3865",
-    firstDrawDesc: "背镰离心展开化作 300° 真空拉扯横扫，伤害 +35%、范围 +32%",
+    firstDrawDesc: "背镰离心展开化作 300° 真空拉扯横扫，伤害 +35%、范围 +12%",
   },
   lance: {
     socket: "back_collapse",
@@ -49,7 +49,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.34,
     firstDrawName: "磁轨破阵",
     firstDrawColor: "#38bdf8",
-    firstDrawDesc: "背矛磁轨瞬展贯刺，射程 +38%、伤害 +35% 必暴并强力破甲削韧",
+    firstDrawDesc: "背矛磁轨瞬展贯刺，射程 +12%、伤害 +35% 必暴并强力破甲削韧",
   },
   chakram: {
     socket: "waist_clip",
@@ -73,7 +73,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.42,
     firstDrawName: "坠鲸重压",
     firstDrawColor: "#7dd3fc",
-    firstDrawDesc: "卸锚过顶借重力重砸，伤害 +45%、范围 +28%、附带寒霜减速与强削韧",
+    firstDrawDesc: "卸锚过顶借重力重砸，伤害 +45%、范围 +10%、附带寒霜减速与强削韧",
   },
   bow: {
     socket: "back_bow",
@@ -89,7 +89,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.42,
     firstDrawName: "燃炉初锻",
     firstDrawColor: "#ff6b35",
-    firstDrawDesc: "摘锤燃炉重砸，伤害 +45%、范围 +25%，直接预叠 2 层锻打印记",
+    firstDrawDesc: "摘锤燃炉重砸，伤害 +45%、范围 +10%，直接预叠 2 层锻打印记",
   },
   whipsword: {
     socket: "back_waist",
@@ -97,7 +97,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.3,
     firstDrawName: "游龙出水",
     firstDrawColor: "#c3ec4f",
-    firstDrawDesc: "第一鞭伤害 +30%、范围 +20%，从头到尾都算刀尖",
+    firstDrawDesc: "第一鞭伤害 +30%、范围 +10%，从头到尾都算刀尖",
   },
   flyswords: {
     socket: "back_fan",
@@ -121,7 +121,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.44,
     firstDrawName: "山门开",
     firstDrawColor: "#8ea6ff",
-    firstDrawDesc: "卸盾砸地，伤害 +35%、范围 +30%，防御值当场补满",
+    firstDrawDesc: "卸盾砸地，伤害 +35%、范围 +10%，防御值当场补满",
   },
   swordshield: {
     socket: "back_diagonal",
@@ -129,7 +129,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.34,
     firstDrawName: "玉阙开门",
     firstDrawColor: "#5fe0b4",
-    firstDrawDesc: "亮盾直刺，伤害 +35%、范围 +25%，防御值当场补满",
+    firstDrawDesc: "亮盾直刺，伤害 +35%、范围 +10%，防御值当场补满",
   },
   greatsword: {
     socket: "drag",
@@ -137,7 +137,7 @@ export const SHEATHE_SPECS = Object.freeze({
     sheatheSec: 0.42,
     firstDrawName: "开江第一剑",
     firstDrawColor: "#e2c275",
-    firstDrawDesc: "剑从地上抡起来顺势横斩，伤害 +40%、范围 +25%，紧接着的蓄力从一级开始",
+    firstDrawDesc: "剑从地上抡起来顺势横斩，伤害 +40%、范围 +10%，紧接着的蓄力从一级开始",
   },
   chainsaw: {
     socket: "hip_lock",
@@ -426,12 +426,12 @@ export class WeaponSheatheMode {
     if (wid === "katana") {
       // 如果 katana.js 居合尚未就绪（例如按 R 刚收刀或短停拔刀），由通用初拔补足拔刀斩加成；若居合闪光仍在窗口内则交由居合触发真·居合，避免双倍叠加失衡
       if (!p.iaijutsu?.ready) {
-        attack.rangeMult *= 1.45;
+        attack.rangeMult *= 1.12;
         attack.damageMult *= 1.35;
         attack.forceCrit = true;
         p.vx += ux * 220; p.vy += uy * 220;
-        g.vfx?.addBeam?.(p.x + ux * 16, p.y + uy * 16, p.x + ux * 168, p.y + uy * 168, "#7ff2ff", 10, 0.2);
-        g.vfx?.addRing?.(p.x, p.y, 118, "#7ff2ff", 5, 0.26);
+        g.vfx?.addBeam?.(p.x + ux * 16, p.y + uy * 16, p.x + ux * 105, p.y + uy * 105, "#7ff2ff", 10, 0.2);
+        g.vfx?.addRing?.(p.x, p.y, 100, "#7ff2ff", 5, 0.26);
         g.vfx?.addShake?.(8, ux, uy);
         g.audio?.playExecute?.();
         g.vfx?.addText?.(p.x, p.y - 58, `拔刀 · ${spec.firstDrawName}!`, "#7ff2ff", 20, -46, 0.78);
@@ -444,33 +444,33 @@ export class WeaponSheatheMode {
       attack.forceCrit = true;
       p.speedBoostTimer = Math.max(p.speedBoostTimer || 0, 1.2);
       p.vx += ux * 180; p.vy += uy * 180;
-      g.vfx?.addRing?.(p.x, p.y, 92, "#c084fc", 5, 0.24);
+      g.vfx?.addRing?.(p.x, p.y, 76, "#c084fc", 5, 0.24);
       g.vfx?.spawnSparks?.(p.x + ux * 28, p.y + uy * 28, 16, "#53f2ff", aim, 1.2, 160, 360);
       g.vfx?.addText?.(p.x, p.y - 54, `拔刃 · ${spec.firstDrawName}!`, "#c084fc", 19, -44, 0.76);
       g.audio?.playDash?.(true);
     } else if (wid === "scythe") {
       attack.damageMult *= 1.35;
-      attack.rangeMult *= 1.32;
+      attack.rangeMult *= 1.12;
       attack.arcMult = Math.max(attack.arcMult || 1, 5.2 / Math.max(1, weapon.baseArc || 2.75));
       for (const e of g.enemies || []) {
         if (!e || e.hp <= 0 || e.knockImmune) continue;
         const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
-        if (d <= 240 && d > 48) { e.vx += (dx / d) * 320; e.vy += (dy / d) * 320; }
+        if (d <= 150 && d > 48) { e.vx += (dx / d) * 320; e.vy += (dy / d) * 320; }
       }
-      g.vfx?.addRing?.(p.x, p.y, 168, "#ff3865", 7, 0.30);
+      g.vfx?.addRing?.(p.x, p.y, 110, "#ff3865", 7, 0.30);
       g.vfx?.addShake?.(8, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 56, `展镰 · ${spec.firstDrawName}!`, "#ff3865", 20, -46, 0.8);
       g.audio?.playExecute?.();
     } else if (wid === "lance") {
       attack.damageMult *= 1.35;
-      attack.rangeMult *= 1.38;
+      attack.rangeMult *= 1.12;
       attack.forceCrit = true;
       p.vx += ux * 210; p.vy += uy * 210;
       for (const e of g.enemies || []) {
         if (!e || e.hp <= 0) continue;
-        if (Math.hypot(e.x - p.x, e.y - p.y) <= 280) hitGuard(g, e, "heavy");
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= 170) hitGuard(g, e, "heavy");
       }
-      g.vfx?.addBeam?.(p.x + ux * 18, p.y + uy * 18, p.x + ux * 310, p.y + uy * 310, "#38bdf8", 16, 0.24);
+      g.vfx?.addBeam?.(p.x + ux * 18, p.y + uy * 18, p.x + ux * 165, p.y + uy * 165, "#38bdf8", 16, 0.24);
       g.vfx?.addRing?.(p.x, p.y, 100, "#38bdf8", 5, 0.24);
       g.vfx?.addShake?.(8, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 56, `展矛 · ${spec.firstDrawName}!`, "#38bdf8", 20, -46, 0.78);
@@ -487,10 +487,10 @@ export class WeaponSheatheMode {
         b.color = "#f5c451"; b.friendly = true; b.gold = false; b.pierce = true;
         b._hitSet?.clear?.(); b.hitSet = b._hitSet || new Set();
         b.life = 1.55; b.angle = a2; b.spin = 0; b.isChakram = true;
-        b.outTimer = 0.34; b.returning = false;
+        b.outTimer = 0.27; b.returning = false;
         g.bullets.push(b);
       }
-      g.vfx?.addRing?.(p.x, p.y, 108, "#1ed760", 5, 0.26);
+      g.vfx?.addRing?.(p.x, p.y, 76, "#1ed760", 5, 0.26);
       g.vfx?.addText?.(p.x, p.y - 54, `摘轮 · ${spec.firstDrawName}!`, "#1ed760", 19, -44, 0.76);
       g.audio?.playSynergy?.();
     } else if (wid === "gauntlets") {
@@ -504,41 +504,41 @@ export class WeaponSheatheMode {
       for (const e of g.enemies || []) {
         if (!e || e.hp <= 0 || e.knockImmune) continue;
         const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
-        if (d <= 155) { e.vx += (dx / d) * 420; e.vy += (dy / d) * 420; e.stunTimer = Math.max(e.stunTimer || 0, 0.65); }
+        if (d <= 100) { e.vx += (dx / d) * 420; e.vy += (dy / d) * 420; e.stunTimer = Math.max(e.stunTimer || 0, 0.65); }
       }
-      g.vfx?.addRing?.(p.x, p.y, 155, "#fb923c", 8, 0.30);
+      g.vfx?.addRing?.(p.x, p.y, 90, "#fb923c", 8, 0.30);
       g.vfx?.spawnSparks?.(p.x + ux * 20, p.y + uy * 20, 22, "#ffd166", aim, 1.5, 160, 420);
       g.vfx?.addShake?.(11, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 56, `启拳 · ${spec.firstDrawName}! +3拳劲`, "#ffd166", 20, -46, 0.82);
       g.audio?.playExecute?.();
     } else if (wid === "anchor") {
       attack.damageMult *= 1.45;
-      attack.rangeMult *= 1.28;
+      attack.rangeMult *= 1.1;
       const ast = getAnchorState(p);
       ast.stretch = Math.max(ast.stretch || 0, 0.85);
       ast.chainLen = Math.max(ast.chainLen || 1, 1.85);
       for (const e of g.enemies || []) {
         if (!e || e.hp <= 0) continue;
-        if (Math.hypot(e.x - p.x, e.y - p.y) <= 190) {
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= 140) {
           e.chillTimer = Math.max(e.chillTimer || 0, 2.4);
           hitGuard(g, e, "heavy");
         }
       }
-      g.vfx?.addRing?.(p.x, p.y, 165, "#7dd3fc", 7, 0.30);
+      g.vfx?.addRing?.(p.x, p.y, 120, "#7dd3fc", 7, 0.30);
       g.vfx?.addShake?.(10, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 56, `卸锚 · ${spec.firstDrawName}!`, "#7dd3fc", 20, -46, 0.8);
       g.audio?.playWallSlam?.({ style: "anchor", x: p.x, y: p.y });
     } else if (wid === "whipsword") {
       attack.damageMult *= 1.3;
-      attack.rangeMult *= 1.2;
+      attack.rangeMult *= 1.1;
       whipOf(p).draw = true;
-      g.vfx?.addRing?.(p.x, p.y, 170, "#c3ec4f", 6, 0.28);
+      g.vfx?.addRing?.(p.x, p.y, 110, "#c3ec4f", 6, 0.28);
       g.vfx?.addText?.(p.x, p.y - 56, `抽刃 · ${spec.firstDrawName}!`, "#f6ffd2", 20, -46, 0.78);
       g.audio?.playWhip?.(true);
     } else if (wid === "flyswords") {
       attack.damageMult *= 2;
-      for (const e of g.enemies || []) if (e.hp > 0 && !e.knockImmune && !e.isBoss && Math.hypot(e.x - p.x, e.y - p.y) <= 120 + e.r) { const a = Math.atan2(e.y - p.y, e.x - p.x); e.vx += Math.cos(a) * 420; e.vy += Math.sin(a) * 420; }
-      g.vfx?.addRing?.(p.x, p.y, 120, "#9fb4ff", 6, 0.28);
+      for (const e of g.enemies || []) if (e.hp > 0 && !e.knockImmune && !e.isBoss && Math.hypot(e.x - p.x, e.y - p.y) <= 100 + e.r) { const a = Math.atan2(e.y - p.y, e.x - p.x); e.vx += Math.cos(a) * 420; e.vy += Math.sin(a) * 420; }
+      g.vfx?.addRing?.(p.x, p.y, 100, "#9fb4ff", 6, 0.28);
       g.vfx?.addText?.(p.x, p.y - 58, `开阵 · ${spec.firstDrawName}!`, "#eef2ff", 20, -46, 0.78);
       g.audio?.playSwordCall?.(4);
     } else if (wid === "pistols") {
@@ -549,34 +549,34 @@ export class WeaponSheatheMode {
       g.audio?.playGunLoad?.(true);
     } else if (wid === "bulwark") {
       attack.damageMult *= 1.35;
-      attack.rangeMult *= 1.30;
+      attack.rangeMult *= 1.1;
       Object.assign(guardOf(p, "bulwark"), { value: 100, held: 0, flash: 0.35 });
-      g.vfx?.addRing?.(p.x, p.y, 150, "#8ea6ff", 6, 0.3);
+      g.vfx?.addRing?.(p.x, p.y, 90, "#8ea6ff", 6, 0.3);
       g.vfx?.addShake?.(10, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 60, `卸盾 · ${spec.firstDrawName}!`, "#e6ecff", 20, -46, 0.8);
       g.audio?.playWallSlam?.({ style: "bulwark", x: p.x, y: p.y });
     } else if (wid === "swordshield") {
       attack.damageMult *= 1.35;
-      attack.rangeMult *= 1.25;
+      attack.rangeMult *= 1.1;
       Object.assign(guardOf(p, "swordshield"), { value: 100, held: 0, flash: 0.35 });
       p.vx += ux * 190; p.vy += uy * 190;
-      g.vfx?.addRing?.(p.x, p.y, 110, "#5fe0b4", 5, 0.26);
+      g.vfx?.addRing?.(p.x, p.y, 90, "#5fe0b4", 5, 0.26);
       g.vfx?.addShake?.(6, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 56, `亮盾 · ${spec.firstDrawName}!`, "#dcfff2", 20, -46, 0.78);
       g.audio?.playGuardReady?.();
     } else if (wid === "greatsword") {
       attack.damageMult *= 1.40;
-      attack.rangeMult *= 1.25;
+      attack.rangeMult *= 1.1;
       heaveState(p).head = 0.35;
-      g.vfx?.addRing?.(p.x, p.y, 150, "#e2c275", 5, 0.28);
+      g.vfx?.addRing?.(p.x, p.y, 120, "#e2c275", 5, 0.28);
       g.vfx?.addShake?.(9, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 58, `起剑 · ${spec.firstDrawName}!`, "#fff1c9", 20, -46, 0.8);
       g.audio?.playWallSlam?.({ style: "greatsword", x: p.x, y: p.y });
     } else if (wid === "hammer") {
       attack.damageMult *= 1.45;
-      attack.rangeMult *= 1.25;
+      attack.rangeMult *= 1.1;
       const hst = getHammerState(p);
-      let near = null, bd = 210;
+      let near = null, bd = 160;
       for (const e of g.enemies || []) {
         if (!e || e.hp <= 0) continue;
         const d = Math.hypot(e.x - p.x, e.y - p.y);
@@ -588,7 +588,7 @@ export class WeaponSheatheMode {
         hst.forgeStacks = Math.max(hst.forgeStacks || 0, 1);
         hst.forgeLastHitTime = g.time || 0;
       }
-      g.vfx?.addRing?.(p.x, p.y, 175, "#ff6b35", 8, 0.32);
+      g.vfx?.addRing?.(p.x, p.y, 110, "#ff6b35", 8, 0.32);
       g.vfx?.spawnSparks?.(p.x + ux * 26, p.y + uy * 26, 20, "#ffd166", aim, 1.6, 150, 400);
       g.vfx?.addShake?.(12, ux, uy);
       g.vfx?.addText?.(p.x, p.y - 58, `摘锤 · ${spec.firstDrawName}!`, "#ffd166", 20, -48, 0.82);

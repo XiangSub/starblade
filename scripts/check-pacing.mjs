@@ -69,8 +69,8 @@ try {
   const lords = run.log.map((o, i) => o.lord && i).filter(Number.isFinite); assert.ok(lords.every((n, i) => !i || n - lords[i - 1] > 1), "两个首领挨在一起");
   assert.deepEqual(at("lantern").guide, [true, true], "打完架没有指去存档点"); assert.deepEqual(run.ice, ["ice"], "第一章打完后，冻湖女王没有出现");
 
-  // 一对一：左上角只说一遍「一对一」；左上角、出场大字和图鉴是同一个名字
-  for (const id of ["duelist", "forge_elite"]) { const { title, status, banner } = at(id).card; assert.equal(`${title} ${status}`.split("一对一").length, 2, `目标栏写成了「${title} ${status}」`); assert.equal(title.split(" · ")[0], banner, `左上角叫「${title}」，出场叫「${banner}」`); }
+  // 一对一：出场大字说就够了，左上角不说两遍；左上角、出场大字和图鉴是同一个名字
+  for (const id of ["duelist", "forge_elite"]) { const { title, status, banner } = at(id).card; assert.ok(`${title} ${status}`.split("一对一").length <= 2, `目标栏写成了「${title} ${status}」`); assert.ok(banner && title.includes(banner), `左上角叫「${title}」，出场叫「${banner}」`); }
   assert.equal(at("forge_elite").card.banner, at("forge_elite").card.foe, "熔炉那场和图鉴里的名字不一样");
 
   // 钱花光了也能淬火，而且只有头一次不收钱

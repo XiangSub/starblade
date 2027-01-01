@@ -249,7 +249,7 @@ export function nameplate(ctx, game, text, x, y, color, alternateY, ally = false
     const safe = at => {
       const sy = game.viewH / 2 + (at - game.camY) * game.camScale;
       if (sy < 16 || sy > game.viewH - 18 || sx < margin || sx > game.viewW - margin) return false;
-      if (sx - margin < 388 && sy < 304) return false; // top-left HUD & mission card
+      if (sx - margin < Math.max(388, game.world?.guide?.card?.right || 0) && sy < 304) return false; // top-left HUD & mission card
       if (sx - margin < 224 && sy > game.viewH - 132) return false; // bottom-left [C] stealth card
       if (sx + margin > game.viewW - 266 && sy > game.viewH - 214) return false; // bottom-right minimap
       if (sx + margin > game.viewW * 0.5 - 365 && sx - margin < game.viewW * 0.5 + 365 && sy > game.viewH - (talking ? 216 : 138)) return false; // bottom dialogue/control/prompt band

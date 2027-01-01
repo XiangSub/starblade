@@ -57,18 +57,18 @@ try {
     assert.equal(report.pause, "paused");
     assert.ok(report.resumed, "暂停前半次长按不应延续");
     assert.match(report.lost, /向左回到木人旁/);
-    assert.doesNotMatch(report.lost, /友方/);
+    assert.doesNotMatch(report.lost, /老铁/);
     assert.deepEqual(report.skipped, [false, "save"]);
     assert.equal(report.short, false);
     assert.match(report.wrong, /存档点在左方.*按 A 折返/);
-    assert.match(report.wrong, /友方 · 老铁/);
+    assert.match(report.wrong, /老铁 · 修刀铺主/);
     assert.match(report.rebound, /按 H 折返/);
     assert.equal(report.back, false);
     assert.deepEqual(report.fight, ["first_fight", true, false]);
     assert.equal(report.frameErrors, 0);
     assert.deepEqual(errors, []);
     await page.close();
-    console.log("PASS", width, height, "回车防误跳、偏航折返、友方识别、正常开战");
+    console.log("PASS", width, height, "回车防误跳、偏航折返、住民识别、正常开战");
   }
 } finally {
   await browser?.close();

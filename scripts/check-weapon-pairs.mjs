@@ -37,7 +37,7 @@ const enter = async () => {
           const e = set(first, b, { knockImmune: true, stunTimer: 9 }), say = m => bad.push(`${first} 换 ${b}（${name}）${m}`); act(); const r = swap(e); n++;
           if (r.now !== b) say(`没换过去，手里是 ${r.now}`);
           else if (r.far < 110 && !(r.dealt > 0 && r.told)) say(`贴身 ${Math.round(r.far)} 却${r.dealt > 0 ? "没有连携" : "没打到"}`); // 弓的右键是蹬开，离远了打不到是对的
-          tick(60); place(); Object.assign(e, { x: 835, y: 1720, vx: 0, vy: 0 }); const hp = e.hp; mouse("mousedown", 0); tick(b === "greatsword" || b === "bow" ? 50 : 40); mouse("mouseup", 0); tick(25);
+          tick(60); place(); Object.assign(e, { x: 835, y: 1720, vx: 0, vy: 0 }); tick(1); /* 人挪回来了，准星先跟过去再按 */ const hp = e.hp; mouse("mousedown", 0); tick(b === "greatsword" || b === "bow" ? 50 : 40); mouse("mouseup", 0); tick(25);
           if (e.hp >= hp) say("换完以后左键打不出伤害");
         }
         return { n, bad };

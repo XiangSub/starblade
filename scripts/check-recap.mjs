@@ -10,7 +10,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true, args:
 try {
   const HOUR = 3600e3, FIGHTS = ["first_fight", "docks"], enter = async (save, ago) => {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); page.on("pageerror", e => errors.push(e.message)); page.setDefaultTimeout(60000);
-    await page.addInitScript(([save, ago]) => { if (localStorage.getItem("starblade_adventure_v1")) return; localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true, lesson: "done", ch1Plan: 2, shrine: "harbor", visitedShrines: ["harbor"], clock: 900, ...save, ...(ago === null ? {} : { savedAt: Date.now() - ago }) })); }, [save, ago]);
+    await page.addInitScript(([save, ago]) => { if (localStorage.getItem("starblade_adventure_v1")) return; localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true, lesson: "done", ch1Plan: 2, shrine: "harbor", visitedShrines: ["harbor"], clock: 900, loadout: { level: "normal", hero: "kage", weapon: "katana", off: "" }, ...save, ...(ago === null ? {} : { savedAt: Date.now() - ago }) })); }, [save, ago]);
     await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForFunction(() => window.__STARBLADE_COMPANION__); await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.map && window.__STARBLADE__.world.recap); return page;
   }, card = page => page.evaluate(() => window.__STARBLADE__.world.recap.card);
   const cases = [

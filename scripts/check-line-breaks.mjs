@@ -19,21 +19,21 @@ await page.click("#btn-adventure");
 await page.waitForFunction(() => window.__STARBLADE__.world?.map?.id === "city");
 
 const out = await page.evaluate(async () => {
-  const { wrapLines } = await import("/src/world/guide.js"), { FONT } = await import("/src/world/guide-panels.js"), g = window.__STARBLADE__, w = g.world, ctx = document.createElement("canvas").getContext("2d"), WIDTH = 410;
-  g._loop = () => {}; w.guide.skipIntro?.(); ctx.font = `500 14px ${FONT}`;
+  const { wrapLines } = await import("/src/world/guide.js"), { FONT } = await import("/src/world/guide-panels.js"), g = window.__STARBLADE__, w = g.world, ctx = document.createElement("canvas").getContext("2d"), WIDTH = 404;
+  g._loop = () => {}; w.guide.skipIntro?.(); ctx.font = `600 15px ${FONT}`;
   const hints = [];
   for (let i = 0; i < 16; i++) { w.save.ch1Step = i; w.save.keys = i > 11 ? ["harbor", "market"] : i > 9 ? ["harbor"] : []; hints.push(w.guide.buildObjective()?.how || ""); }
   const wrapped = hints.map(text => { const lines = wrapLines(ctx, text, WIDTH); return { text, lines, last: ctx.measureText(lines.at(-1) || "").width / WIDTH, widest: Math.max(...lines.map(l => ctx.measureText(l).width)) }; });
   // 没有标点可断的长句，最后一行也不能只剩一两个字；超长的话照样每行都放得下
   const long = "字".repeat(31), many = wrapLines(ctx, "长".repeat(95), WIDTH);
   // 任务标题压在白底上，量底下变暗了多少
-  const cv = g.canvas, pen = cv.getContext("2d"); w.save.ch1Step = 9; w.guide.cardTitle = null; g._render();
-  pen.save(); pen.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); pen.fillStyle = "#fff"; pen.fillRect(0, 0, 500, 90); w.guide.drawScreen(pen, g.viewW, g.viewH); pen.restore();
-  const under = pen.getImageData(Math.round(12 * g.dpr), Math.round(35 * g.dpr), 1, 1).data[0];
+  const cv = g.canvas, pen = cv.getContext("2d"); w.save.ch1Step = 9; w.guide.card.id = null; g._render(); const { cardScale } = await import("/src/world/objective-card.js"), k = cardScale(g.viewH);
+  pen.save(); pen.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); pen.fillStyle = "#fff"; pen.fillRect(0, 0, 700, 130); w.guide.drawScreen(pen, g.viewW, g.viewH); pen.restore();
+  const under = pen.getImageData(Math.round(12 * g.dpr), Math.round(46 * k * g.dpr), 1, 1).data[0];
   // 说明有两行时，每一行从头到尾都要压得住底下的招牌：整块涂白，量每行字上沿、下沿两头的亮度（避开字本身，取这一小条里最暗的）
   const row = hints.map((text, i) => ({ i, lines: wrapLines(ctx, text, WIDTH) })).filter(o => o.lines.length === 2).sort((a, b) => Math.max(...b.lines.map(l => ctx.measureText(l).width)) - Math.max(...a.lines.map(l => ctx.measureText(l).width)))[0];
-  w.save.ch1Step = row.i; w.save.keys = row.i > 11 ? ["harbor", "market"] : row.i > 9 ? ["harbor"] : []; w.guide.cardTitle = null; g._render(); pen.save(); pen.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); pen.fillStyle = "#fff"; pen.fillRect(0, 0, 640, 160); w.guide.drawScreen(pen, g.viewW, g.viewH); pen.restore();
-  const wide = Math.max(...row.lines.map(l => ctx.measureText(l).width)), glare = [60, 80].flatMap(y => [54, 54 + wide].flatMap(x => [-9, 9].map(dy => pen.getImageData(Math.round((x + 3) * g.dpr), Math.round((y + dy) * g.dpr), 1, 1).data[0])));
+  w.save.ch1Step = row.i; w.save.keys = row.i > 11 ? ["harbor", "market"] : row.i > 9 ? ["harbor"] : []; w.guide.card.id = null; g._render(); pen.save(); pen.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); pen.fillStyle = "#fff"; pen.fillRect(0, 0, 900, 220); w.guide.drawScreen(pen, g.viewW, g.viewH); pen.restore();
+  const wide = Math.max(...row.lines.map(l => ctx.measureText(l).width)), glare = [61, 82].flatMap(y => [56, 56 + wide].flatMap(x => [-9, 9].map(dy => pen.getImageData(Math.round((x + 3) * k * g.dpr), Math.round((y + dy) * k * g.dpr), 1, 1).data[0])));
   return { glare, wrapped, orphan: wrapLines(ctx, long, WIDTH).map(l => l.length), many: many.map(l => l.length), under };
 });
 await browser.close(); server.close();
@@ -43,7 +43,7 @@ assert.deepEqual(errors, []);
 for (const { text, lines, last, widest } of out.wrapped) {
   assert.ok(lines.length >= 1 && lines.length <= 2, `最多两行：${text}`);
   assert.equal(lines.join(""), text, "换行不能丢字");
-  assert.ok(widest <= 425, `放不下：${text}`);
+  assert.ok(widest <= 420, `放不下：${text}`);
   if (lines.length === 2) { assert.match(lines[0], /[，。？！；]$/, `要在标点后面断开：${lines.join(" / ")}`); assert.ok(last > 0.2, `最后一行太短：${lines.join(" / ")}`); }
 }
 assert.ok(Math.abs(out.orphan[0] - out.orphan.at(-1)) <= 3, "没有标点时两行要差不多长");

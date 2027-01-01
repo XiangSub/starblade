@@ -117,6 +117,7 @@ export class GamepadController {
   _clearVirtualInputs() {
     const g = this.game;
     if (!g) return;
+    g.padShield = false;
     if (this.usingVirtualMove) {
       g.keys.delete("KeyW");
       g.keys.delete("KeyA");
@@ -206,7 +207,8 @@ export class GamepadController {
       g.audio.unlock();
       g.buffers.parry = 0.16; // LT / B(Circle)
     }
-    if (this._pressed(pad, 4)) window.__STARBLADE_HOTSWAP__?.(1); // LB：换背后那把
+    g.padShield = this._held(pad, 4);
+    if (this._pressed(pad, 4)) window.__STARBLADE_HOTSWAP__?.(1); // LB：换刃或腕盾
     const guardHeld = this._held(pad, 6) || this._held(pad, 1);
     if (guardHeld) g.rmbDown = true;
     else if (this.wasGuarding) g.rmbDown = false;

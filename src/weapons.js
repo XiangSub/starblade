@@ -51,15 +51,16 @@ export const DIFFICULTIES = [
     name: "一刀修罗",
     short: "修罗 3×",
     color: "#c084fc",
-    hpMult: 1.15,
-    speedMult: 1.22,
+    hpMult: 2, // 你砍得疼一倍多，血不跟着涨的话，首领倒得比噩梦还快一倍多
+    speedMult: 1.3,
     dmgTakenMult: 3,
     playerDmgMult: 2.25,
     eliteChance: 0.32,
     shardMult: 3.0,
     scoreMult: 3.0,
     twoWeapons: true, // 只有这一档能随身带两把兵器，见 off-hand.js
-    desc: "你砍得更狠，受伤三倍。按 V 互换两把兵器。冒险首领剩 15% 血时解锁三连绝技。血量、治疗和护盾照常。星尘与得分 3.0×。",
+    classChange: true, // 也只有这一档能转职，见 content/paths/index.js（用户 2027-01-01）
+    desc: "你砍得更狠，受伤三倍，敌人血量翻倍、动作最快。按 V 互换两把兵器，后半程能转职。冒险首领剩 15% 血时解锁三连绝技。血量、治疗和护盾照常。星尘与得分 3.0×。",
   },
 ];
 

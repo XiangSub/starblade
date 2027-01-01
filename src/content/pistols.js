@@ -5,6 +5,7 @@ import { hitGuard } from "../finisher.js";
 import { drawFootRing } from "../foot-ring.js";
 import { random } from "../rng.js";
 import { isPrimed } from "./paths/prime.js";
+import { reachMult, sightReach } from "./reach.js";
 import { pressing, strikeFront } from "./right-click.js";
 
 const ID = "pistols", STAR = "#ff8fb0", PALE = "#ffe9f0", GOLD = "#ffd166", TAU = Math.PI * 2;
@@ -14,8 +15,8 @@ export const MAG = Object.freeze({
   hot: 1.2, // 掐准的那一匣多疼
   top: 1.6, // 这么久没开枪，自己悄悄补满
 });
-export const SHOT = Object.freeze({ speed: 1250, life: 0.42, near: 180, fade: 400, least: 0.45 }); // near 以内最疼，再远慢慢掉，最少剩这么多
-export const BLAST = Object.freeze({ reach: 112, arc: 0.95, damage: 46, push: 640, stun: 0.5, back: 640 });
+export const SHOT = Object.freeze({ speed: 1250, reach: 340, near: 180, fade: 400, least: 0.45 }); // near 以内最疼，再远慢慢掉，最少剩这么多
+export const BLAST = Object.freeze({ reach: 96, arc: 0.95, damage: 46, push: 640, stun: 0.5, back: 640 });
 export const MARK = Object.freeze({ last: 5, reach: 24, damage: 58, radius: 78 });
 
 const perk = id => !!globalThis.window?.__STARBLADE_MASTERY__?.hasVariant(ID, id); // 熟练度词条
@@ -58,13 +59,13 @@ function pressBlast(game) {
   }
   const a = p.aimAngle, x = p.x + Math.cos(a) * 34, y = p.y + Math.sin(a) * 34, wide = p.moveMods?.gunBlast || 1;
   s.kick = [1, 1];
-  game.vfx.addSlash({ x, y, angle: a, arc: 1.9, radius: BLAST.reach * 0.8 * wide, dir: 1, color: STAR, core: "#ffffff", width: 40, life: 0.16 });
+  game.vfx.addSlash({ x, y, angle: a, arc: 1.9, radius: BLAST.reach * wide - 34, dir: 1, color: STAR, core: "#ffffff", width: 40, life: 0.16 });
   game.vfx.spawnSparks(x, y, 18, GOLD, a, 0.9, 200, 560);
   game.vfx.addShake(8, -Math.cos(a), -Math.sin(a));
   game.audio.playGun(true);
   if (dummy) { game.world.lesson.countered(); return true; }
   const seen = game.stats.parries;
-  strikeFront(game, { ...BLAST, reach: BLAST.reach * wide, damage: BLAST.damage * wide });
+  strikeFront(game, { ...BLAST, reach: BLAST.reach * wide, damage: BLAST.damage * (p.moveMods?.gunHurt || 1) });
   p.vx -= Math.cos(a) * BLAST.back; p.vy -= Math.sin(a) * BLAST.back;
   p.slashCd = Math.max(p.slashCd, 0.12);
   if (game.stats.parries > seen) load(game, s, true); // 看破了，枪里直接是热的
@@ -82,7 +83,7 @@ function fire(game, s, attack, power) {
     const a = aim + (isHeavy ? 0 : (random() - 0.5) * 0.05), off = hand ? -9 : 9, speed = SHOT.speed * (isHeavy ? 1.12 : 1);
     const b = {
       x: p.x + Math.cos(aim) * 36 + side[0] * off, y: p.y + Math.sin(aim) * 36 + side[1] * off - 4, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, angle: a,
-      r: isHeavy ? 10 : 7, dmg: Math.max(1, Math.round(base)), color: s.hot ? GOLD : hand ? "#8fdcff" : STAR, friendly: true, life: SHOT.life * p.rangeMult, cause: { ranged: true, gun: true, heavy: isHeavy, crit, angle: a, from: { x: p.x, y: p.y } },
+      r: isHeavy ? 10 : 7, dmg: Math.max(1, Math.round(base)), color: s.hot ? GOLD : hand ? "#8fdcff" : STAR, friendly: true, life: sightReach(game, p.x, p.y, a, SHOT.reach * reachMult(p)) / speed - 36 / speed, cause: { ranged: true, gun: true, heavy: isHeavy, crit, angle: a, from: { x: p.x, y: p.y } },
       ...((isHeavy || p.moveMods?.gunPierce) && { pierce: true, hitSet: new Set() }),
     };
     game.bullets.push(b);
@@ -103,7 +104,7 @@ function hook(game) {
   events.on("before:hit", hit => { // 越远越不疼
     const { cause, enemy: e } = hit;
     if (!cause?.gun || !cause.from) return;
-    const p = game.player, near = (SHOT.near + (perk("long_barrel") ? 60 : 0)) * p.rangeMult, away = Math.hypot(e.x - cause.from.x, e.y - cause.from.y) - e.r;
+    const p = game.player, near = (SHOT.near + (perk("long_barrel") ? 60 : 0)) * reachMult(p), away = Math.hypot(e.x - cause.from.x, e.y - cause.from.y) - e.r;
     if (away > near) hit.damage *= Math.max(SHOT.least, 1 - (away - near) / SHOT.fade);
   });
   events.on("hit", ({ enemy: e, cause }) => {

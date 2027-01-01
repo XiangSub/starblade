@@ -1,4 +1,5 @@
 // Starblade 2.0 Core Orchestrator — V0096 模块化拆分（战斗/敌人/子弹/渲染/界面同步各文件 <= 600 行）
+import { lowerShield, startShield, wearsShield } from "./content/off-shield.js";
 import { VIEW_UNITS } from "./world/art-style.js";
 import { FixedStep } from "./fixed-step.js";
 import { remapKey } from "./settings.js";
@@ -12,6 +13,10 @@ import { SpriteBank } from "./sprites.js";
 import { PromptBoard } from "./world/prompt-board.js";
 import { BossFinale } from "./boss-finale.js";
 import { hookSpirit } from "./game/spirit.js";
+import "./content/paths/fire.js";
+import "./content/paths/bolt.js";
+import { hookMagic } from "./content/paths/magic.js";
+import { hookSecond } from "./content/paths/second.js";
 import { hookMartial } from "./content/paths/martial.js";
 import { hookMoon } from "./content/moon-sheath.js";
 import { cancelHold, hookUlt } from "./game/ult.js";
@@ -69,6 +74,8 @@ export class StarbladeGame {
     this.finale = new BossFinale(this);
     hookSpirit(this);
     hookMartial(this);
+    hookMagic(this);
+    hookSecond(this);
     hookMoon(this);
     this.offHand = new OffHand(this, WEAPONS);
     this.lowHealth = new LowHealth(this);
@@ -177,7 +184,7 @@ export class StarbladeGame {
       return;
     }
     const before = this.weapon, off = before && offHandOf(this, WEAPONS).id;
-    if (before && before.id !== id) stow(this);
+    if (before && before.id !== id) { lowerShield(this.player); stow(this); }
     this.weapon = getWeapon(id);
     this.meta.setWeapon(this.weapon.id, before && before.id !== id && (carry || off === id) ? before.id : off === id ? null : off);
     this.weapon?.onEquip?.(this);
@@ -193,15 +200,13 @@ export class StarbladeGame {
     if (this.player?.anchorState?.plant || this.player?.anchorState?.swing) return null;
     const p = this.player, cur = this.weapon;
     if (!p || !cur || p.guard?.broken > 0) return null; // 被打崩的硬直，不能靠换兵器躲掉
-    const { next, browse } = swapTarget(this, WEAPONS, dir, wheel);
+    if (wearsShield(this)) {
+      if (!wheel) startShield(this);
+      return null;
+    }
+    const next = swapTarget(this, WEAPONS);
     if (!next && !wheel) this.offHand.refuse();
     if (!next || next.id === cur.id) return null;
-    if (browse) { // 没打架，滚轮只是挑一把拿在手里
-      this.selectWeapon(next.id);
-      this.vfx.addText(p.x, p.y - 58, next.name, next.color, 20, -30, 0.7);
-      this.audio.playPickup(true);
-      return { from: cur.id, to: next.id, triggered: false, reason: "browse" };
-    }
     const prevStep = p.comboReset > 0 ? p.comboStep : 0;
     const prevReset = p.comboReset || 0;
     const prevCombo = this.combo;
@@ -431,6 +436,8 @@ export class StarbladeGame {
   }
 
   _clearInputs() {
+    lowerShield(this.player);
+    this.padShield = false;
     cancelHold(this.player);
     if (this.lmbDown && this.weapon?.chargePrimary) this.weapon.onPrimaryCancel?.(this);
     for (const key in this.buffers) this.buffers[key] = 0;

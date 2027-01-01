@@ -2,6 +2,7 @@ import { beginTechnique, advanceTechnique, endTechnique } from "./content/lord-t
 import { planBlink } from "./content/assassin.js";
 import { prepareSpread, fireSpread } from "./content/spread.js";
 import { updateShooter } from "./content/shooter.js";
+import { COLOSSUS_PHASES } from "./content/colossus-moves.js";
 import { random, fxRandom } from "./rng.js";
 import { registry, unit } from "./registry.js";
 // Starblade 2.0 Enemy Archetypes (8 enemies), Elite Affixes, 10-Stage Campaign,
@@ -667,11 +668,7 @@ function updateBossAI(b, dt, g, dx, dy, dist, toPlayer) {
     b.vy += (tvy - b.vy) * Math.min(1, dt * 3);
     if (b.stateTimer <= 0) {
       if (g.world?.boss === b && beginTechnique(b, g, b.patternIdx)) return;
-      const patterns = b.phase === 1
-        ? ["radial", "charge", "slam"]
-        : b.phase === 2
-        ? ["charge", "laserCross", "radial", "slam"]
-        : ["spiral", "charge", "laserCross", "slam"];
+      const patterns = COLOSSUS_PHASES[b.phase - 1];
       const next = patterns[b.patternIdx % patterns.length];
       b.patternIdx++;
       b.state = next;

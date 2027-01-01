@@ -37,7 +37,7 @@ try {
       w.dialogue.openNpc("luo");
       check(!w.save.met, "conversation advanced on opening");
       w.dialogue.pickOption(option);
-      check(line().includes("西南") && line().includes("老陈"), "第一次见阿洛后没有说去哪 " + option);
+      check(line().includes("箭头") && line().includes("老陈"), "第一次见阿洛后没有说去哪 " + option);
       check(document.getElementById("sbdlg-close").textContent.includes("结束对话"), "缺少返回提示");
       w.dialogue.close();
       check(w.save.met && w.talkAt === -1, "Luo option " + option);
@@ -56,6 +56,7 @@ try {
       check(line().includes(goal), "阿洛指错路 " + id); w.dialogue.close();
     }
     const space = () => { for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { code: "Space", bubbles: true })); const dashes = g.buffers.dash > 0; g.buffers.dash = 0; return dashes; };
+    w.save.known = [...w.save.known, "quests"]; // 委托按钮要到熔炉那一步才出现
     // 听完开场白直接走，或者从对话里点开委托板，都算找到他了，目标要往下走
     for (const [how, leave] of [["按 Esc 离开", () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true }))], ["点了支线委托", () => document.getElementById("sbdlg-quests").click()]]) {
       w.save.met = false; w.save.ch1Step = stepIndex("luo"); w.dialogue.openNpc("luo"); leave(); w.sideQuests.toggleBoard(false);
@@ -77,6 +78,7 @@ try {
     w.shop.setProximity(true);
     check(document.getElementById("sbmkt-prompt").textContent.includes("[M]"), "商店交互提示没换键");
     w.shop.setProximity(false);
+    w.save.known = [...w.save.known, "trialGate"]; // 第一章做完才亮，这里只查按键
     w.trialGate.setProximity("gate");
     check(document.getElementById("sbtg-prompt").textContent.includes("[M]"), "试炼门交互提示没换键");
     w.trialGate.setProximity(null);

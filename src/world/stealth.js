@@ -1,5 +1,5 @@
 // V0045 潜行与背刺：从巡逻敌视野盲区接近可一击处决（左键或 X）；正面暴露拉响警报将在 1.15 秒后呼叫增援小队（速杀可中断警报）！
-import { remapKey, actionLabel } from "../settings.js";
+import { remapKey } from "../settings.js";
 import { createEnemy } from "../enemies.js";
 import { lordFight } from "./boss-lair.js";
 import { isReady } from "./pacing.js";
@@ -90,7 +90,7 @@ export class StealthSystem {
     g.vfx?.addRing?.(e.x, e.y, 135, "#ff3b6b", 7, 0.36);
     g.vfx?.addRing?.(e.x, e.y, 88, "#ffd166", 4, 0.26);
     g.vfx?.spawnSparks?.(e.x, e.y, 26, "#ff3b6b", null, TAU, 110, 320);
-    g.vfx?.addText?.(e.x, e.y - 38, "潜行背刺 · 一击处决! +25能量", "#ffd166", 20, -48, 1.15);
+    g.vfx?.addText?.(e.x, e.y - 38, "从背后一刀放倒! +25能量", "#ffd166", 20, -48, 1.15);
   }
 
   // Called from adventure._raise(e) when a patrolling enemy spots the player!
@@ -138,7 +138,7 @@ export class StealthSystem {
     if (spawned.length) {
       g.audio?.playBossRoar?.();
       g.vfx?.addShake?.(7);
-      g.vfx?.addText?.(originX, originY - 46, `警报拉响! 增援 ×${spawned.length}`, "#ff5a78", 20, -44, 1.25);
+      g.vfx?.addText?.(originX, originY - 46, `他叫来了 ${spawned.length} 个帮手!`, "#ff5a78", 20, -44, 1.25);
     }
     return spawned;
   }
@@ -153,7 +153,7 @@ export class StealthSystem {
       if (!al.caller || al.caller.hp <= 0 || !al.caller.alert) {
         this.activeAlarm = null;
         p.energy = Math.min(100, (p.energy || 0) + 12);
-        g.vfx?.addText?.(al.x, al.y - 34, "警报中断! +12能量", "#5ef2c2", 18, -40, 1.0);
+        g.vfx?.addText?.(al.x, al.y - 34, "没叫成帮手! +12能量", "#5ef2c2", 18, -40, 1.0);
       } else {
         al.x = al.caller.x; al.y = al.caller.y;
         al.t += dt;
@@ -237,7 +237,7 @@ export class StealthSystem {
       ctx.strokeStyle = "#ffe0a2"; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.restore();
 
-      const msg = `潜行背刺 · 左键 / ${actionLabel("finisher")} 一击处决`;
+      const msg = "他没发现你 · 按左键从背后一刀放倒";
       this.game.prompts.offer({ kind: "strike", text: msg, x: bt.x, y: bt.y - bt.r - 33, color: "#ffe082" });
     }
 
@@ -252,7 +252,7 @@ export class StealthSystem {
       ctx.beginPath(); ctx.arc(al.x, al.y, ringR, 0, TAU); ctx.stroke();
       ctx.globalAlpha = 1;
 
-      const msg = `正在呼叫增援 ${Math.ceil((al.dur - al.t) * 10) / 10} 秒 · 速杀中断`;
+      const msg = `他在叫帮手 ${Math.ceil((al.dur - al.t) * 10) / 10} 秒 · 快打倒他`;
       this.game.prompts.offer({ kind: "danger", text: msg, key: "alarm", x: al.x, y: al.y - 42, color: "#ffb8c6", ratio: prog });
     }
     ctx.restore();

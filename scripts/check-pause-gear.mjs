@@ -71,7 +71,8 @@ try {
   await page.waitForFunction(() => !window.__STARBLADE__.world.busyNearby);
   await page.keyboard.press("Escape");
   now = await read();
-  assert.ok(Object.entries(now.rows).every(([slot, r]) => slot === "weapon" || r.picks.length === 4), "四件都列出来");
+  const has = await page.evaluate(async () => { const { GEAR_CATALOG } = await import("/src/world/gear.js"); return Object.fromEntries(Object.entries(GEAR_CATALOG).map(([slot, list]) => [slot, list.length])); });
+  for (const [slot, n] of Object.entries(has)) assert.equal(now.rows[slot]?.picks.length, n, `${slot} 有 ${n} 件，没有都列出来`);
   assert.match(now.rows.weapon.text, /最新：[\s\S]*级学会：/, "兵器写着刚学会的和下一样");
   // 不挤、不重叠、不出屏
   for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1080], [1366, 768]]) {

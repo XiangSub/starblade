@@ -3,15 +3,15 @@ import { actionLabel } from "../settings.js";
 import { FONT } from "./city.js";
 import { DIM, GOLD, heading, PAPER, quad, RED, slab, slanted, unitOf } from "./slant-art.js";
 
-// info：name 地名，note 等级和强弱，tone 那行字的颜色，hint 这里要注意什么
-export function drawZoneBanner(ctx, w, h, info, alpha) {
-  const u = unitOf(w, h), lines = [[info.note, info.tone, 18], ...(info.hint ? [[info.hint, PAPER, 18]] : [])];
+// info：name 地名，note 这里的敌人比你强还是弱（可以不写），tone 那行字的颜色，hint 这里要注意什么；top 从多高开始画，不压左上角的目标
+export function drawZoneBanner(ctx, w, h, info, alpha, top = h * 0.1) {
+  const u = unitOf(w, h), lines = [...(info.note ? [[info.note, info.tone, 20]] : []), ...(info.hint ? [[info.hint, PAPER, 20]] : [])];
   ctx.save();
   ctx.globalAlpha = alpha; ctx.textAlign = "left"; ctx.textBaseline = "middle";
   ctx.font = `900 ${50 * u}px ${FONT}`;
   let width = ctx.measureText(info.name).width;
   for (const [text, , size] of lines) { ctx.font = `700 ${size * u}px ${FONT}`; width = Math.max(width, ctx.measureText(text).width); }
-  const height = (84 + lines.length * 30) * u, x = w / 2 - width / 2 - 40 * u - (1 - alpha) * 40 * u, y = h * 0.1;
+  const height = (84 + lines.length * 30) * u, x = w / 2 - width / 2 - 40 * u - (1 - alpha) * 40 * u, y = top;
   slab(ctx, x, y, width + 150 * u, height);
   slanted(ctx, info.name, x + 56 * u, y + 44 * u, 50 * u);
   lines.forEach(([text, color, size], i) => { ctx.font = `700 ${size * u}px ${FONT}`; ctx.fillStyle = color; ctx.fillText(text, x + 48 * u, y + (90 + i * 30) * u); });

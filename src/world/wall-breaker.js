@@ -52,7 +52,7 @@ export class WallBreaker {
       if (d.attack.isHeavy && charged) {
         d.attack.chargedFinisher = true;
         d.attack.damageMult *= 1.38;
-        d.attack.rangeMult *= 1.2;
+        d.attack.rangeMult *= 1.1;
         d.attack.forceCrit = true;
         this.charge = 0;
         this.chargeFlash = 0.28;
@@ -166,8 +166,8 @@ export class WallBreaker {
     g.vfx?.addRing?.(cx, cy, 160, bw.color, 9, 0.45);
     g.vfx?.addRing?.(cx, cy, 105, "#ffffff", 5, 0.3);
     g.vfx?.spawnSparks?.(cx, cy, 32, "#ffd166", null, TAU, 120, 360);
-    g.vfx?.addText?.(cx, cy - 44, `${bw.name}击碎! 新路开启 +30✦`, "#5ef2c2", 21, -46, 1.35);
-    g.ui?.showToast?.(`破墙开辟新路：${bw.name}`, "永久打通捷径并获得 +30 ✦ 星尘", "#5ef2c2");
+    g.vfx?.addText?.(cx, cy - 44, "墙碎了! 多一条近路 +30✦", "#5ef2c2", 21, -46, 1.35);
+    g.ui?.showToast?.("打通了一条近路", "以后一直能走。星尘 +30", "#5ef2c2");
     return true;
   }
 
@@ -354,7 +354,7 @@ export class WallBreaker {
 
     // Contextual pill prompt placed cleanly away from the wall face!
     if (nearby) {
-      const msg = `${bw.name} · 打几下就碎`;
+      const msg = "裂开的墙 · 砍几下就碎";
       this.game.prompts.offer({ kind: "use", text: msg, x: fx, y: p.y < cy ? bL[1] + 33 : tL[1] - 21, color: "#ffe699" });
     }
   }

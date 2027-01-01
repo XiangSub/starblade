@@ -54,6 +54,7 @@ async function main() {
     await page.evaluate(() => { window.__STARBLADE__.audio.muted = true; });
 
     // 1) Open Weapon Dojo UI and inspect Hammer 3-route selector + persistence
+    await page.evaluate(() => window.__STARBLADE__.selectWeapon("hammer")); // 道场只列手里这把
     await page.click("#btn-armory");
     await page.evaluate(() => document.getElementById("btn-weapon-dojo")?.scrollIntoView({ block: "center" }));
     await page.click("#btn-weapon-dojo");
@@ -118,12 +119,14 @@ async function main() {
       g.player.comboStep = 1; g.player.comboReset = 0.68; g.player.slashCd = 0;
       const farE = createEnemy("warden", 860, 430, 3);
       farE.hp = farE.maxHp = 3000; farE.stateTimer = 999; farE.knockImmune = true;
+      farE.x = 500 + 170 + farE.r; // 第一下的冲击波最远到 157，余震最远到 182：站在两者中间，只有余震够得到
       g.enemies = [farE]; g.enemyGrid.rebuild(g.enemies);
       g._trySlash();
+      const atOnce = 3000 - farE.hp;
       stepSec(0.65);
       const quakeRes = {
         aftershocksFired: getHammerState(g.player).masteryStats.aftershocks,
-        farDmg: 3000 - farE.hp,
+        atOnce, farDmg: 3000 - farE.hp,
       };
 
       // --- Test B: Route 3 (附魔) ignite fire/frost/bolt runes + proc ---
@@ -207,7 +210,7 @@ async function main() {
       g.mouseX = g.viewW * 0.5 + 300; g.mouseY = g.viewH * 0.5;
       g.player.aimAngle = 0;
       const t1 = createEnemy("warden", 690, 430, 3); t1.hp = t1.maxHp = 2000; t1.stateTimer = 999; t1.knockImmune = true;
-      const t2 = createEnemy("shooter", 790, 430, 3); t2.hp = t2.maxHp = 2000; t2.stateTimer = 999; t2.knockImmune = true;
+      const t2 = createEnemy("shooter", 745, 430, 3); /* 投锤飞 278 就往回走 */ t2.hp = t2.maxHp = 2000; t2.stateTimer = 999; t2.knockImmune = true;
       g.enemies = [t1, t2]; g.enemyGrid.rebuild(g.enemies);
       g.weapon.onTKey(g);
       stepSec(0.16);
@@ -233,7 +236,7 @@ async function main() {
     console.log(JSON.stringify({ menu, selThrow, live, throwFinish }, null, 2));
     assert.deepEqual(errors, [], `Console/page errors: ${errors.join(" | ")}`);
     assert.equal(live.quakeRes.aftershocksFired, 3, "Quake route must fire 3 cascading aftershocks");
-    assert.ok(live.quakeRes.farDmg > 0, "Quake cascading aftershock must reach distant enemy at 360px");
+    assert.equal(live.quakeRes.atOnce, 0, "第一下就打到了，量不出余震"); assert.ok(live.quakeRes.farDmg > 0, "余震没有打到冲击波外面的敌人");
     assert.equal(new Set(live.enchantRes.runesSeen).size, 3, "Enchant route must cycle all 3 runes");
     assert.ok(live.enchantRes.procs >= 3, "Enchant route must proc on slams");
     assert.equal(live.enchantRes.chilled, true);

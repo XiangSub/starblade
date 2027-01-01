@@ -397,7 +397,7 @@ export class MarketShop {
       showReceipt(grid.firstElementChild, {
         id: "shop", label: "整装待发 · 已购入", item, title: item.name,
         effect: `${item.desc}　消耗 ${cost} 星尘 · 剩余 ${shards}`,
-        next: "沿灯笼主街向东，赶走收保护费的人", leave: "回到集市", more: "继续逛店",
+        next: "去灯笼主街，赶走收保护费的人", leave: "回到集市", more: "继续逛店",
         onLeave: () => this.toggle(false),
         onMore: () => { this.render(); this.overlay.querySelector('[data-sbmkt-tab="gear"]').focus(); },
       });

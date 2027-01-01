@@ -5,6 +5,7 @@ import { fxRandom } from "../rng.js";
 // 裂渊城各区专属机关（V0055 熔炉区：冲压机/传送带/蒸汽/熔岩/总闸；后续 V0056 水厂 & V0059 近路铁门均在此扩展）
 import { LAVA, THRONE, KEYS } from "./city-data.js";
 import { glow, rgba, FONT, HIDING_ALPHA } from "./city.js";
+import { isReady } from "./pacing.js";
 
 const TAU = Math.PI * 2;
 
@@ -179,7 +180,7 @@ export function createCityMechanics() {
         g.vfx?.addBeam?.(p.x, p.y, fx, fy, "#ffd166", 7, 0.28);
       }
       g.vfx?.addText?.(sec.x, sec.y - 42, `${meta?.label || "永久强化"}!`, sec.color, 20, -44, 1.35);
-      g.ui?.showToast?.(`发现秘宝 (${w.save.secrets.length}/20)：${sec.name}`, meta?.label || "已获得永久强化", sec.color);
+      g.ui?.showToast?.(`找到一个宝箱（${w.save.secrets.length}/20）`, meta?.label || "已获得永久强化", sec.color);
       return true;
     },
 
@@ -235,7 +236,7 @@ export function createCityMechanics() {
       g.vfx?.addRing?.(tank.x, tank.y, 168, "#28a8e0", 4.5, 0.34);
       g.vfx?.addRing?.(tank.x, tank.y, 96, "#52cdf5", 2.6, 0.24);
       g.vfx?.spawnSparks?.(tank.x, tank.y, 14, "#38bdf8", null, TAU, 110, 300);
-      g.vfx?.addText?.(tank.x, tank.y - 34, "液氮爆裂 · 冰冻!", "#9be8ff", 21, -46, 0.9);
+      g.vfx?.addText?.(tank.x, tank.y - 34, "冷却罐炸了，旁边的都冻住!", "#9be8ff", 21, -46, 0.9);
       this.cryoPatches.push({ x: tank.x, y: tank.y, r: 120, life: 6.5 });
 
       // Freeze & damage all nearby enemies!
@@ -284,7 +285,7 @@ export function createCityMechanics() {
 
       // 监工在自己的炉膛里等着，不会当场冲过来：先让玩家回满血再过去
       if (!w._has("forge")) {
-        g.showBanner("熔炉总闸已启动", "熔心监工醒了", "他在东南边的炉膛里等你。血不满先去旁边的存档点");
+        g.showBanner("熔炉总闸已启动", "熔心监工醒了", "他在炉膛里等你。血不满先去旁边的绿色存档点");
       } else {
         g.showBanner("熔炉总闸已启动", "工业炉膛全速运转", "冲压机与传送带全面启动");
       }
@@ -812,7 +813,7 @@ export function createCityMechanics() {
         ctx.globalAlpha = 0.22;
         ctx.drawImage(glow(w.save.grapple ? "#38d9f5" : "#c89e48"), top[0] - 36, top[1] - 36, 72, 72);
         ctx.restore();
-        const label = w.save.grapple ? "断桥抓钩点 · 按 G / 中键飞渡" : "断桥（可走右侧临时栈桥 · 熔炉首领掉抓钩）";
+        const label = w.save.grapple ? "按 G 荡过断桥" : "桥断了 · 从右边的木板走过去";
         if (Math.hypot(w.game.player.x - top[0], w.game.player.y - top[1]) < BRIDGE_HINT_RANGE)
           w.game.prompts.offer({ kind: "use", text: label, x: top[0], y: top[1] - 27, color: w.save.grapple ? "#8df7ff" : "#d8f2ff" });
       }
@@ -1033,9 +1034,9 @@ export function createCityMechanics() {
         }
 
         // Contextual pill prompt placed cleanly ABOVE the iron gate & hero so bars remain 100% visible!
-        if (!isOpen && Math.hypot(p.x - mx, p.y - sg.y) < 175) {
+        if (!isOpen && isReady(w.game, "secrets") && Math.hypot(p.x - mx, p.y - sg.y) < 175) {
           const inside = this.isOnInsideSide(sg, p.y);
-          const msg = inside ? `${sg.name} · 按 G / 挥刀打开近路` : `${sg.name} · 从另一侧拉闩开启`;
+          const msg = inside ? "按 G 拉开铁门，以后多一条近路" : "铁门插着 · 绕到另一头才能拉开";
           const topMid = v.point(mx, sg.y, 92);
           w.game.prompts.offer({ kind: "use", text: msg, x: topMid[0], y: topMid[1] + (sg.inside === "north" ? 66 : -44), color: inside ? "#8effdc" : "#ffb3c1" });
         }
@@ -1048,6 +1049,7 @@ export function createCityMechanics() {
       const g = w.game, p = g.player;
       const found = w.save.secrets || [];
       this.nearSecret = null;
+      if (!isReady(w.game, "secrets")) return; // 还没轮到：打架时不会莫名其妙捡到
       if (this._secHitLock > 0) this._secHitLock = Math.max(0, this._secHitLock - dt);
       for (const sec of CITY_SECRETS) {
         if (found.includes(sec.id)) continue;
@@ -1068,13 +1070,13 @@ export function createCityMechanics() {
     },
 
     _drawSecretsBelow(w, ctx, t) {
-      const v = w.view;
+      const v = w.view, ready = isReady(w.game, "secrets");
       const found = w.save.secrets || [];
       ctx.save();
       for (const sec of CITY_SECRETS) {
         if (!v.sees(sec.x, sec.y, 190)) continue;
         const done = found.includes(sec.id);
-        const near = Math.hypot(w.game.player.x - sec.x, w.game.player.y - sec.y) < 165;
+        const near = ready && Math.hypot(w.game.player.x - sec.x, w.game.player.y - sec.y) < 165;
         if (sec.kind === "wall") {
           ctx.fillStyle = done ? "rgba(56,66,82,0.42)" : "rgba(32,28,38,0.88)";
           for (const [dx, dy, rw, rh] of [[-12, 10, 9, 6], [8, 14, 10, 6], [-4, -14, 8, 5], [14, -8, 7, 5]]) {
@@ -1149,13 +1151,13 @@ export function createCityMechanics() {
 
     // 屋顶的箱子永远在上面；巷子里的藏匣在主角北边就画在身后，被前面的房顶盖住时也先画，不会浮在招牌上
     _drawSecretsAbove(w, ctx, t, inFront) {
-      const v = w.view, p = w.game.player;
+      const v = w.view, p = w.game.player, ready = isReady(w.game, "secrets");
       const found = w.save.secrets || [];
       ctx.save();
       for (const sec of CITY_SECRETS) {
         if (!v.sees(sec.x, sec.y, 240) || (sec.kind === "roof" || (sec.y > p.y && !v.underRoof(sec.x, sec.y))) !== inFront) continue;
         const done = found.includes(sec.id);
-        const near = Math.hypot(p.x - sec.x, p.y - sec.y) < 165;
+        const near = ready && Math.hypot(p.x - sec.x, p.y - sec.y) < 165;
 
         if (sec.kind === "wall") {
           continue;
@@ -1178,7 +1180,7 @@ export function createCityMechanics() {
           ctx.beginPath(); ctx.roundRect(top[0] - cw * 0.5, top[1] - ch * 0.5, cw, ch, 4); ctx.fill(); ctx.stroke();
           ctx.fillStyle = done ? "#4ad9aa" : "#324660";
           ctx.fillRect(top[0] - cw * 0.5, top[1] - 2, cw, 3.5);
-          ctx.fillStyle = done ? "#0b141a" : sec.color;
+          ctx.fillStyle = done ? "#0b141a" : ready ? sec.color : "#3c506b";
           ctx.beginPath(); ctx.arc(top[0], top[1], 2.6 * top[2], 0, TAU); ctx.fill();
         } else {
           // Oblique 3D Dark-Steel Relic Footlocker (grounded shadow + front elevation + sloped lid + metal clasp)
@@ -1212,9 +1214,9 @@ export function createCityMechanics() {
         }
 
         // Contextual discoverable pill prompt when player stands nearby!
-        if (!done && !w.brawl && Math.hypot(p.x - sec.x, p.y - sec.y) < 155) {
-          const action = sec.kind === "wall" ? "挥刀破墙" : sec.kind === "roof" ? "按 G 攀爬开箱" : "靠近 / 按 G 拾取";
-          const msg = `${sec.name} · ${action}`;
+        if (!done && ready && !w.brawl && Math.hypot(p.x - sec.x, p.y - sec.y) < 155) {
+          const action = sec.kind === "wall" ? "墙后有宝箱 · 砍开它" : sec.kind === "roof" ? "屋顶有宝箱 · 按 G 爬上去" : "宝箱 · 走过去就开";
+          const msg = action;
           const pt = v.point(sec.x, sec.y - 46, 18);
           w.game.prompts.offer({ kind: "use", text: msg, x: pt[0], y: pt[1], color: sec.color });
         }

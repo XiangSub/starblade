@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="src/title-menu.css">
 <link rel="stylesheet" href="src/battle-hud.css">
 <link rel="stylesheet" href="src/panel-skin.css">
+<link rel="stylesheet" href="src/journal.css">
 <link rel="stylesheet" href="src/save-manager.css">
 <link rel="stylesheet" href="src/new-game.css">
 </head>
@@ -235,9 +236,9 @@
               <p id="char-passive"></p>
             </div>
             <div class="picker-stage">
-              <h3>选择角色</h3>
+              <h3 id="char-head">选择角色</h3>
               <div id="char-picker" aria-label="选择角色"></div>
-              <h3>选择兵器</h3>
+              <h3 id="weapon-head">选择兵器</h3>
               <p class="carry-hint" id="carry-hint">挑一把。最高难度「一刀修罗」能带两把</p>
               <div id="weapon-picker" aria-label="选择兵器"></div>
             </div>
@@ -271,7 +272,7 @@
               <div class="title-btns legacy-title-btns">
                 <button id="btn-quit" class="btn-ghost hidden" type="button">退出</button>
               </div>
-              <button type="button" id="btn-daily" class="daily-row">
+              <button type="button" id="btn-daily" class="daily-row hidden"><!-- 先收起来（用户 2027-01-01），和每周挑战一起 -->
                 <span class="daily-title">每日试炼 <b>90s</b></span>
                 <span id="daily-kit"></span>
                 <span id="daily-record"></span>
@@ -425,7 +426,7 @@
                 <div class="ctrl"><kbd>A 或 RB</kbd><span>冲刺躲开</span></div>
                 <div class="ctrl"><kbd>按一下 L3</kbd><span>加速跑</span></div>
                 <div class="ctrl"><kbd>Y / R3</kbd><span>大招 / 终结</span></div>
-                <div class="ctrl"><kbd>LB</kbd><span>换背后那把</span></div>
+                <div class="ctrl"><kbd>LB</kbd><span>换刃 / 副手盾</span></div>
               </div>
             </div>
           </div>
@@ -438,7 +439,7 @@
               <div class="ctrl"><kbd>空格</kbd><span>冲刺躲开，用一段体力</span></div>
               <div class="ctrl"><kbd>按住 Shift</kbd><span>加速跑，打架时用体力</span></div>
               <div class="ctrl"><kbd>Q / X 键</kbd><span>大招 / 破防终结</span></div>
-              <div class="ctrl"><kbd>V 键</kbd><span>两把互换，限一刀修罗</span></div>
+              <div class="ctrl"><kbd>V 键</kbd><span>修罗换刃 / 腕盾点撞长挡</span></div>
               <div class="ctrl"><kbd>F / M / P</kbd><span>全屏 / 地图 / 暂停</span></div>
             </div>
           </div>

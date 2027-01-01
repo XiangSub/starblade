@@ -12,7 +12,7 @@ assert.equal(A.ANCHOR_PLANT_HOLD, 0.45);
 assert.equal(A.ANCHOR_PLANT_COOLDOWN, 1.2);
 assert.equal(A.ANCHOR_ORBIT_RADIUS, 78);
 assert.equal(A.ANCHOR_ORBIT_SPEED, 8.8);
-assert.equal(A.ANCHOR_PLANT_RING_RADIUS, 156);
+assert.equal(A.ANCHOR_PLANT_RING_RADIUS, 120);
 assert.equal(A.ANCHOR_PLANT_DAMAGE, 24);
 assert.equal(A.ANCHOR_PLANT_TICK, 0.25);
 assert.equal(typeof A.performAnchorPlant, "function");
@@ -75,7 +75,7 @@ try {
     };
     // 放一个冰环内敌弹与环外敌弹
     g.bullets = [
-      { x: plant.x, y: plant.y + 130, vx: 0, vy: 0, r: 7, dmg: 5, color: "#ff5a5a", friendly: false, life: 99, angle: 0 },
+      { x: plant.x, y: plant.y + 105, vx: 0, vy: 0, r: 7, dmg: 5, color: "#ff5a5a", friendly: false, life: 99, angle: 0 },
       { x: plant.x + 380, y: plant.y, vx: 0, vy: 0, r: 7, dmg: 5, color: "#ff5a5a", friendly: false, life: 99, angle: 0 },
     ];
     const hpBefore = dummy.hp, angleBefore = plant.angle;

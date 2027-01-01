@@ -96,7 +96,7 @@ async function sizes() {
 // 难度写的话和真的数字对得上
 async function honest(page) {
   const table = await page.evaluate(async () => (await import("/src/weapons.js")).DIFFICULTIES.map(d => [d.id, d.hpMult, d.dmgTakenMult, d.shardMult, !!d.twoWeapons]));
-  assert.deepEqual(table, [["normal", 1, 1, 1, false], ["hard", 1.35, 1.25, 1.5, false], ["nightmare", 1.75, 1.55, 2.2, false], ["shura", 1.15, 3, 3, true]], "难度表改了，src/difficulty-notes.js 的说明也要改"); assert.deepEqual(Object.keys(LEVEL_NOTES), table.map(o => o[0]));
+  assert.deepEqual(table, [["normal", 1, 1, 1, false], ["hard", 1.35, 1.25, 1.5, false], ["nightmare", 1.75, 1.55, 2.2, false], ["shura", 2, 3, 3, true]], "难度表改了，src/difficulty-notes.js 的说明也要改"); assert.deepEqual(Object.keys(LEVEL_NOTES), table.map(o => o[0]));
 }
 
 try {

@@ -31,7 +31,7 @@ try {
     w.skipAreaEntry();
     g.enemies = [];
     g.audio.muted = true;
-    Object.assign(w.save, { keys: ["harbor"], ch1Step: 3 });
+    Object.assign(w.save, { keys: ["harbor"], ch1Step: 3, known: [...w.save.known, "items", "quests"] });
     const keys = { interact: "KeyH", active: "KeyV", dash: "KeyK", map: "KeyU", journal: "KeyI" };
     for (const [action, key] of Object.entries(keys)) g.settings.setKeybind(action, key);
     window.place = id => {

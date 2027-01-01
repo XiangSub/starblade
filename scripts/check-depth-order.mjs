@@ -45,7 +45,7 @@ const spots = await page.evaluate(async () => {
 });
 const houses = await page.evaluate(async () => {
   const { createEnemy } = await import("/src/enemies.js");
-  const g = window.__STARBLADE__, w = g.world, p = g.player, v = w.view, OUT = 22, CHANGED = 12;
+  const g = window.__STARBLADE__, w = g.world, p = g.player, v = w.view, OUT = 22, CHANGED = 12; w.guide.drawScreen = () => {}; // 敌人一出现目标栏就收成一行、箭头跟着挪，不算敌人的像素
   const box = 130 * g.canvas.width / g.viewW * (g.camScale || 1), ctx = g.canvas.getContext("2d");
   // 以 (x, y) 为脚底，量 hide() 前后有多少像素不一样
   const seen = (x, y, hide) => {

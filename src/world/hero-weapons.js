@@ -61,7 +61,7 @@ export const HOLD = Object.freeze({
     grip: 2, off: -21, shoulderCarry: true,
     rest: -2.12, restHand: [9, -4],
     runAngle: -1.96, runHand: [8, -2], runSway: 0.07,
-    guard: -1.48, reach: 13, move: "sweep", from: 1.72, to: 1.24,
+    guard: -1.48, reach: 13, move: "sweep", from: 1.72, to: 1.24, size: 1.12,
   },
   lance: {
     grip: 2, off: -20,
@@ -79,7 +79,7 @@ export const HOLD = Object.freeze({
     grip: -3, off: "own",
     rest: 0.14, restHand: [13, -1],
     runAngle: 0.28, runHand: [11, 1], runSway: 0.14,
-    guard: 0.0, reach: 14, move: "punch",
+    guard: 0.0, reach: 14, move: "punch", size: 1.14, // 整个人跟着拳头往前送（hero-anim.js 的 PUNCH_LUNGE）
   },
   anchor: {
     grip: -6, off: -18, shoulderCarry: true,
@@ -259,7 +259,7 @@ export const WEAPON_ART = {
   },
 
   // 4. 磁轨星矛：背挂时支持 collapse 伸缩折叠，拔出时磁轨瞬间伸展充能
-  lance(g, t, light, { stowed = false, collapse = 1 } = {}) {
+  lance(g, t, light, { stowed = false, collapse = 1, out = 0 } = {}) {
     g.save();
     if (collapse < 0.99) g.scale(collapse, 1);
     ink(g, "M-47 0L-39.5 -3.4V3.4Z", STEEL, BLACK, 1.5);
@@ -267,6 +267,10 @@ export const WEAPON_ART = {
     ink(g, "M-38.5 -1.4H52", null, RIM, 0.95);
     ink(g, "M-36 0H-16M-8 0H12M20 0H48", null, stowed ? "#2b6c94" : "#38bdf8", 1.35);
     ink(g, "M-41 -3.4H-37V3.4H-41ZM-15 -3.1H-11.5V3.1H-15ZM13 -3.1H16.5V3.1H13ZM46.5 -4.4H52.5V4.4H46.5Z", GOLD, BLACK, 1.2);
+    if (out > 0.5) { // 刺出去时磁轨又伸长一截：后半根不动，矛头往前送
+      for (const [color, half] of [[BLACK, 2.6], ["#38bdf8", 1.5], [WHITE, 0.5]]) { g.fillStyle = color; g.fillRect(52, -half, out + 6, half * 2); }
+      g.translate(out, 0);
+    }
     ink(g, "M50 -5.2L63 -6.6L55.5 -15L79 -7.8L95 0L79 7.8L55.5 15L63 6.6L50 5.2Z", NAVY, BLACK, 1.9);
     mirror(g, () => {
       ink(g, "M56.8 -14L77.5 -7.8L67.5 -8L64.5 -5.8Z", RIM);

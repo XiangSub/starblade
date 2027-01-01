@@ -5,6 +5,7 @@ import { SLOTS, activeSlot, entriesOf } from "./save-slots.js";
 import { describeProgress } from "./title-progress.js";
 import { getDifficulty, getWeapon } from "./weapons.js";
 import { SHRINES } from "./world/city-data.js";
+import { cycleName } from "./world/cycle.js";
 import { levelOf } from "./world/level.js";
 import { TRACKED_MAPS } from "./world/map-usage.js";
 import { isSound } from "./save-history.js";
@@ -31,7 +32,7 @@ export function slotCard(n, storage = localStorage) {
   const growth = parse(entries.starblade_save)?.data?.techTree ?? parse(entries.starblade_save_v2) ?? {};
   const region = regionOf(save), hero = getCharacter(parse(entries.starblade_character_v1)?.active), weapon = getWeapon(growth.selectedWeapon);
   return {
-    ...card, state: "used", place, region: region.name, scene: `assets/places/${region.id}.webp`, level: levelOf(save.xp || 0), hero: hero.name, gear: `${weapon.name} · ${getDifficulty(growth.selectedDifficulty).name}`,
+    ...card, state: "used", done: !!save.done, cycle: cycleName(save.cycle), place, region: region.name, scene: `assets/places/${region.id}.webp`, level: levelOf(save.xp || 0), hero: hero.name, gear: `${weapon.name} · ${getDifficulty(growth.selectedDifficulty).name}`,
     saved: save.savedAt ? `${when(save.savedAt)} 保存` : "", portrait: heroPortraitPath(hero.id, weapon.id, "kage_cyan"),
   };
 }

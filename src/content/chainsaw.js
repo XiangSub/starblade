@@ -1,6 +1,7 @@
 // V0216 咆哮链锯基础 + V0217 燃料 + V0218 锯墙滑行 + V0219 擦弹反击 + V0220 精通三路线（过载/双锯/屠夫）：
 import { hitGuard } from "../finisher.js";
 import { moonDrag } from "./moon-sheath.js";
+import { reachMult } from "./reach.js";
 import { METER, slantBar } from "../weapon-heat-tint.js";
 import { pressRev, updateRev, isStalled, revBoost, revStatus, drawRev, coolRev, roar } from "./chainsaw-rev.js";
 import { CHAINSAW_WALL_CONFIG, ensureWallSlideState, stepWallSlideProjectiles, updateChainsawWallSlide, drawWallSlideEffects } from "./chainsaw-slide.js";
@@ -22,7 +23,7 @@ import {
 const LOW_FUEL = 0.28; // 油剩这么多就提醒
 export const CHAINSAW_CONFIG = Object.freeze({
   tickInterval: 0.095,
-  bladeLength: 108,
+  bladeLength: 100,
   bladeHalfWidth: 34,
   baseTickDmg: 14,
   rampPerSec: 0.75,
@@ -31,8 +32,8 @@ export const CHAINSAW_CONFIG = Object.freeze({
   critHeatThreshold: 1.2,
   sawSpeedCapMult: 0.50,
   biteSpeedCapMult: 0.44,
-  baseRange: 108,
-  heavyRange: 122,
+  baseRange: 100,
+  heavyRange: 104,
   knock: 72,
   // V0217 燃料与钝器模式参数
   fuelMax: 100,
@@ -43,7 +44,7 @@ export const CHAINSAW_CONFIG = Object.freeze({
   parryFuelGain: 20,
   bluntCd: 0.56,
   bluntDmg: 24,
-  bluntRange: 104,
+  bluntRange: 96,
   bluntArc: 1.95,
   bluntKnock: 340,
 });
@@ -156,7 +157,7 @@ export function ensureChainsawHooks(game) {
     const maxRamp = overloading ? CHAINSAW_MASTERY_CONFIG.overloadMaxRampMult : CHAINSAW_CONFIG.maxRampMult;
     const heat = Math.max(0, Math.min(1, (st.heatMult - 1) / (maxRamp - 1)));
     const fuelFrac = Math.max(0, Math.min(1, st.fuel / Math.max(1, st.maxFuel)));
-    const len = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * (p.rangeMult || 1);
+    const len = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * reachMult(p);
     const col = p.chainsawBlunt ? "#94a3b8" : overloading ? "#38f2ff" : heat > 0.65 ? "#ffd166" : heat > 0.25 ? "#ff5a36" : "#ff3b5c";
 
     // V0218: World-space wall-grind molten trails, contact flare & flying damaging sparks
@@ -177,7 +178,7 @@ export function ensureChainsawHooks(game) {
         ctx.save();
         ctx.rotate(bladeAngles[bi]);
         const startX = isDual ? 34 : 52;
-        const tipX = len + 8;
+        const tipX = len;
 
         // 高速切削气浪锥
         const grad = ctx.createLinearGradient(startX, 0, tipX, 0);
@@ -251,7 +252,7 @@ function pointInSawCapsule(tx, ty, tr, ox, oy, aim, length, halfW) {
 
 function performBluntClub(game, p, st) {
   const aim = p.aimAngle || 0;
-  const range = CHAINSAW_CONFIG.bluntRange * (p.rangeMult || 1);
+  const range = CHAINSAW_CONFIG.bluntRange * reachMult(p);
   const arc = CHAINSAW_CONFIG.bluntArc;
   const dmg = Math.max(8, Math.round(CHAINSAW_CONFIG.bluntDmg * (p.dmgMult || 1)));
   const kb = CHAINSAW_CONFIG.bluntKnock * (p.knockMult || 1);
@@ -268,7 +269,7 @@ function performBluntClub(game, p, st) {
     y: p.y + Math.sin(aim) * 14,
     angle: aim,
     arc,
-    radius: range,
+    radius: range - 14,
     dir: st.bluntSwings % 2 === 0 ? -1 : 1,
     color: "#94a3b8",
     core: "#cbd5e1",
@@ -317,8 +318,8 @@ function performSawTick(game, p, st) {
   const overloading = route === "overload" && (st.mastery?.overloadTimer || 0) > 0;
   const isDual = route === "dual";
   const isButcher = route === "butcher";
-  const len = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * (p.rangeMult || 1);
-  const halfW = CHAINSAW_CONFIG.bladeHalfWidth * (isDual ? CHAINSAW_MASTERY_CONFIG.dualWidthMult : 1) * (p.rangeMult || 1);
+  const len = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * reachMult(p);
+  const halfW = CHAINSAW_CONFIG.bladeHalfWidth * (isDual ? CHAINSAW_MASTERY_CONFIG.dualWidthMult : 1) * reachMult(p);
   const tipX = p.x + Math.cos(aim) * (len * 0.65);
   const tipY = p.y + Math.sin(aim) * (len * 0.65);
 
@@ -414,7 +415,7 @@ export const chainsaw = {
   armorBonus: 0.18,
   style: "chainsaw",
   chargePrimary: true,
-  riposte: { name: "双环回旋锯", range: 1.35, color: "#ffd166" },
+  riposte: { name: "双环回旋锯", range: 1.15, color: "#ffd166" },
 
   onEquip(game) {
     ensureChainsawHooks(game);
@@ -546,7 +547,7 @@ export const chainsaw = {
     const rampRate = rampOf(overloading);
 
     if (st.sawing) {
-      const bladeLen = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * (p.rangeMult || 1);
+      const bladeLen = (CHAINSAW_CONFIG.bladeLength + (isDual ? CHAINSAW_MASTERY_CONFIG.dualLengthBonus : 0)) * reachMult(p);
       const isWallSliding = updateChainsawWallSlide(game, p, st, dt, bladeLen);
 
       st.chainPhase = (st.chainPhase + dt * (6.5 + st.grindTime * 2.4 + (isWallSliding ? 4.5 : 0) + (overloading ? 3.5 : 0))) % 1;

@@ -107,16 +107,13 @@ try {
   const hub0 = await waitImg("#sbx-hero-img");
   assert.equal(hub0.src, "assets/portraits/hero-shura-chakram-kage_cyan.png");
   assert.ok((await page.textContent("#sbx-hero-name")).includes("绯红剑鬼"), "星刃中枢名牌未同步角色");
-  // 中枢内切兵器（预览武器按钮）与涂装（解锁并装备星耀黄金）
-  await page.click('[data-pw="scythe"]');
-  await page.waitForFunction(() => document.getElementById("sbx-hero-img")?.getAttribute("src") === "assets/portraits/hero-shura-scythe-kage_cyan.png");
-  const hubWeapon = await waitImg("#sbx-hero-img");
-  assert.equal(hubWeapon.src, "assets/portraits/hero-shura-scythe-kage_cyan.png");
+  // 中枢里只列自己手里那把；涂装照样能换（解锁并装备星耀黄金）
+  assert.deepEqual(await page.locator("[data-pw]").evaluateAll(list => list.map(o => o.dataset.pw)), ["chakram"]);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.hub) {} });
   await page.click('[data-skin="solar_emperor"]');
-  await page.waitForFunction(() => document.getElementById("sbx-hero-img")?.getAttribute("src") === "assets/portraits/hero-shura-scythe-solar_emperor.png", null, { timeout: 5000 });
+  await page.waitForFunction(() => document.getElementById("sbx-hero-img")?.getAttribute("src") === "assets/portraits/hero-shura-chakram-solar_emperor.png", null, { timeout: 5000 });
   const hubSkin = { img: await waitImg("#sbx-hero-img"), name: await page.textContent("#sbx-hero-name"), sub: await page.textContent("#sbx-hero-sub"), titleImg: await waitImg("#title-hero-img") };
-  assert.equal(hubSkin.titleImg.src, "assets/portraits/hero-shura-scythe-solar_emperor.png", "涂装切换后标题页立绘未同步");
+  assert.equal(hubSkin.titleImg.src, "assets/portraits/hero-shura-chakram-solar_emperor.png", "涂装切换后标题页立绘未同步");
   assert.ok(hubSkin.name.includes("绯红剑鬼") && hubSkin.sub.includes("星耀黄金"), "涂装切换后星刃中枢名牌未同步");
   await page.click("#sbx-close-btn");
 
@@ -126,7 +123,7 @@ try {
   await page.waitForTimeout(350);
   await page.evaluate(() => { const g = window.__STARBLADE__; if (g.world?.guide) (g.world.guide.skipIntro(), g.world.lesson.finish()); g.audio.muted = true; });
   const hud0 = await waitImg("#hero-avatar-img");
-  assert.equal(hud0.src, "assets/portraits/hero-shura-scythe-solar_emperor.png", "HUD 头像未同步当前角色/兵器/涂装");
+  assert.equal(hud0.src, "assets/portraits/hero-shura-chakram-solar_emperor.png", "HUD 头像未同步当前角色/兵器/涂装");
   const hudName0 = await page.textContent("#hud-hero-name");
   assert.ok(hudName0.includes("绯红剑鬼") && hudName0.includes("星耀黄金"), `HUD 名牌异常：${hudName0}`);
   await page.evaluate(() => { window.__STARBLADE__.selectWeapon("gauntlets"); });
@@ -197,7 +194,7 @@ try {
   await page.waitForTimeout(300);
   await page.click("#btn-trial-gate");
   await page.waitForSelector("#sbtg-overlay.open");
-  await page.click('[data-trial-mode="daily"]');
+  await page.click('[data-trial-mode="boss_rush"]');
   await page.waitForFunction(() => window.__STARBLADE__.mode === "playing" && window.__STARBLADE__.duelIntro.active, null, { timeout: 8000 });
   const trialDuel = await page.evaluate(() => ({
     active: window.__STARBLADE__.duelIntro.active,
@@ -207,15 +204,16 @@ try {
     heroSrc: document.getElementById("duel-hero-img")?.getAttribute("src"),
     venue: document.getElementById("duel-venue")?.textContent,
   }));
-  assert.equal(trialDuel.last, "trial_daily", `试炼门守关人异常：${trialDuel.last}`);
-  assert.equal(trialDuel.foeSrc, "assets/portraits/duel-trial_daily.png");
-  assert.ok(trialDuel.foeName.includes("日轮裁判") && trialDuel.venue.includes("每日试炼"), "试炼门对决名牌/场地异常");
+  assert.equal(trialDuel.last, "trial_boss_rush", `试炼门守关人异常：${trialDuel.last}`);
+  assert.equal(trialDuel.foeSrc, "assets/portraits/duel-trial_boss_rush.png");
+  assert.ok(trialDuel.foeName.includes("首领仲裁者") && trialDuel.venue.includes("首领连战"), "试炼门对决名牌/场地异常");
   const trialWeaponId = await page.evaluate(() => window.__STARBLADE__.weapon.id);
   assert.equal(trialDuel.heroSrc, `assets/portraits/hero-shura-${trialWeaponId}-solar_emperor.png`, "试炼门入场左侧立绘未使用当前试炼兵器/涂装");
   // 点击跳过且不影响战斗输入
   await page.mouse.click(640, 360);
   await page.waitForTimeout(100);
-  assert.equal(await page.evaluate(() => window.__STARBLADE__.duelIntro.active), false, "点击没有跳过试炼门入场");
+  assert.notEqual(await page.evaluate(() => { const d = window.__STARBLADE__.duelIntro; return d.active ? d.lastOpponentId : ""; }), "trial_boss_rush", "点击没有跳过试炼门入场"); // 守关人让开以后轮到第一个首领
+  await page.waitForFunction(() => window.__STARBLADE__.duelIntro.lastOpponentId === "twins", null, { timeout: 8000 }); await page.mouse.click(640, 360);
 
   // 8) 16 名首领与所有对决对手路径逐一验证文件存在（浏览器内解析表）
   const roster = await page.evaluate(async () => {
@@ -260,8 +258,8 @@ try {
   const blocked = await page.evaluate(async () => {
     const { getDuelOpponent } = await import("/src/portraits.js");
     const di = window.__STARBLADE__.duelIntro;
-    di.showBoss(getDuelOpponent("boss", "twins"));
-    return di.active || di.hasMet("twins");
+    di.showBoss(getDuelOpponent("boss", "astra")); // 双子刚才在首领连战里见过了，换一个没见过的
+    return di.active || di.hasMet("astra");
   });
   assert.equal(blocked, false);
   await page.click("#btn-armory");

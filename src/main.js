@@ -27,6 +27,7 @@ import { levelLine } from "./difficulty-notes.js";
 import { NoticeQueue } from "./notices.js";
 import { ErrorRecoverySystem } from "./error-recovery.js";
 import { watchUpdates } from "./update-notice.js";
+import { ownWeapons, savedLoadout } from "./loadout-lock.js";
 
 const $ = id => document.getElementById(id);
 function setText(el, value) {
@@ -172,7 +173,8 @@ const ui = {
     if (!$("armory-overlay").classList.contains("hidden") && paintLoadout(hero)) preview.restart();
     const charHost = $("char-picker");
     if (charHost) {
-      charHost.innerHTML = CHARACTERS.map(c => `<button type="button" class="pick-pill${c.id === characterStore.data.active ? " active" : ""}" data-char="${c.id}" title="${c.name}" aria-label="${c.name}" aria-pressed="${c.id === hero.character.id}">
+      const fixed = savedLoadout(); // 这一档定过了：只显示自己那一个、那一把
+      charHost.innerHTML = CHARACTERS.filter(c => !fixed || c.id === characterStore.data.active).map(c => `<button type="button" class="pick-pill${c.id === characterStore.data.active ? " active" : ""}" data-char="${c.id}" title="${c.name}" aria-label="${c.name}" aria-pressed="${c.id === hero.character.id}">
         <img src="${heroPortraitPath(c.id, d.selectedWeapon, hero.skin.id)}" alt="" draggable="false">
         <span>${c.name}</span></button>`).join("");
       charHost.querySelectorAll("[data-char]").forEach(btn => {
@@ -199,13 +201,15 @@ const ui = {
     // Weapon selector pills
     const wpHost = $("weapon-picker");
     if (wpHost) {
-      const two = carriesTwo(game), offId = two ? offHandOf(game, WEAPONS).id : null;
-      $("carry-hint").textContent = two ? "点两把：后点的拿在手里，先点的背在身后" : "挑一把。最高难度「一刀修罗」能带两把";
-      wpHost.innerHTML = WEAPONS.map(w =>
+      const two = carriesTwo(game), offId = two ? offHandOf(game, WEAPONS).id : null, fixed = savedLoadout();
+      for (const id of ["char-picker", "weapon-picker"]) $(id).classList.toggle("fixed", !!fixed);
+      setText($("char-head"), fixed ? "角色" : "选择角色"); setText($("weapon-head"), fixed ? "兵器" : "选择兵器");
+      $("carry-hint").textContent = fixed ? "难度、角色和兵器都是开局选定的。想换，就开一档新的冒险" : two ? "点两把：后点的拿在手里，先点的背在身后" : "挑一把。最高难度「一刀修罗」能带两把";
+      wpHost.innerHTML = (fixed ? ownWeapons(game) : WEAPONS).map(w =>
         `<button type="button" class="pick-pill${w.id === d.selectedWeapon ? " active" : w.id === offId ? " off" : ""}" data-weapon="${w.id}" title="${w.name}" aria-label="${w.name}${w.id === d.selectedWeapon ? "，拿在手里" : w.id === offId ? "，背在身后" : ""}" aria-pressed="${w.id === d.selectedWeapon}">${equipmentIcon(w)}<span>${w.name}</span>${w.id === d.selectedWeapon ? "<em>手里</em>" : w.id === offId ? "<em>背后</em>" : ""}</button>`
       ).join("");
       wpHost.querySelectorAll("[data-weapon]").forEach(btn => {
-        btn.addEventListener("click", () => game.selectWeapon(btn.dataset.weapon, true));
+        btn.addEventListener("click", () => { if (!fixed) game.selectWeapon(btn.dataset.weapon, true); });
       });
       const curW = getWeapon(d.selectedWeapon);
       $("weapon-name").textContent = curW.name;
@@ -222,12 +226,13 @@ const ui = {
     // Difficulty selector pills
     const dfHost = $("diff-picker");
     if (dfHost) {
-      dfHost.innerHTML = DIFFICULTIES.map(df =>
+      const fixed = savedLoadout();
+      dfHost.innerHTML = DIFFICULTIES.filter(df => !fixed || df.id === d.selectedDifficulty).map(df =>
         `<button type="button" class="pick-pill diff${df.id === d.selectedDifficulty ? " active" : ""}" data-diff="${df.id}" aria-pressed="${df.id === d.selectedDifficulty}" title="${levelLine(df.id)}">${df.name}</button>`
       ).join("");
       setText($("diff-note"), levelLine(d.selectedDifficulty));
       dfHost.querySelectorAll("[data-diff]").forEach(btn => {
-        btn.addEventListener("click", () => game.selectDifficulty(btn.dataset.diff));
+        btn.addEventListener("click", () => { if (!fixed) game.selectDifficulty(btn.dataset.diff); });
       });
     }
 

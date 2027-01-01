@@ -6,6 +6,7 @@ import { clash } from "../blunt-hit.js";
 import { isStriking } from "../right-click.js";
 import { pathOf } from "./index.js";
 import { dropPrime, isPrimed, primeFor } from "./prime.js";
+import { keenEdge } from "./second.js";
 
 export const MARTIAL = Object.freeze({
   again: 2, // 两次截断至少隔这么久，末击来得快的兵器也不能一直截
@@ -38,7 +39,7 @@ export function hookMartial(game) {
 // 末击撞上了他正在出的招。同一刀扫到的几个人一起截，回报只算一次
 function cutIn(game, s, e, angle) {
   const p = game.player, first = s.at !== game.time, a = angle ?? Math.atan2(e.y - p.y, e.x - p.x);
-  if (first) Object.assign(s, { at: game.time, readyAt: game.time + MARTIAL.again });
+  if (first) Object.assign(s, { at: game.time, readyAt: game.time + (keenEdge(game) ? 0 : MARTIAL.again) }); // 行者二转：剑意满着截的，马上能再截
   clash(game, a, [e], true);
   if (e.isBoss) {
     if (!first) return;
@@ -78,5 +79,5 @@ function echo(game, e) {
   if (e.hp <= 0 || !game.enemies.includes(e)) return;
   const p = game.player, a = Math.atan2(e.y - p.y, e.x - p.x);
   clash(game, a, [e]);
-  game.damageEnemy(e, Math.round(game.weapon.baseDmg * MARTIAL.echo * p.dmgMult), false, Math.cos(a) * 80, Math.sin(a) * 80, false, false, { phantom: true, angle: a });
+  game.damageEnemy(e, Math.round(game.weapon.baseDmg * MARTIAL.echo * p.dmgMult), false, Math.cos(a) * 80, Math.sin(a) * 80, false, false, { phantom: true, relic: true, angle: a });
 }

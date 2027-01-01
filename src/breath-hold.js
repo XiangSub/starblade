@@ -8,7 +8,7 @@ export const BREATH_HOLD_MOVE_EPS = 20;
 export const BREATH_HOLD_TEMP_DRAIN_MULT = 2.0;
 export const BREATH_HOLD_BASE_CHILL_RATE = 4.5; // 非寒区屏息时的静滞失温速率
 export const BREATH_HOLD_DAMAGE_MULT = 1.30;
-export const BREATH_HOLD_RANGE_MULT = 1.18;
+export const BREATH_HOLD_RANGE_MULT = 1.1;
 export const BREATH_HOLD_CD_MULT = 0.45;
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -136,7 +136,7 @@ export class BreathHoldMode {
 
       g.audio?.playParry?.({ perfect: true });
       g.vfx?.addRing?.(p.x, p.y, 88, "#e0f7ff", 4.5, 0.22);
-      g.vfx?.addBeam?.(p.x, p.y, p.x + Math.cos(aim) * 145, p.y + Math.sin(aim) * 145, "#e0f7ff", 14, 0.16);
+      g.vfx?.addBeam?.(p.x, p.y, p.x + Math.cos(aim) * 100, p.y + Math.sin(aim) * 100, "#e0f7ff", 14, 0.16);
       g.vfx?.spawnSparks?.(p.x, p.y, 16, "#bae6fd", aim, 0.55, 210, 440);
       g.vfx?.addText?.(p.x - 18, p.y - 72, "屏息瞬斩 · 零前摇!", "#e0f7ff", 20, -48, 0.85);
       g.events?.emit?.("breath:strike", { player: p, attack, result: res });

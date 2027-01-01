@@ -4,6 +4,7 @@
 import { hitGuard } from "../finisher.js";
 import { isOpen } from "./dagger-step.js";
 import { glideTo } from "./glide.js";
+import { reachMult } from "./reach.js";
 import { DragMarks } from "../world/drag-carry.js";
 import { chopSpotOf, dragTipOf, sweepSpotOf } from "../world/hero-anim.js";
 import { clash, kickUp, pushAir, splitGround } from "./blunt-hit.js";
@@ -12,9 +13,9 @@ import { alongLine, clearBullets, cooldownLeft, cooldownStatus, freshCooldown, i
 export const HEAVE = Object.freeze({
   levels: Object.freeze([ // damage 乘在末击上，range 乘在末击的距离上
     Object.freeze({ at: 0, damage: 1, range: 1 }),
-    Object.freeze({ at: 0.35, damage: 1.4, range: 1.05 }),
-    Object.freeze({ at: 0.85, damage: 2.35, range: 1.14 }),
-    Object.freeze({ at: 1.45, damage: 3.55, range: 1.24 }),
+    Object.freeze({ at: 0.35, damage: 1.4, range: 1.04 }),
+    Object.freeze({ at: 0.85, damage: 2.35, range: 1.1 }),
+    Object.freeze({ at: 1.45, damage: 3.55, range: 1.18 }),
   ]),
   over: 2.3, spill: 2, // 按过这么久力气就散了，只剩这一级
   crisp: 0.2, // 刚蓄满的这一小会儿松手，算掐准
@@ -127,8 +128,8 @@ export const greatsword = {
   comboLen: 3,
   baseDmg: 58,
   heavyDmg: 92,
-  baseRange: 132,
-  heavyRange: 172,
+  baseRange: 128,
+  heavyRange: 136,
   baseArc: 2.3,
   heavyArc: 0.92,
   cd: 0.36,
@@ -164,7 +165,7 @@ export const greatsword = {
     const p = game.player, s = heaveState(p);
     s.swung = !!game.lmbDown; // 这一下挥完还按着，就开始蓄
     if (!attack.isHeavy) return;
-    const power = HEAVE.levels[s.heaving], { aim } = attack, far = greatsword.heavyRange * p.rangeMult * power.range;
+    const power = HEAVE.levels[s.heaving], { aim } = attack, far = greatsword.heavyRange * reachMult(p, attack.rangeMult * power.range);
     attack.heave = s.heaving; // 招式树看它
     attack.damageMult *= power.damage * (s.crisp && s.heaving && perk("crisp_edge") ? 1.2 : 1);
     attack.rangeMult *= power.range;
@@ -183,8 +184,8 @@ export const greatsword = {
       return true;
     }
     const { heaving } = heaveState(p), spot = chopSpotOf(p, aim), from = { x: spot.x - Math.cos(aim) * BURIED, y: spot.y - Math.sin(aim) * BURIED };
-    splitGround(game, from, aim, Math.max(BURIED * 2, radius - Math.hypot(from.x - p.x, from.y - p.y) + 20), 12 + heaving * 3);
-    kickUp(game, spot.x, spot.y, 56 + heaving * 14);
+    splitGround(game, from, aim, Math.max(BURIED * 2, radius - Math.hypot(from.x - p.x, from.y - p.y)), 12 + heaving * 3);
+    kickUp(game, spot.x, spot.y, 34 + heaving * 7);
     game.vfx.spawnSparks(spot.x, spot.y, 4 + heaving * 3, heaving === TOP ? PALE : BRASS, aim, 1.4, 120, 340);
     game.vfx.addShake(5.5, Math.cos(aim), Math.sin(aim));
     return true;

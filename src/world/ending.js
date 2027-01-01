@@ -1,4 +1,5 @@
 // 打赢星渊巨像之后的收尾：灯一圈圈亮回来 → 四句对白（沿用开场那套画面）→ 结算卡。没看完就退出，下次进来补上
+import { pathOf } from "../content/paths/index.js";
 import { THRONE } from "./city-data.js";
 import { regions } from "./region.js";
 import { CITY_SECRETS } from "./city-mechanics.js";
@@ -14,10 +15,13 @@ const LIGHTS = ["#38f2ff", "#ffb347", "#ff7a2e", "#9be8ff"]; // 四把钥匙的�
 const QUIET_RANGE = 1500, PATROL_BACK = 150, ALARM_REST = 30; // 近处的和正在追人的敌人都散掉，巡逻过一阵再回来，警报先不响
 const LIGHT_GAP = 0.45, LIGHT_RADIUS = 420, LIGHT_GROWTH = 190;
 
-const closingLines = hasMoreSeals => [
+// 转了哪条职，收尾多一句
+const PATH_WORDS = { martial: "一招一式，走到这里了。刀还是那把刀。", fire: "火灭了。这回，亮的是城里的灯。", bolt: "雷停了，雨也小了。" };
+const closingLines = (hasMoreSeals, path) => [
   { who: "星刃行者", text: "核心碎了。脚下的城，终于不再往下沉。" },
   { who: "阿洛", folk: "luo", text: "警报停了！你听，桥那头的灯一盏一盏亮回来了。" },
   { who: "老铁", folk: "bladesmith", text: "刀刃卷成这样还能赢，也就你了。拿来，我给你磨好。" },
+  ...(PATH_WORDS[path] ? [{ who: "星刃行者", text: PATH_WORDS[path] }] : []),
   { who: "星刃行者", text: hasMoreSeals ? "城外还有几处没亮灯。歇一晚，再走。" : "城里城外的灯都亮了。今晚，先把刀放下。" },
 ];
 
@@ -109,7 +113,7 @@ export class Ending {
     g.enemies = g.enemies.filter(e => !leaves(e));
   }
 
-  _lines() { return closingLines(this.adv.save.seals.length < regions.length); }
+  _lines() { return closingLines(this.adv.save.seals.length < regions.length, pathOf(this.game)); }
 
   // 说台词的几秒里先把头像载好，卡片一打开就是齐的
   _preload() {
@@ -154,7 +158,7 @@ export class Ending {
     const { save } = this.adv, cell = ([label, value]) => `<div class="stat-cell"><small>${label}</small><b>${value}</b></div>`;
     this.el.querySelector(".ending-faces").innerHTML = portraitRow(this.game).map(f => `<img src="${f.src}" alt="${f.name}" title="${f.won ? f.name : `${f.name}（还没打）`}" class="${f.isHero ? "hero" : f.won ? "" : "unbeaten"}" draggable="false">`).join("");
     this.el.querySelector(".ending-stats").innerHTML = statCells(save).map(cell).join("");
-    this.el.querySelector(".ending-next").textContent = `接下来可以做：${freeGoal(this.adv).title}`;
+    this.el.querySelector(".ending-next").textContent = `接下来可以做：${freeGoal(this.adv).title}。想带着这身本事从头来，标题页的存档卡上点「再来一周目」`;
     this.el.classList.remove("hidden");
     document.body.classList.add("intro-on"); // 道具框继续收着，别压在卡片上
     this.openedAt = performance.now();

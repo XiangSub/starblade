@@ -5,12 +5,13 @@ import { hitGuard } from "../finisher.js";
 import { random } from "../rng.js";
 import { drawOutSwords } from "../world/sword-array.js";
 import { isPrimed } from "./paths/prime.js";
+import { reachMult, sightReach } from "./reach.js";
 import { alongLine, clearBullets, cooldownLeft, freshCooldown, inCircle, isStriking, landed, pressing, startCooldown, stepCooldown } from "./right-click.js";
 
 const ID = "flyswords", STAR = "#9fb4ff", PALE = "#eef2ff", GOLD = "#ffd166";
 
 export const ARRAY = Object.freeze({
-  count: 6, speed: 1350, range: 430, // 射多快、多远
+  count: 6, speed: 1350, range: 330, // 射多快、多远
   back: 1500, wide: 20, damage: 22, // 收回来多快、扫多宽、每把多疼
   settle: 0.22, // 最后一把射出去这么久以后，再按左键才自己收，看得见它插上去
   gone: 1300, // 离人这么远（过门、复活），直接回到背后
@@ -35,9 +36,9 @@ const toHand = o => Object.assign(o, freshSword());
 function launch(game, s, attack, power) {
   const p = game.player, o = ready(s)[0], { aim, isHeavy } = attack;
   if (!o) return;
-  const a = aim + (isHeavy ? 0 : (random() - 0.5) * 0.03), crit = isHeavy || game.rollCrit(), range = ARRAY.range * p.rangeMult * (perk("long_reach") ? 1.25 : 1);
+  const a = aim + (isHeavy ? 0 : (random() - 0.5) * 0.03), crit = isHeavy || game.rollCrit(), range = sightReach(game, p.x, p.y, a, ARRAY.range * reachMult(p, perk("long_reach") ? 1.2 : 1));
   const base = (isHeavy ? flyswords.heavyDmg : flyswords.baseDmg) * p.dmgMult * power * (crit ? p.critMult : 1);
-  const b = { x: p.x + Math.cos(a) * 30, y: p.y + Math.sin(a) * 30 - 6, vx: Math.cos(a) * ARRAY.speed, vy: Math.sin(a) * ARRAY.speed, angle: a, r: isHeavy ? 13 : 10, dmg: Math.max(1, Math.round(base)), color: isHeavy ? GOLD : STAR, friendly: true, hidden: true, life: range / ARRAY.speed, cause: { ranged: true, sword: true, heavy: isHeavy, crit, angle: a } };
+  const b = { x: p.x + Math.cos(a) * 30, y: p.y + Math.sin(a) * 30 - 6, vx: Math.cos(a) * ARRAY.speed, vy: Math.sin(a) * ARRAY.speed, angle: a, r: isHeavy ? 13 : 10, dmg: Math.max(1, Math.round(base)), color: isHeavy ? GOLD : STAR, friendly: true, hidden: true, life: (range - 30) / ARRAY.speed, cause: { ranged: true, sword: true, heavy: isHeavy, crit, angle: a } };
   owners.set(b.cause, o);
   game.bullets.push(b);
   Object.assign(o, { state: "flying", shot: b, x: b.x, y: b.y, angle: a, heavy: isHeavy });
@@ -99,7 +100,7 @@ function burst(game, x, y, radius, damage, color, more = {}) {
 
 // 手边的剑绕身一圈：近处的人推开，正在出手的打断
 function sweepAround(game, s) {
-  const p = game.player, reach = SWEEP.reach * (p.moveMods?.swordRing || 1);
+  const p = game.player, reach = SWEEP.reach * (p.moveMods?.swordWide || 1);
   s.spin = 0.3;
   const swept = clearBullets(game, inCircle(p.x, p.y, reach * 0.8)), met = game.enemies.filter(e => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= reach + e.r), caught = met.filter(isStriking);
   for (const e of met) {

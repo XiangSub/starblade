@@ -54,24 +54,27 @@ try {
     return { words, remaining: w.wakeHint, ended: !w.guide.introActive };
   });
   assert.ok(labels.ended && labels.remaining > 4, "Movement instructions expired during dialogue");
-  for (const text of ["霜月影", "K", "L", "冲刺", "委托"]) assert.ok(labels.words.includes(text), text);
+  for (const text of ["霜月影", "K", "L", "冲刺", "日志"]) assert.ok(labels.words.includes(text), text);
   await capture("objective");
   const hover = await page.evaluate(() => {
     const g = window.__STARBLADE__, guide = g.world.guide;
-    const top = 26;
-    guide.cardSince = g.time - 12;
+    // 平静时做法一直写着，不收起来；打了一阵才收成一行，鼠标移上去还能看
+    const top = 26, fighting = guide.card.isFighting; g.mouseX = 640; g.mouseY = 360; g._render();
+    const calm = guide.cardBottom; guide.card.isFighting = () => true; guide.card.read = 99; g._render();
+    if (!(guide.cardBottom < calm)) return "没有收成一行";
     g.mouseX = 110; g.mouseY = top + 8; g._render();
     const open = guide.cardBottom;
     g.mouseY = open - 11; g._render();
     const held = guide.cardBottom;
     g.mouseX = 640; g._render();
-    return held === open && open > guide.cardBottom;
+    const shut = guide.cardBottom; delete guide.card.isFighting; void fighting;
+    return held === open && open === calm && open > shut;
   });
-  assert.ok(hover, "Hover must reach the last row and collapse on exit");
+  assert.equal(hover, true, "Hover must reach the last row and collapse on exit");
   await page.evaluate(() => {
     const g = window.__STARBLADE__, w = g.world;
     Object.assign(g.player, { x: 2230, y: 1758, vx: 0, vy: 0 });
-    g.camX = g.player.x; g.camY = g.player.y;
+    g.camX = g.player.x; g.camY = g.player.y; w.save.known = [...w.save.known, "quests"]; // 委托要到熔炉那一步才亮，这里只查按钮
     w.dialogue.openNpc("luo");
   });
   await page.keyboard.press("3");

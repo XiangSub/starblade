@@ -88,8 +88,8 @@ export const GATES = [
 ];
 
 export const FOLK = {
-  luo:        { x: 2230, y: 1698, name: "阿洛",   role: "机修师",   coat: "#c9752e", hat: "#e9b04c", line: "裂渊底下的巨像醒了，过来，我把全城局势讲给你听。" },
-  shopkeeper: { x: 2055, y: 1765, name: "老陈",   role: "集市商店", coat: "#8f3258", hat: "#ffb347", isShop: true, line: "要买护板、主动道具、招式树还是换装？都在里头，自己挑。" },
+  luo:        { x: 2230, y: 1698, name: "阿洛",   role: "机修师",   coat: "#c9752e", hat: "#e9b04c", line: "裂渊底下的巨像醒了，过来，我把全城局势讲给你听。", met: "拿不准该去哪儿，就来问我。" },
+  shopkeeper: { x: 2055, y: 1765, name: "老陈",   role: "集市商店", coat: "#8f3258", hat: "#ffb347", isShop: true, line: "要买护板、道具，还是学新招？都在里头，自己挑。" },
   teahouse:   { x: 2330, y: 1765, name: "阿岚",   role: "茶馆老板", coat: "#2c6b63", hat: "#5ef2c2", line: "雨夜喝口热茶。坐下歇歇，聊聊城里的风声。" },
   skewer:     { x: 2515, y: 1765, name: "大虎",   role: "烤串摊主", coat: "#7d2f24", hat: "#ff7a2e", line: "刚烤好的星火肉串！来一串，我给你讲熔炉区的门道。" },
   fortune:    { x: 3095, y: 1825, name: "盲眼周", role: "算命先生", coat: "#3b2c66", hat: "#b58cff", line: "气运随刀光流转……且听老朽算一卦钥匙与秘宝方位。" },

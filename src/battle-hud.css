@@ -48,7 +48,7 @@ body.hud-minimal .sbact-hud .sbact-ic{width:28px;height:28px;border:0;background
 body.hud-minimal .sbact-hud .sbact-key{min-width:20px;height:20px;border-color:rgba(255,255,255,.6);background:none;color:#fff}
 
 /* 拿到钥匙、首领现身、过关：斜切大横幅，和走进新区域时的地名同一个样子 */
-#stage-banner{top:11%;padding:min(1.7vh,26px) 7vw min(1.7vh,26px) 3.4vw;border:0;border-radius:0;text-align:left;background:linear-gradient(105deg,transparent 0 2.2vh,#f42145 2.2vh calc(2.2vh + 8px),rgba(9,12,23,.94) calc(2.2vh + 8px) 70%,rgba(9,12,23,0))}
+#stage-banner{top:var(--banner-top,11%);padding:min(1.7vh,26px) 7vw min(1.7vh,26px) 3.4vw;border:0;border-radius:0;text-align:left;background:linear-gradient(105deg,transparent 0 2.2vh,#f42145 2.2vh calc(2.2vh + 8px),rgba(9,12,23,.94) calc(2.2vh + 8px) 70%,rgba(9,12,23,0))}
 #stage-banner .sb-sub{font-size:clamp(14px,1.7vh,26px);letter-spacing:.06em;color:#ffcf5c}
 #stage-banner .sb-sub:empty,#stage-banner .sb-desc:empty{display:none}
 #stage-banner .sb-title{margin:.1em 0 .12em;font-size:clamp(32px,4.8vh,72px);font-weight:900;letter-spacing:-.01em;line-height:1.15;color:#fff9f0;text-shadow:none;transform:skewX(-9deg);transform-origin:left bottom}

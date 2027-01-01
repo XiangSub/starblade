@@ -92,7 +92,7 @@ try {
   });
   // 隔了一阵子回到熔炉存档点：回来的卡、苏禾的话、背刺、悬赏箱挤在一处。一格一格数，哪一刻都只有一处在说话；一条完了下一条，最后都轮得到
   const back = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); back.on("pageerror", e => errors.push(e.message)); back.setDefaultTimeout(8000);
-  await back.addInitScript(() => localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true, lesson: "done", met: true, ch1Plan: 2, ch1Step: 16, ch1Done: true, keys: ["harbor", "market", "forge"], been: ["city"], shrine: "forge", visitedShrines: ["harbor", "market", "forge"], clock: 900, savedAt: Date.now() - 21 * 60e3 })));
+  await back.addInitScript(() => localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true, lesson: "done", met: true, ch1Plan: 2, ch1Step: 16, ch1Done: true, keys: ["harbor", "market", "forge"], been: ["city"], shrine: "forge", visitedShrines: ["harbor", "market", "forge"], clock: 900, loadout: { level: "normal", hero: "kage", weapon: "katana", off: "" }, savedAt: Date.now() - 21 * 60e3 })));
   await back.goto(`http://127.0.0.1:${port}/`); await back.waitForFunction(() => window.__STARBLADE_COMPANION__); await back.click("#btn-adventure"); await back.waitForFunction(() => window.__STARBLADE__.world?.recap);
   const wake = await back.evaluate(async () => {
     const g = window.__STARBLADE__, w = g.world, p = g.player, said = [], { createEnemy } = await import("/src/enemies.js"); g._loop = () => {}; w._drawTurn = () => {};

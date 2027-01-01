@@ -1,6 +1,7 @@
 // 星矛的右键：架枪迎击。按住把枪端平，冲上来的敌人自己撞上枪尖；谁正好在枪尖前出手，就是看破。最多架三秒，收枪以后要两秒才能再架。
 // 看破一次就收枪，接着的左键直接是最重的一刺。矛掷出去的时候，右键是叫它回来
 import { hitGuard } from "../finisher.js";
+import { reachMult } from "./reach.js";
 import { pressing, freshCooldown, cooldownLeft, startCooldown, stepCooldown, cooldownStatus, isFacing, isPressed, isStriking, clearBullets, alongLine, landed } from "./right-click.js";
 
 export const BRACE = Object.freeze({
@@ -54,7 +55,7 @@ function lower(game, s) {
 }
 
 function meet(game, s) {
-  const p = game.player, a = p.aimAngle, reach = BRACE.reach * p.rangeMult, tip = { x: p.x + Math.cos(a) * reach, y: p.y + Math.sin(a) * reach };
+  const p = game.player, a = p.aimAngle, reach = BRACE.reach * reachMult(p), tip = { x: p.x + Math.cos(a) * reach, y: p.y + Math.sin(a) * reach };
   const swept = clearBullets(game, alongLine(p, tip, BRACE.tip));
   const foes = game.enemies.filter(e => e.hp > 0 && isFacing(p, e, reach, BRACE.arc)), caught = foes.filter(isStriking);
   if (caught.length || swept.some(b => b.gold)) {

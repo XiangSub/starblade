@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 const root = new URL("../", import.meta.url).pathname;
 const A = await import("../src/content/anchor.js");
-assert.equal(A.ANCHOR_COUNTER_RADIUS, 185);
+assert.equal(A.ANCHOR_COUNTER_RADIUS, 130);
 assert.equal(A.ANCHOR_COUNTER_DAMAGE, 36);
 assert.equal(A.ANCHOR_COUNTER_BIND_DURATION, 2.2);
 assert.equal(A.ANCHOR_COUNTER_COOLDOWN, 0.45);
@@ -92,7 +92,7 @@ try {
   assert.equal(r.first?.type, "graze_counter");
   assert.equal(r.first?.count, 3, `360° 横扫命中数应为 3（不含远处 330px）：${JSON.stringify(r.first)}`);
   assert.equal(r.first?.chained, 3, "三个扫中敌人应全部缠成一串");
-  assert.equal(r.first?.radius, 185);
+  assert.equal(r.first?.radius, 130);
   assert.equal(r.first?.damage, 36);
   assert.equal(r.chain0?.count, 3);
   assert.ok(r.chain0?.timer > 0 && r.chain0?.hits === 3);

@@ -107,7 +107,7 @@ export class BotPlayer {
 
     const target = this._pickTarget();
     const w = g.weapon || { range: 115, chargePrimary: false };
-    const wantDist = w.id === "bow" ? 290 : w.id === "pistols" ? 150 : w.id === "flyswords" ? 230 : w.id === "whipsword" ? 170 : w.id === "chainsaw" ? 62 : Math.max(58, (w.range || 115) * 0.68);
+    const wantDist = w.id === "bow" ? 290 : w.id === "pistols" ? 150 : w.id === "flyswords" ? 230 : w.id === "whipsword" ? 110 : w.id === "chainsaw" ? 62 : Math.max(58, (w.range || 115) * 0.68);
 
     // 2. Threat detection for Parry & Dash-Graze
     let nearestThreat = null, nearestThreatDist = Infinity;

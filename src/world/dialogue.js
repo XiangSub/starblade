@@ -1,7 +1,9 @@
 // V0065 住民与对话系统：8 名裂渊城住民，各有专属矢量肖像头像、3 个分支对话选项，且台词随主线进度（初入→相识→熔炉重燃→终战后）实时演变！
+import { UNIQUES } from "../content/uniques.js";
 import { remapKey, actionLabel, controlHint, inputText, padName } from "../settings.js";
 import { FOLK } from "./city-data.js";
 import { STEP_IDS } from "./chapter-ids.js";
+import { isReady } from "./pacing.js";
 import { iconSvg } from "../icons.js";
 import { guardRepeatClicks } from "./keeper-ui.js";
 import { keeperPoster } from "./keeper-art.js";
@@ -18,7 +20,7 @@ const LUO_SAYS = {
   first_fight: "雨港那伙混混还堵着街。往西过桥，先替我把他们赶走。",
   smith: "雨港拉面店旁边就是老铁的修刀铺。回去找他淬火，头一次他不收钱。",
   docks: "码头仓库那批货还没追回来。往西过桥，去雨港南边的仓库。",
-  shop: "往西南走几步就是老陈的店。先挑一件永久装备，再去灯笼主街。",
+  shop: "老陈的店就在旁边，跟着金色箭头走几步。先挑一件装备，再去灯笼主街。",
   lantern: "灯笼主街上有一伙收保护费的。打退他们，点亮旁边的存档点。",
   duelist: "主街南边有个剑客专等人比试。他拔刀那一下弹得开。练熟这一手，再去碰首领。",
   guards: "刽子手的人守在雨港桥头。先把他们清掉，他自己会出来。",
@@ -165,15 +167,44 @@ export const NPC_SCRIPTS = {
     },
     choices: [
       {
+        label: "学放火 · 炎狱",
+        when: adv => adv.pathTrial.offers("fire"),
+        reply: () => "火不在手上，在你落刀的地方。来，老朽借你一用。",
+        effect: adv => { adv.dialogue.close(); adv.pathTrial.invite("fire"); },
+      },
+      {
+        label: "学引雷 · 雷霆",
+        when: adv => adv.pathTrial.offers("bolt"),
+        reply: () => "雷要有处可去。桩先插好，它自己认路。来，老朽借你一用。",
+        effect: adv => { adv.dialogue.close(); adv.pathTrial.invite("bolt"); },
+      },
+      {
+        label: "看看自己的影子 · 二转",
+        when: adv => adv.pathTrial.offers("second"),
+        reply: () => "五道封印照出了你的影子。打得赢它，本事才真是你的。",
+        effect: adv => { adv.dialogue.close(); adv.pathTrial.invite("second"); },
+      },
+      {
+        label: "问问城外的遗物",
+        when: adv => adv.save.keys.length === 4 && UNIQUES.some(o => !adv.gear.isOwned(o.id)),
+        reply: (stage, _, adv) => {
+          const next = UNIQUES.find(o => !adv.gear.isOwned(o.id));
+          return next ? `${next.hint}
+进了${next.from}，解开三处机关，便能带回「${next.name}」。` : "你已见过那些旧物了。";
+        },
+      },
+      {
         label: "请盲眼周占卜秘宝与磁锁方位",
         reply: (stage, _, adv) => `你当前已发现 ${(adv.save.secrets || []).length}/20 处城内秘宝、解开 ${(adv.save.magLocks || []).length}/4 处磁锁。按住 G 吸引悬浮铁箱入槽，或沿街寻找发光裂缝墙！`,
       },
       {
         label: "询问东广场灯钥匙首领的情报",
+        when: adv => !adv.save.keys.includes("market"), // 拿到灯钥匙就不用问了
         reply: () => "「千面商人」爱丢星雷又会召幻影帮手，先清外围杂兵避开雷区，抓准他蓄力红光那一下，用右键看破破防，一轮爆发即可克敌。他身上三样都打得坏：旁边打折扇，上边打面具，下边打灯笼。面具一碎，他就叫不来帮手了。",
       },
       {
         label: "谢过老先生指点",
+        when: adv => !["fire", "bolt", "second"].some(id => adv.pathTrial.offers(id)), // 有本事可学时让出一行，窗口矮也放得下
         reply: () => "善哉，刀锋所向，心明则胜。",
       },
     ],
@@ -417,7 +448,7 @@ export class DialogueSystem {
           return;
         }
         if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); this.close(); return; }
-        if (["Digit1", "Digit2", "Digit3"].includes(e.code) && !e.repeat) {
+        if (/^Digit[1-9]$/.test(e.code) && !e.repeat) {
           e.preventDefault(); e.stopImmediatePropagation();
           this.pickOption(Number(e.code.slice(5)) - 1);
         }
@@ -482,9 +513,12 @@ export class DialogueSystem {
     return true;
   }
 
+  // 现在能选的几句。带 when 的到了时候才有
+  _choices(id) { return NPC_SCRIPTS[id].choices.filter(c => !c.when || c.when(this.adv)); }
+
   pickOption(idx) {
     const id = this.currentId, sc = NPC_SCRIPTS[id];
-    const ch = sc?.choices?.[idx];
+    const ch = sc && this._choices(id)[idx];
     if (!ch) return false;
     const stage = getStoryStage(this.adv.save);
     const already = !!(ch.onceKey && this.adv.save.npcGifts?.[ch.onceKey]);
@@ -515,7 +549,7 @@ export class DialogueSystem {
   render() {
     const id = this.currentId, f = FOLK[id], sc = NPC_SCRIPTS[id];
     if (!f || !sc || !this.overlay) return;
-    const npcQuest = this.adv.sideQuests?.getQuestForNpc?.(id);
+    const quests = isReady(this.game, "quests"), npcQuest = quests ? this.adv.sideQuests?.getQuestForNpc?.(id) : null;
     const sqActive = npcQuest && this.adv.save.sideQuests?.activeId === npcQuest.id;
     const answered = id === "luo" && this.selectedOption >= 0 && this.adv.story.current?.id === "luo";
     this.overlay.style.setProperty("--speaker", f.hat || "#68f3ff");
@@ -531,7 +565,7 @@ export class DialogueSystem {
               <span class="sbdlg-name" id="sbdlg-name">${f.name}</span>
             </div>
             <div class="sbdlg-actions">
-              <button type="button" class="sbdlg-close" id="sbdlg-quests"></button>
+              ${quests ? '<button type="button" class="sbdlg-close" id="sbdlg-quests"></button>' : ""}
               <button type="button" class="sbdlg-close${answered ? " answered" : ""}" id="sbdlg-close">${answered ? "结束对话" : "离开"} ${inputText("[Esc]")}</button>
             </div>
           </div>
@@ -543,7 +577,7 @@ export class DialogueSystem {
                 <span>打开修刀铺 · 花星尘永久强化</span>
               </button>
             ` : ""}
-            ${sc.choices.map((c, i) => `
+            ${this._choices(id).map((c, i) => `
               <button type="button" class="sbdlg-opt" data-dlg-opt="${i}" aria-pressed="${i === this.selectedOption}">
                 <span class="sbdlg-key">${i + 1}</span>
                 <span>${c.label}</span>
@@ -562,7 +596,7 @@ export class DialogueSystem {
     `;
     guardRepeatClicks(this.overlay.querySelector(".sbdlg-box"));
     this.overlay.querySelector("#sbdlg-text").textContent = controlHint(this.currentText);
-    this.overlay.querySelector("#sbdlg-quests").textContent =
+    if (quests) this.overlay.querySelector("#sbdlg-quests").textContent =
       `支线委托${padName("back") ? "" : ` [${actionLabel("journal")}]`}`; // 手柄在对话里没有直达的键，走过去按 A
     this.overlay.querySelector("#sbdlg-close")?.addEventListener("click", () => this.close());
     this.overlay.querySelector("#sbdlg-open-smithy")?.addEventListener("click", () => {

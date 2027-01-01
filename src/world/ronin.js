@@ -1,3 +1,4 @@
+import { BUCKLER, raised } from "../content/off-shield.js";
 import { nockAt } from "./bow-art.js";
 import { cracks, drawCracks } from "../low-health.js";
 import { characterStore } from "../characters.js";
@@ -124,7 +125,7 @@ const lerpTo = (a, b, k) => a + (b - a) * k;
 
 function computeOffTarget(rig, mainWrist, angle) {
   const { hold, draw, relaxed, run, phase, punchActive, punch, sheathe } = rig;
-  if (sheathe?.offOverride) return sheathe.offOverride;
+  if (!hold.wrist && sheathe?.offOverride) return sheathe.offOverride;
 
   const c = Math.cos(angle), s = Math.sin(angle);
   const along = d => [mainWrist[0] + c * d, mainWrist[1] + s * d];
@@ -189,7 +190,8 @@ function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaSca
   g.save();
   g.translate(x, y);
   g.rotate(angle);
-  g.scale(pose.weaponScale * scaleMul * (rig.stretch || 1), pose.weaponScale * scaleMul * flipY);
+  const size = pose.weaponScale * scaleMul * (rig.hold.size || 1) * (rig.grow || 1);
+  g.scale(size * (rig.stretch || 1), size * flipY);
   g.translate(-rig.hold.grip, 0);
   if (alphaScale < 1) g.globalAlpha *= alphaScale;
   if (bloom) g.globalAlpha *= stowed ? 0.16 : (0.42 + pose.glow * 0.23);
@@ -202,7 +204,7 @@ function paintWeaponOnce(g, anim, light, bloom, t, [x, y], angle, hand, alphaSca
     extract,
     clipLen,
     collapse,
-    out: weaponId === "anchor" ? rig.chainOut : weaponId === "whipsword" && isWhipOut(anim.player),
+    out: weaponId === "anchor" || weaponId === "lance" ? rig.chainOut : weaponId === "whipsword" && isWhipOut(anim.player),
   });
   g.restore();
 }
@@ -279,7 +281,7 @@ function drawBody(g, game, anim, bloom) {
   const mainWrist = mainIK.end;
 
   const offGoal = swapPunch ? rig.hand : computeOffTarget(rig, mainWrist, mainAngle);
-  const offAngle = rig.guns && sh?.phase !== "stowed" ? lerpTo(aim - rig.guns[1] * 0.42, rig.hold.rest, rig.relaxed) : rig.hold.shield && sh?.phase !== "stowed" ? (swapPunch ? rig.angle : lerpTo(aim, 0.2, rig.relaxed * (1 - Math.min(1, rig.shieldOut)))) : own
+  const offAngle = rig.guns && sh?.phase !== "stowed" ? lerpTo(aim - rig.guns[1] * 0.42, rig.hold.rest, rig.relaxed) : rig.hold.shield && (rig.hold.wrist || sh?.phase !== "stowed") ? (swapPunch ? rig.angle : lerpTo(aim, 0.2, rig.relaxed * (1 - Math.min(1, rig.shieldOut)))) : own
     ? (swapPunch ? rig.angle : sh?.phase === "stowed" ? mainAngle : lerpTo(aim + rig.hold.guard + 0.42, (rig.hold.runAngle ?? rig.hold.rest) + 0.52, rig.relaxed))
     : mainAngle;
   const offIK = solveArm(NEAR_SHOULDER, offGoal, 1);
@@ -296,6 +298,15 @@ function drawBody(g, game, anim, bloom) {
     drawWeapon(g, anim, light, bloom, t, mainWrist, mainAngle, 0);
   };
   const second = () => {
+    if (rig.hold.wrist) {
+      if (!bloom) {
+        g.save();
+        g.translate(...offWrist); g.rotate(offAngle); g.scale(0.62, 0.58);
+        WEAPON_ART.swordshield(g, t, light, { hand: 1 });
+        g.restore();
+      }
+      return;
+    }
     if (!armed || !own || inSocket) return;
     drawWeapon(g, anim, light, bloom, t, offWrist, offAngle, 1);
   };
@@ -365,7 +376,7 @@ function drawBody(g, game, anim, bloom) {
   // 副手与第二件兵器
   if (!bloom) drawArm(g, NEAR_SHOULDER, offWrist, pal, 1, false, offIK);
   const shieldFirst = rig.hold.shield && rig.shieldOut > 0.4; // 举着的盾在最外面，最后画
-  if (own && !shieldFirst) second();
+  if ((own || rig.hold.wrist) && !shieldFirst) second();
   if (!bloom) shoulderGuard(g, pal, light, cracks(p));
 
   if (behindHead && !rig.underBody) weapon();
@@ -377,7 +388,7 @@ function drawBody(g, game, anim, bloom) {
   // 拳头（重拳自带机械拳套不叠拳头；其余兵器拳头严密锁死在 IK 手腕）
   if (!bloom && rig.hold.move !== "punch") {
     drawFist(g, mainWrist, inSocket ? 0.4 : mainAngle);
-    drawFist(g, offWrist, own && !inSocket ? offAngle : (inSocket ? 0.5 : mainAngle));
+    if (!rig.hold.wrist) drawFist(g, offWrist, own && !inSocket ? offAngle : (inSocket ? 0.5 : mainAngle));
   }
 
   // 初拔就绪微光 & 出鞘/对撞/锁扣高光星芒
@@ -440,11 +451,11 @@ export function drawRonin(g, game, bloom, ground = !bloom) {
     ink(g, "M-6 0L0 -11L7 0L0 11Z", ICE, GOLD, 2);
     g.restore();
   }
-  if (!bloom && !(p.parryActive > 0) && game.weapon.isGuarding?.(game)) {
+  if (!bloom && !(p.parryActive > 0) && (raised(p) || game.weapon.isGuarding?.(game))) {
     const strong = p.guard.value / 100, tremble = strong < 0.4 ? Math.sin(game.time * 60) * 1.6 : 0; // 快撑不住时刀在抖
     g.save();
     g.rotate(p.aimAngle);
-    const half = game.weapon.guardArc || 1.05; // 盾画多宽就挡多宽
+    const half = raised(p) ? BUCKLER.arc : game.weapon.guardArc || 1.05; // 盾画多宽就挡多宽
     g.beginPath(); g.arc(tremble, 0, 40, -half, half);
     g.strokeStyle = strong < 0.4 ? "#ff4d67" : ICE; g.lineWidth = 1.6 + strong * 3; g.globalAlpha *= 0.45 + strong * 0.4; g.stroke();
     g.restore();

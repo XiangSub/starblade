@@ -177,6 +177,8 @@
 #char-picker, #weapon-picker { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.2vh .24vw; margin-bottom: 5vh; }
 #weapon-picker { grid-template-columns: repeat(8,1fr); margin: 0; }
 #weapon-picker .pick-pill { --size: min(4.2vw,8.6vh); }
+#char-picker.fixed, #weapon-picker.fixed { display: flex; justify-content: center; gap: 2vw; }
+#weapon-picker.fixed .pick-pill { --size: min(7vw,12.6vh); }
 .picker-stage .pick-pill {
   --size: min(5.95vw,11vh); --edge-color: #747b96;
   position: relative; isolation: isolate; display: flex; flex-direction: column;

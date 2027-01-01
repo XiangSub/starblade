@@ -1,9 +1,10 @@
-// V0011: Katana Iaijutsu (太刀居合) — Sheath after 0.6s idle -> +60% Range Draw Slash, Guaranteed Crit on Just-Frame Glint!
+// V0011: Katana Iaijutsu (太刀居合) — Sheath after 0.6s idle -> +20% Range Draw Slash, Guaranteed Crit on Just-Frame Glint!
 // V0012: Katana Lingering Blade (太刀留刃) — Hold attack on 3rd combo hit -> outbound slice, 1.2s stationary spin, then recall slice!
 import { drawFootRing } from "../foot-ring.js";
 import { drawSpinBlade } from "../slash-art.js";
 import { heatedColor } from "../weapon-heat-tint.js";
 import { guardStatus } from "./guard.js";
+import { reachMult } from "./reach.js";
 import { GUARD, freshGuard, guardHit, katanaGuard, onPrecise, updateGuard, restGuard } from "./katana-guard.js";
 
 function getIaiState(p) {
@@ -150,12 +151,12 @@ export const katana = {
   color: "#38f2ff",
   heavyColor: "#f5c451",
   tag: "居合拔刀 · 留刃旋切",
-  desc: "停手 0.6 秒收刀进入居合（+60% 范围，闪光瞬间必暴）；第三刀按住不放留刃旋转 1.2 秒后召回，去回双判！",
+  desc: "停手 0.6 秒收刀进入居合（+20% 范围，闪光瞬间必暴）；第三刀按住不放留刃旋转 1.2 秒后召回，去回双判！",
   comboLen: 3,
   baseDmg: 24,
   heavyDmg: 45,
-  baseRange: 94,
-  heavyRange: 120,
+  baseRange: 92,
+  heavyRange: 106,
   baseArc: 2.08,
   heavyArc: 2.58,
   cd: 0.165,
@@ -217,7 +218,7 @@ export const katana = {
       const blades = getLingerList(p);
       if (blades.length < 2) {
         const aim = attack.aim;
-        const dist = 190;
+        const dist = 190; // 飞出去的刀看得见、也没出画，不跟着刀身收；收近了会多切到贴身的人
         const tx = Math.max(60, Math.min(game.arenaW - 60, p.x + Math.cos(aim) * dist));
         const ty = Math.max(60, Math.min(game.arenaH - 60, p.y + Math.sin(aim) * dist));
         blades.push({
@@ -251,12 +252,12 @@ export const katana = {
     st.ready = false;
     st.flashTimer = 0;
 
-    attack.rangeMult *= 1.6;
+    attack.rangeMult *= 1.2;
     attack.damageMult *= isJust ? 1.55 : 1.25;
     if (isJust) attack.forceCrit = true;
 
     const aim = attack.aim;
-    const reach = (attack.isHeavy ? this.heavyRange : this.baseRange) * p.rangeMult * attack.rangeMult;
+    const reach = (attack.isHeavy ? this.heavyRange : this.baseRange) * reachMult(p, attack.rangeMult);
     p.vx += Math.cos(aim) * (isJust ? 290 : 210);
     p.vy += Math.sin(aim) * (isJust ? 290 : 210);
 
@@ -266,7 +267,7 @@ export const katana = {
       y: p.y + Math.sin(aim) * 20,
       angle: aim,
       arc: 2.75,
-      radius: reach,
+      radius: reach - 20,
       dir: 1,
       color: col,
       core: "#ffffff",
@@ -276,8 +277,8 @@ export const katana = {
     game.vfx?.addBeam?.(
       p.x + Math.cos(aim) * 24,
       p.y + Math.sin(aim) * 24,
-      p.x + Math.cos(aim) * (reach + 28),
-      p.y + Math.sin(aim) * (reach + 28),
+      p.x + Math.cos(aim) * reach,
+      p.y + Math.sin(aim) * reach,
       col,
       isJust ? 13 : 8,
       0.22

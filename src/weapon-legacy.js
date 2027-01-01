@@ -1,6 +1,7 @@
 // V0262 兵器传承：陪你通关的兵器可以命名、刻字、选择铭文印式，并永久记录累计击杀/头目/弹反/连击/最快通关与战纪。
 import { WEAPONS, getWeapon } from "./weapons.js";
 import { iconSvg } from "./icons.js";
+import { ownWeapons } from "./loadout-lock.js";
 
 export const LEGACY_SAVE_KEY = "starblade_weapon_legacy_v1";
 export const LEGACY_MAX_NAME_LEN = 16;
@@ -528,9 +529,11 @@ export class WeaponLegacyMode {
   }
   render() {
     const $ = id => this.overlay.querySelector("#" + id);
-    $("lg-unlocked").textContent = `${this.store.unlockedCount()} / ${WEAPONS.length}`;
+    const own = WEAPONS.filter(w => ownWeapons(this.game).includes(w) || this.store.getEntry(w.id).unlocked); // 自己的兵器，和以前带着通关过的
+    if (!own.some(w => w.id === this._selectedId)) this._selectedId = this.game.weapon.id;
+    $("lg-unlocked").textContent = `${this.store.unlockedCount()} / ${own.length}`;
 
-    $("lg-roster").innerHTML = WEAPONS.map(w => {
+    $("lg-roster").innerHTML = own.map(w => {
       const e = this.store.getEntry(w.id);
       const disp = e.unlocked && e.customName ? e.customName : w.name;
       const sel = w.id === this._selectedId;

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 const root = new URL("../", import.meta.url).pathname;
 const A = await import("../src/content/anchor.js");
-assert.equal(A.ANCHOR_HOOK_RANGE, 460);
+assert.equal(A.ANCHOR_HOOK_RANGE, 300);
 assert.deepEqual([A.THROW.back, A.THROW.far], [0.4, 0.8]);
 assert.equal(typeof A.performAnchorHook, "function");
 assert.equal(typeof A.findAnchorHookTarget, "function");
@@ -72,8 +72,8 @@ try {
     adef.update(g, 0.9);
     // 3) 钩柱子把自己拉过去
     g.enemies = [];
-    g.pillars = [{ x: p.x + 270, y: p.y, r: 30, hitFlash: 0 }];
     p.x = g.arenaW * 0.30; p.y = g.arenaH * 0.52; p.vx = p.vy = 0; p.aimAngle = 0;
+    g.pillars = [{ x: p.x + 270, y: p.y, r: 30, hitFlash: 0 }]; // 先站好再摆柱子，离得才是 270
     p.anchorState.hookCd = 0;
     const beforePillar = { x: p.x, y: p.y };
     const pillarX = g.pillars[0].x, pillarY = g.pillars[0].y;

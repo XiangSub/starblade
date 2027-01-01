@@ -403,7 +403,7 @@ app.whenReady().then(async () => {
 
       // 1. Verify both in-city landmarks stand on walkable Harbor ground & Trial Gate packs all 6 optional modes + Retro 1.0!
       const landmarksWalkable = walkable(TRIAL_GATE_POS.x, TRIAL_GATE_POS.y, 18) && walkable(RETRO_TERMINAL_POS.x, RETRO_TERMINAL_POS.y, 18);
-      const sixModes = TRIAL_MODES.length === 6 && ["campaign", "endless", "horde", "boss_rush", "daily", "weekly"].every(id => TRIAL_MODES.some(m => m.id === id));
+      const sixModes = TRIAL_MODES.length === 6 && ["campaign", "endless", "horde", "boss_rush", "daily", "weekly"].every(id => TRIAL_MODES.some(m => m.id === id)) && ["daily", "weekly"].every(id => TRIAL_MODES.find(m => m.id === id).shelved);
       const sixRetroStages = RETRO_STAGES.length === 6 && RETRO_STAGES[5].boss === true;
 
       // 2. Open Trial Gate modal cleanly for Visual QA screenshot!
@@ -443,8 +443,8 @@ app.whenReady().then(async () => {
       // Verify Endless & Daily launch cleanly from Trial Gate without leaving retroV1 sticky!
       tg.launchMode("endless");
       const endlessOk = g.endless === true && g.retroV1 === false && g.world === null;
-      tg.launchMode("daily");
-      const dailyOk = !!g.trial && g.retroV1 === false && g.world === null;
+      tg.launchMode("daily"); // 先收起来了：点不进去
+      const dailyOk = !g.trial && g.endless === true;
       return { v0070_trialGateLaunchesModesCleanly: endlessOk && dailyOk };
     })()
   `);

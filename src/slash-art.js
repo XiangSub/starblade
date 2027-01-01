@@ -83,14 +83,14 @@ export function drawSlash(ctx, s, bloom, enhanced) {
   fill(R - depth * 0.42, depth * 0.07, s.core, 0.75, 0.3, 0.95);
   if (enhanced) {
     fill(R - depth * 0.68, depth * 0.05, s.color, 0.9, 0.45, 0.97);
-    fill(R + 5 + age * 16, heavy ? 4 : 2.5, s.color, 0.85, 0.35, 0.96);
+    fill(R - 1, heavy ? 4 : 2.5, s.color, 0.85, 0.35, 0.96);
   }
   // 顺着刀路甩出去的几片碎光
   const chips = heavy ? 6 : 3;
   for (let i = 0; i < chips; i++) {
     ctx.save();
     ctx.rotate(span * (0.45 + 0.5 * (i + 1) / chips));
-    ctx.translate(R + 6 + age * (20 + i % 3 * 22), 0);
+    ctx.translate(R - 20 + age * (6 + i % 3 * 4), 0); // 贴着刃口里面甩，不往外飞：外沿就是打得到的地方
     ctx.rotate(-0.42);
     ctx.fillStyle = i % 2 ? s.color : s.core;
     ctx.globalAlpha = fade;

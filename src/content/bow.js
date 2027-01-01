@@ -5,6 +5,7 @@ import { hitGuard } from "../finisher.js";
 import { drawFootRing } from "../foot-ring.js";
 import { bowRouteStore } from "./bow-routes.js";
 import { heatedColor } from "../weapon-heat-tint.js";
+import { reachMult, sightReach } from "./reach.js";
 import { pressLeap, updateLeap, rewardPrecision, drawSpeed, spendDraw, leapStatus } from "./bow-leap.js";
 import { moonDrag } from "./moon-sheath.js";
 import { takePrime } from "./paths/prime.js";
@@ -21,6 +22,7 @@ export const BOW_BASE_DAMAGE = 100; // 46 时打首领要一分半到四分钟�
 export const BOW_MAX_DRAW_HOLD = 3.0;
 export const BOW_SHOT_LIFE = 1.6;
 export const BOW_PERFECT_SHOT_LIFE = 1.9;
+export const BOW_REACH = 520; // 射到画面边上，看不见的人射不到
 export const BOW_KICK_DAMAGE = 36;
 export const BOW_KICK_EXPLODE_RADIUS = 110;
 export const BOW_KICK_WALL_RADIUS = 128;
@@ -562,7 +564,7 @@ function spawnCounterArrow(game, p, st, volley, index) {
     x: p.x + Math.cos(angle) * 22, y: p.y + Math.sin(angle) * 22,
     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
     r: 7, dmg: damage, color: "#bae6fd", friendly: true, pierce: false, hitSet: new Set(),
-    life: 2.2, angle, spin: 0, isBowArrow: true, bowType: "counter", bowCounter: true,
+    life: 0.6, angle, spin: 0, isBowArrow: true, bowType: "counter", bowCounter: true,
     bowPerfect: true, bowTargetId: target ? target.id : null, bowVolleyId: volley.id, shaken: volley.shaken ||= new Set(), bowIndex: index,
     bowHits: 0,
   };
@@ -620,8 +622,8 @@ export function performBowGrazeCounter(game, opts = {}) {
   st.counterLog.push(rec); if (st.counterLog.length > 20) st.counterLog.shift();
   const cx = p.x, cy = p.y;
   game.vfx?.addFlash?.("#bae6fd", 0.24, 0.16);
-  game.vfx?.addRing?.(cx, cy, 178, "#bae6fd", 8, 0.42);
-  game.vfx?.addRing?.(cx, cy, 116, "#c084fc", 5, 0.34);
+  game.vfx?.addRing?.(cx, cy, 110, "#bae6fd", 8, 0.42);
+  game.vfx?.addRing?.(cx, cy, 72, "#c084fc", 5, 0.34);
   game.vfx?.spawnSparks?.(cx, cy, 22, "#bae6fd", null, Math.PI * 2, 180, 460);
   game.vfx?.addText?.(cx, cy - 54, "冰弦擦弹 · 六矢分射!", "#bae6fd", 21, -44, 0.95);
   game.vfx?.addShake?.(9, Math.cos(p.aimAngle || 0), Math.sin(p.aimAngle || 0));
@@ -690,12 +692,13 @@ export function fireBowShot(game, opts = {}) {
   const effectiveDamageMult = +(ev.damageMult * routeDamageMult * bowDmgBonus).toFixed(4);
   const typeCol = heatedColor(BOW_ARROW_TYPE_COLORS[arrowType] || "#7dd3fc", game.vfx.heat);
   const spawnDist = 24;
+  const farOf = angle => sightReach(game, p.x, p.y, angle, BOW_REACH * reachMult(p));
   const makeArrow = ({ angle, speed, damage, pierce, radius, extra = {} }) => ({
     x: p.x + Math.cos(angle) * spawnDist, y: p.y + Math.sin(angle) * spawnDist,
     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
     r: radius, dmg: damage, color: ev.perfect ? "#fff3b0" : typeCol,
     friendly: true, pierce, hitSet: new Set(),
-    life: (ev.perfect ? BOW_PERFECT_SHOT_LIFE : BOW_SHOT_LIFE) * routeLifeMult,
+    life: Math.min((ev.perfect ? BOW_PERFECT_SHOT_LIFE : BOW_SHOT_LIFE) * routeLifeMult, (farOf(angle) - spawnDist) / speed),
     angle, spin: 0, isBowArrow: true, bowType: arrowType, sniper,
     bowPerfect: ev.perfect, bowDrawTime: drawTime, bowRatio: ev.ratio, bowDamageMult: effectiveDamageMult,
     ...extra,
@@ -736,7 +739,7 @@ export function fireBowShot(game, opts = {}) {
     const damage = Math.max(1, Math.round(BOW_BASE_DAMAGE * dmgMult * ev.damageMult * routeDamageMult * bowDmgBonus * BOW_RETURN_DAMAGE_MULT));
     const arrow = makeArrow({
       angle: aim, speed, damage, pierce: true, radius: ev.perfect ? 8 : 6,
-      extra: { bowReturning: false, bowOutTimer: 0, bowOutMax: BOW_RETURN_OUT_TIME, bowSpeed: speed, bowHits: 0, life: 2.4 * routeLifeMult },
+      extra: { bowReturning: false, bowOutTimer: 0, bowOutMax: Math.min(BOW_RETURN_OUT_TIME, (farOf(aim) - spawnDist) / speed), bowSpeed: speed, bowHits: 0, life: 2.4 * routeLifeMult },
     });
     arrows = [arrow];
     info = {
@@ -777,7 +780,7 @@ export function fireBowShot(game, opts = {}) {
   if (sniper) {
     info.sniper = true;
     noteRouteOp(st, game, { route: "sniper", op: "sniper_shot", time: game.time, arrowType, perfect: true, damage: info.damage, damageMult: info.damageMult, speed: info.speed });
-    game.vfx?.addBeam?.(primary.x, primary.y, primary.x + ux * 460, primary.y + uy * 460, "#fff3b0", 16, 0.26);
+    game.vfx?.addBeam?.(primary.x, primary.y, p.x + ux * farOf(aim), p.y + uy * farOf(aim), "#fff3b0", 16, 0.26);
     game.vfx?.addText?.(p.x, p.y - 74, "狙击箭 · 三倍贯穿!", "#fff3b0", 20, -42, 0.9);
   }
   if (route === "skirmish") {
@@ -814,8 +817,8 @@ export const bow = {
   comboLen: 2,
   baseDmg: BOW_BASE_DAMAGE,
   heavyDmg: BOW_BASE_DAMAGE * 2,
-  baseRange: 520,
-  heavyRange: 680,
+  baseRange: BOW_REACH,
+  heavyRange: BOW_REACH,
   baseArc: 0.3,
   heavyArc: 0.3,
   cd: 0.34,

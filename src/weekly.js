@@ -162,7 +162,7 @@ export class WeeklyChallenge {
       const btn = document.createElement("button");
       btn.id = "btn-weekly";
       btn.type = "button";
-      btn.className = "sbwk-row";
+      btn.className = "sbwk-row hidden"; // 和每日试炼一起先收起来（用户 2027-01-01）
       btn.addEventListener("click", () => this.start());
       dailyBtn.insertAdjacentElement("afterend", btn);
       this.titleBtn = btn;

@@ -6,6 +6,10 @@ import { pressHook, updateHook, rewardKill, drawSouls, hookStatus } from "./scyt
 import { BRACE, pressBrace, updateBrace, stowBrace, braceStatus } from "./lance-brace.js";
 import { pressRecall, updateRecall, recallStatus } from "./chakram-recall.js";
 import { pressPunch, punchStatus } from "./gauntlet-punch.js";
+import { sightReach } from "./reach.js";
+
+const THROW_FAR = 540; // 掷出去的矛照样飞到墙上，只是出了画就不再伤人
+
 function getPinState(p) {
   if (!p.shadowPin) p.shadowPin = { proj: null, pinned: null, timer: 0, lastWarp: null };
   return p.shadowPin;
@@ -50,16 +54,16 @@ function triggerGauntletBurst(game, p, gf) {
     vx: Math.cos(aim) * 760,
     vy: Math.sin(aim) * 760,
     angle: aim,
-    halfW: 78,
-    life: 0.58,
-    maxLife: 0.58,
+    halfW: 60,
+    life: 0.26,
+    maxLife: 0.26,
     hitSet: new Set(),
     pushedCount: 0,
   });
   game.audio?.playBossRoar?.();
   game.audio?.playExecute?.();
   game.vfx?.addFlash?.("#fb923c", 0.34, 0.2);
-  game.vfx?.addRing?.(p.x, p.y, 200, "#f5c451", 9, 0.36);
+  game.vfx?.addRing?.(p.x, p.y, 92, "#f5c451", 9, 0.36);
   game.vfx?.addShake?.(16, Math.cos(aim), Math.sin(aim));
   game.vfx?.spawnSparks?.(p.x, p.y, 28, "#f5c451", aim, 1.3, 180, 480);
   game.vfx?.addText?.(p.x, p.y - 54, "爆气裂星冲击波!!", "#f5c451", 24, -52, 0.92);
@@ -74,13 +78,14 @@ function launchRailgunLance(game, p, aim) {
   lt.vx = Math.cos(aim) * 1480;
   lt.vy = Math.sin(aim) * 1480;
   lt.angle = aim;
+  lt.left = game.world ? sightReach(game, p.x, p.y, aim, THROW_FAR) : Infinity;
   lt.hitSet = new Set();
   lt.pierceHits = 0;
   lt.pickedUp = false;
   lt.autoReturned = false;
   game.audio?.playLaser?.();
   game.vfx?.addShake?.(10, Math.cos(aim), Math.sin(aim));
-  game.vfx?.addRing?.(p.x, p.y, 96, "#38bdf8", 6, 0.24);
+  game.vfx?.addRing?.(p.x, p.y, 80, "#38bdf8", 6, 0.24);
   game.vfx?.addText?.(p.x, p.y - 48, "星矛贯场投掷!!", "#38bdf8", 21, -46, 0.78);
 }
 
@@ -98,10 +103,11 @@ function flySpear(game, dt, p, lt) {
     const px = lt.x, py = lt.y;
     lt.x += lt.vx * dt;
     lt.y += lt.vy * dt;
+    lt.left -= Math.hypot(lt.vx, lt.vy) * dt;
     game.vfx?.addBeam?.(px, py, lt.x, lt.y, "#38bdf8", 14, 0.14);
 
     for (const e of game.enemies.slice()) {
-      if (e.hp <= 0 || lt.hitSet.has(e.id)) continue;
+      if (e.hp <= 0 || lt.hitSet.has(e.id) || lt.left <= 0) continue;
       if (Math.hypot(e.x - lt.x, e.y - lt.y) <= e.r + 24) {
         lt.hitSet.add(e.id);
         lt.pierceHits++;
@@ -116,7 +122,7 @@ function flySpear(game, dt, p, lt) {
       lt.y = Math.max(34, Math.min(game.arenaH - 34, lt.y));
       lt.state = "stuck";
       lt.stuckTimer = 1.5; // Exact V0015 spec: auto-return after 1.5s!
-      game.vfx?.addRing?.(lt.x, lt.y, 110, "#38bdf8", 6, 0.3);
+      game.vfx?.addRing?.(lt.x, lt.y, 60, "#38bdf8", 6, 0.3);
       game.vfx?.spawnSparks?.(lt.x, lt.y, 18, "#f5c451");
       game.vfx?.addShake?.(8);
     }
@@ -154,7 +160,7 @@ function flySpear(game, dt, p, lt) {
     lt.x += (dx / dist) * step;
     lt.y += (dy / dist) * step;
     for (const e of game.enemies.slice()) {
-      if (e.hp <= 0 || lt.hitSet.has(e.id)) continue;
+      if (e.hp <= 0 || lt.hitSet.has(e.id) || (game.world && dist > THROW_FAR)) continue;
       if (Math.hypot(e.x - lt.x, e.y - lt.y) <= e.r + 22) {
         lt.hitSet.add(e.id);
         game.damageEnemy(e, Math.round(52 * p.dmgMult), false, (dx / dist) * 260, (dy / dist) * 260, false);
@@ -240,7 +246,7 @@ function ensureWeaponMasteryHooks(game) {
           soul.stacks++;
           const p = game.player;
           game.audio?.playSynergy?.();
-          game.vfx?.addRing?.(p.x, p.y, 120 + soul.stacks * 28, "#ff3b6b", 7, 0.34);
+          game.vfx?.addRing?.(p.x, p.y, 92 + soul.stacks * 7, "#ff3b6b", 7, 0.34);
           game.vfx?.spawnSparks?.(p.x, p.y, 16, "#f5c451", null, Math.PI * 2, 120, 280);
           game.vfx?.addText?.(p.x, p.y - 52, `重镰吸魂 ${soul.stacks} 层!`, "#ff3b6b", 21, -48, 0.85);
         }
@@ -384,8 +390,8 @@ export const weapons = [
     comboLen: 4,
     baseDmg: 17,
     heavyDmg: 34,
-    baseRange: 80,
-    heavyRange: 102,
+    baseRange: 72,
+    heavyRange: 80,
     baseArc: 1.85,
     heavyArc: 2.45,
     cd: 0.105,
@@ -477,7 +483,7 @@ export const weapons = [
         const strikeAim = Math.atan2(target.y - p.y, target.x - p.x);
         p.aimAngle = strikeAim;
         attack.aim = strikeAim;
-        attack.rangeMult *= 1.45;
+        attack.rangeMult *= 1.2;
         attack.damageMult *= 1.85;
         attack.forceCrit = true;
 
@@ -500,7 +506,7 @@ export const weapons = [
           vx: Math.cos(a) * 1120,
           vy: Math.sin(a) * 1120,
           angle: a,
-          life: 0.48,
+          life: 0.23, // 飞到画面上下边为止
         };
         game.vfx?.addText?.(p.x, p.y - 42, "掷出影钉!", "#c084fc", 16, -38, 0.55);
       }
@@ -519,8 +525,8 @@ export const weapons = [
     comboLen: 3,
     baseDmg: 35,
     heavyDmg: 66,
-    baseRange: 122,
-    heavyRange: 146,
+    baseRange: 106,
+    heavyRange: 104,
     baseArc: 2.75,
     heavyArc: 6.1,
     cd: 0.25,
@@ -559,9 +565,9 @@ export const weapons = [
       ensureWeaponMasteryHooks(game);
       const p = game.player;
       const soul = getScytheSoul(p);
-      // Apply current Soul Siphon blade growth (+18% range & +10% damage per stack, up to 3 stacks!)
+      // Apply current Soul Siphon blade growth (+7% range & +10% damage per stack, up to 3 stacks!)
       if (soul.stacks > 0) {
-        attack.rangeMult *= 1 + soul.stacks * 0.18;
+        attack.rangeMult *= 1 + soul.stacks * 0.07;
         attack.damageMult *= 1 + soul.stacks * 0.10;
       }
       // Enable whirlwind multi-hit tracker for 3rd hit (or riposte whirlwind)
@@ -584,12 +590,12 @@ export const weapons = [
     color: "#38bdf8",
     heavyColor: "#f5c451",
     tag: "贯场投掷 · 空手飞踢",
-    desc: "26 米破甲电磁穿刺；按住蓄力至第 3 击或按 [T] 掷出贯穿全场！空手期间左键改用高速旋踢，靠近捡回、按右键叫回或 1.5 秒自动飞回。右键按住架枪，冲上来的敌人自己撞上枪尖。",
+    desc: "磁轨一伸一缩，近战里刺得最远；按住蓄力至第 3 击或按 [T] 掷出去贯穿一路！空手期间左键改用高速旋踢，靠近捡回、按右键叫回或 1.5 秒自动飞回。右键按住架枪，冲上来的敌人自己撞上枪尖。",
     comboLen: 3,
     baseDmg: 28,
     heavyDmg: 56,
-    baseRange: 230,
-    heavyRange: 290,
+    baseRange: 152,
+    heavyRange: 180,
     baseArc: 0.62,
     heavyArc: 0.92,
     cd: 0.20,
@@ -631,13 +637,13 @@ export const weapons = [
       // Empty-handed -> Fast Unarmed Martial Kick!
       if (lt.state !== "held") {
         lt.kicksUsed++;
-        attack.rangeMult *= 0.42;
+        attack.rangeMult *= 0.55;
         attack.damageMult *= 0.72;
         p.slashCd = 0.135;
         const a = attack.aim;
         game.vfx?.addSlash?.({
           x: p.x + Math.cos(a) * 18, y: p.y + Math.sin(a) * 18,
-          angle: a, arc: 2.0, radius: 96, dir: 1, color: "#7dd3fc", core: "#ffffff", width: 22, life: 0.16,
+          angle: a, arc: 2.0, radius: 66, dir: 1, color: "#7dd3fc", core: "#ffffff", width: 22, life: 0.16,
         });
         game.vfx?.addText?.(p.x, p.y - 38, "空手飞踢!", "#7dd3fc", 15, -36, 0.45);
         return;
@@ -663,8 +669,8 @@ export const weapons = [
     comboLen: 3,
     baseDmg: 16,
     heavyDmg: 30,
-    baseRange: 96,
-    heavyRange: 118,
+    baseRange: 72,
+    heavyRange: 76,
     baseArc: 2.25,
     heavyArc: 2.75,
     cd: 0.175,
@@ -732,7 +738,7 @@ export const weapons = [
         cm.catchEmpowered = false;
         cm.pendingBoost = true;
         attack.damageMult *= 1.4;
-        game.vfx?.addRing?.(p.x, p.y, 108, "#f5c451", 5, 0.24);
+        game.vfx?.addRing?.(p.x, p.y, 76, "#f5c451", 5, 0.24);
       }
       cm.lastDamageMult = attack.damageMult;
 
@@ -749,7 +755,7 @@ export const weapons = [
             vx: Math.cos(a) * 790, vy: Math.sin(a) * 790,
             r: empowered ? 20 : 17, dmg: baseCkDmg, color: empowered ? "#f5c451" : this.color,
             friendly: true, pierce: true, hitSet: new Set(), life: 1.55,
-            angle: a, spin: 0, isChakram: true, outTimer: 0.34, returning: false,
+            angle: a, spin: 0, isChakram: true, outTimer: 0.27, returning: false,
             __masteryChecked: true,
           });
         }
@@ -769,8 +775,8 @@ export const weapons = [
     comboLen: 3,
     baseDmg: 32,
     heavyDmg: 72,
-    baseRange: 92,
-    heavyRange: 148,
+    baseRange: 68,
+    heavyRange: 78,
     baseArc: 2.1,
     heavyArc: 6.1,
     cd: 0.19,
@@ -811,7 +817,7 @@ export const weapons = [
         wv.x += wv.vx * dt;
         wv.y += wv.vy * dt;
         if (wv.life <= 0 || wv.x < 10 || wv.x > game.arenaW - 10 || wv.y < 10 || wv.y > game.arenaH - 10) {
-          game.vfx?.addRing?.(wv.x, wv.y, 125, "#fb923c", 6, 0.28);
+          game.vfx?.addRing?.(wv.x, wv.y, 56, "#fb923c", 6, 0.28);
           gf.waves.splice(i, 1);
           continue;
         }

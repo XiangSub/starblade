@@ -51,6 +51,7 @@ try {
   await page.waitForTimeout(350);
 
   // 1) 道场面板：冰弦弓三路线选择
+  await page.evaluate(() => window.__STARBLADE__.selectWeapon("bow")); // 道场只列手里这把
   await page.click("#btn-armory");
   await page.waitForTimeout(120);
   await page.evaluate(() => document.getElementById("btn-weapon-dojo")?.scrollIntoView({ block: "center" }));
@@ -104,7 +105,7 @@ try {
       g.startRun(true);
       g.enemies = []; g.bullets = []; g.pillars = [];
       p = g.player;
-      p.invuln = 1e9; p.x = g.arenaW * 0.35; p.y = g.arenaH * 0.5; p.aimAngle = 0; p.critChance = 0; p.dmgMult = 1;
+      p.invuln = 1e9; p.x = g.arenaW * 0.35; p.y = g.arenaH * 0.5; p.aimAngle = 0; p.critChance = 0; p.dmgMult = 1; g.camX = p.x; g.camY = p.y; // 箭飞到画面边上为止，镜头得在人身上
       g.lastBowRouteOp = null; g.lastBowShot = null; g.lastBowKick = null; g.lastBowTrap = null; g.lastBowSlide = null;
       adef.update(g, 0);
       return p;
@@ -137,12 +138,13 @@ try {
     const e1 = mk(p.x + 130, p.y), e2 = mk(p.x + 230, p.y), e3 = mk(p.x + 330, p.y);
     g.enemies = [e1, e2, e3];
     const sniperShot = shoot(0.85);
+    const sniperLife = sniperShot.arrow.life; // 刚射出去时记，飞完再看就剩零头了
     const sniperStartHp = [e1.hp, e2.hp, e3.hp];
     await waitFor(() => sniperShot.arrow.hitSet.size >= 3, 2200);
     const sniperOp = g.lastBowRouteOp ? { ...g.lastBowRouteOp } : null;
     const sniper = {
       normalFullDamage: sFull.damage,
-      shot: { route: sniperShot.route, sniper: sniperShot.sniper, perfect: sniperShot.perfect, damage: sniperShot.damage, damageMult: sniperShot.damageMult, speed: sniperShot.speed, arrowLife: sniperShot.arrow.life, arrowSniper: sniperShot.arrow.sniper, arrowSpeed: +Math.hypot(sniperShot.arrow.vx, sniperShot.arrow.vy).toFixed(1) },
+      shot: { route: sniperShot.route, sniper: sniperShot.sniper, perfect: sniperShot.perfect, damage: sniperShot.damage, damageMult: sniperShot.damageMult, speed: sniperShot.speed, arrowLife: sniperLife, arrowSniper: sniperShot.arrow.sniper, arrowSpeed: +Math.hypot(sniperShot.arrow.vx, sniperShot.arrow.vy).toFixed(1) },
       hitSet: sniperShot.arrow.hitSet.size, hp: [e1.hp, e2.hp, e3.hp], startHp: sniperStartHp, op: sniperOp,
     };
     // 狙击路线的普通（未拉满）箭不受加成
@@ -367,7 +369,7 @@ try {
   assert.equal(result.routes.sniper.shot.damage, result.routes.sniper.normalFullDamage * 3, `狙击完美箭应为满弦 3 倍伤害：${result.routes.sniper.shot.damage} vs ${result.routes.sniper.normalFullDamage}`);
   assert.ok(result.routes.sniper.shot.speed >= 1512 && result.routes.sniper.shot.speed > result.routes.base.perfect.speed, `狙击箭速未 +25%：${result.routes.sniper.shot.speed}`);
   assert.ok(result.routes.sniper.shot.arrowSpeed >= 1512);
-  assert.ok(result.routes.sniper.shot.arrowLife > result.routes.base.perfect.arrowLife, "狙击箭射程/存续应更远");
+  assert.ok(result.routes.sniper.shot.arrowLife * result.routes.sniper.shot.speed >= result.routes.base.perfect.arrowLife * result.routes.base.perfect.speed * 0.99, "狙击箭射得比普通箭还近"); // 都飞到画面边上为止，狙击箭赢在快和疼
   assert.equal(result.routes.sniper.shot.arrowSniper, true);
   assert.equal(result.routes.sniper.hitSet, 3, "狙击箭应贯穿三敌");
   assert.deepEqual(result.routes.sniper.hp, Array(3).fill(5000 - SNIPE), `狙击箭三敌各扣 ${SNIPE}：${result.routes.sniper.hp}`);

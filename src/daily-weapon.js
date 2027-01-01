@@ -34,8 +34,8 @@ export const DAILY_WEAPON_RULES = Object.freeze([
   },
   {
     id: "heavy_impact", name: "重击破阵", color: "#ff5a36", icon: "hammer",
-    desc: "攻击范围 +22%、击退力 +35%，敌军附带更强护甲与精英压迫。",
-    applyPlayer(p) { p.rangeMult = +(p.rangeMult * 1.22).toFixed(4); p.knockMult = +(p.knockMult * 1.35).toFixed(4); },
+    desc: "攻击范围 +12%、击退力 +35%，敌军附带更强护甲与精英压迫。",
+    applyPlayer(p) { p.rangeMult = +(p.rangeMult * 1.12).toFixed(4); p.knockMult = +(p.knockMult * 1.35).toFixed(4); },
     enemyHpMult: 1.15,
   },
   {

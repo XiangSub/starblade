@@ -2,6 +2,7 @@
 // 正好赶上他出手，就算看破，和弹反一样的回报（所以旧的弹反加成、合约都照样有用）
 import { dashSilhouette } from "../world/ronin.js";
 import { ink } from "../combat-art.js";
+import { reachMult } from "./reach.js";
 import { landed, rightSpeed } from "./right-click.js";
 
 export const STEP = Object.freeze({
@@ -149,7 +150,7 @@ export function sharpen(game, attack) {
   s.follow = 0;
   // 穿身后准星可能还在旧方向。只为紧接着的一刀回身，不扩大攻击距离。
   const p = game.player, e = game.enemies.find(o => o.id === s.targetId && o.hp > 0);
-  if (e && Math.hypot(e.x - p.x, e.y - p.y) <= game.weapon.baseRange * p.rangeMult + e.r &&
+  if (e && Math.hypot(e.x - p.x, e.y - p.y) <= game.weapon.baseRange * reachMult(p) + e.r &&
       isOpen(game, e.x, e.y)) p.aimAngle = attack.aim = Math.atan2(e.y - p.y, e.x - p.x);
   attack.forceCrit = true;
 }

@@ -113,17 +113,17 @@ let browser;
       legendLabels: GUIDE_LEGEND.map(e => e.label),
       marksDistinct: new Set(marks.map(m => m.hash)).size, marksCover: marks.map(m => m.cover),
       chartUsesGuide, screenUsesGuide, sideLine, streetCardGone,
-      guideCardHasLabels: ["obj.title", "obj.distance", "obj.how"].every(t => w.guide.drawScreen.toString().includes(t)) // 一行字：去哪、多远、怎么做,
+      guideCardHasLabels: ["obj.title", "obj.distance", "obj.how"].every(t => w.guide.card.draw.toString().includes(t)) // 一行字：去哪、多远、怎么做,
     };
   });
   assert.ok(objective.ch1.tag.includes("主线 第一章") && objective.ch1.tag.includes("第 1 / 16 步"), `第一章主目标卡异常：${JSON.stringify(objective.ch1)}`);
   for (const k of ["title", "where", "how", "outcome", "reward", "optional"]) assert.ok(objective.ch1[k] && String(objective.ch1[k]).length > 0, `主目标卡缺少字段 ${k}`);
-  assert.ok(objective.ch1.optional.startsWith("可选：") && objective.ch1.optional.includes("支线") && objective.ch1.optional.includes("街头事件"));
+  assert.ok(objective.ch1.optional.startsWith("可选：") && objective.ch1.optional.includes("委托") && objective.ch1.optional.includes("街头事件"));
   assert.ok(objective.ch1.target && objective.ch1.distance !== null, "主目标没有目标点/距离");
   // 第二章四钥八封
-  assert.ok(objective.ch2Keys.tag.includes("第二章") && objective.ch2Keys.title.includes("夺取钥匙") && objective.ch2Keys.where && objective.ch2Keys.how && objective.ch2Keys.outcome, `第二章钥匙目标异常：${JSON.stringify(objective.ch2Keys)}`);
+  assert.ok(objective.ch2Keys.tag.includes("第二章") && /去雨港下城打倒雨夜刽子手/.test(objective.ch2Keys.title) && objective.ch2Keys.how.includes("雨钥匙") && objective.ch2Keys.where && objective.ch2Keys.how && objective.ch2Keys.outcome, `第二章钥匙目标异常：${JSON.stringify(objective.ch2Keys)}`);
   assert.ok(objective.ch2Keys.target, "钥匙目标缺少目标点");
-  assert.ok(objective.ch2Seals.tag.includes("封印 0/8") && objective.ch2Seals.title.includes("带回封印") && objective.ch2Seals.how && objective.ch2Seals.outcome, `第二章封印目标异常：${JSON.stringify(objective.ch2Seals)}`);
+  assert.ok(objective.ch2Seals.tag.includes("封印 0/8") && objective.ch2Seals.title.includes("出城去地铁环线") && objective.ch2Seals.how.includes("封印") && objective.ch2Seals.how && objective.ch2Seals.outcome, `第二章封印目标异常：${JSON.stringify(objective.ch2Seals)}`);
   assert.ok(objective.ch2Throne.title.includes("王座") && objective.ch2Throne.how.includes("星渊巨像") && objective.ch2Throne.outcome, `第二章王座目标异常：${JSON.stringify(objective.ch2Throne)}`);
   assert.ok(objective.free.kind === "free" && objective.free.tag.includes("自由探索"), `主线完成后目标异常：${JSON.stringify(objective.free)}`);
   assert.ok(objective.withOptional.tag.includes("主线 第一章") && objective.withOptional.optional.startsWith("可选：") && objective.withOptional.optional.includes("流浪浪人切磋"), `可选事件抢了主线或没标可选：${JSON.stringify(objective.withOptional.optional)}`);

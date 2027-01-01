@@ -42,7 +42,7 @@ const visit = async ({ size = { width: 1280, height: 720 }, slots = [], gone = n
 };
 // 五张字最长的卡：名字长的地方、兵器、难度，玩了很久
 const full = [["beast", "beast-1", "greatsword"], ["city", "ice", "swordshield"], ["clock", "clock-1", "flyswords"], ["city", "market", "whipsword"], ["park", "park-0", "gauntlets"]].map(([map, shrine, weapon], i) => ({
-  [SAVE]: JSON.stringify({ ...base, map, shrine, keys: i % 2 ? ["harbor"] : ["harbor", "market", "forge", "ice"], ch1Step: 14, seals: i % 2 ? [] : ["metro"], xp: 99999, clock: 359999, savedAt: new Date(2026, 11, 30, 23, 58).getTime() }),
+  [SAVE]: JSON.stringify({ ...base, map, shrine, keys: i % 2 ? ["harbor"] : ["harbor", "market", "forge", "ice"], ch1Step: 14, seals: i % 2 ? [] : ["metro"], xp: 99999, clock: 359999, savedAt: new Date(2026, 11, 30, 23, 58).getTime(), loadout: { level: "normal", hero: ["kage", "shura", "yuki"][i % 3], weapon, off: "bow" } }),
   starblade_character_v1: JSON.stringify({ active: ["kage", "shura", "yuki"][i % 3] }), starblade_save_v2: JSON.stringify({ selectedWeapon: weapon, selectedDifficulty: ["shura", "nightmare", "hard"][i % 3] }),
 }));
 // 每样东西都在自己的格子里、没有被切掉、互相不压；每个按钮从左到右点五处，点到的都是它自己

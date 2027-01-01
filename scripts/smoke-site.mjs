@@ -23,7 +23,11 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 async function open(address) {
   const { stdout } = await promisify(execFile)(chrome, ["--headless=new", "--mute-audio", "--no-first-run", "--user-data-dir=" + profile,
-    "--window-size=1440,860", "--virtual-time-budget=20000", "--dump-dom", base + address], { maxBuffer: 1e8, timeout: 90000 });
+    "--window-size=1440,860", "--virtual-time-budget=20000", "--dump-dom", base + address], { maxBuffer: 1e8, timeout: 90000 }).catch(error => {
+    // Chrome sometimes hangs while closing, after it has already printed the whole page. The checks below still read that page.
+    if (/Teardown watchdog expired/.test(error.stderr) && error.stdout?.trimEnd().endsWith("</html>")) return error;
+    throw error;
+  });
   return stdout;
 }
 try {

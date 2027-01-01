@@ -81,6 +81,6 @@ export function drawMapScreen(ctx, w, h, adv, regions, extra) {
   let py = goalBlock(ctx, adv.guide.buildObjective(), px, 164 * u, side, u);
   py = progressBlock(ctx, adv, regions, px, py, side, u);
   legendBlock(ctx, px, py, side, u);
-  ctx.font = `600 ${17 * u}px ${FONT}`; ctx.fillStyle = DIM; ctx.fillText(padName("back") ? `${padName("back")} 关闭　${padName("next")} 看委托` : `${actionLabel("map")} 或 Esc 关闭`, px, h - 40 * u);
+  ctx.font = `600 ${17 * u}px ${FONT}`; ctx.fillStyle = DIM; ctx.fillText(padName("back") ? `${padName("back")} 关闭　${padName("next")} 看日志` : `${actionLabel("map")} 或 Esc 关闭`, px, h - 40 * u);
   ctx.restore();
 }

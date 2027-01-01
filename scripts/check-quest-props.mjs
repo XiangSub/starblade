@@ -35,7 +35,7 @@ const out = await page.evaluate(async ROOM => {
     const ev = se.triggerEvent(def), done = w.save.streetEvents?.eventsDone ?? se._ensureSave().eventsDone ?? 0, before = sq.secondLine?.progress; g.enemies = []; ev.foes = [];
     const row = { id: def.id, kinds: [...new Set(se._placed(ev).map(o => o.kind))], labels: ev.nodes.map(n => n.label), title: sq.secondLine?.title, name: def.name, before };
     g._render();
-    if (def.kind === "survive") { stand(ev.x + 30, ev.y); step(30); row.after = sq.secondLine?.progress; for (let i = 0; i < 14 && se.active === ev; i++) { stand(ev.x + 30, ev.y); g.enemies = []; step(30); } }
+    if (def.kind === "survive") { stand(ev.x + 30, ev.y); step(75); row.after = sq.secondLine?.progress; for (let i = 0; i < 14 && se.active === ev; i++) { stand(ev.x + 30, ev.y); g.enemies = []; step(30); } }
     else for (const [i, nd] of ev.nodes.entries()) { stand(nd.x + 30, nd.y); for (let k = 0; k < 40 && !nd.done; k++) { g.enemies = []; g.buffers.slash = 0.14; step(2); } if (!i) row.after = sq.secondLine?.progress; }
     step(2); row.finished = se.active !== ev && se._ensureSave().eventsDone === done + 1; events.push(row);
   }
@@ -56,7 +56,7 @@ const out = await page.evaluate(async ROOM => {
     tasks.push({ name, label: task.label, painted: n, code: cv.toDataURL().length + ":" + n, gap: Math.round(taskRise(id) - (160 - top)) });
   }
   // 街头事件给主线让路
-  const { CHAPTER_1_STEPS } = await import("/src/world/story-ch1.js"), { createEnemy } = await import("/src/enemies.js"), lantern = CHAPTER_1_STEPS.findIndex(o => /灯笼主街/.test(o.title));
+  const { CHAPTER_1_STEPS } = await import("/src/world/story-ch1.js"), { createEnemy } = await import("/src/enemies.js"), lantern = CHAPTER_1_STEPS.findIndex(o => o.id === "lantern");
   Object.assign(w.save, { ch1Done: false, ch1Step: lantern, keys: [], ch1Fights: w.save.ch1Fights || [] });
   const step1 = CHAPTER_1_STEPS[lantern], tryStart = (x, y, foes = []) => { w.fight.reset(); se.active = null; se.cooldown = 0; se.walkDist = 9999; g.enemies = foes; stand(x, y); se._lastPos = null; se.update(0.01); const got = !!se.active; se.active = null; return got; };
   const boss = Object.assign(createEnemy("rusher", 900, 1500), { isLord: true });
@@ -76,7 +76,7 @@ assert.equal(out.events.length, 15);
 for (const e of out.events) {
   assert.equal(e.kinds.length, 1, `${e.name}：地上没有东西`);
   assert.ok(e.labels.every(l => !/#|目标|装置/.test(l)), `${e.name}：名牌没说清是什么（${e.labels}）`);
-  assert.equal(e.title, e.name, `${e.name}：左上角没有写`);
+  assert.equal(e.title, `可选 · ${e.name}`, `${e.name}：左上角没有写，或者没写明是可选的`);
   assert.notEqual(e.before, e.after, `${e.name}：做了一半进度不变`);
   assert.ok(e.finished, `${e.name}：做不完`);
 }

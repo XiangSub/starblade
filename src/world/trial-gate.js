@@ -111,7 +111,7 @@ export const TRIAL_MODES = [
     },
   },
   {
-    id: "daily",
+    id: "daily", shelved: true, // 兵器是当天指定的，和「一直用开局那把」冲突，先收起来（用户 2027-01-01）
     title: "每日试炼",
     tag: "每天换一场",
     icon: "sprint",
@@ -123,7 +123,7 @@ export const TRIAL_MODES = [
     },
   },
   {
-    id: "weekly",
+    id: "weekly", shelved: true,
     title: "每周挑战",
     tag: "每周换规则",
     icon: "lightning",
@@ -136,6 +136,8 @@ export const TRIAL_MODES = [
     },
   },
 ];
+
+const OPEN_MODES = TRIAL_MODES.filter(m => !m.shelved);
 
 const RETRO_CARD = {
   id: "retro", title: "1.0 怀旧终端", tag: "6 关 · 线条画风", color: "#ffd166",
@@ -361,10 +363,10 @@ export class TrialGateSystem {
     }, true);
   }
 
-  // 拿到第一把钥匙之前，街上的门是暗的：新玩家还在学怎么打，不该一按 G 就进了别的玩法
+  // 第一章做完之前，街上的门是暗的：新玩家还在学怎么打，不该一按 G 就进了别的玩法。第一次看见时 news.js 会说它是什么
   get inStreet() {
     const save = this.adv?.save;
-    return !!save && (save.ch1Done || save.done || save.keys.length > 0);
+    return !!save && (save.done || save.known?.includes("trialGate") || save.ch1Done);
   }
 
   _setReturn(toCity) {
@@ -377,8 +379,6 @@ export class TrialGateSystem {
 
   setProximity(near) {
     const lit = this.inStreet, kind = lit && near === "gate" ? near : null; // 怀旧终端只在面板里进
-    if (this.lit === false && lit) this.game.ui?.showToast?.("雨港的试炼门亮了", "想练手随时去，打完会回到城里", "#c084fc");
-    this.lit = lit;
     const valid = kind && this.adv?.active && this.game.mode === "playing" && !this.adv.mapOpen && !this.adv.shop?.open && !this.adv.dialogue?.open && !this.adv.smithy?.open && !this.adv.sideQuests?.boardOpen && this.adv.down <= 0;
     this.nearKind = valid ? kind : null;
     if (this.nearKind) this._fetchPosters();
@@ -394,7 +394,7 @@ export class TrialGateSystem {
 
   // 网页版的海报要现下载：鼠标移到菜单上、或者走到门边时就先取，点开时已经是齐的
   _fetchPosters() {
-    this.posters ??= [...TRIAL_MODES, RETRO_CARD].map(m => Object.assign(new Image(), { src: posterOf(m) }));
+    this.posters ??= [...OPEN_MODES, RETRO_CARD].map(m => Object.assign(new Image(), { src: posterOf(m) }));
   }
 
   toggle(force) {
@@ -417,7 +417,7 @@ export class TrialGateSystem {
   }
 
   launchMode(id) {
-    const mode = TRIAL_MODES.find(m => m.id === id);
+    const mode = OPEN_MODES.find(m => m.id === id);
     if (!mode) return false;
     this.toggle(false);
     this.setProximity(null);
@@ -470,7 +470,7 @@ export class TrialGateSystem {
           <button type="button" class="sbtg-close" id="sbtg-close">${inputText("关闭 [ESC]")}</button>
         </div>
         <div class="sbtg-grid">
-          ${[...TRIAL_MODES, RETRO_CARD].map(m => `
+          ${[...OPEN_MODES, RETRO_CARD].map(m => `
             <button type="button" class="sbtg-card" style="--mode:${m.color}" ${m === RETRO_CARD ? 'id="sbtg-retro-launch"' : `data-trial-mode="${m.id}"`}>
               <img class="sbtg-art" src="${posterOf(m)}" alt="" draggable="false">
               <span class="sbtg-text">

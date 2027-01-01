@@ -1,4 +1,4 @@
-// 街上的试炼门：新玩家碰不到；拿到第一把钥匙才亮；按 G 先开面板，不会直接被扔进别的模式；从城里进，打完回城里。
+// 街上的试炼门：新玩家碰不到；第一章做完才亮，走近时说一次它是什么；按 G 先开面板，不会直接被扔进别的模式；从城里进，打完回城里。
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-trial-street.mjs
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -28,20 +28,23 @@ const pressAt = (page, name) => page.evaluate(async name => {
 }, name);
 try {
   // 1) 新玩家：学完教学，还没有钥匙
-  let page = await open({ lesson: "done", introSeen: true });
+  let page = await open({ lesson: "done", introSeen: true, known: [] });
   await page.click("#btn-adventure"); await page.waitForFunction(() => window.__STARBLADE__.world?.trialGate);
   for (const name of ["RETRO_TERMINAL_POS", "TRIAL_GATE_POS"]) {
     const r = await pressAt(page, name);
     assert.deepEqual([r.prompt, r.panel, r.inCity], [false, false, true], `新玩家在 ${name} 按 G：${JSON.stringify(r)}`);
   }
-  // 拿到第一把钥匙，门亮起来，并说一声
-  await page.evaluate(() => { const g = window.__STARBLADE__; window.__toasts = []; const show = g.ui.showToast.bind(g.ui); g.ui.showToast = (...a) => { window.__toasts.push(a[0]); return show(...a); }; g.world.save.keys = ["harbor"]; });
+  // 拿到第一把钥匙还不亮；第一章做完才亮起来，走近时说一声
+  await page.evaluate(() => { const g = window.__STARBLADE__; g.world.save.keys = ["harbor"]; });
+  assert.deepEqual(await pressAt(page, "TRIAL_GATE_POS").then(o => [o.prompt, o.panel]), [false, false], "第一章还没做完，门就亮了");
+  await page.evaluate(() => { const w = window.__STARBLADE__.world; Object.assign(w.save, { ch1Done: true, ch1Step: 16, known: ["items", "secrets", "ironGates", "quests", "gates", "magnet", "rematch", "phases", "sideTools", "grapple"] }); });
   let r = await pressAt(page, "RETRO_TERMINAL_POS");
   assert.equal(r.inCity, true, "街上不该再有直接开打的怀旧终端");
-  await page.evaluate(() => window.__STARBLADE__.world.trialGate.toggle(false));
+  await page.evaluate(() => { const w = window.__STARBLADE__.world; w.trialGate.toggle(false); w.lesson.hide(); }); // 终端挨着存档点，刚才那一下 G 是去练招了
   r = await pressAt(page, "TRIAL_GATE_POS");
   assert.deepEqual([r.prompt, r.panel, r.inCity], [true, true, true], `门亮了以后按 G 应该先开面板：${JSON.stringify(r)}`);
-  assert.ok((await page.evaluate(() => window.__toasts)).some(t => /试炼门/.test(t)), "门亮了没有告诉玩家");
+  const told = await page.evaluate(() => { const g = window.__STARBLADE__, w = g.world, loop = g._loop; g._loop = () => {}; w.trialGate.toggle(false); Object.assign(g.player, { x: g.player.x + 150, vx: 0, vy: 0, safeX: undefined }); w.streetEvents.update = () => {}; let card = null; for (let i = 0; i < 60 * 20 && !card; i++) { g.enemies = []; g._stepPlaying(1 / 60); card = w.news.card && { name: w.news.card.name, text: w.news.card.text }; } g._loop = loop; w.trialGate.toggle(true); return card; });
+  assert.ok(/试炼门/.test(told?.name) && /不影响主线/.test(told.text), `门亮了没有告诉玩家：${JSON.stringify(told)}`);
   assert.ok(await page.isVisible("#sbtg-retro-launch"), "面板里要还能进怀旧终端");
 
   // 2) 从城里进去，打完回城里
@@ -66,5 +69,5 @@ try {
   await page.evaluate(() => window.__STARBLADE__.returnToTitle()); await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => window.__STARBLADE__.mode), "title");
   assert.deepEqual(errors, []);
-  console.log("试炼门检查通过：新玩家碰不到，第一把钥匙后亮起，先开面板，从哪来回哪去");
+  console.log("试炼门检查通过：新玩家碰不到，第一章做完后亮起并说明，先开面板，从哪来回哪去");
 } finally { await browser.close(); server.close(); }

@@ -5,10 +5,12 @@ import { downloadSave } from "./save-file.js";
 import { CHARACTERS, characterStore } from "./characters.js";
 import { LoadoutPreview } from "./loadout-preview.js";
 import { loadoutMoves } from "./loadout-moves.js";
-import { ACTIVE_KEY, activeSlot, deleteSlot, entriesOf, firstEmpty, sealStorage, switchSlot, trashed, undoDelete } from "./save-slots.js";
+import { ACTIVE_KEY, activeSlot, deleteSlot, entriesOf, fillSlots, firstEmpty, spareSlots, sealStorage, switchSlot, trashed, undoDelete } from "./save-slots.js";
 import { actionLabel } from "./settings.js";
 import { LEVEL_NOTES } from "./difficulty-notes.js";
+import { unsettled } from "./loadout-lock.js";
 import { slotCard, slotCards } from "./slot-cards.js";
+import { KEEPS, RESTS, cycleName, nextCycle } from "./world/cycle.js";
 import { drawPilot } from "./title-art.js";
 import { equipmentIcon, paintRelic } from "./title-menu.js";
 import { skinStore } from "./skins.js";
@@ -49,7 +51,11 @@ export class NewGame {
     document.getElementById("btn-load-save").classList.toggle("hidden", here.state !== "used"); // 跟在「上次玩到」后面，主菜单不多出一行
   }
   /** 标题页的主按钮：有进度接着玩，没有就从选难度开始 */
-  start() { if (this.hasProgress) this.enter(); else this.open("level"); }
+  start() {
+    if (!this.hasProgress) { this.open("level"); return; }
+    this.settling = unsettled(); // 旧存档、二周目还没定过难度、角色和兵器：先挑好，只问这一次
+    if (this.settling) this.open("level"); else this.enter();
+  }
 
   open(step) {
     this.asking = null;
@@ -58,6 +64,7 @@ export class NewGame {
     this._show(step);
   }
   close() {
+    this.settling = false;
     this.root.classList.add("hidden");
     document.getElementById("title-overlay").inert = false;
     document.getElementById("btn-adventure").focus({ preventScroll: true });
@@ -68,7 +75,7 @@ export class NewGame {
     const next = sessionStorage.getItem(NEXT_KEY);
     sessionStorage.removeItem(NEXT_KEY);
     if (next === "new" && !this.hasProgress) this.open("level");
-    else if (next === "play" && this.hasProgress) queueMicrotask(() => this.enter());
+    else if (next === "play" && this.hasProgress) queueMicrotask(() => this.start());
   }
   _go(n, next, options) {
     try {
@@ -86,7 +93,7 @@ export class NewGame {
   }
   _pickSlot(card) {
     if (card.state === "used") {
-      if (card.active) { this.close(); this.enter(); } else this._go(card.n, "play");
+      if (card.active) { this.close(); this.start(); } else this._go(card.n, "play");
     } else if (card.state === "empty") {
       if (card.active) this._show("level");
       else this._go(card.n, "new", { fresh: !Object.keys(entriesOf(card.n)).length, seed: this._seed() }); // 只打过试炼、没进过城的位子，星尘留着
@@ -122,13 +129,13 @@ export class NewGame {
     this.message = message;
     const at = this.steps.indexOf(step), names = { level: "难度", hero: "角色", weapon: "兵器", second: "背后那把" };
     const title = { slot: "选一个存档位", level: "选难度", hero: "选角色", weapon: "选兵器", second: "再挑一把背在身后" }[step];
-    const note = { slot: "每一档各玩各的，进度、星尘、装备都不混。", level: "之后在标题页的「星刃工坊」随时能改。", hero: "三个人闪避、被动和大招都不一样。之后随时能换。", weapon: "右边是真打给你看。教学会教你这把怎么用，之后随时能换。", second: "打的时候按 V 互换，前一把没打完的连段接着算。" }[step];
-    const last = at === this.steps.length - 1;
+    const note = { slot: "每一档各玩各的，进度、星尘、装备都不混。", level: "选好就定了，这一档一直是这个难度。", hero: "三个人闪避、被动和大招都不一样。选好就定了，这一档一直是他。", weapon: "右边是真打给你看。教学会教你这把怎么用。选好就定了，这一档一直用它。", second: "打的时候按 V 互换，前一把没打完的连段接着算。选好就定了。" }[step];
+    const last = at === this.steps.length - 1, once = this.settling && at === 0 ? "从现在起，难度、角色和兵器一档只选一次。进度都还在。" : "";
     this.root.dataset.step = step;
     this.root.replaceChildren(
       el("header", { className: "ng-head" },
         at >= 0 && el("ol", { className: "ng-steps" }, ...this.steps.map((id, i) => el("li", { className: i === at ? "on" : i < at ? "done" : "", textContent: names[id], ...(i === at && { aria: { current: "step" } }) }))),
-        el("h2", { id: "ng-title", textContent: title }), el("p", { textContent: note })),
+        el("h2", { id: "ng-title", textContent: title }), el("p", { textContent: once + note })),
       this.body = el("div", { className: `ng-body ng-${step}` }),
       el("footer", { className: "ng-foot" },
         el("button", { type: "button", id: "ng-back", textContent: "返回", onclick: () => this.back() }),
@@ -152,7 +159,7 @@ export class NewGame {
     const at = this.steps.indexOf(this.step);
     if (this.step === "weapon") this.picked.weapon = this.game.weapon.id;
     if (at < this.steps.length - 1) { this._show(this.steps[at + 1]); return; }
-    if (this.step === "second") this.game.meta.setWeapon(this.picked.weapon, this.picked.second);
+    if (this.step === "second") this.game.meta.setWeapon(this.game.weapon.id, this.picked.second);
     sessionStorage.removeItem(FROM_KEY);
     this.close();
     this.enter();
@@ -188,11 +195,12 @@ export class NewGame {
   _slot() {
     const cards = slotCards(), focus = (this.wantEmpty && firstEmpty()) || activeSlot(), full = !cards.some(o => o.state === "empty");
     this.body.append(...cards.map(card => {
-      const used = card.state === "used", lines = used ? [el("strong", { textContent: card.hero }), el("span", { textContent: `${card.level} 级 · ${card.gear}` }), el("strong", { className: "ng-region", textContent: card.region }), el("span", { textContent: card.place }), el("small", { textContent: card.saved })]
+      const used = card.state === "used", lines = used ? [el("strong", { textContent: card.hero }), el("span", { textContent: `${card.cycle ? `${card.cycle} · ` : ""}${card.level} 级 · ${card.gear}` }), el("strong", { className: "ng-region", textContent: card.region }), el("span", { textContent: card.place }), el("small", { textContent: card.saved })]
         : [el("strong", { textContent: card.state === "broken" ? "这一档读不出来" : "空位" }), el("span", { textContent: card.state === "broken" ? "可以删掉，或者先去下面导入备份" : "在这里开新的冒险" })];
       return el("div", { className: `ng-save ${card.state}${card.active ? " active" : ""}${card.n === focus ? " pick" : ""}`, data: { slot: card.n } },
         el("button", { type: "button", className: "ng-open", disabled: card.state === "broken", onclick: () => this._pickSlot(card) },
           el("b", { textContent: card.n }), used && el("img", { src: card.portrait, alt: "", draggable: false }), el("div", {}, ...lines), used && this._scene(card), el("em", { textContent: used ? (card.active ? "继续" : "读取") : card.state === "empty" ? "新的冒险" : "" })),
+        card.done && el("button", { type: "button", className: "ng-keep ng-again", textContent: "再来一周目", aria: { label: `用 ${card.n} 号位的本事再来一周目` }, onclick: () => this._askAgain(card) }),
         card.state === "used" && el("button", { type: "button", className: "ng-keep", textContent: "下载", aria: { label: `下载 ${card.n} 号位` }, onclick: () => this._download(card) }),
         card.state !== "empty" && el("button", { type: "button", className: "ng-delete", textContent: "删除", aria: { label: `删除 ${card.n} 号位` }, onclick: () => this._ask(card) }));
     }));
@@ -203,11 +211,29 @@ export class NewGame {
   // 那个地方的小图（scripts/build-place-shots.mjs 拍的）。图取不到就只剩底下的斜切色块
   _scene(card) { return el("i", { className: "ng-scene" }, el("img", { src: card.scene, alt: "", draggable: false, onerror: e => e.target.remove() })); }
   _ask(card) {
+    this._question(card, card.state === "used" ? `删掉 ${card.n} 号位？${card.hero}，在${card.region}，${card.place}。删完还能找回一次，再删别的就找不回了。` : `删掉 ${card.n} 号位里读不出来的东西？`, "删掉", () => this._delete(card));
+  }
+  // 再来一周目：先说清楚带什么、什么从头来、放到哪
+  _askAgain(card) {
+    const [to] = spareSlots();
+    if (!to) { this._show("slot", "五个位都满了。想再来一周目，先下载再删掉一档。"); return; }
+    const { cycle = 0 } = JSON.parse(entriesOf(card.n).starblade_adventure_v1);
+    this._question(card, `开始${cycleName(cycle + 1)}？${KEEPS}都带着；${RESTS}从头来，难度、角色和兵器重新挑，敌人更强。${card.n} 号位原样留着，新的放进 ${to} 号位。`, "开始", () => this._again(card, to));
+  }
+  _again(card, to) {
+    try { fillSlots([{ n: to, entries: nextCycle(entriesOf(card.n)) }]); } catch (error) {
+      console.error("二周目没有开成", error);
+      this._show("slot", error.name === "QuotaExceededError" ? "没有开成：浏览器空间不够。先下载再删掉一档。现在的进度没有变。" : `没有开成：${error.message}`);
+      return;
+    }
+    this._go(to, "play");
+  }
+  _question(card, text, yes, act) {
     this._show("slot");
     this.asking = card;
     this.body.append(el("div", { className: "ng-ask", role: "alertdialog", aria: { labelledby: "ng-ask-text" } },
-      el("p", { id: "ng-ask-text", textContent: card.state === "used" ? `删掉 ${card.n} 号位？${card.hero}，在${card.region}，${card.place}。删完还能找回一次，再删别的就找不回了。` : `删掉 ${card.n} 号位里读不出来的东西？` }),
-      el("button", { type: "button", id: "ng-yes", textContent: "删掉", onclick: () => { this.asking = null; this._delete(card); } }),
+      el("p", { id: "ng-ask-text", textContent: text }),
+      el("button", { type: "button", id: "ng-yes", textContent: yes, onclick: () => { this.asking = null; act(); } }),
       el("button", { type: "button", id: "ng-no", className: "ng-main", textContent: "先不要", onclick: () => this.back() })));
     this._focus();
   }
@@ -235,7 +261,7 @@ export class NewGame {
 
   _weapon() { this._arsenal(WEAPONS, this.game.weapon.id, id => this.game.selectWeapon(id)); }
   _second() {
-    const main = this.picked.weapon, others = WEAPONS.filter(w => w.id !== main), saved = this.game.meta.data.offWeapon;
+    const main = this.game.weapon.id, others = WEAPONS.filter(w => w.id !== main), saved = this.game.meta.data.offWeapon;
     this.picked.second = others.some(w => w.id === saved) ? saved : others[0].id;
     this._arsenal(others, this.picked.second, id => { this.picked.second = id; }, id => getWeapon(id));
   }

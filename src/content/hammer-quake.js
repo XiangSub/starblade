@@ -3,6 +3,7 @@
 import { throwHeldEnemyWeapon } from "./hammer-anvil.js";
 import { getActiveHammerRoute, performHammerThrow } from "./hammer-mastery.js";
 import { hitGuard } from "../finisher.js";
+import { reachMult } from "./reach.js";
 import { isPressed, isStriking, clearBullets, inCircle, landed, freshCooldown, startCooldown, stepCooldown, cooldownStatus, cooldownLeft as leftOf } from "./right-click.js";
 
 export const QUAKE = Object.freeze({
@@ -11,9 +12,9 @@ export const QUAKE = Object.freeze({
   recover: 0.45, slow: 0.45,
   chain: 0.9, // 震完这么久内，左键直接是重砸
   levels: Object.freeze([
-    Object.freeze({ at: 0, radius: 120, damage: 34, stun: 0.35, push: 340 }),
-    Object.freeze({ at: 0.45, radius: 175, damage: 66, stun: 0.65, push: 520 }),
-    Object.freeze({ at: 1, radius: 240, damage: 112, stun: 1, push: 760 }),
+    Object.freeze({ at: 0, radius: 90, damage: 34, stun: 0.35, push: 340 }),
+    Object.freeze({ at: 0.45, radius: 120, damage: 66, stun: 0.65, push: 520 }),
+    Object.freeze({ at: 1, radius: 150, damage: 112, stun: 1, push: 760 }),
   ]),
 });
 const TAP = 0.22, HOT = "#ff6b35", GOLD = "#ffd166", FULL = QUAKE.levels.at(-1).at;
@@ -65,7 +66,7 @@ function release(game, st) {
 }
 
 function slam(game, st, power, level, dummy) {
-  const p = game.player, s = quakeState(p), { x, y } = p, radius = power.radius * p.rangeMult;
+  const p = game.player, s = quakeState(p), { x, y } = p, radius = power.radius * reachMult(p);
   s.recover = QUAKE.recover;
   p.slashCd = Math.max(p.slashCd, QUAKE.recover);
   p.vx = p.vy = 0;

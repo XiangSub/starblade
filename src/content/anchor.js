@@ -5,11 +5,14 @@ import { clash, slamGround } from "./blunt-hit.js";
 import { inFront } from "./guard.js";
 import { anchorRouteStore } from "./anchor-routes.js";
 import { getAnchorState, findAnchorHookTarget, performAnchorHook, canSwingTo, visibleToHook, drawHook } from "./anchor-hook.js";
+import { reachMult } from "./reach.js";
 import { isPressed } from "./right-click.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 import { METER, slantBar } from "../weapon-heat-tint.js";
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, LAND = 0.76; // 锚头砸在够得到的几成远，震开的那一圈刚好到边上
 const ANCHOR_STEPS = ["抡", "甩", "砸"];
+const WHIRL = 0.85; // 重锤路线抡满一圈，只有直着砸的这么远
+const CHAIN_REACH = 0.09; // 链子每长一截，够得远这么多；伤害另算
 const TAP = 0.32; // 按得比这短算抛锚，再长就是要下锚
 export * from "./anchor-hook.js";
 export const ANCHOR_PLANT_DURATION = 5.0;
@@ -17,10 +20,10 @@ export const ANCHOR_PLANT_HOLD = 0.45;
 export const ANCHOR_PLANT_COOLDOWN = 1.2;
 export const ANCHOR_ORBIT_RADIUS = 78;
 export const ANCHOR_ORBIT_SPEED = 8.8;
-export const ANCHOR_PLANT_RING_RADIUS = 156;
+export const ANCHOR_PLANT_RING_RADIUS = 120;
 export const ANCHOR_PLANT_DAMAGE = 24;
 export const ANCHOR_PLANT_TICK = 0.25;
-export const ANCHOR_COUNTER_RADIUS = 185;
+export const ANCHOR_COUNTER_RADIUS = 130;
 export const ANCHOR_COUNTER_DAMAGE = 36;
 export const ANCHOR_COUNTER_BIND_DURATION = 2.2;
 export const ANCHOR_COUNTER_COOLDOWN = 0.45;
@@ -261,8 +264,8 @@ export const anchor = {
   comboLen: 3,
   baseDmg: 30,
   heavyDmg: 68,
-  baseRange: 124,
-  heavyRange: 158,
+  baseRange: 118,
+  heavyRange: 140,
   baseArc: 2.25,
   heavyArc: 1.55,
   cd: 0.28,
@@ -342,7 +345,7 @@ export const anchor = {
         st.swing = null; p.anchorSwingActive = false;
         st.swingLast = summary; st.swingLog.push(summary); if (st.swingLog.length > 20) st.swingLog.shift();
         game.lastAnchorSwing = summary;
-        game.vfx?.addRing?.(p.x, p.y, 108, "#7dd3fc", 6, 0.32);
+        game.vfx?.addRing?.(p.x, p.y, 70, "#7dd3fc", 6, 0.32);
         game.vfx?.addText?.(p.x, p.y - 46, blocked ? "摆荡受阻" : "摆荡落点!", "#bae6fd", 18, -38, 0.8);
         game.audio?.playDash?.(true);
       }
@@ -452,7 +455,7 @@ export const anchor = {
     const step = attack.step;
     const baseChain = 1 + step * 0.55;
     const chainLen = +((baseChain + st.stretch) * (p.moveMods?.chainLength || 1)).toFixed(3);
-    const rangeMult = 1 + (chainLen - 1) * 0.42;
+    const rangeMult = 1 + (chainLen - 1) * CHAIN_REACH;
     const damageMult = 1 + (chainLen - 1) * 0.34;
     attack.anchorChainLen = chainLen;
     attack.anchorStep = step;
@@ -468,8 +471,8 @@ export const anchor = {
     if (route === "hammer" && attack.isHeavy && step === 2) {
       // V0115 重锤路线：第 3 段「砸」改为 360° 回旋重锤，震晕一圈敌人
       attack.arcMult = TAU / (anchor.heavyArc || 1.55);
-      attack.rangeMult *= 1.12;
-      const reachNow = 158 * (p.rangeMult || 1) * attack.rangeMult;
+      attack.shorten = WHIRL; // 乘在基础上，不占加成的上限：叠满了也还是比直着砸短
+      const reachNow = anchor.heavyRange * WHIRL * reachMult(p, attack.rangeMult);
       let stunned = 0;
       for (const e of game.enemies || []) {
         if (!e || e.hp <= 0) continue;
@@ -484,13 +487,13 @@ export const anchor = {
     st.last = { step, label, chainLen, stretch: +st.stretch.toFixed(3), rangeMult: +attack.rangeMult.toFixed(3), damageMult: +attack.damageMult.toFixed(3), time: game.time };
     game.lastAnchorAttack = { ...st.last, isHeavy: !!attack.isHeavy, route, hammerStunned: hammerStun };
     const aim = attack.aim;
-    const reach = (attack.isHeavy ? 158 : 124) * (p.rangeMult || 1) * attack.rangeMult;
-    const hx = p.x + Math.cos(aim) * reach * 0.86, hy = p.y + Math.sin(aim) * reach * 0.86;
+    const reach = (attack.isHeavy ? anchor.heavyRange : anchor.baseRange) * (attack.shorten || 1) * reachMult(p, attack.rangeMult);
+    const hx = p.x + Math.cos(aim) * reach * LAND, hy = p.y + Math.sin(aim) * reach * LAND;
     st.land = { x: hx, y: hy };
     if (step === 2) {
       // 砸：锚头砸进地里，碎石和冰环一起起来
-      slamGround(game, hx, hy + 16, 74 + chainLen * 16, "anchor");
-      game.vfx?.addRing?.(hx, hy, 96 + chainLen * 14, "#e0f2fe", 6, 0.32);
+      slamGround(game, hx, hy + 12, reach * 0.24, "anchor");
+      game.vfx?.addRing?.(hx, hy, reach * (1 - LAND), "#e0f2fe", 6, 0.32);
       game.vfx?.spawnSparks?.(hx, hy, 18, "#e0f2fe", aim, 1.3, 160, 420);
       game.vfx?.addShake?.(10 + chainLen * 2.2, Math.cos(aim), Math.sin(aim));
       if (hammerStun != null) {
@@ -505,7 +508,7 @@ export const anchor = {
   swing: () => true,
 
   onAfterSlash(game, attack, { hitCount }) {
-    const p = game.player, reach = Math.hypot(p.x - (p.anchorState?.land?.x ?? p.x), p.y - (p.anchorState?.land?.y ?? p.y)) * 1.2;
+    const p = game.player, reach = Math.hypot(p.x - (p.anchorState?.land?.x ?? p.x), p.y - (p.anchorState?.land?.y ?? p.y)) / LAND;
     if (hitCount) clash(game, attack.aim, game.enemies.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < reach + e.r && inFront(p, e.x, e.y, attack.isHeavy ? 0.8 : 1.25)), attack.isHeavy);
   },
 };

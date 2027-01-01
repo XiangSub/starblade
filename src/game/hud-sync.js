@@ -150,7 +150,7 @@ export const hudSyncMethods = {
       };
       // V0090：首领战首次亮血条时显示双方立绘与名牌（有弹窗打开时不劫持界面）
       const modalOpen = !!(this.world?.isModalOpen?.() || document.querySelector(".overlay:not(.hidden)"));
-      if (portrait !== this._lastDuelBossKey && !modalOpen && !primary.caller) {
+      if (portrait !== this._lastDuelBossKey && !modalOpen && !primary.caller && !(this.duelIntro?.active && this.duelIntro.isHost)) {
         this._lastDuelBossKey = portrait;
         const zoneName = inWorld ? (this.world?.map?.info?.(this.world?.zone)?.name || this.world?.map?.name) : null;
         const opp = getDuelOpponent(oppKey, oppId, {

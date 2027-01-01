@@ -13,11 +13,11 @@ export const KEY_ACTIONS = Object.freeze([
   { id: "parry", label: "兵器右键", code: "KeyE" },
   { id: "finisher", label: "破防终结", code: "KeyX" },
   { id: "burst", label: "大招", code: "KeyQ" },
-  { id: "swap", label: "换背后那把兵器", code: "KeyV" },
+  { id: "swap", label: "换刃 / 副手盾", code: "KeyV" },
   { id: "active", label: "主动道具", code: "KeyC" },
   { id: "interact", label: "交互 / 拉闸 / 磁力手", code: "KeyG" },
   { id: "map", label: "大地图", code: "KeyM" },
-  { id: "journal", label: "支线委托日志", code: "KeyJ" },
+  { id: "journal", label: "冒险日志", code: "KeyJ" },
   { id: "pause", label: "暂停", code: "KeyP" },
 ]);
 export const KEY_ACTION_MAP = Object.freeze(Object.fromEntries(KEY_ACTIONS.map(a => [a.id, a])));

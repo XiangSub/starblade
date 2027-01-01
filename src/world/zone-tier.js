@@ -35,11 +35,12 @@ export function getPlayerPowerRank(adv) {
 
 export function getDominanceState(playerRank, zoneRank) {
   const diff = playerRank - zoneRank;
-  if (diff >= 1.15) return { code: "dominant", text: "实力压制 · 游刃有余", color: "#5ef2c2" };
-  if (diff <= -1.2) return { code: "danger",   text: "高危警告 · 敌强于己", color: "#ff5a78" };
-  return { code: "even", text: "势均力敌", color: "#ffd166" };
+  if (diff >= 1.15) return { code: "dominant", text: "这里的敌人比你弱", color: "#5ef2c2" };
+  if (diff <= -1.2) return { code: "danger",   text: "这里的敌人比你强，小心", color: "#ff5a78" };
+  return { code: "even", text: "这里的敌人和你差不多", color: "#ffd166" };
 }
 
+const BADGE = { dominant: "比你弱", danger: "比你强", even: "差不多" };
 // Crisp compact danger badge drawn cleanly under the top-right Minimap area (zero HUD overlap!)
 export function drawZoneThreatBadge(adv, ctx, w, h) {
   if (adv.mapOpen || adv.down > 0) return;
@@ -80,6 +81,6 @@ export function drawZoneThreatBadge(adv, ctx, w, h) {
   ctx.textAlign = "right";
   ctx.font = `800 10.5px ${FONT}`;
   ctx.fillStyle = dom.color;
-  ctx.fillText(dom.text.split(" · ")[0], bx + mw + 1, pipY);
+  ctx.fillText(BADGE[dom.code], bx + mw + 1, pipY);
   ctx.restore();
 }

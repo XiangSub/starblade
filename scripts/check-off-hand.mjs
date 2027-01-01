@@ -25,7 +25,7 @@ try {
     const fresh = (...foes) => { g.enemies = foes; g.barrels = []; g._clearBullets(); g._clearInputs(); g.slowMoTimer = 0; Object.assign(p, { x: 760, y: 1720, vx: 0, vy: 0, slashCd: 0, comboStep: 0, comboReset: 0, dashTimer: 0, invuln: 9, glide: null, critChance: 0, swapChainCd: {}, link: null, riposte: 0, spirit: null }); g.camX = p.x; g.camY = p.y; tick(2); }, pair = (a, b) => { g.selectWeapon(b); g.selectWeapon(a); g.meta.setWeapon(a, b); p.stowedAt = {}; };
     const watch = fn => { const seen = { slash: 0, arrows: 0 }, stop = [g.events.on("slash", () => seen.slash++), g.events.on("bow:shot", () => seen.arrows++)]; fn(); for (const s of stop) s(); return seen; };
 
-    // 别的难度只带一把：打架时 V 和滚轮都换不了，说明为什么，不出背后那格；没打架时滚轮照样能挑手里拿哪把
+    // 别的难度只带一把：打架时 V 和滚轮都换不了，说明为什么，不出背后那格；没打架时也一样（开局选定的）
     const toasts = []; const show = g.ui.showToast.bind(g.ui); g.ui.showToast = (...a) => { toasts.push(a.join(" ")); show(...a); };
     out.single = ["normal", "hard", "nightmare"].map(id => {
       g.selectDifficulty(id); pair("katana", "scythe"); fresh(foe(840)); tick(20); toasts.length = 0; g.offHand.refusedAt = undefined;
@@ -37,8 +37,8 @@ try {
 
     // 没选过第二把：太刀配弓。V 来回互换
     delete g.meta.data.offWeapon; g.selectWeapon("katana"); out.start = both(); fresh(foe(840)); key("KeyV"); tick(1); out.v1 = both(); key("KeyV"); tick(1); out.v2 = both();
-    // 滚轮：打架时互换；没人的时候一把一把挑，跳过背后那把，不出换刃斩
-    fresh(foe(840)); tick(20); out.busy = w.busyNearby; wheel(120); out.wheelFight = both(); wheel(-120); fresh(); tick(200); out.calm = w.busyNearby; const seen = watch(() => { out.browse = []; for (let i = 0; i < WEAPONS.length - 1; i++) { wheel(120); out.browse.push(g.weapon.id); } }); out.browseOff = off(); out.browseSlash = seen.slash + seen.arrows; wheel(-120); out.back = g.weapon.id;
+    // 滚轮：打不打架都只在这两把之间互换
+    fresh(foe(840)); tick(20); out.busy = w.busyNearby; wheel(120); out.wheelFight = both(); wheel(-120); fresh(); tick(200); out.calm = w.busyNearby; out.browse = []; for (let i = 0; i < WEAPONS.length; i++) { g.time += 9; wheel(120); tick(20); out.browse.push(g.weapon.id); }
     // 在选人页挑了背后那把：两把对调；存档里记着
     pair("katana", "scythe"); g.selectWeapon("scythe"); out.picked = both(); out.saved = g.meta.data.offWeapon;
     // 换到弓：一箭，不挥刀；换到链锯：轰一声；换到重镰：挥一刀
@@ -66,8 +66,8 @@ try {
     pair("katana", "hammer"); fresh(foe(840)); g._syncHud(); const el = document.querySelector(".offhand"); out.boxes = document.querySelectorAll(".offhand").length; out.hud = [el.classList.contains("show"), el.querySelector(".name").textContent, el.querySelector("b").textContent, el.classList.contains("ready")]; key("KeyV"); tick(1); key("KeyV"); g._syncHud(); out.cooling = el.classList.contains("ready"); const keep = settingsStore.data.keybinds; settingsStore.data.keybinds = { ...keep, swap: "KeyB" }; g._syncHud(); out.label = el.querySelector("b").textContent; const cur = g.weapon.id; key("KeyV"); const same = g.weapon.id === cur; key("KeyB"); out.remap = [same, g.weapon.id !== cur]; settingsStore.data.keybinds = keep; g.trial = { on: true }; g._syncHud(); out.trial = el.classList.contains("show"); g.trial = null; g._syncHud();
     pair("scythe", "hammer"); g.meta.save?.(); return out;
   });
-  for (const one of r.single) assert.deepEqual(one, { held: "katana", slashes: 0, chip: false, calmV: "katana", told: 1, all: WEAPON_IDS.length });
-  assert.deepEqual([r.start, r.v1, r.v2], [["katana", "bow"], ["bow", "katana"], ["katana", "bow"]]); assert.ok(r.busy && !r.calm); assert.deepEqual(r.wheelFight, ["bow", "katana"]); assert.equal(new Set(r.browse).size, WEAPON_IDS.length - 1, `挑兵器 ${r.browse}`); assert.ok(!r.browse.includes("bow")); assert.equal(r.browse.at(-1), "katana"); assert.equal(r.browseOff, "bow"); assert.equal(r.browseSlash, 0); assert.equal(r.back, WEAPON_IDS.at(-1));
+  for (const one of r.single) assert.deepEqual(one, { held: "katana", slashes: 0, chip: false, calmV: "katana", told: 1, all: 1 }, "没打架时滚轮也不能换兵器");
+  assert.deepEqual([r.start, r.v1, r.v2], [["katana", "bow"], ["bow", "katana"], ["katana", "bow"]]); assert.ok(r.busy && !r.calm); assert.deepEqual(r.wheelFight, ["bow", "katana"]); assert.deepEqual([...new Set(r.browse)].sort(), ["bow", "katana"], `滚轮换出了别的兵器 ${r.browse}`);
   assert.deepEqual(r.picked, ["scythe", "katana"]); assert.equal(r.saved, "katana"); assert.deepEqual(r.toBow, { slash: 0, arrows: 1 }); assert.ok(r.bowHurt); assert.equal(r.toSaw.slash, 0); assert.ok(r.sawHurt >= 26); assert.equal(r.toScythe.slash, 1);
   assert.equal(new Set(r.linkAll.map(o => o.id)).size, WEAPON_IDS.length); assert.deepEqual(r.linkAll.filter(o => !o.told || o.still).map(o => `${o.id} ${o.far}`), [], "这些换过去打到了却没有连携，或者加成没收回来"); for (const id of ["pistols", "flyswords", "bow"]) assert.ok(r.linkAll.some(o => o.id === id && o.far === 260), `${id} 站远了打不到`);
   for (const v of [...r.link, r.linkBow]) assert.ok(Math.abs(v - 1.3) < 0.03, `连携 ${r.link} ${r.linkBow}`); assert.ok(r.after < 1, `第二刀也加了 ${r.after}`); assert.deepEqual(r.hook, [true, true]); assert.ok(r.guardDown && r.guard > 28 && r.guard < 50, `防御 ${r.guard}`); assert.deepEqual(r.shatter, ["katana", "hammer"], `打崩的硬直里换了兵器 ${r.shatter}`); assert.deepEqual(r.broken, [true, true, true], `打崩后换兵器一直锁着 ${r.broken}`); assert.deepEqual(r.saw, [0, 0]); assert.deepEqual(r.hammer, [true, false]); assert.equal(r.bow, false); assert.deepEqual(r.lance, [true, false]);

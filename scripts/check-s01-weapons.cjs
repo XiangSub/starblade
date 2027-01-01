@@ -76,9 +76,9 @@ app.whenReady().then(async () => {
       // +0.35s idle -> ready & in Just-Frame flash window!
       for (let i = 0; i < 24; i++) g._stepPlaying(0.016);
       const readyAt06 = !!g.player.iaijutsu?.ready && g.player.iaijutsu.flashTimer > 0;
-      // Place an enemy at extended range (138px > base 94px, < 94*1.6 = 150.4px) to verify +60% reach + forced crit!
+      // Place an enemy at extended range (124px：平砍最远 92 + 8 + 16 = 116，居合 92*1.2 + 24 = 134) to verify +20% reach + forced crit!
       const { createEnemy } = await import("./src/enemies.js");
-      const target = createEnemy("rusher", g.player.x + 138, g.player.y, 1);
+      const target = createEnemy("rusher", g.player.x + 124, g.player.y, 1);
       target.hp = target.maxHp = 500;
       g.enemies = [target];
       g.player.aimAngle = 0;
@@ -89,16 +89,16 @@ app.whenReady().then(async () => {
       offHit();
       const justDraw = g.player.iaijutsu.lastDraw;
       out.v0011_sheathTiming = notReadyEarly && readyAt06;
-      out.v0011_justFrameDraw = !!(justDraw && justDraw.isJust && Math.abs(justDraw.rangeMult - 1.6) < 0.01 && justDraw.forceCrit && sawCritHit && target.hp < 500);
+      out.v0011_justFrameDraw = !!(justDraw && justDraw.isJust && Math.abs(justDraw.rangeMult - 1.2) < 0.01 && justDraw.forceCrit && sawCritHit && target.hp < 500);
 
-      // Wait past flash window (>0.6s + >0.4s) -> standard draw slash (range +60%, forceCrit false)
+      // Wait past flash window (>0.6s + >0.4s) -> standard draw slash (range +20%, forceCrit false)
       g.player.slashSwingTimer = 0;
       g.player.slashCd = 0;
       for (let i = 0; i < 70; i++) g._stepPlaying(0.016);
       const readyLate = !!g.player.iaijutsu?.ready && g.player.iaijutsu.flashTimer === 0;
       g._trySlash();
       const lateDraw = g.player.iaijutsu.lastDraw;
-      out.v0011_lateDrawNoForceCrit = readyLate && !!(lateDraw && !lateDraw.isJust && Math.abs(lateDraw.rangeMult - 1.6) < 0.01 && !lateDraw.forceCrit);
+      out.v0011_lateDrawNoForceCrit = readyLate && !!(lateDraw && !lateDraw.isJust && Math.abs(lateDraw.rangeMult - 1.2) < 0.01 && !lateDraw.forceCrit);
 
       // === V0012: Katana Lingering Blade (hold on 3rd combo -> outbound hit, 1.2s spin, return hit) ===
       g.startRun(true);
@@ -162,7 +162,7 @@ app.whenReady().then(async () => {
           g.enemies.push(e);
         }
       };
-      // Trigger 4 consecutive whirlwinds -> caps at exact 3 stacks and boosts rangeMult by +54%!
+      // Trigger 4 consecutive whirlwinds -> caps at exact 3 stacks and boosts rangeMult by +21%!
       for (let w = 0; w < 4; w++) {
         spawnCluster();
         g.player.comboStep = 2; g.player.comboReset = 0.5; g.player.slashCd = 0;
@@ -172,7 +172,7 @@ app.whenReady().then(async () => {
       const cappedAt3 = g.player.scytheSoul?.stacks === 3;
       g.player.comboStep = 0; g.player.slashCd = 0; g.enemies = [];
       g._trySlash();
-      const rangeExpanded = Math.abs((g.player.scytheSoul?.lastRangeMult || 0) - 1.54) < 0.01;
+      const rangeExpanded = Math.abs((g.player.scytheSoul?.lastRangeMult || 0) - 1.21) < 0.01;
       // Wait 8.2s with no hits -> stacks shrink back to 0!
       for (let i = 0; i < 520; i++) g._stepPlaying(0.016);
       const decayedAfter8s = g.player.scytheSoul?.stacks === 0;
@@ -203,7 +203,7 @@ app.whenReady().then(async () => {
       g.player.comboStep = 2; g.player.comboReset = 0.5; g.player.slashCd = 0; g.mouseDown = true;
       g._trySlash(); g.mouseDown = false;
       for (let i = 0; i < 65; i++) g._stepPlaying(0.016);
-      g.player.x = g.player.lanceThrow.x; g.player.y = g.player.lanceThrow.y;
+      g.player.x = g.player.lanceThrow.x; g.player.y = g.player.lanceThrow.y; g.hitstop = 0; // 顿帧里不算捡
       g._stepPlaying(0.016);
       const manualPickupOk = g.player.lanceThrow?.state === "held" && g.player.lanceThrow?.pickedUp;
       out.v0015_lanceThrowKickAndReturn = lanceLaunched && kickedUnarmed && piercedBothAndStuck && autoReturnedOk && manualPickupOk;

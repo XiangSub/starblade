@@ -7,7 +7,7 @@ export const REV = Object.freeze({
   cool: 0.4, rest: 0.25, stall: 2, gap: 0.45,
   fuelKick: 4, fuel: 12, // 轰一下、按住每秒，多烧多少油
   boost: 1.35, // 按住的时候锯得多疼
-  roar: Object.freeze({ reach: 104, arc: 1.15, damage: 26, push: 460, stun: 0.4 }),
+  roar: Object.freeze({ reach: 100, arc: 1.15, damage: 26, push: 460, stun: 0.4 }),
 });
 const RATE = (1 - REV.kick) / REV.full, HOT = "#ff9f1c", RED = "#ff3b5c", ASH = "#94a3b8";
 
@@ -83,7 +83,7 @@ export function drawRev(ctx, p, length, time) {
   ctx.translate(p.x, p.y); ctx.rotate(p.aimAngle);
   ctx.globalAlpha *= 0.25 + s.heat * 0.5; ctx.fillStyle = s.heat > 0.75 ? RED : HOT;
   const wide = 7 + s.heat * 9, lick = s.on ? Math.sin(time * 48) * 6 : 0;
-  ctx.beginPath(); ctx.moveTo(30, -wide * 0.6); ctx.quadraticCurveTo(length * 0.7, -wide - lick, length + 10 + s.heat * 16 + lick, 0); ctx.quadraticCurveTo(length * 0.7, wide - lick, 30, wide * 0.6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(30, -wide * 0.6); ctx.quadraticCurveTo(length * 0.7, -wide - lick, length - 8 + s.heat * 10 + lick, 0); ctx.quadraticCurveTo(length * 0.7, wide - lick, 30, wide * 0.6); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 

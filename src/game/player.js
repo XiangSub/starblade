@@ -1,3 +1,5 @@
+import { startFocus, wearing } from "../content/uniques.js";
+import { raised, shieldDamage, stepShield, wearsShield } from "../content/off-shield.js";
 import { updateUlt, ultWalk } from "./ult.js";
 import { updateSpirit } from "./spirit.js";
 import { stepGlides } from "../content/glide.js";
@@ -13,7 +15,7 @@ import { getWeapon, getDifficulty } from "../weapons.js";
 import { finishTrial } from "../challenges.js";
 import { dodgeStyle, stepDodge } from "./dodge-styles.js";
 import { withStamina, updateStamina, STAMINA } from "./stamina.js";
-import { tryFinisher } from "../finisher.js";
+import { tryFinisher, inkTargetValid, landFinisher } from "../finisher.js";
 import { stepPlayerVelocity, ICE_DASH_EXIT_KEEP } from "../ice-inertia.js";
 import { readMoveInput, startLowSlide, stepLowSlideVelocity } from "../low-slide.js";
 
@@ -137,20 +139,24 @@ export const playerMethods = {
     updateSpirit(this, dt);
     updateUlt(this, dt);
     if (p.shadowStep) updateStep(this, dt); // 切走双刀也照常计时
-    stepStowedGuard(this, dt);
+    if (wearsShield(this)) stepShield(this, dt);
+    else stepStowedGuard(this, dt);
+    const guarding = raised(p);
 
     // Execute buffered combat inputs (priority: Ult > Parry > Dash > Slash)
-    if (this.buffers.ult > 0 && this._tryUlt()) this.buffers.ult = 0;
+    if (!guarding && this.buffers.ult > 0 && this._tryUlt()) this.buffers.ult = 0;
     // 有自己右键招式的兵器走自己的，别的先用弹反
-    if (this.buffers.parry > 0) raiseWard(this);
-    if (this.buffers.parry > 0 && (this.weapon.rightClick ? this.weapon.rightClick(this) : this._tryParry())) this.buffers.parry = 0;
-    if (this.buffers.dash > 0 && this._tryDash()) this.buffers.dash = 0;
+    if (!guarding && this.buffers.parry > 0) raiseWard(this);
+    if (!guarding && this.buffers.parry > 0 && (this.weapon.rightClick ? this.weapon.rightClick(this) : this._tryParry())) this.buffers.parry = 0;
+    if (this.buffers.dash > 0 && this._tryDash()) {
+      this.buffers.dash = 0;
+      if (guarding) { p.guard.up = false; p.guard.press = null; }
+    }
     if (this.buffers.finisher > 0 && tryFinisher(this)) {
       this.buffers.finisher = 0;
-      this.stats.finishers++;
-      this.audio.beatSync?.trigger?.("finisher", { x: p.x, y: p.y });
+      this._countFinisher();
     }
-    if (this.buffers.slash > 0 && !this.weapon?.chargePrimary && this._trySlash()) this.buffers.slash = 0;
+    if (!guarding && this.buffers.slash > 0 && !this.weapon?.chargePrimary && this._trySlash()) this.buffers.slash = 0;
 
     if (p.dashTimer > 0) {
       const style = dodgeStyle(this);
@@ -196,7 +202,7 @@ export const playerMethods = {
         stepLowSlideVelocity(p, ix, iy, dt, !!p.onIceSheet);
       } else {
         const len = Math.hypot(ix, iy);
-        const maxSpd = 340 * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.sprinting ? STAMINA.runSpeed : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1) * (this.weapon.moveMult?.(this) ?? 1) * ultWalk(p);
+        const maxSpd = 340 * (guarding ? 0.72 : 1) * p.speedMult * (p.speedBoostTimer > 0 ? 1.25 : 1) * (p.sprinting ? STAMINA.runSpeed : 1) * (p.slashSwingTimer > 0 ? 0.72 : 1) * (this.weapon.moveMult?.(this) ?? 1) * ultWalk(p);
         const tvx = len ? (ix / len) * maxSpd : 0;
         const tvy = len ? (iy / len) * maxSpd : 0;
         const nv = stepPlayerVelocity(p.vx, p.vy, tvx, tvy, dt, !!p.onIceSheet);
@@ -209,7 +215,10 @@ export const playerMethods = {
     p.x = Math.max(30, Math.min(this.arenaW - 30, p.x + p.vx * dt));
     p.y = Math.max(30, Math.min(this.arenaH - 30, p.y + p.vy * dt));
     this.world?.collide(p, p.r);
+    const ink = p.glide?.kind === "ink" ? p.glide : null;
+    if (ink && !inkTargetValid(this, ink.foe)) p.glide = null;
     stepGlides(this, dt);
+    if (ink && ink.t <= 0 && landFinisher(this, ink.foe)) this._countFinisher();
     // Smooth circle collision with Cyber Pillars
     for (const pl of this.pillars) {
       const pdx = p.x - pl.x, pdy = p.y - pl.y;
@@ -236,6 +245,11 @@ export const playerMethods = {
     }
   },
 
+  _countFinisher() {
+    this.stats.finishers++;
+    this.audio.beatSync?.trigger?.("finisher", { x: this.player.x, y: this.player.y });
+  },
+
   checkLaserDamage(x1, y1, x2, y2, width, dmg) {
     const p = this.player;
     const dx = x2 - x1, dy = y2 - y1;
@@ -258,6 +272,7 @@ export const playerMethods = {
         this.audio.playParry({ perfect });
         this.vfx.impact(p.x, p.y, Math.atan2(y1 - p.y, x1 - p.x), perfect ? "#38f2ff" : "#ffda73", true);
         this.vfx.addShake(12);
+        if (wearing(this, "relic_bell")) startFocus(this);
         this.events.emit("parry:laser", { player: p, x1, y1, x2, y2, dmg, perfect });
         return;
       }
@@ -270,6 +285,7 @@ export const playerMethods = {
   damagePlayer(dmg, fromX, fromY) {
     const p = this.player;
     if (p.invuln > 0 || this.mode !== "playing") return;
+    if (raised(p) && wearsShield(this)) { dmg = shieldDamage(this, dmg, fromX, fromY); if (dmg <= 0) return; }
     if (this.weapon.onHurt) { dmg = this.weapon.onHurt(this, dmg, fromX, fromY); if (dmg <= 0) return; }
 
     if (p.mods.aegis > 0 && p.shieldReady) {

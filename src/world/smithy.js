@@ -343,7 +343,7 @@ export class BladesmithForge {
       showReceipt(this.overlay.querySelector(".keeper-result"), {
         id: "forge", label: "首次淬火完成", item: result, title: `${result.name}　1 级`,
         effect: `${result.perRankText.replace("每级永久", "永久")} · 未消耗星尘`,
-        next: "向西南走，到码头仓库", leave: "回到雨港", more: "查看星尘价格",
+        next: "去码头仓库，赶走偷货的人", leave: "回到雨港", more: "查看星尘价格",
         onLeave: () => this.toggle(false),
         onMore: () => { this.firstResult = null; this.render(); },
       });

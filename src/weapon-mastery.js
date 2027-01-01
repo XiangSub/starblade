@@ -2,6 +2,7 @@
 // Persisted in starblade_weapon_mastery_v1; uses vector icons from icons.js.
 
 import { WEAPONS } from "./weapons.js";
+import { ownWeapons } from "./loadout-lock.js";
 import { iconSvg } from "./icons.js";
 import { PERKS, PERK_EVENTS } from "./content/mastery-perks.js";
 
@@ -20,22 +21,22 @@ export const WEAPON_VARIANTS = {
   ],
   daggers: [
     { lv: 2, id: "chain_pin",    name: "疾影连钉", desc: "瞬移追杀杀掉目标后，自动朝下一个敌人掷出影钉。" },
-    { lv: 4, id: "dash_clone",   name: "分身影刃", desc: "冲刺的起点留下一圈影刃，切开 10 米内的敌人（30 伤害）。" },
+    { lv: 4, id: "dash_clone",   name: "分身影刃", desc: "冲刺的起点留下一圈影刃，切开 9 米内的敌人（30 伤害）。" },
     { lv: 6, id: "parry_knives", name: "看破双星", desc: "看破时多射出两把会追人的飞刃（各 28 伤害）。" },
-    { lv: 8, id: "frost_blink",  name: "霜影背刺", desc: "瞬移追杀落地时，13 米内的敌人被冻慢 2 秒（18 伤害）。" },
-    { lv: 10, id: "shadow_fan",  name: "幻影绝杀", desc: "每打中 8 下，身边 13 米内的敌人都挨一刀（22 伤害）。" },
+    { lv: 8, id: "frost_blink",  name: "霜影背刺", desc: "瞬移追杀落地时，10 米内的敌人被冻慢 2 秒（18 伤害）。" },
+    { lv: 10, id: "shadow_fan",  name: "幻影绝杀", desc: "每打中 8 下，身边 10 米内的敌人都挨一刀（22 伤害）。" },
   ],
   scythe: [
-    { lv: 2, id: "vortex_pull",  name: "磁吸旋风", desc: "第三刀转圈时，把 21 米内的敌人往身边拉。" },
+    { lv: 2, id: "vortex_pull",  name: "磁吸旋风", desc: "第三刀转圈时，把 15 米内的敌人往身边拉。" },
     { lv: 4, id: "parry_soul",   name: "续魂看破", desc: "看破多叠一层吸魂，并把时间续满 8 秒。" },
-    { lv: 6, id: "soul_clear",   name: "魂爆清弹", desc: "吸魂满三层时，第三刀转圈会震碎 15 米内的子弹。" },
-    { lv: 8, id: "reap_nova",    name: "收割余震", desc: "重镰杀掉敌人时，原地炸开 11 米（24 伤害）。" },
+    { lv: 6, id: "soul_clear",   name: "魂爆清弹", desc: "吸魂满三层时，第三刀转圈会震碎 13 米内的子弹。" },
+    { lv: 8, id: "reap_nova",    name: "收割余震", desc: "重镰杀掉敌人时，原地炸开 8 米（24 伤害）。" },
     { lv: 10, id: "abyss_wake",  name: "裂渊镰域", desc: "吸魂满三层时冲刺，沿路一连炸开几圈（各 26 伤害）。" },
   ],
   lance: [
     { lv: 2, id: "kick_recall",  name: "闪电回矛", desc: "矛掷在外面时，每踢中一下，它早 0.5 秒飞回来。" },
-    { lv: 4, id: "wall_emp",     name: "磁爆落点", desc: "掷出去的矛扎中第一个人时，炸开 12 米电磁环（45 伤害，晕 0.5 秒）。" },
-    { lv: 6, id: "parry_rail",   name: "看破轨道炮", desc: "看破时朝一名敌人射出一道穿甲光束（46 伤害）。" },
+    { lv: 4, id: "wall_emp",     name: "磁爆落点", desc: "掷出去的矛扎中第一个人时，炸开 9 米电磁环（45 伤害，晕 0.5 秒）。" },
+    { lv: 6, id: "parry_rail",   name: "看破轨道炮", desc: "看破时朝最近的敌人射出一道穿甲光束（46 伤害）。" },
     { lv: 8, id: "catch_shock",  name: "回程震击", desc: "矛回到手里的一瞬，把贴身的敌人震开（34 伤害）。" },
     { lv: 10, id: "twin_rails",  name: "双轨共振", desc: "第三枪左右各多一道光束（各 34 伤害）。" },
   ],
@@ -48,17 +49,17 @@ export const WEAPON_VARIANTS = {
   ],
   gauntlets: [
     { lv: 2, id: "parry_ki",     name: "看破聚劲", desc: "看破直接攒三格拳劲。" },
-    { lv: 4, id: "aftershock",   name: "碎地余波", desc: "第三拳震散 13 米内的子弹，并把人推开。" },
-    { lv: 6, id: "wall_det",     name: "贯墙爆破", desc: "十格冲击波到头或撞墙时，炸开 18 米（60 伤害）。" },
+    { lv: 4, id: "aftershock",   name: "碎地余波", desc: "第三拳震散 10 米内的子弹，并把人推开。" },
+    { lv: 6, id: "wall_det",     name: "贯墙爆破", desc: "十格冲击波到头或撞墙时，炸开 9 米（60 伤害）。" },
     { lv: 8, id: "dash_tackle",  name: "冲锋铁山靠", desc: "冲刺擦过敌人，每个人给两格拳劲。" },
     { lv: 10, id: "back_blast",  name: "双星爆气", desc: "放十格冲击波时，背后也炸开一片（50 伤害），追在后面的人被掀飞。" },
   ],
   anchor: [
     { lv: 2, id: "ice_drag",     name: "寒链拖拽", desc: "把人拽到面前时，炸开一圈寒霜，冻慢 2 秒（20 伤害）。" },
-    { lv: 4, id: "parry_slam",   name: "看破沉砸", desc: "看破以后，下一次「砸」够得远四分之一。" },
+    { lv: 4, id: "parry_slam",   name: "看破沉砸", desc: "看破以后，下一次「砸」够得远一成多。" },
     { lv: 6, id: "anchor_quake", name: "冰海震潮", desc: "「砸」落地时，震碎 14 米内的子弹，把人推开并冻慢。" },
     { lv: 8, id: "chain_pull",   name: "回链聚敌", desc: "抛锚拽人时，锚链旁边的小怪一起被带过来。" },
-    { lv: 10, id: "whale_wake",  name: "深海鲸啸", desc: "链条放到够长再砸死人，尸体炸开 13 米（48 伤害）。" },
+    { lv: 10, id: "whale_wake",  name: "深海鲸啸", desc: "链条放到够长再砸死人，尸体炸开 9 米（48 伤害）。" },
   ],
   bow: [
     { lv: 2, id: "frost_nock",   name: "速弦凝霜", desc: "拉满弓快一成多。" },
@@ -68,11 +69,11 @@ export const WEAPON_VARIANTS = {
     { lv: 10, id: "aurora_shot", name: "极光箭雨", desc: "完美箭命中后，再落下三支冰矢（各 26 伤害）。1.2 秒一次。" },
   ],
   hammer: [
-    { lv: 2, id: "beat_spark",   name: "合拍溅火", desc: "踩中锻打的拍子时，火花溅到 11 米内的人（22 伤害）。" },
+    { lv: 2, id: "beat_spark",   name: "合拍溅火", desc: "踩中锻打的拍子时，火花溅到 8 米内的人（22 伤害）。" },
     { lv: 4, id: "parry_anvil",  name: "看破铁砧", desc: "看破后马上砸他，直接当作踩中第三拍，当场碎甲。" },
     { lv: 6, id: "molten_crack", name: "裂地熔缝", desc: "第二下重砸，在身前留下一道烧两秒多的裂缝（每次 14 伤害）。" },
     { lv: 8, id: "heavy_guard",  name: "重锻霸体", desc: "重砸后 0.7 秒内挨打，少掉三成半的血。" },
-    { lv: 10, id: "forge_nova",  name: "地心轰鸣", desc: "杀掉被碎甲的敌人时，炸开 16 米（60 伤害）。" },
+    { lv: 10, id: "forge_nova",  name: "地心轰鸣", desc: "杀掉被碎甲的敌人时，炸开 9 米（60 伤害）。" },
   ],
   whipsword: [
     { lv: 2, id: "quick_lash",  name: "急缠", desc: "缠人恢复快四分之一。" },
@@ -83,7 +84,7 @@ export const WEAPON_VARIANTS = {
   ],
   flyswords: [
     { lv: 2, id: "quick_call",   name: "急令", desc: "收剑时，剑飞回来快四分之一。" },
-    { lv: 4, id: "long_reach",   name: "远指", desc: "剑射得更远，多四分之一。" },
+    { lv: 4, id: "long_reach",   name: "远指", desc: "剑射得更远，多两成。" },
     { lv: 6, id: "nail_down",    name: "钉影", desc: "被飞剑射中的人冻慢 1.2 秒。" },
     { lv: 8, id: "calm_edge",    name: "静锋", desc: "收剑看破以后，马上又能绕身护一圈，回复 6 点能量。" },
     { lv: 10, id: "second_wind", name: "剑回身轻", desc: "六把一起收回来，走路快一阵子（1.6 秒）。" },
@@ -262,7 +263,7 @@ export class WeaponMasterySystem {
           <span style="font-size:11.5px;color:#94a3b8">击杀 +10 经验 · 看破 +25 经验</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">
-          ${WEAPONS.map(w => {
+          ${ownWeapons(this.game).map(w => {
             const entry = this.getEntry(w.id);
             const lv = xpToLevel(entry.xp);
             const curFloor = LEVEL_XP[lv] || 0;

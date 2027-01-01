@@ -1,8 +1,8 @@
-// 随身两把兵器：手里一把，背后一把，只有最高难度「一刀修罗」能带（weapons.js 难度表的 twoWeapons）。按 V 互换，第一下是换刃斩（swap-chain.js）；没打架的时候滚轮挑手里拿哪一把。
+// 随身两把兵器：手里一把，背后一把，只有最高难度「一刀修罗」能带（weapons.js 难度表的 twoWeapons）。按 V 或滚轮互换，第一下是换刃斩（swap-chain.js）。两把都是开局挑好的，别的换不了（loadout-lock.js）。
 // 收起来的那把冷却照走，蓄力、架刀这些动作先收干净。换刃斩打在晕住、冻慢、破防的人身上更疼，所以前一把控住人、后一把接上去最划算
+import { BUCKLER, freeHand, hasShield, wearsShield } from "./content/off-shield.js";
 import { iconSvg } from "./icons.js";
 import { actionLabel } from "./settings.js";
-import { nextWeapon } from "./swap-chain.js";
 
 export const LINK = Object.freeze({ bonus: 1.3, window: 0.03, flight: 0.5 }); // 连携多疼；近战那一下算这么短的一刻；飞出去的（swapFlies）最多等它飞这么久
 const EXPLAIN_EVERY = 8; // 别的难度按 V，隔这么多秒才再说一次为什么换不了
@@ -15,16 +15,8 @@ export function offHandOf(game, list) {
   return list.find(w => w.id === wanted && w.id !== cur) || list.find(w => w.id === (PAIR[cur] || DEFAULT_PAIR)) || list.find(w => w.id !== cur);
 }
 
-const fighting = game => !game.world || !!game.world.busyNearby || !!game.world.fight?.running;
-
-// 这一下换成哪把，换不了就是 null。browse：没打架，滚轮只是在挑，不出换刃斩
-export function swapTarget(game, list, dir, wheel) {
-  const two = carriesTwo(game), off = offHandOf(game, list);
-  if (!wheel || fighting(game)) return { next: two ? off : null, browse: false };
-  let next = nextWeapon(list, game.weapon.id, dir);
-  if (two && next?.id === off.id) next = nextWeapon(list, next.id, dir); // 背后那把跳过，不然两把会撞成一样
-  return { next, browse: true };
-}
+// 这一下换成哪把，换不了就是 null
+export const swapTarget = (game, list) => (carriesTwo(game) ? offHandOf(game, list) : null);
 
 // 换之前：手里这把的动作收干净，记下什么时候收起来的。换之后：把离手这段时间补给它
 export function stow(game) {
@@ -50,6 +42,7 @@ export function swapStrike(game) {
   return true;
 }
 
+const SHIELD_HUD = { id: BUCKLER.owner, icon: "swordshield", color: BUCKLER.color, name: BUCKLER.name };
 const isHeld = e => e.stunTimer > 0 || e.chillTimer > 0 || e.staggerTimer > 0;
 
 export class OffHand {
@@ -97,7 +90,7 @@ body:is(.finale-on,.cut-in,.lesson-on,.intro-on,.fallen,.duel-intro-on) .offhand
   // 前一把刚把人控住，提醒一次可以换刃接上。说过几次就不再说
   _teach() {
     const g = this.game, p = g.player;
-    if (!carriesTwo(g) || !g.world || g.mode !== "playing" || !g.world.busyNearby || p.ult || g.time - (this.game.swapChainLog?.at(-1)?.time ?? -Infinity) < 3 || this.waitLeft(offHandOf(g, this.list).id) > 0) return;
+    if (!carriesTwo(g) || wearsShield(g) || !g.world || g.mode !== "playing" || !g.world.busyNearby || p.ult || g.time - (this.game.swapChainLog?.at(-1)?.time ?? -Infinity) < 3 || this.waitLeft(offHandOf(g, this.list).id) > 0) return;
     const e = g.enemies.find(o => o.hp > 0 && (o.stunTimer > 0.35 || o.chillTimer > 0.8) && Math.hypot(o.x - p.x, o.y - p.y) < 130);
     if (e) g.prompts.offer({ kind: "weak", text: `按 ${actionLabel("swap")} 换刃接上，更疼`, key: "swap-link", teach: "swap-link", x: e.x, y: e.y - e.r - 34, color: "#ffd98a" });
   }
@@ -109,24 +102,38 @@ body:is(.finale-on,.cut-in,.lesson-on,.intro-on,.fallen,.duel-intro-on) .offhand
     const now = performance.now();
     if (now - (this.refusedAt ?? -Infinity) < EXPLAIN_EVERY * 1000) return;
     this.refusedAt = now;
+    const g = this.game;
+    if (hasShield(g.world?.save)) {
+      g.ui.showToast("腕盾没戴上", freeHand(g.weapon.id) ? "在暂停页的副手栏戴上" : "只有回旋刃、御剑和链刃能用腕盾");
+      return;
+    }
     this.game.ui.showToast("只带了一把兵器", "最高难度「一刀修罗」才能背两把");
   }
 
   // 右下角道具旁边一小格：键、图标、换刃斩好了没
   sync() {
-    const g = this.game, show = carriesTwo(g) && g.mode === "playing" && !g.trial && !g.tutorial?.active && !window.__STARBLADE_DOJO__?.active;
+    const g = this.game, shield = wearsShield(g), show = (shield || carriesTwo(g)) && g.mode === "playing" && !g.trial && !g.tutorial?.active && !window.__STARBLADE_DOJO__?.active;
     if (!show) { this.el?.classList.remove("show"); return; }
     if (!this.el) this._build();
     this.el.classList.add("show");
-    const off = offHandOf(g, this.list), left = this.waitLeft(off.id), key = actionLabel("swap");
+    const s = shield && g.player.guard?.owner === BUCKLER.owner ? g.player.guard : null;
+    const off = shield ? SHIELD_HUD : offHandOf(g, this.list);
+    const left = shield ? Math.max(0, (s?.readyAt ?? 0) - g.time, s?.broken || 0) : this.waitLeft(off.id);
+    const key = actionLabel("swap");
     if (this.shown !== off.id + key) {
       this.shown = off.id + key;
+      this.el.setAttribute("aria-label", shield ? "副手盾" : "背后那把兵器");
       this.el.querySelector("b").textContent = key;
       this.el.querySelector(".ic-slot").innerHTML = iconSvg(off.icon);
       this.el.querySelector(".name").textContent = off.name;
       this.el.style.setProperty("--tint", off.color);
     }
+    if (shield) {
+      const label = s?.broken > 0 ? "崩盾" : s?.up ? "举盾" : left > 0 ? "盾撞冷却" : off.name;
+      const name = this.el.querySelector(".name");
+      if (name.textContent !== label) name.textContent = label;
+    }
     this.el.classList.toggle("ready", left <= 0);
-    this.el.style.setProperty("--ready", `${((1 - left / 5) * 100).toFixed(0)}%`);
+    this.el.style.setProperty("--ready", `${(shield ? s?.value ?? 100 : (1 - left / 5) * 100).toFixed(0)}%`);
   }
 }

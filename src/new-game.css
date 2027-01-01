@@ -86,7 +86,8 @@
 .ng-open em { color: #ffd98a; font-weight: 800; }
 .ng-save.empty strong { color: #c8cbda; }
 .ng-keep, .ng-delete { align-self: center; margin-left: 1.6vw; padding: .8vh 1vw; color: #a9b2c8; }
-.ng-keep + .ng-delete { margin-left: .4vw; }
+.ng-keep + .ng-delete, .ng-again + .ng-keep { margin-left: .4vw; }
+.ng-again { color: #ffcf5c; }
 .ng .ng-keep:hover { color: #8effdc; text-decoration: underline; text-underline-offset: .3em; }
 .ng .ng-delete:hover { color: #ff8a9c; text-decoration: underline; text-underline-offset: .3em; }
 .ng-gone { margin: .6vh auto 0; color: #c8cbda; }
@@ -97,6 +98,7 @@
 @media (prefers-reduced-motion: reduce) { .ng * { transition: none; } }
 
 /* 得到遗物：中间一张斜切卡，左边是东西，右边写有什么用、什么代价 */
+body:has(#relic-card) :is(#hud, #stage-banner, #toast-stack, .offhand, .skill-bar, .sbact-hud, .sbmkt-prompt, .sbdlg-prompt, .sbtg-prompt) { visibility: hidden; }
 .relic-card { position: absolute; inset: 0; z-index: 38; display: flex; align-items: center; justify-content: center; pointer-events: auto; color: #e9ecf7; font-size: max(14px, 1.95vh); line-height: 1.65; background: linear-gradient(90deg, transparent 49.7%, #ffcf5c40 49.7% 50.3%, transparent 50.3%), radial-gradient(ellipse at 50% 50%, #060817d9 30%, #060817a6); animation: relic-in .28s cubic-bezier(.18, .86, .24, 1); }
 .relic-card::before { content: ""; position: absolute; z-index: -1; width: min(66vw, 118vh); height: min(44vh, 30vw); min-height: 300px; transform: skewX(-8deg); background: linear-gradient(100deg, #8e0f37, #e31b43 33%, #0c1020 33.2%, #141a30); border-top: 3px solid #ffcf5c; box-shadow: 0 2.4vh 6vh #000a; }
 .relic-art { width: min(20vw, 35vh); display: grid; place-items: center; }

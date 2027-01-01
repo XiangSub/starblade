@@ -5,7 +5,8 @@ import { renderUnitImage } from "./content/unit-image.js";
 //         Combat Music Jukebox (4 Tracks + Live Spectrum) | Custom Arena Lab | Bestiary & Gamepad/Desktop Tools
 
 import { SKINS, DIY_FINISHES, skinStore } from "./skins.js";
-import { WEAPONS, getWeapon } from "./weapons.js";
+import { getWeapon } from "./weapons.js";
+import { ownWeapons } from "./loadout-lock.js";
 import { characterStore } from "./characters.js";
 import { heroPortraitPath } from "./portraits.js";
 import { drawRonin } from "./world/ronin.js";
@@ -380,7 +381,7 @@ export class WardrobeCodexUI {
           <div style="margin-top:6px;font-weight:900;font-size:13px;color:${active.accentHex}">${active.name}</div>
           <div style="font-size:11px;color:#f5c451;margin-top:2px">持有星尘：✦ ${shards}</div>
           <div class="sbx-preview-weapons">
-            ${WEAPONS.map(w => `<button type="button" class="sbx-mini-btn${w.id === this.previewWeapon ? " active" : ""}" data-pw="${w.id}">${w.name}</button>`).join("")}
+            ${ownWeapons(this.game).map(w => `<button type="button" class="sbx-mini-btn${w.id === this.previewWeapon ? " active" : ""}" data-pw="${w.id}">${w.name}</button>`).join("")}
           </div>
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);text-align:left">
             <div style="font-size:10.5px;font-weight:900;color:#38f2ff;margin-bottom:5px">自定义战甲配色</div>
@@ -598,19 +599,6 @@ export class WardrobeCodexUI {
             <div>最高倍率 <b style="color:#ff9f43">×${(window.__STARBLADE_BOSS_WAGER__?.records?.bestMultiplier || 0).toFixed(2)}</b></div>
           </div>
           <button type="button" class="sbx-btn gold" style="padding:10px 18px;font-size:13px" id="sbx-open-wager">开启赌斗</button>
-        </div>
-      </div>
-      <div class="sbx-banner-bar" style="background:rgba(56,242,255,.10);border-color:rgba(56,242,255,.46)">
-        <div>
-          <strong style="color:#38f2ff">每日兵器（当日固定兵器 + 三槽部件 + 专属规则）</strong>
-          <div style="font-size:12px;color:#cbd5e1;margin-top:3px">每天随机锁定一套兵器、刃/柄/芯三部件与当日词条，同日全员配置一致，三轮速通赢每日首通大奖！</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:14px">
-          <div style="text-align:right;font-size:11.5px;color:#cbd5e1">
-            <div>累计通关 <b style="color:#38f2ff">${window.__STARBLADE_DAILY_WEAPON__?.records?.totalClears || 0} 天</b></div>
-            <div>今日 <b style="color:#ffd166">${window.__STARBLADE_DAILY_WEAPON__?.getTodaySpec?.()?.weapon?.name || ""}</b></div>
-          </div>
-          <button type="button" class="sbx-btn" style="padding:10px 18px;font-size:13px" id="sbx-open-dw">开启试炼</button>
         </div>
       </div>
       <div class="sbx-banner-bar">

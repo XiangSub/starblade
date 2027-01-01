@@ -2,6 +2,7 @@
 import { remapKey, actionLabel } from "../settings.js";
 import { iconSvg } from "../icons.js";
 import { glow } from "./city.js";
+import { isReady } from "./pacing.js";
 import { dashSilhouette } from "./ronin.js";
 
 const TAU = Math.PI * 2;
@@ -354,7 +355,7 @@ export class ActiveItems {
     const g = this.game;
     const visible = typeof forceVisible === "boolean"
       ? forceVisible
-      : (g.mode === "playing" && (this.adv.active || g.sandbox) && !(this.adv.active && (this.adv.blocksCombatInput || this.adv.lesson?.active)));
+      : (g.mode === "playing" && (this.adv.active || g.sandbox) && !(this.adv.active && (this.adv.blocksCombatInput || this.adv.lesson?.active || !isReady(g, "items"))));
     this.hudEl.classList.toggle("show", visible);
     if (!visible) return;
 
@@ -363,7 +364,7 @@ export class ActiveItems {
     const isSb = g.sandbox && !this.adv.active;
     const cnt = isSb ? "∞" : `×${this.getCount(id)}`;
     const key = actionLabel("active");
-    const sub = this.cd > 0 ? `冷却 ${this.cd.toFixed(1)} 秒` : `Shift+${key} / 点击切换`;
+    const sub = this.cd > 0 ? `冷却 ${this.cd.toFixed(1)} 秒` : `Shift+${key} 换一个`;
     const sig = `${id}|${cnt}|${key}|${sub}`;
     if (this._lastHudSig === sig) return;
     this._lastHudSig = sig;

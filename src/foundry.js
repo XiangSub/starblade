@@ -101,9 +101,9 @@ export const FOUNDRY_PARTS = Object.freeze([
     reqLevel: 2,
     icon: "heavy",
     color: "#fb923c",
-    desc: "开局攻击范围 +14%，击退力 +18%。",
+    desc: "开局攻击范围 +8%，击退力 +18%。",
     cost: { slag_iron: 3, molten_core: 2, quench_oil: 1 },
-    bonuses: { rangeMult: 0.14, knockMult: 0.18 },
+    bonuses: { rangeMult: 0.08, knockMult: 0.18 },
   },
   {
     id: "part_oiled_grip",

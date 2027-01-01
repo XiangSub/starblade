@@ -15,7 +15,8 @@ export const THROW = Object.freeze({
   follow: 0.9, // 拽过来以后这么久内，左键直接是第三下
 });
 const ICE = "#7dd3fc", WHITE = "#e0f2fe";
-export const ANCHOR_HOOK_RANGE = 460;
+export const ANCHOR_HOOK_RANGE = 300; // 不抛出画面
+const FULL_WAIT = 460; // 收锚要等多久按这么远算，和射程分开
 export const ANCHOR_SWING_DURATION = 0.45;
 export const ANCHOR_SWING_ARC = 1.9;
 export const ANCHOR_NET_MAX_TARGETS = 3;
@@ -132,7 +133,7 @@ export function performAnchorHook(game, opts = {}) {
   if (st.hookCd > 0) return fail("cooldown", { cd: +st.hookCd.toFixed(3) });
   const aim = opts.aim ?? p.aimAngle ?? 0, range = opts.range ?? ANCHOR_HOOK_RANGE, target = findAnchorHookTarget(game, opts);
   const away = target ? target.dist : range;
-  st.hookCd = st.hookMax = (THROW.back + THROW.far * Math.min(1, away / ANCHOR_HOOK_RANGE)) / rightSpeed(p);
+  st.hookCd = st.hookMax = (THROW.back + THROW.far * Math.min(1, away / FULL_WAIT)) / rightSpeed(p);
   const swept = clearBullets(game, alongLine(p, { x: p.x + Math.cos(aim) * away, y: p.y + Math.sin(aim) * away }, THROW.chain));
   if (!target) {
     if (swept.some(b => b.gold)) game.counterFoes([], "看破", swept);

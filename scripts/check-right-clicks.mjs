@@ -38,14 +38,14 @@ const CHECKS = {
     const r = await page.evaluate(() => {
       const g = window.__STARBLADE__, p = g.player, T = window.T, out = {}, left = () => +(p.soulHook.readyAt - g.time).toFixed(1);
       // 前面一片全勾过来、不叠在一起；背后的、太远的、精英不动
-      const pack = [T.foe(960, 1640), T.foe(1000), T.foe(970, 1800)], back = T.foe(600), far = T.foe(1120), big = T.foe(900, 1740, { elite: true }); T.fresh(...pack, back, far, big); const bigX = big.x; const hp = T.hp([...pack, back, far, big]); T.press(); const path = [pack[1].x]; for (let i = 0; i < 14; i++) { T.tick(1); path.push(pack[1].x); }
+      const pack = [T.foe(950, 1640), T.foe(975), T.foe(950, 1800)], back = T.foe(600), far = T.foe(1120), big = T.foe(900, 1740, { elite: true }); T.fresh(...pack, back, far, big); const bigX = big.x; const hp = T.hp([...pack, back, far, big]); T.press(); const path = [pack[1].x]; for (let i = 0; i < 14; i++) { T.tick(1); path.push(pack[1].x); }
       out.pulled = pack.map(T.away); out.jump = Math.round(Math.max(...path.slice(1).map((x, i) => Math.abs(x - path[i])))); out.gap = Math.round(Math.min(Math.hypot(pack[0].x - pack[1].x, pack[0].y - pack[1].y), Math.hypot(pack[1].x - pack[2].x, pack[1].y - pack[2].y))); out.hurt = T.hp([...pack, back, far, big]).map((v, i) => v < hp[i]); out.big = Math.abs(big.x - bigX) < 12; out.stun = pack.every(e => e.stunTimer > 0);
       out.chain = T.heavyNext(); // 接左键直接是旋风
       T.fresh(T.foe(900)); T.press(); out.cool = left(); T.tick(60); const e = T.foe(900); g.enemies = [e]; const x = e.x; T.press(); T.tick(12); out.denied = Math.abs(e.x - x) < 3; const at = p.soulHook.readyAt; g.damageEnemy(e, 99999, false, 0, 0); out.kill = +(at - p.soulHook.readyAt).toFixed(1); out.hud = [T.hud()];
       T.fresh(); g.spawnBullet(840, 1720, 0, 0, 10, "#f00", 7); g.spawnBullet(600, 1720, 0, 0, 10, "#f00", 7); T.press(); out.bullets = g.bullets.filter(b => !b.friendly).length; T.fresh(); out.hud.push(T.hud()); out.counters = T.counters(() => { T.press(); T.tick(14); }); T.fresh(); return out;
     });
     assert.ok(r.pulled.every(d => d < 95), `勾到 ${r.pulled}`); assert.ok(r.jump < 60 && r.gap > 28, `一帧 ${r.jump}，间隔 ${r.gap}`); assert.deepEqual(r.hurt, [true, true, true, false, false, true]); assert.ok(r.big && r.stun); assert.deepEqual(r.chain, [true]); assert.ok(Math.abs(r.cool - 5) < 0.1 && r.denied, `冷却 ${r.cool}`); assert.equal(r.kill, 1); assert.equal(r.bullets, 1); assert.deepEqual(r.hud, ["勾魂", ""]); assert.deepEqual(r.counters, COUNTERS);
-    await page.evaluate(() => { const T = window.T, g = window.__STARBLADE__; T.fresh(T.foe(960, 1640), T.foe(1000), T.foe(970, 1800)); for (let i = 0; i < 20; i++) { T.tick(1); g._render(); } g.buffers.parry = 0.15; for (let i = 0; i < 5; i++) { T.tick(1); g._render(); } }); await shot(page, "右键-重镰");
+    await page.evaluate(() => { const T = window.T, g = window.__STARBLADE__; T.fresh(T.foe(950, 1640), T.foe(975), T.foe(950, 1800)); for (let i = 0; i < 20; i++) { T.tick(1); g._render(); } g.buffers.parry = 0.15; for (let i = 0; i < 5; i++) { T.tick(1); g._render(); } }); await shot(page, "右键-重镰");
   },
   async lance(page) {
     const r = await page.evaluate(() => {

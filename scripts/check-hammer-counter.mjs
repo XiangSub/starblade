@@ -56,11 +56,11 @@ async function main() {
       g.mouseX = g.viewW * 0.5 + 320; g.mouseY = g.viewH * 0.5;
       g.player.aimAngle = 0;
 
-      // Distant Elite Warden 340px away — far beyond hammer melee (138px) & shockwave (184px)!
-      const distant = createEnemy("warden", 860, 430, 3, { elite: true });
+      // 站得远的精英，离主角 300：锤头（98）和冲击波（160）都够不着，只有虚影的落锤够得到
+      const distant = createEnemy("warden", 820, 430, 3, { elite: true });
       distant.hp = distant.maxHp = 3000;
       distant.stateTimer = 999;
-      const nearbyAdd = createEnemy("shooter", 910, 495, 2);
+      const nearbyAdd = createEnemy("shooter", 860, 485, 2);
       nearbyAdd.hp = nearbyAdd.maxHp = 1500;
       nearbyAdd.stateTimer = 999;
       g.enemies = [distant, nearbyAdd];
@@ -139,7 +139,7 @@ async function main() {
     assert.equal(pre.strikesActive, 1);
     assert.ok(pre.dotBehind < -20, `Forge Master Phantom must materialize BEHIND player, dot=${pre.dotBehind}`);
     assert.equal(pre.locked, true, "Remote hammer must lock onto distant target");
-    assert.ok(pre.strikeDist >= 300, `Remote strike distance too short: ${pre.strikeDist}`);
+    assert.ok(pre.strikeDist >= 280 /* 普通挥锤连余震最远 182 */, `Remote strike distance too short: ${pre.strikeDist}`);
     assert.ok(post.distantDmg >= 145, `Distant enemy took too little phantom slam dmg: ${post.distantDmg}`);
     assert.ok(post.addDmg >= 145, `Nearby enemy in AoE took too little dmg: ${post.addDmg}`);
     assert.ok(post.distantStun >= 0.85, `Distant enemy stun too short: ${post.distantStun}`);

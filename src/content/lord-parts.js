@@ -66,6 +66,7 @@ const slump = (e, g, text) => { e.slump = true; g.vfx.addText(e.x, e.y - e.r - 3
 export const PART_MOVES = Object.freeze({
   // 徒手掀地：锁定方向，地面一段一段往前炸。阶段越高，掀得越宽
   heave: {
+    name: "掀地", tip: "地面朝着你一段一段炸过来。往旁边走就行",
     cast: 0.7,
     fire(e, g) {
       for (let line = 0; line < e.phase; line++) {
@@ -80,6 +81,7 @@ export const PART_MOVES = Object.freeze({
   },
   // 漏火：没了冷却管、破了灯笼，火压不住往外喷；喷完瘫一会儿
   leak: {
+    name: "漏火", tip: "火绕着他往外喷，退开等他喷完。喷完会瘫一会儿，上去打",
     cast: 0.4,
     fire(e) { e.tick = 0; e.spin = random() * TAU; return LEAK.spray + LEAK.slump; },
     run(e, dt, g) {
@@ -98,6 +100,7 @@ export const PART_MOVES = Object.freeze({
   },
   // 原地跺：跳不起来了，跺出里外两圈火
   stomp: {
+    name: "跺脚", tip: "里外两圈先后炸开，里圈先炸。等里圈炸完，贴到跟前去",
     cast: 0.45,
     fire(e, g) {
       const turn = random() * TAU;
@@ -110,6 +113,7 @@ export const PART_MOVES = Object.freeze({
   },
   // 冲一步就绊倒：预警和冲锋一样，也弹得开；冲不成连招，冲完趴在地上
   trip: {
+    name: "绊倒", tip: "看着和冲锋一样，躲开以后会趴下，趁这时候打",
     cast: 0.7, parry: true, track: true, stoop: 1,
     fire: (e, g) => lunge(e, g, 1),
     land(e, g) { slump(e, g, "绊倒了"); g.audio.playWallSlam(); g.vfx.addShake(7); return TRIP.down; },
@@ -117,6 +121,7 @@ export const PART_MOVES = Object.freeze({
   },
   // 撒钱：你脚下一堆，外面再撒一圈，中间那道缝砸不着；钱落了地，他弯腰去捡
   coins: {
+    name: "撒钱", tip: "钱砸你脚下和外面一圈，站到中间的缝里。弯腰捡钱时上去打",
     cast: 0.5, stoop: 0.55,
     fire(e, g) {
       const p = g.player, n = COINS.around + e.phase, turn = random() * TAU;

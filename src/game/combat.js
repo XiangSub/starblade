@@ -1,3 +1,4 @@
+import { startFocus, wearing } from "../content/uniques.js";
 import { chargeBonus, pressUlt } from "./ult.js";
 import { dodgeStyle, startDodge } from "./dodge-styles.js";
 import { cutWalls } from "../content/warden-wall.js";
@@ -9,6 +10,9 @@ import { releaseRiposte } from "../riposte.js";
 import { hitGuard } from "../finisher.js";
 import { ICE_DASH_DISTANCE_MULT } from "../ice-inertia.js";
 import { heatedColor } from "../weapon-heat-tint.js";
+import { reachMult } from "../content/reach.js";
+
+const TIP_RING = 26; // 矛尖上迸的那一小圈
 
 export const combatMethods = {
   // A single hit may recursively remove several targets or spawn splitters.
@@ -35,7 +39,7 @@ export const combatMethods = {
 
     let aim = p.aimAngle;
     const riposte = p.riposte > 0 ? releaseRiposte(this, aim) : null;
-    const attack = { step, isHeavy, aim, riposte, rangeMult: 1, damageMult: 1, forceCrit: false, chargedFinisher: false };
+    const attack = { step, isHeavy, aim, riposte, rangeMult: riposte?.range ?? 1, damageMult: 1, forceCrit: false, chargedFinisher: false };
     if (swapChain) {
       attack.swapChain = swapChain;
       attack.rangeMult *= SWAP_CHAIN_RANGE_MULT;
@@ -44,8 +48,10 @@ export const combatMethods = {
     this.events.emit("before:slash", { player: p, weapon: w, attack });
     w.onSlash?.(this, attack);
     aim = attack.aim; // 影步追击和影钉换位后按转身方向判定命中
-    const radius = (isHeavy ? w.heavyRange : w.baseRange) * p.rangeMult * (riposte?.range ?? 1) * attack.rangeMult;
+    const grow = reachMult(p, attack.rangeMult), radius = (w.rangeOf?.(step) ?? (isHeavy ? w.heavyRange : w.baseRange)) * (attack.shorten || 1) * grow;
+    Object.assign(p, { slashReach: radius, slashGrow: grow }); // 画的时候照着来：矛和锚伸多长，别的兵器大几倍
     this.events.emit("slash", { player: p, weapon: w, attack, radius });
+    const edge = off => Math.max(1, radius - off); // 刀光的圆心往前挪了 off，外沿正好停在打得到的地方
     const pull = riposte && w.style === "scythe";
     const arc = (pull ? Math.PI * 2 : isHeavy ? w.heavyArc : w.baseArc) * (attack.arcMult || 1);
     const color = heatedColor(riposte?.color ?? (isHeavy ? w.heavyColor : w.color), this.vfx.heat);
@@ -53,7 +59,7 @@ export const combatMethods = {
       const logEntry = this.swapChainLog?.[this.swapChainLog.length - 1];
       if (logEntry && logEntry.to === w.id) { logEntry.slashStep = step; logEntry.isHeavy = isHeavy; logEntry.range = Math.round(radius); }
       this.lastSwapSlash = { time: +this.time.toFixed(3), from: swapChain.from, to: w.id, inheritedCombo: swapChain.inheritedCombo, slashStep: step, isHeavy, range: +radius.toFixed(1), savedHitCombo: swapChain.savedHitCombo, savedHitComboAfter: this.combo };
-      this.vfx?.addRing?.(p.x, p.y, radius * 1.08, w.heavyColor || color, 7, 0.3);
+      this.vfx?.addRing?.(p.x, p.y, radius, w.heavyColor || color, 7, 0.3);
       this.vfx?.addRing?.(p.x, p.y, radius * 0.62, color, 4, 0.2);
       this.vfx?.addFlash?.(w.color || color, 0.16, 0.12);
       this.audio?.playSynergy?.();
@@ -70,19 +76,19 @@ export const combatMethods = {
       const x2 = p.x + Math.cos(aim) * radius;
       const y2 = p.y + Math.sin(aim) * radius;
       this.vfx.addBeam(p.x + Math.cos(aim) * 18, p.y + Math.sin(aim) * 18, x2, y2, color, isHeavy ? 32 : 18, isHeavy ? 0.24 : 0.16);
-      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 24, y: p.y + Math.sin(aim) * 24, angle: aim, arc: isHeavy ? 1.15 : 0.72, radius: radius * 0.65, dir, color, core: "#ffffff", width: isHeavy ? 32 : 20, life: 0.16 });
+      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 24, y: p.y + Math.sin(aim) * 24, angle: aim, arc: isHeavy ? 1.15 : 0.72, radius: radius * 0.5, dir, color, core: "#ffffff", width: isHeavy ? 32 : 20, life: 0.16 });
       if (isHeavy) {
-        this.vfx.addRing(x2, y2, 115, "#f5c451", 6, 0.26);
+        this.vfx.addRing(p.x + Math.cos(aim) * (radius - TIP_RING), p.y + Math.sin(aim) * (radius - TIP_RING), TIP_RING, "#f5c451", 5, 0.22);
         this.vfx.addShake(8, Math.cos(aim), Math.sin(aim));
       }
     } else if (w.style === "twin" && isHeavy) {
-      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius, dir: 1, color: w.color, core: "#ffffff", width: 26, life: 0.2 });
-      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius: radius * 1.06, dir: -1, color: w.heavyColor, core: "#ffffff", width: 28, life: 0.22 });
+      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius: edge(14), dir: 1, color: w.color, core: "#ffffff", width: 26, life: 0.2 });
+      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius: edge(14), dir: -1, color: w.heavyColor, core: "#ffffff", width: 28, life: 0.22 });
     } else if (w.style === "scythe" && (isHeavy || pull)) {
       this.vfx.addSlash({ x: p.x, y: p.y, angle: aim, arc: 6.1, radius, dir, color: "#ff3b6b", core: "#ffffff", width: 42, life: 0.28 });
       this.vfx.addShake(9, Math.cos(aim), Math.sin(aim));
     } else if (w.style === "chakram") {
-      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius: radius * 0.92, dir, color, core: "#ffffff", width: isHeavy ? 30 : 22, life: 0.18 });
+      this.vfx.addSlash({ x: p.x + Math.cos(aim) * 14, y: p.y + Math.sin(aim) * 14, angle: aim, arc, radius: edge(14), dir, color, core: "#ffffff", width: isHeavy ? 30 : 22, life: 0.18 });
       const count = isHeavy ? 3 : 1;
       const frenzyDmgCk = p.mods.comboFrenzy > 0 ? 1 + Math.min(50, this.combo) * 0.012 * p.mods.comboFrenzy : 1;
       const ckDmg = Math.round((isHeavy ? w.heavyDmg : w.baseDmg) * 0.82 * p.dmgMult * frenzyDmgCk);
@@ -95,7 +101,7 @@ export const combatMethods = {
         b.friendly = true; b.gold = false; b.pierce = true;
         b._hitSet.clear(); b.hitSet = b._hitSet;
         b.life = 1.55; b.angle = a; b.spin = 0; b.isChakram = true;
-        b.outTimer = isHeavy ? 0.38 : 0.32; b.returning = false;
+        b.outTimer = isHeavy ? 0.28 : 0.26; b.returning = false;
         this.bullets.push(b);
       }
       if (isHeavy) {
@@ -105,18 +111,18 @@ export const combatMethods = {
       const fx = p.x + Math.cos(aim) * (isHeavy ? 26 : 36);
       const fy = p.y + Math.sin(aim) * (isHeavy ? 26 : 36);
       if (isHeavy) {
-        this.vfx.addRing(p.x, p.y, radius * 1.18, "#f5c451", 9, 0.32);
+        this.vfx.addRing(p.x, p.y, radius, "#f5c451", 9, 0.32);
         this.vfx.spawnSparks(p.x, p.y, 26, "#fb923c", null, Math.PI * 2, 160, 440);
         this.vfx.addShake(13, Math.cos(aim), Math.sin(aim));
       } else {
-        this.vfx.addSlash({ x: fx, y: fy, angle: aim, arc: 1.85, radius: radius * 0.92, dir, color, core: "#ffffff", width: 32, life: 0.16 });
+        this.vfx.addSlash({ x: fx, y: fy, angle: aim, arc: 1.85, radius: edge(36), dir, color, core: "#ffffff", width: 32, life: 0.16 });
         this.vfx.spawnSparks(fx, fy, 12, color, aim, 0.9, 130, 320);
       }
     } else if (w.style === "hammer") {
       this.vfx.addSlash({
         x: p.x + Math.cos(aim) * 18,
         y: p.y + Math.sin(aim) * 18,
-        angle: aim, arc, radius: radius * 1.04, dir, color, core: "#fff2c2",
+        angle: aim, arc, radius: edge(18), dir, color, core: "#fff2c2",
         width: isHeavy ? 46 : 34,
         life: isHeavy ? 0.28 : 0.21,
       });
@@ -124,7 +130,7 @@ export const combatMethods = {
       this.vfx.addSlash({
         x: p.x + Math.cos(aim) * 14,
         y: p.y + Math.sin(aim) * 14,
-        angle: aim, arc, radius, dir, color, core: "#ffffff",
+        angle: aim, arc, radius: edge(14), dir, color, core: "#ffffff",
         width: isHeavy ? 36 : w.style === "scythe" ? 30 : 24,
         life: isHeavy ? 0.24 : 0.17,
       });
@@ -149,7 +155,7 @@ export const combatMethods = {
       b.pierce = true;
       b._hitSet.clear();
       b.hitSet = b._hitSet;
-      b.life = 0.58 + p.mods.wave * 0.08;
+      b.life = 0.3 + p.mods.wave * 0.02;
       b.angle = aim;
       b.isWave = true;
       b.zapAcc = 0;
@@ -352,6 +358,7 @@ export const combatMethods = {
       this.slowMoTimer = Math.max(this.slowMoTimer, 0.65);
       this.audio.setSlowMo(true);
     }
+    if (wearing(this, "relic_bell")) startFocus(this);
     this.stats.parries++;
     this.meta.addCareerParry();
     if (this.stats.parries >= 8) this.meta.unlockAchievement("parry_god");
@@ -457,9 +464,8 @@ export const combatMethods = {
     p.riposte = 1.5;
     p.slashCd = 0;
     if (this.stats.perfectDodges >= 5) this.meta.unlockAchievement("bullet_time");
-    this.slowMoTimer = 0.85 + p.mods.chrono * 0.4;
     this.audio.playDash(true);
-    this.audio.setSlowMo(true);
+    if (!wearing(this, "relic_bell")) startFocus(this);
     chargeBonus(this, 6);
     this._addCombo(2, 16);
     this.vfx.addFlash("#38f2ff", 0.24, 0.14);

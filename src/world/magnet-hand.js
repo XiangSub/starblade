@@ -115,10 +115,11 @@ export class MagnetHand {
   }
 
   // 身边有没有用得上磁力手的：站在跟前的铁箱和磁锁、飞过来的子弹、追着打的人。手柄上没有就改成开地图
+  get isOut() { return isReady(this.game, "magnet"); } // 还没轮到它的时候，街上看不见铁箱和六角槽
   get inReach() {
     const g = this.game, p = g.player, near = (o, r) => Math.hypot(o.x - p.x, o.y - p.y) < r, done = this.adv.save.magLocks || [];
     if (g.bullets.some(b => !b.friendly && near(b, 330)) || g.enemies.some(e => e.hp > 0 && e.alert && near(e, 240))) return true;
-    return this.adv.map.id === "city" && isReady(g, "sideTools") &&
+    return this.adv.map.id === "city" && this.isOut && isReady(g, "sideTools") &&
       (this.crates.some(c => !c.snapped && near(c, HAND_REACH)) || MAG_LOCKS.some(lk => !done.includes(lk.id) && near(lk, HAND_REACH)));
   }
   letGo() { this.holdingG = false; this.pulledCrate = null; } // 不算按过：松手时不推
@@ -251,7 +252,7 @@ export class MagnetHand {
     g.vfx?.addRing?.(lk.x, lk.y, 155, "#5ef2c2", 7, 0.44);
     g.vfx?.spawnSparks?.(lk.x, lk.y, 26, "#c084fc", null, TAU, 100, 300);
     g.vfx?.addText?.(lk.x, lk.y - 42, `${lk.name}已解锁!`, "#5ef2c2", 20, -44, 1.25);
-    g.ui?.showToast?.(`磁锁开启：${lk.name}`, rewardText, "#5ef2c2");
+    g.ui?.showToast?.("磁铁槽打开了", rewardText, "#5ef2c2");
     return true;
   }
 
@@ -355,7 +356,7 @@ export class MagnetHand {
 
   update(dt) {
     this._tickWaves(dt);
-    if (this.adv.map.id === "city") this._stepCrates(this.crates, dt, true);
+    if (this.adv.map.id === "city" && this.isOut) this._stepCrates(this.crates, dt, true);
   }
 
   updateSandbox(dt) {
@@ -364,7 +365,7 @@ export class MagnetHand {
   }
 
   drawBelow(ctx, t) {
-    if (this.adv.map.id !== "city") return;
+    if (this.adv.map.id !== "city" || !this.isOut) return;
     const v = this.adv.view, doneLocks = this.adv.save.magLocks || [];
     ctx.save();
     for (const lk of MAG_LOCKS) {
@@ -519,7 +520,7 @@ export class MagnetHand {
   drawAbove(ctx, t) {
     const p = this.game.player, v = this.adv.view;
     ctx.save();
-    if (this.adv.map.id === "city") {
+    if (this.adv.map.id === "city" && this.isOut) {
       const doneLocks = this.adv.save.magLocks || [];
       // Tractor beam when holding G!
       if (this.pulledCrate) {
@@ -529,7 +530,7 @@ export class MagnetHand {
       for (const lk of MAG_LOCKS) {
         if (doneLocks.includes(lk.id) || !v.sees(lk.x, lk.y, 200)) continue;
         if (Math.hypot(p.x - lk.x, p.y - lk.y) < HAND_REACH && isReady(this.game, "sideTools")) {
-          const msg = `${lk.name} · 按住 G 吸铁箱进槽`;
+          const msg = "磁铁槽 · 按住 G 把铁箱吸过来推进去";
           this.game.prompts.offer({ kind: "use", text: msg, x: lk.x, y: lk.y + 49, color: "#e8c8ff" });
         }
       }

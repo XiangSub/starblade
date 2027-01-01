@@ -44,6 +44,7 @@ try {
   await page.waitForTimeout(350);
 
   // 1) 道场面板里的三条路线选择与持久化
+  await page.evaluate(() => window.__STARBLADE__.selectWeapon("anchor")); // 道场只列手里这把
   await page.click("#btn-armory");
   await page.waitForTimeout(120);
   await page.evaluate(() => document.getElementById("btn-weapon-dojo")?.scrollIntoView({ block: "center" }));

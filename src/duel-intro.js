@@ -112,6 +112,7 @@ export class DuelIntro {
     const duration = opts.duration || this.duration;
     this.remaining = duration / 1000;
     this.bossIntro = !!opts.rememberBoss;
+    this.isHost = !!opts.host; // 试炼门的守关人：首领等他亮完相再出场，不然一闪就没了
     this.hideTimer = setTimeout(() => this.skip(), duration);
     if (opts.rememberBoss) this.met.add(opponent.id);
   }
@@ -123,7 +124,7 @@ export class DuelIntro {
   }
   showFor(kind, id, extra = {}, opts = {}) {
     const opp = getDuelOpponent(kind, id, extra);
-    this.showOpponent(opp, opts);
+    this.showOpponent(opp, { host: kind === "trial", ...opts });
     return opp;
   }
   skip() {

@@ -1,5 +1,6 @@
 // V0220 咆哮链锯精通三路线运行时逻辑：过载（4.2×等离子脉冲）/ 双锯（宽幅双持+十字剪斩）/ 屠夫（28%瞬杀+双倍补油+嗜血狂奔）
 import { hitGuard } from "../finisher.js";
+import { reachMult } from "./reach.js";
 import { chainsawRouteStore } from "./chainsaw-routes.js";
 
 export const CHAINSAW_MASTERY_CONFIG = Object.freeze({
@@ -10,15 +11,15 @@ export const CHAINSAW_MASTERY_CONFIG = Object.freeze({
   overloadRampPerSec: 1.35,
   overloadFuelDrainMult: 1.65,
   overloadBurstEveryHits: 5,
-  overloadBurstRadius: 138,
+  overloadBurstRadius: 84,
   overloadBurstDmg: 46,
   // Route 2: 双锯
   dualWidthMult: 1.85,
-  dualLengthBonus: 14,
+  dualLengthBonus: 8,
   dualSawSpeedMult: 0.78,
   dualBiteSpeedMult: 0.72,
   dualShearCd: 1.35,
-  dualShearRange: 134,
+  dualShearRange: 112,
   dualShearArc: 1.65,
   dualShearDmg: 68,
   // Route 3: 屠夫
@@ -74,7 +75,7 @@ export function activateChainsawOverload(game, p, st) {
   m.overloadToastCd = 0.65;
   game.lastChainsawRouteOp = { route: "overload", op: "start", timer: m.overloadTimer, time: +(game.time || 0).toFixed(3) };
   game.audio?.playSynergy?.();
-  game.vfx?.addRing?.(p.x, p.y, 118, "#38f2ff", 6, 0.32);
+  game.vfx?.addRing?.(p.x, p.y, 90, "#38f2ff", 6, 0.32);
   game.vfx?.spawnSparks?.(p.x, p.y, 22, "#38f2ff", null, Math.PI * 2, 130, 360);
   game.vfx?.addText?.(p.x, p.y - 82, "等离子过载!!", "#38f2ff", 20, -48, 0.72);
   game.events?.emit?.("chainsaw:overload_start", { player: p, timer: m.overloadTimer });
@@ -90,7 +91,7 @@ export function onOverloadSawHit(game, p, st, hitX, hitY) {
   m.overloadTickHits = 0;
   m.overloadBursts++;
 
-  const rad = CHAINSAW_MASTERY_CONFIG.overloadBurstRadius * (p.rangeMult || 1);
+  const rad = CHAINSAW_MASTERY_CONFIG.overloadBurstRadius * reachMult(p);
   const dmg = Math.max(16, Math.round(CHAINSAW_MASTERY_CONFIG.overloadBurstDmg * (p.dmgMult || 1)));
   const cands = game.enemyGrid
     ? game.enemyGrid.queryRadius(hitX, hitY, rad + 18, []).slice().reverse()
@@ -132,7 +133,7 @@ export function performDualCrossShear(game, p, st) {
   const m = st.mastery;
   if (!p || st.outOfFuel || st.fuel <= 0 || m.dualShearCd > 0) return null;
   const aim = p.aimAngle || 0;
-  const range = CHAINSAW_MASTERY_CONFIG.dualShearRange * (p.rangeMult || 1);
+  const range = CHAINSAW_MASTERY_CONFIG.dualShearRange * reachMult(p);
   const arc = CHAINSAW_MASTERY_CONFIG.dualShearArc;
   const dmg = Math.max(20, Math.round(CHAINSAW_MASTERY_CONFIG.dualShearDmg * (p.dmgMult || 1) * (1 + Math.max(0, st.heatMult - 1) * 0.35)));
 
@@ -194,7 +195,7 @@ export function tryButcherExecute(game, p, st, e, threshold = CHAINSAW_MASTERY_C
   game.damageEnemy(e, lethal, true, 0, 0, true, false, { chainsawButcherExec: true });
   game.hitstop = Math.max(game.hitstop || 0, 0.052);
   game.audio?.playExecute?.();
-  game.vfx?.addRing?.(ex, ey, 96, "#ff2a55", 7, 0.30);
+  game.vfx?.addRing?.(ex, ey, 70, "#ff2a55", 7, 0.30);
   game.vfx?.spawnSparks?.(ex, ey, 22, "#ff3b5c", null, Math.PI * 2, 130, 380);
   game.vfx?.addText?.(ex, ey - 58, "屠夫斩决!!", "#ff3b5c", 21, -50, 0.88);
   game.lastChainsawRouteOp = { route: "butcher", op: "exec", totalExecs: m.butcherExecs, time: +(game.time || 0).toFixed(3) };

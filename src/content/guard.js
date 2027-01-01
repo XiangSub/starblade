@@ -39,12 +39,12 @@ export function spendGuard(game, spec, cost) {
 }
 
 // 架着的时候：太刀一出刀就放下；盾（through）可以从后面刺
-export function stepGuard(game, spec, dt) {
+export function stepGuard(game, spec, dt, pressed = isPressed(game)) {
   const p = game.player, s = guardOf(p, spec.owner);
   s.broken = Math.max(0, s.broken - dt);
   s.flash = Math.max(0, s.flash - dt);
   const busy = p.dashTimer > 0 || (!spec.through && p.slashSwingTimer > 0) || !!p.lowSliding || !!p.frozen;
-  s.up = isPressed(game) && !busy && s.broken <= 0 && s.value > 0;
+  s.up = pressed && !busy && s.broken <= 0 && s.value > 0;
   if (s.up) {
     s.held += dt; s.idle = 0;
     if (s.held > spec.tireAfter) spendGuard(game, spec, spec.tire * dt);

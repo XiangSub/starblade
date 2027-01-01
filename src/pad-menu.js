@@ -32,7 +32,7 @@ function isReachable(el, layer) {
 }
 
 // 从 from 往一个方向看，最近的是谁。正对着的优先
-function nearest(from, items, [dx, dy]) {
+export function nearest(from, items, [dx, dy]) {
   const [fx, fy] = centre(from);
   const scored = items.map(el => {
     const box = bodyOf(el).getBoundingClientRect(), [x, y] = centre(box), ahead = (x - fx) * dx + (y - fy) * dy;
@@ -154,9 +154,9 @@ export class PadMenu {
   }
 
   _turn(by) {
-    if (this.game.world?.sideQuests?.boardOpen) { this._flip("journal", "map"); return; }
     const tabs = [...this.layer.querySelectorAll(TABS)].filter(el => el.getClientRects().length), at = tabs.findIndex(el => el.matches(PICKED));
     if (!tabs.length) return;
+    if (this.game.world?.sideQuests?.boardOpen && !tabs[at + by]) { this._flip("journal", "map"); return; } // 冒险日志翻到头，接着是大地图
     const next = tabs[(at + by + tabs.length) % tabs.length];
     next.click();
     this._focus(next);
@@ -176,7 +176,7 @@ export class PadMenu {
       if (pressed(PAD.A)) tapKey("Enter"); else if (pressed(PAD.B)) tapKey("Escape");
     } else if (w.mapOpen) {
       if (pressed(PAD.B)) tapKey("Escape"); else if (pressed(PAD.VIEW)) tapKey(codeOf("map"));
-      else if (pressed(PAD.LB) || pressed(PAD.RB)) this._flip("map", "journal");
+      else if (pressed(PAD.LB) || pressed(PAD.RB)) { this._flip("map", "journal"); w.journal.turnToEnd(pressed(PAD.RB) ? 1 : -1); }
     } else if (w.down > 0) {
       if (pressed(PAD.A)) tapKey(codeOf("dash"));
     } else if (w.lesson.demo.active && pressed(PAD.VIEW)) this._hold("Enter");

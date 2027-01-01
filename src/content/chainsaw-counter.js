@@ -1,5 +1,6 @@
 // V0219 咆哮链锯擦弹反击：擦弹蓄能后掷出链锯回旋两圈（总转角 4π），切割沿途敌人并清弹，接住时瞬间加满油！
 import { hitGuard } from "../finisher.js";
+import { reachMult } from "./reach.js";
 import { releaseRiposte } from "../riposte.js";
 import { WEAPON_ART } from "../world/hero-weapons.js";
 
@@ -7,7 +8,7 @@ export const CHAINSAW_COUNTER_CONFIG = Object.freeze({
   loops: 2,
   totalSweepRad: Math.PI * 4,
   durationSec: 1.24,
-  outerRadius: 238,
+  outerRadius: 180,
   sawHitRadius: 42,
   bulletClearRadius: 48,
   hitCooldownPerEnemy: 0.22,
@@ -38,7 +39,7 @@ export function ensureChainsawCounterState(st) {
 function computeOrbitRadius(u) {
   const clamped = Math.max(0, Math.min(1, u));
   const env = Math.sin(Math.PI * Math.pow(clamped, 0.85));
-  const wave = 176 + 66 * Math.sin(clamped * Math.PI * 1.5);
+  const wave = 133 + 50 * Math.sin(clamped * Math.PI * 1.5);
   return Math.max(0, Math.min(CHAINSAW_COUNTER_CONFIG.outerRadius + 14, 24 * (1 - clamped) + env * wave));
 }
 
@@ -143,7 +144,7 @@ function finishBoomerangCatch(game, p, st, bm) {
   }
 
   game.audio?.playPickup?.(true);
-  game.vfx?.addRing?.(p.x, p.y, 110, "#4ade80", 6, 0.32);
+  game.vfx?.addRing?.(p.x, p.y, 84, "#4ade80", 6, 0.32);
   game.vfx?.addRing?.(p.x, p.y, 74, "#ffd166", 4, 0.24);
   game.vfx?.spawnSparks?.(p.x, p.y, 24, "#ffd166", null, Math.PI * 2, 110, 320);
   game.vfx?.addText?.(p.x, p.y - 62, "接锯满油!!", "#4ade80", 21, -46, 0.92);
@@ -221,7 +222,7 @@ export function updateChainsawCounter(game, p, st, dt) {
   }
 
   // Shred enemies along both boomerang loops!
-  const hitR = CHAINSAW_COUNTER_CONFIG.sawHitRadius * (p.rangeMult || 1);
+  const hitR = CHAINSAW_COUNTER_CONFIG.sawHitRadius * reachMult(p);
   const dmg = Math.max(12, Math.round(CHAINSAW_COUNTER_CONFIG.baseDamage * (p.dmgMult || 1)));
   const cands = game.enemyGrid
     ? game.enemyGrid.queryRadius(bm.x, bm.y, hitR + 28, []).slice().reverse()

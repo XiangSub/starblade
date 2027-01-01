@@ -7,7 +7,7 @@ export const HAMMER_ROUTES = Object.freeze([
     name: "地震",
     tag: "改『冲击波』",
     color: "#ff6b35",
-    desc: "重砸与巨匠落锤额外引爆三段级联余震波，沿砸击方向连续裂地推进，冲击波范围扩大 30% 并持续震晕敌群。",
+    desc: "重砸与巨匠落锤额外引爆三段级联余震波，沿砸击方向连续裂地推进，冲击波范围扩大 20% 并持续震晕敌群。",
   },
   {
     id: "throw",
@@ -240,7 +240,7 @@ const makePhantomCounterStep = (id, title, hint) => ({
 // ---------- 基础五步教学（道场默认训练） ----------
 export const HAMMER_BASE_DOJO_STEPS = [
   makeSlamStep(0, false, "铁砧砸 · 一段", "靠近木桩按鼠标左键，打出熔锻战锤第 1 段重砸与落地冲击波。"),
-  makeSlamStep(1, true, "熔核裂地 · 二段", "连段第 2 下按左键重砸，释放大范围 18 米熔岩冲击波。"),
+  makeSlamStep(1, true, "熔核裂地 · 二段", "连段第 2 下按左键重砸，震出一圈 9 米熔岩冲击波。"),
   makeForgeShatterStep("hammer-forge", "三拍锻打 · 碎甲", "跟随目标身上的金白节拍环连砸 3 下，直接震碎重甲！"),
   makeAnvilThrowStep("hammer-anvil", "铁砧看破 · 拾械投掷", "按住右键震地，震断敌人出手就能震落他的兵器，走近或按 [T] 拾取后再按 [T] 投掷！"),
   makePhantomCounterStep("hammer-counter", "巨匠虚影 · 隔空落锤", "冲刺擦过弹幕后按左键，在身后唤出巨匠虚影隔空重砸远处目标！"),
@@ -259,8 +259,8 @@ export const HAMMER_ROUTE_STEPS = Object.freeze({
         resetHero(c);
         c.player.comboStep = 1; c.player.comboReset = 0.68;
         spawnDummy(c, 92, 0);
-        spawnDummy(c, 220, 0);
-        spawnDummy(c, 330, 0);
+        spawnDummy(c, 135, 0);
+        spawnDummy(c, 180, 0);
       },
       onEvent(c, type, d) {
         if (type === "hammer:aftershock" && (d?.waveIndex ?? 0) >= 1) c.state.ok = true;
@@ -270,14 +270,14 @@ export const HAMMER_ROUTE_STEPS = Object.freeze({
     {
       id: "quake-multi",
       title: "余震 · 穿阵连震",
-      hint: "让级联余震命中多名纵列敌人，感受 30% 扩圈与连续眩晕！",
+      hint: "让级联余震命中多名纵列敌人，感受两成扩圈与连续眩晕！",
       goal: () => "级联余震命中 >= 2 名敌人",
       setup(c) {
         resetHero(c);
         c.player.comboStep = 1; c.player.comboReset = 0.68;
-        spawnDummy(c, 150, -30);
-        spawnDummy(c, 240, 30);
-        spawnDummy(c, 310, 0);
+        spawnDummy(c, 110, -32);
+        spawnDummy(c, 155, 32);
+        spawnDummy(c, 185, 0);
         c.state.hits = 0;
       },
       onEvent(c, type, d) {

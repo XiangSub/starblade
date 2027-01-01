@@ -104,8 +104,8 @@ export const renderWorldMethods = {
     // Crisp World Floating Combat Callouts (drawn above bloom so always razor-sharp!)
     ctx.save();
     applyCam(ctx);
-    this.vfx.drawTexts(ctx);
-    if (!this.finale.active) {
+    if (!this.world?.gear?.card.open) this.vfx.drawTexts(ctx);
+    if (!this.finale.active && !this.world?.gear?.card.open) {
       drawGuard(this, ctx);
       this.events.emit("draw:overlay", { ctx });
     }

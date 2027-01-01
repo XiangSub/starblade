@@ -1,5 +1,8 @@
 // Only direct weapon hits, counters and slams affect guard. Secondary damage
 // (e.g. lightning or a finisher itself) must not recursively open windows.
+import { isOpen } from "./content/dagger-step.js";
+import { glideTo } from "./content/glide.js";
+import { wearing } from "./content/uniques.js";
 import { actionLabel } from "./settings.js";
 
 const GOLD = "#ffcf68", INK = "#070b19";
@@ -24,6 +27,10 @@ export function hitGuard(game, e, kind) {
   } else {
     e.stunTimer = Math.max(e.stunTimer, 1.35);
   }
+  if (wearing(game, "relic_ink")) {
+    if (e.isBoss) e.staggerTimer *= 0.7;
+    else e.stunTimer *= 0.7;
+  }
   e.breakDuration = timeLeft(e);
   if (!parried) {
     game.audio.playShieldBreak();
@@ -32,14 +39,24 @@ export function hitGuard(game, e, kind) {
   }
 }
 
-function target(game) {
+const NEAR = 128, FAR = 256;
+// 跟双刀影步共用整段路径检查，包括没打开的铁门、墙缝和断桥。
+function landing(p, e) {
+  const d = Math.hypot(e.x - p.x, e.y - p.y) || 1, k = 1 - (e.r + 38) / d;
+  return { x: p.x + (e.x - p.x) * k, y: p.y + (e.y - p.y) * k };
+}
+function clearWay(game, e) {
   const p = game.player;
-  let nearest = null, distance = 128;
+  return game.world.map.sight(p.x, p.y, e.x, e.y) && isOpen(game, e.x, e.y);
+}
+function target(game) {
+  const p = game.player, ink = wearing(game, "relic_ink");
+  let nearest = null, distance = ink ? FAR : NEAR;
   for (const e of game.enemies) {
     if (!broken(e) || e.finisherUsed || e.hp <= 0) continue;
     const dx = e.x - p.x, dy = e.y - p.y;
     const gap = Math.hypot(dx, dy) - e.r;
-    if (gap > distance) continue;
+    if (gap > distance || (ink && !clearWay(game, e))) continue;
     // Never cut through cover.
     const len2 = dx * dx + dy * dy || 1;
     if (game.pillars.some(c => {
@@ -53,8 +70,33 @@ function target(game) {
 }
 
 export function tryFinisher(game) {
+  const p = game.player;
+  if (p.glide?.kind === "ink") return false;
   const e = target(game);
   if (!e) return false;
+  if (Math.hypot(e.x - p.x, e.y - p.y) - e.r > NEAR) {
+    if (p.glide || p.frozen || p.dashTimer > 0 || p.anchorState?.plant || p.bowState?.slide) return false;
+    glideTo(p, landing(p, e), 0.14, "ink");
+    p.glide.foe = e;
+    game.buffers.finisher = 0;
+    game.vfx.addBeam(p.x, p.y, p.glide.to.x, p.glide.to.y, "#91bfea", 4, 0.15);
+    return false; // 到达时才计次数、给无敌帧和结算
+  }
+  return execute(game, e);
+}
+
+export function inkTargetValid(game, e) {
+  return e.hp > 0 && !e.finisherUsed && broken(e) && game.enemies.includes(e) &&
+    wearing(game, "relic_ink") && clearWay(game, e);
+}
+
+export function landFinisher(game, e) {
+  const p = game.player;
+  if (!inkTargetValid(game, e) || Math.hypot(e.x - p.x, e.y - p.y) - e.r > NEAR) return false;
+  return execute(game, e);
+}
+
+function execute(game, e) {
   e.finisherUsed = true;
   const { player: p, vfx } = game;
   const angle = Math.atan2(e.y - p.y, e.x - p.x);

@@ -164,7 +164,7 @@ try {
     assert.deepEqual(m.gatesOpen, [true, true], `${id} 隐藏图出口未开放`);
     assert.ok(m.gameplay, `${id} 玩法未验证`);
     assert.ok(m.gameplay.done === 3, `${id} 机关未全部完成`);
-    assert.ok(m.gameplay.guideAfter.includes("隐藏结局已揭开"), `${id} 完成后目标卡未变为隐藏结局：${m.gameplay.guideAfter}`);
+    assert.ok(m.gameplay.guideAfter.includes("回到来时的门"), `${id} 完成后目标卡未变为隐藏结局：${m.gameplay.guideAfter}`);
   }
   assert.deepEqual(result.maps.bellwell.gameplay.silentClosed, true);
   assert.equal(result.maps.bellwell.gameplay.ringClosed, false);
@@ -172,9 +172,9 @@ try {
   assert.equal(result.maps.lantern.gameplay.beforeWalk, false);
   assert.equal(result.maps.lantern.gameplay.onWalk, true);
   assert.equal(result.maps.lantern.gameplay.afterExpire, false);
-  assert.equal(result.maps.bellwell.gameplay.guideAfter, "隐藏结局已揭开");
-  assert.equal(result.maps.inkhall.gameplay.guideAfter, "隐藏结局已揭开");
-  assert.equal(result.maps.lantern.gameplay.guideAfter, "隐藏结局已揭开");
+  assert.equal(result.maps.bellwell.gameplay.guideAfter, "回到来时的门");
+  assert.equal(result.maps.inkhall.gameplay.guideAfter, "回到来时的门");
+  assert.equal(result.maps.lantern.gameplay.guideAfter, "回到来时的门");
 
   assert.deepEqual(errors, [], "Console errors: " + errors.join(" | "));
   console.log(JSON.stringify({

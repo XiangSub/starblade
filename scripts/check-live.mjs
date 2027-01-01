@@ -28,7 +28,7 @@ try {
   await page.goto("http://127.0.0.1:" + port);
   await page.waitForFunction(() => window.__STARBLADE__, null, { timeout: 15000 });
   await page.click("#btn-armory");
-  await page.click("#btn-daily");
+  await page.evaluate(() => document.getElementById("btn-daily").click()); // 按钮先收起来了，玩法还在
   // Full real-time soak. Keep the pilot alive so all three phases run even
   // without human dodges. Only steer via the existing aim and input buffers.
   const report = await page.evaluate(() => new Promise((resolve, reject) => {

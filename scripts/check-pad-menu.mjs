@@ -9,7 +9,7 @@ import { createStaticServer } from "../server.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 const A = 0, B = 1, X = 2, LB = 4, RB = 5, LT = 6, VIEW = 8, START = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
-const PLAYED = { introSeen: true, met: true, lesson: "done", ch1Plan: 2, ch1Done: true, keys: ["harbor", "market", "forge"], been: ["city"], shrine: "harbor", savedAt: 1,
+const PLAYED = { introSeen: true, met: true, lesson: "done", ch1Plan: 2, ch1Done: true, keys: ["harbor", "market", "forge"], been: ["city"], shrine: "harbor", savedAt: 1, loadout: { level: "normal", hero: "kage", weapon: "katana", off: "" }, 
   gear: { hat: "hat_cyber" }, gearOwned: ["hat_straw", "hat_cyber"] };
 
 const server = createStaticServer(new URL("../", import.meta.url).pathname);

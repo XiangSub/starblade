@@ -140,7 +140,7 @@ export const enemyMethods = {
 
     if (!this.sandbox) {
       const shardAmt = Math.max(1, Math.round((e.shardDrop || 2) * this.difficulty.shardMult));
-      const orbCount = e.isBoss ? 10 : e.elite ? 4 : 1;
+      const orbCount = e.replay ? 0 : e.isBoss ? 10 : e.elite ? 4 : 1; // 首领回忆里重打的不给
       const perOrb = Math.max(1, Math.round(shardAmt / orbCount));
       for (let k = 0; k < orbCount; k++) {
         const a = random() * Math.PI * 2;

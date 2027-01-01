@@ -107,7 +107,7 @@ export function drawSubtitle(c, { x, y, width, name, text, full = text, accent }
 export function drawControls(c, w, h, alpha, rightName = "兵器右键") {
   const move = [...new Set(["up", "left", "down", "right"].map(actionLabel))].join("");
   const items = [[move, "移动"], [inputText("左键"), "挥刃"], [inputText("右键"), rightName],
-    [actionLabel("dash"), "冲刺"], [actionLabel("sprint"), "加速跑"], [actionLabel("map"), "地图"], [actionLabel("journal"), "委托"]];
+    [actionLabel("dash"), "冲刺"], [actionLabel("sprint"), "加速跑"], [actionLabel("map"), "地图"], [actionLabel("journal"), "日志"]];
   c.save();
   c.textBaseline = "middle"; c.font = `800 12px ${FONT}`;
   const widths = items.map(([key]) => Math.min(78, Math.ceil(c.measureText(key).width) + 16));
@@ -127,13 +127,4 @@ export function drawControls(c, w, h, alpha, rightName = "兵器右键") {
     x += words[i] + 20;
   });
   c.restore();
-}
-
-export function objectiveFrame(c, width, height, color, compact) {
-  frame(c, width, height, color, 11);
-  if (compact) return;
-  // The top field and the angular corner align with the health panel above.
-  shape(c, [[4, 2], [width - 1, 2], [width - 1, 57], [4, 57]], "#13223a");
-  c.fillStyle = "#324462"; c.fillRect(4, 57, width - 5, 1);
-  for (let i = 0; i < 3; i++) slash(c, width - 40 + i * 8, 44, 10, 9, "#304564", 5);
 }

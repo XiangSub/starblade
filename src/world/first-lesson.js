@@ -126,10 +126,11 @@ export class FirstLesson {
     // 近战木人退到下一格，穿过光圈后仍能看清。弓的轻蓄回箭要能从光圈命中。
     const [x, y] = this.adv.map.street(this.game.weapon.id === "bow" ? 830 : DUMMY.x, DUMMY.y);
     this.dummy = { x, y, r: DUMMY.r };
-    document.body.classList.add("lesson-on");
+    this._open();
   }
 
-  hide() { this.mode = ""; this.demo.stop(); document.body.classList.remove("lesson-on"); }
+  _open() { document.body.classList.add("lesson-on"); this.game.vfx.noMoveNames = true; }
+  hide() { this.mode = ""; this.demo.stop(); document.body.classList.remove("lesson-on"); this.game.vfx.noMoveNames = false; }
 
   // ---------- 自己来练招 ----------
   _isNew(id) { return !this.asked.has(id) && (window.__STARBLADE_MASTERY__?.getEntry(id).kills ?? NEW_KILLS) < NEW_KILLS; }
@@ -152,7 +153,7 @@ export class FirstLesson {
     this.dummy = { x: at.x, y: at.y, r: DUMMY.r };
     this.mapId = this.adv.map.id;
     this._refuel();
-    document.body.classList.add("lesson-on");
+    this._open();
     this.game.audio.playPickup(true);
     return true;
   }

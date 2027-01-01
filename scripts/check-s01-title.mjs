@@ -131,17 +131,18 @@ try {
     return {
       open: !ov.classList.contains("hidden"),
       weapon: inOv("#weapon-picker"), diff: inOv("#diff-picker"), desc: inOv("#weapon-desc"),
-      records: inOv("#btn-records"), sandbox: inOv("#btn-sandbox"), opening: inOv("#btn-opening"), quick: inOv("#btn-start"), daily: inOv("#btn-daily"),
+      records: inOv("#btn-records"), sandbox: inOv("#btn-sandbox"), opening: inOv("#btn-opening"), quick: inOv("#btn-start"), daily: !document.getElementById("btn-daily").classList.contains("hidden"),
       hub: inOv("#btn-open-hub"),
       tutorial: !!document.getElementById("btn-tutorial"), weekly: !!document.getElementById("btn-weekly"),
-      tutorialInArmory: inOv("#btn-tutorial"), weeklyInArmory: inOv("#btn-weekly"),
+      tutorialInArmory: inOv("#btn-tutorial"), weeklyInArmory: !document.getElementById("btn-weekly")?.classList.contains("hidden"),
       shards: document.getElementById("title-shards"), // 旧标题星尘标签已移除
       buttonsInView: [...ov.querySelectorAll("button")].filter(vis).every(b => { const r = b.getBoundingClientRect(); return r.width === 0 || (r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1); }),
     };
   });
   assert.equal(armory.open, true, "星刃工坊打不开");
-  for (const k of ["weapon", "diff", "desc", "records", "sandbox", "opening", "quick", "daily", "hub"]) assert.equal(armory[k], true, `星刃工坊缺少收纳项 ${k}`);
-  assert.equal(armory.tutorial && armory.weekly && armory.tutorialInArmory && armory.weeklyInArmory, true, "教学/每周挑战未收进星刃工坊");
+  for (const k of ["weapon", "diff", "desc", "records", "sandbox", "opening", "quick", "hub"]) assert.equal(armory[k], true, `星刃工坊缺少收纳项 ${k}`);
+  assert.equal(armory.tutorial && armory.tutorialInArmory, true, "教学未收进星刃工坊");
+  assert.deepEqual([armory.daily, armory.weeklyInArmory], [false, false], "每日、每周挑战先收起来，不该看得见");
   assert.equal(armory.shards, null, "旧标题星尘标签仍在标题页");
   await page.click("#btn-armory-close");
   await page.click("#btn-settings");
@@ -195,6 +196,7 @@ try {
   // 工坊和图鉴按层返回，选择角色或兵器后焦点仍在原位。
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.mouse.move(1, 1); await page.waitForTimeout(150); // 鼠标停在哪一项就会选中哪一项：先挪开，不然窗口一变大小，键盘按到的就不是这一项
+  await page.evaluate(() => { const key = "starblade_adventure_v1", save = JSON.parse(localStorage.getItem(key) ?? "null"), g = window.__STARBLADE__; if (save) { delete save.loadout; localStorage.setItem(key, JSON.stringify(save)); } g.ui.syncMeta(g.meta); }); // 前面进过城，角色和兵器已经定了；这里要看还没定的时候怎么选
   await page.focus("#btn-adventure");
   const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
   await press("ArrowDown", "ArrowDown", "ArrowDown", "Enter", "ArrowRight", "Enter"); // 有存档时多一项「新的冒险」

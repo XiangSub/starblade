@@ -5,7 +5,7 @@ import { createEnemy } from "./enemies.js";
 
 const STEP = 1 / 60, SEEN = 272;                  // 一步多久；画面里装得下多高的场地
 const HERO = { x: 610, y: 430 }, CENTER = { x: 690, y: 420 };
-const FOES = [[86, 0], [150, -52], [156, 50]];    // 三个陪练站在主角右边哪里
+const FOES = [[80, 0], [150, -52], [156, 50]];    // 三个陪练站在主角右边哪里
 const POSTER = 1.3, REST = 34;                    // 先看兵器立绘几秒；两招之间歇几帧
 const STRIKE = 130, STURDY = 0.84;                // 陪练亮着红线等多少帧，被打断就停；挨打只退几步，不会飞出画面
 const FOLLOW = { share: 0.62, ease: 0.1 };        // 主角跑出去多少，镜头跟多少；弓往后跳也还在画面里

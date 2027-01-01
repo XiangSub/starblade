@@ -1,13 +1,14 @@
 // V0214 熔锻战锤擦弹反击：擦弹蓄能后攻击，身后浮现巍峨巨匠虚影，隔空在远处目标上空落下一记熔金巨锤。
 import { hitGuard } from "../finisher.js";
+import { reachMult } from "./reach.js";
 
 export const HAMMER_COUNTER_CONFIG = Object.freeze({
-  maxLockRange: 540,
-  defaultDropDist: 260,
+  maxLockRange: 320,
+  defaultDropDist: 190,
   windupSec: 0.16,
   totalLifeSec: 0.88,
-  impactRadius: 196,
-  bulletClearRadius: 172,
+  impactRadius: 120,
+  bulletClearRadius: 120,
   baseDamage: 148,
   knockback: 580,
   stunSec: 1.1,
@@ -92,7 +93,7 @@ export function performHammerGrazeCounter(game, st, opts = {}) {
     impacted: false,
     hits: 0,
     bulletsCleared: 0,
-    radius: HAMMER_COUNTER_CONFIG.impactRadius * (p.rangeMult || 1),
+    radius: HAMMER_COUNTER_CONFIG.impactRadius * reachMult(p),
     dmg: Math.round(HAMMER_COUNTER_CONFIG.baseDamage * (p.dmgMult || 1)),
     createdAt: +(game.time || 0).toFixed(3),
   };

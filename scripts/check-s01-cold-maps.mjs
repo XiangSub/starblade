@@ -162,7 +162,7 @@ try {
   assert.equal(r.mirror.allTasksOnRight, true, "倒影街任务不在右侧断街");
   assert.equal(r.mirror.taskLabel, "取得真名牌");
   assert.equal(r.mirror.task0Done, true, "右侧真名牌任务未完成");
-  assert.ok(r.mirror.usageRow.visits >= 1 && r.mirror.goal.includes("取得真名牌"), `倒影街目标/统计异常：${JSON.stringify(r.mirror)}`);
+  assert.ok(r.mirror.usageRow.visits >= 1 && r.mirror.goal.includes("拿回真名牌"), `倒影街目标/统计异常：${JSON.stringify(r.mirror)}`);
 
   // 刷新后 mapUsage 持久化保留
   await page.reload();

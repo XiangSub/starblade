@@ -61,8 +61,10 @@ try {
     closeVisible: (() => { const b = document.getElementById("dojo-close"); b.scrollIntoView({ block: "nearest" }); const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight; })(),
   }));
   assert.equal(menu.open, true, "兵器道场面板打不开");
-  assert.equal(menu.cards.length, WEAPON_IDS.length, "道场面板应当每把兵器一张卡");
-  for (const c of menu.cards) assert.ok(c.steps === 5 && c.btn && c.best?.includes("尚未通关"), `兵器卡内容异常：${JSON.stringify(c)}`);
+  assert.deepEqual(menu.cards.map(c => c.id), [await page.evaluate(() => window.__STARBLADE__.weapon.id)], "道场只列自己手里这把（开局选定的）");
+  const cards = await page.evaluate(ids => { const g = window.__STARBLADE__, was = g.weapon.id, out = ids.map(id => { g.selectWeapon(id); window.__STARBLADE_DOJO__._renderOverlay(); const [c] = document.querySelectorAll(".dojo-weapon-card"); return { id: c.dataset.weapon, steps: c.querySelectorAll(".dojo-steps li").length, best: c.querySelector(".dojo-best")?.textContent, btn: !!c.querySelector("[data-dojo-start]") }; }); g.selectWeapon(was); window.__STARBLADE_DOJO__._renderOverlay(); return out; }, WEAPON_IDS);
+  assert.deepEqual(cards.map(c => c.id), WEAPON_IDS, "换一把开局，道场就该是那一把的卡");
+  for (const c of cards) assert.ok(c.steps === 5 && c.btn && c.best?.includes("尚未通关"), `兵器卡内容异常：${JSON.stringify(c)}`);
   assert.equal(menu.closeVisible, true);
   await page.click("#dojo-close");
   await page.waitForTimeout(100);
@@ -305,8 +307,8 @@ try {
   assert.equal(result.weapons.bow.finish.completed, true, "冰弦弓未完成五步");
   assert.ok(result.weapons.bow.hitCount >= 3, `完美箭未穿透 3 个木桩：${result.weapons.bow.hitCount}`);
   assert.ok(result.finalMenu.open, "完成后换把兵器未打开道场面板");
-  assert.equal(result.finalMenu.summary, `8 / ${WEAPON_IDS.length} 已通关`, "道场通关进度未汇总"); // 上面打完了 8 把
-  assert.ok(result.finalMenu.bests.filter(t => t.includes("最快")).length === 8, `道场最快用时未显示：${result.finalMenu.bests}`);
+  assert.equal(result.finalMenu.summary, "1 / 1 已通关", "道场通关进度未汇总"); // 只算自己手里这把
+  assert.ok(result.finalMenu.bests.filter(t => t.includes("最快")).length === 1, `道场最快用时未显示：${result.finalMenu.bests}`);
   assert.equal(result.finalMenu.mode, "title", "换把兵器后应返回标题");
   assert.equal(result.finalMenu.cardHidden, true, "结束后提示卡未隐藏");
 

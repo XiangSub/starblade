@@ -66,7 +66,7 @@ export const TRIAL_BALANCE = {
     maxAtkSpeed: 2.35,
     maxCritChance: 0.78,
     maxSpeedMult: 1.75,
-    maxRangeMult: 1.95,
+    maxRangeMult: 1.25,
     minDashCdMult: 0.45,
   },
 };

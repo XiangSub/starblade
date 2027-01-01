@@ -29,7 +29,7 @@ function lineHit({ g }, from, to, width, damage, color, more = {}) {
   for (const e of g.enemies.slice()) if (e.hp > 0 && alongLine(from, to, width + e.r)(e)) hurt(g, e, damage, { a: angleTo(from, to), ...more });
 }
 function bolt({ g, p }, o, angle, damage, color, more = {}) {
-  g.bullets.push({ x: o.x, y: o.y, vx: Math.cos(angle) * 760, vy: Math.sin(angle) * 760, r: 9, dmg: Math.round(damage * p.dmgMult), color, friendly: true, life: 0.9, angle, ...(more.pierce ? { hitSet: new Set() } : {}), ...more });
+  g.bullets.push({ x: o.x, y: o.y, vx: Math.cos(angle) * 760, vy: Math.sin(angle) * 760, r: 9, dmg: Math.round(damage * p.dmgMult), color, friendly: true, life: (more.homing ? 360 : 230) / 760, angle, /* 追人的要拐弯，多留一点 */ ...(more.pierce ? { hitSet: new Set() } : {}), ...more });
 }
 const pushAway = ({ g, p }, radius, speed) => { for (const e of living(g, p, radius)) if (isLight(e)) { const a = angleTo(p, e); e.vx += Math.cos(a) * speed; e.vy += Math.sin(a) * speed; } };
 const pullIn = (g, to, list, speed) => { for (const e of list) if (isLight(e) && gap(e, to) > 60) { const a = angleTo(e, to); e.vx += Math.cos(a) * speed; e.vy += Math.sin(a) * speed; } };
@@ -50,7 +50,7 @@ export const PERKS = {
       for (const b of k.p.lingerBlades || []) {
         if (b.phase !== "return" || b.waved) continue;
         b.waved = true;
-        const e = closest(k.g, b, 480);
+        const e = closest(k.g, b, 260);
         bolt(k, b, e ? angleTo(b, e) : k.p.aimAngle, 40, "#5efbff", { r: 18, pierce: true, isWave: true });
       }
     } },
@@ -63,12 +63,12 @@ export const PERKS = {
     cross_draw: { slash(k) { // 真·居合：在刀尖那里再横着来一道
       const last = fresh(k.mem, "draw", k.p.iaijutsu?.lastDraw);
       if (!last?.isJust) return;
-      const c = ahead(k.p, 110, k.d.attack.aim), side = k.d.attack.aim + Math.PI / 2;
-      lineHit(k, { x: c.x - Math.cos(side) * 130, y: c.y - Math.sin(side) * 130 }, { x: c.x + Math.cos(side) * 130, y: c.y + Math.sin(side) * 130 }, 26, 48, GOLD);
+      const c = ahead(k.p, 90, k.d.attack.aim), side = k.d.attack.aim + Math.PI / 2;
+      lineHit(k, { x: c.x - Math.cos(side) * 85, y: c.y - Math.sin(side) * 85 }, { x: c.x + Math.cos(side) * 85, y: c.y + Math.sin(side) * 85 }, 26, 48, GOLD);
     } },
     storm_linger: { step({ g, p, mem, dt }) {
       mem.cd = Math.max(0, (mem.cd || 0) - dt);
-      const b = mem.cd <= 0 && (p.lingerBlades || []).find(o => o.phase === "spin"), e = b && closest(g, b, 190);
+      const b = mem.cd <= 0 && (p.lingerBlades || []).find(o => o.phase === "spin"), e = b && closest(g, b, 120);
       if (!e) return;
       mem.cd = 0.35;
       g.vfx?.addBolt?.(b.x, b.y, e.x, e.y, "#38f2ff", 3, 0.16);
@@ -81,29 +81,29 @@ export const PERKS = {
       const pin = p.shadowPin, next = enemy && pin?.lastWarp?.targetId === enemy.id && g.enemies.find(o => o.hp > 0 && o !== enemy);
       if (!next) return;
       const a = angleTo(p, next);
-      pin.proj = { x: p.x, y: p.y, vx: Math.cos(a) * 1180, vy: Math.sin(a) * 1180, angle: a, life: 0.46 };
+      pin.proj = { x: p.x, y: p.y, vx: Math.cos(a) * 1180, vy: Math.sin(a) * 1180, angle: a, life: 0.24 };
     } },
-    dash_clone: { dash: k => burst(k, k.p.x, k.p.y, 105, 30, "#c084fc", { push: 160 }) },
+    dash_clone: { dash: k => burst(k, k.p.x, k.p.y, 90, 30, "#c084fc", { push: 160 }) },
     parry_knives: { parry: k => { for (const off of [-0.32, 0.32]) bolt(k, k.p, k.p.aimAngle + off, 28, "#c084fc", { r: 8, homing: true }); } },
-    frost_blink: { step(k) { if (fresh(k.mem, "warp", k.p.shadowPin?.lastWarp)) burst(k, k.p.x, k.p.y, 130, 18, ICE, { chill: 2 }); } },
+    frost_blink: { step(k) { if (fresh(k.mem, "warp", k.p.shadowPin?.lastWarp)) burst(k, k.p.x, k.p.y, 100, 18, ICE, { chill: 2 }); } },
     shadow_fan: { hit(k) {
       k.mem.hits = (k.mem.hits || 0) + 1;
-      if (k.mem.hits % 8 === 0) burst(k, k.p.x, k.p.y, 130, 22, "#c084fc", { crit: true });
+      if (k.mem.hits % 8 === 0) burst(k, k.p.x, k.p.y, 100, 22, "#c084fc", { crit: true });
     } },
   },
 
   scythe: {
     vortex_pull: { slash({ g, p, d }) {
       if (!d.attack.isHeavy) return;
-      g.vfx?.addRing?.(p.x, p.y, 210, "#ff3b6b", 4, 0.26);
-      pullIn(g, p, living(g, p, 210), 460);
+      g.vfx?.addRing?.(p.x, p.y, 130, "#ff3b6b", 4, 0.26);
+      pullIn(g, p, living(g, p, 150), 460);
     } },
     parry_soul: { parry({ p }) { if (p.scytheSoul) Object.assign(p.scytheSoul, { stacks: Math.min(3, p.scytheSoul.stacks + 1), timer: 8 }); } },
     soul_clear: { "before:slash"({ g, p, d }) {
-      if (!d.attack.isHeavy || p.scytheSoul?.stacks < 3 || !clearBullets(g, inCircle(p.x, p.y, 150)).length) return;
-      g.vfx?.addRing?.(p.x, p.y, 150, "#ff3b6b", 7, 0.3);
+      if (!d.attack.isHeavy || p.scytheSoul?.stacks < 3 || !clearBullets(g, inCircle(p.x, p.y, 130)).length) return;
+      g.vfx?.addRing?.(p.x, p.y, 130, "#ff3b6b", 7, 0.3);
     } },
-    reap_nova: { kill: k => k.d.enemy && burst(k, k.d.enemy.x, k.d.enemy.y, 115, 24, "#ff3b6b", { skip: k.d.enemy }) },
+    reap_nova: { kill: k => k.d.enemy && burst(k, k.d.enemy.x, k.d.enemy.y, 80, 24, "#ff3b6b", { skip: k.d.enemy }) },
     abyss_wake: { dash({ mem, p }) { mem.from = { x: p.x, y: p.y }; }, dashing(k) {
       if (k.p.scytheSoul?.stacks < 3 || !k.mem.from || gap(k.p, k.mem.from) < 55) return;
       k.mem.from = { x: k.p.x, y: k.p.y };
@@ -118,10 +118,10 @@ export const PERKS = {
       if (s?.state !== "flying") { k.mem.done = false; return; }
       if (k.mem.done || !(s.pierceHits > 0)) return;
       k.mem.done = true;
-      burst(k, s.x, s.y, 120, 45, "#38bdf8", { stun: 0.5 });
+      burst(k, s.x, s.y, 90, 45, "#38bdf8", { stun: 0.5 });
     } },
     parry_rail: { parry({ g, p }) {
-      const e = g.enemies.find(o => o.hp > 0);
+      const e = closest(g, p, 280); // 只打画面里的
       if (!e) return;
       g.vfx?.addBeam?.(p.x, p.y, e.x, e.y, "#38bdf8", 18, 0.22);
       g.damageEnemy(e, Math.round(46 * p.dmgMult), true, 0, 0, true);
@@ -129,11 +129,11 @@ export const PERKS = {
     catch_shock: { step(k) {
       const now = k.p.lanceThrow?.state, was = k.mem.was;
       k.mem.was = now;
-      if (now === "held" && (was === "stuck" || was === "returning")) burst(k, k.p.x, k.p.y, 120, 34, "#38bdf8", { push: 460 });
+      if (now === "held" && (was === "stuck" || was === "returning")) burst(k, k.p.x, k.p.y, 100, 34, "#38bdf8", { push: 460 });
     } },
     twin_rails: { slash(k) {
       if (!k.d.attack.isHeavy) return;
-      for (const off of [-0.245, 0.245]) lineHit(k, ahead(k.p, 24, k.d.attack.aim + off), ahead(k.p, 300, k.d.attack.aim + off), 20, 34, "#38bdf8");
+      for (const off of [-0.245, 0.245]) lineHit(k, ahead(k.p, 24, k.d.attack.aim + off), ahead(k.p, 180, k.d.attack.aim + off), 20, 34, "#38bdf8");
     } },
   },
 
@@ -144,7 +144,7 @@ export const PERKS = {
       slash({ g, p, mem, d }) {
         if (!mem.strong) return;
         const a = d.attack.aim + Math.PI;
-        g.bullets.push({ x: p.x + Math.cos(a) * 26, y: p.y + Math.sin(a) * 26, vx: Math.cos(a) * 790, vy: Math.sin(a) * 790, r: 17, dmg: Math.round(26 * p.dmgMult), color: GOLD, friendly: true, pierce: true, hitSet: new Set(), life: 1.55, angle: a, spin: 0, isChakram: true, outTimer: 0.3, returning: false, __masteryChecked: true });
+        g.bullets.push({ x: p.x + Math.cos(a) * 26, y: p.y + Math.sin(a) * 26, vx: Math.cos(a) * 790, vy: Math.sin(a) * 790, r: 17, dmg: Math.round(26 * p.dmgMult), color: GOLD, friendly: true, pierce: true, hitSet: new Set(), life: 1.55, angle: a, spin: 0, isChakram: true, outTimer: 0.26, returning: false, __masteryChecked: true });
       },
     },
     wall_shards: { step(k) { // 还没飞到头就折返，就是撞上墙了
@@ -162,7 +162,7 @@ export const PERKS = {
       const rings = g.bullets.filter(b => b.isChakram);
       if (rings.length < 3 || (mem.cd = (mem.cd || 0) - dt) > 0) return;
       mem.cd = 0.25;
-      const e = g.enemies.find(o => o.hp > 0 && gap(o, rings[0]) < 180);
+      const e = g.enemies.find(o => o.hp > 0 && gap(o, rings[0]) < 120);
       if (!e) return;
       g.vfx?.addBolt?.(rings[0].x, rings[0].y, e.x, e.y, "#1ed760", 3, 0.16);
       hurt(g, e, 18);
@@ -173,13 +173,13 @@ export const PERKS = {
     parry_ki: { parry({ p: { gauntletFury: s } }) { if (s) Object.assign(s, { ki: Math.min(s.maxKi, s.ki + 3), decayTimer: 5 }); } },
     aftershock: { slash(k) {
       if (!k.d.attack.isHeavy) return;
-      clearBullets(k.g, inCircle(k.p.x, k.p.y, 130));
-      k.g.vfx?.addRing?.(k.p.x, k.p.y, 130, "#fb923c", 6, 0.28);
-      pushAway(k, 130, 300);
+      clearBullets(k.g, inCircle(k.p.x, k.p.y, 100));
+      k.g.vfx?.addRing?.(k.p.x, k.p.y, 100, "#fb923c", 6, 0.28);
+      pushAway(k, 100, 300);
     } },
     wall_det: { step(k) { // 冲击波散掉的地方
       const waves = k.p.gauntletFury?.waves || [];
-      for (const w of k.mem.waves || []) if (!waves.includes(w)) burst(k, w.x, w.y, 180, 60, "#ffd166", { push: 420 });
+      for (const w of k.mem.waves || []) if (!waves.includes(w)) burst(k, w.x, w.y, 90, 60, "#ffd166", { push: 420 });
       k.mem.waves = [...waves];
     } },
     dash_tackle: { dash({ mem }) { mem.met = new Set(); }, dashing({ g, p, mem }) {
@@ -190,8 +190,8 @@ export const PERKS = {
       const n = k.p.gauntletFury?.detonations || 0, more = n > (k.mem.n ?? n);
       k.mem.n = n;
       if (!more) return;
-      const o = ahead(k.p, -70);
-      burst(k, o.x, o.y, 120, 50, "#fb923c", { push: 560 });
+      const o = ahead(k.p, -60);
+      burst(k, o.x, o.y, 80, 50, "#fb923c", { push: 560 });
     } },
   },
 
@@ -201,13 +201,13 @@ export const PERKS = {
       if (hook?.ok && hook.type === "enemy") k.mem.wait = 0.2;
       if (!(k.mem.wait > 0) || (k.mem.wait -= k.dt) > 0) return;
       const o = ahead(k.p, 60);
-      burst(k, o.x, o.y, 110, 20, ICE, { chill: 2.2 });
+      burst(k, o.x, o.y, 90, 20, ICE, { chill: 2.2 });
     } },
     parry_slam: { parry({ mem }) { mem.ready = true; }, "before:slash"({ g, p, mem, d }) {
       if (!mem.ready || !d.attack.isHeavy) return;
       mem.ready = false;
-      d.attack.rangeMult *= 1.25;
-      g.vfx?.addRing?.(p.x, p.y, 120, ICE, 5, 0.24);
+      d.attack.rangeMult *= 1.12;
+      g.vfx?.addRing?.(p.x, p.y, 90, ICE, 5, 0.24);
     } },
     anchor_quake: { slash(k) {
       if (!k.d.attack.isHeavy) return;
@@ -218,11 +218,11 @@ export const PERKS = {
     } },
     chain_pull: { step({ g, p, mem }) {
       const hook = fresh(mem, "hook", p.anchorState?.hookLast);
-      if (hook?.ok && hook.type === "enemy") pullIn(g, p, g.enemies.filter(e => e.hp > 0 && alongLine(p, ahead(p, 460), 110)(e)), 620);
+      if (hook?.ok && hook.type === "enemy") pullIn(g, p, g.enemies.filter(e => e.hp > 0 && alongLine(p, ahead(p, 300), 90)(e)), 620);
     } },
     whale_wake: {
       slash({ g, mem, d }) { mem.at = d.attack.isHeavy && (d.attack.anchorChainLen || 0) >= 1.8 ? g.time : -9; },
-      kill(k) { if (k.d.enemy && k.g.time - (k.mem.at ?? -9) <= 0.12) burst(k, k.d.enemy.x, k.d.enemy.y, 130, 48, ICE, { chill: 1.6, skip: k.d.enemy }); },
+      kill(k) { if (k.d.enemy && k.g.time - (k.mem.at ?? -9) <= 0.12) burst(k, k.d.enemy.x, k.d.enemy.y, 90, 48, ICE, { chill: 1.6, skip: k.d.enemy }); },
     },
   },
 
@@ -253,15 +253,15 @@ export const PERKS = {
   },
 
   hammer: {
-    beat_spark: { "hammer:forge": k => k.d.forge.onBeat && k.d.enemy && burst(k, k.d.enemy.x, k.d.enemy.y, 110, 22, FIRE) },
+    beat_spark: { "hammer:forge": k => k.d.forge.onBeat && k.d.enemy && burst(k, k.d.enemy.x, k.d.enemy.y, 80, 22, FIRE) },
     parry_anvil: { parry({ g, p, d }) { // 马上砸他，就当踩中了第三拍
-      const e = d.enemies?.find(o => o.hp > 0) || closest(g, p, 200);
+      const e = d.enemies?.find(o => o.hp > 0) || closest(g, p, 160);
       if (!e || !p.hammerState) return;
       Object.assign(p.hammerState, { forgeStacks: 2, forgeTargetId: e.id, forgeTarget: e, forgeLastHitTime: g.time - 0.44 });
       g.vfx?.addRing?.(e.x, e.y, e.r + 46, "#ffd166", 5, 0.28);
     } },
     molten_crack: {
-      "hammer:slam": ({ p, mem, d }) => { if (d.slam.isHeavy) leave(mem, { from: ahead(p, 40), to: ahead(p, 220), a: p.aimAngle, time: 2.4 }); },
+      "hammer:slam": ({ p, mem, d }) => { if (d.slam.isHeavy) leave(mem, { from: ahead(p, 40), to: ahead(p, 160), a: p.aimAngle, time: 2.4 }); },
       step: k => stepFields(k, f => { for (const e of k.g.enemies.slice()) if (e.hp > 0 && alongLine(f.from, f.to, 26 + e.r)(e)) hurt(k.g, e, 14); }),
       "draw:ground"({ d: { ctx }, mem }) {
         for (const f of mem.fields || []) {
@@ -280,7 +280,7 @@ export const PERKS = {
       d.damage = Math.max(1, Math.round(d.damage * 0.65));
       g.vfx?.addRing?.(p.x, p.y, 50, FIRE, 4, 0.2);
     } },
-    forge_nova: { kill: k => k.d.enemy?.armorShatterTimer > 0 && burst(k, k.d.enemy.x, k.d.enemy.y, 160, 60, FIRE, { push: 380, skip: k.d.enemy }) },
+    forge_nova: { kill: k => k.d.enemy?.armorShatterTimer > 0 && burst(k, k.d.enemy.x, k.d.enemy.y, 90, 60, FIRE, { push: 380, skip: k.d.enemy }) },
   },
 
   chainsaw: {
@@ -291,14 +291,14 @@ export const PERKS = {
     } },
     oil_spray: { "chainsaw:tick"(k) {
       if (k.d.mult < 2 || (k.mem.n = (k.mem.n || 0) + 1) % 6) return;
-      const o = ahead(k.p, 78);
-      burst(k, o.x, o.y, 100, 12, FIRE);
-      for (const e of living(k.g, o, 100)) hitGuard(k.g, e, "light");
+      const o = ahead(k.p, 72);
+      burst(k, o.x, o.y, 70, 12, FIRE);
+      for (const e of living(k.g, o, 70)) hitGuard(k.g, e, "light");
     } },
     slide_rip: { dash({ g, mem }) { mem.until = g.time + 1.2; }, "chainsaw:tick"({ g, p, mem, d }) {
       if (g.time > (mem.until || 0)) return;
       mem.until = 0;
-      const e = closest(g, p, 130);
+      const e = closest(g, p, 110);
       if (!e) return;
       hurt(g, e, 46, { crit: true });
       g.vfx?.addText?.(e.x, e.y - e.r - 24, "撕裂!", "#ffd166", 18, -44, 0.6);
@@ -307,8 +307,8 @@ export const PERKS = {
       const s = p.chainsawState;
       if (!(s?.heatMult >= 2)) return;
       s.fuel = Math.min(s.fuelMax || 100, s.fuel + 10);
-      clearBullets(g, inCircle(p.x, p.y, 130));
-      g.vfx?.addRing?.(p.x, p.y, 130, "#ff9f1c", 4, 0.24);
+      clearBullets(g, inCircle(p.x, p.y, 115));
+      g.vfx?.addRing?.(p.x, p.y, 115, "#ff9f1c", 4, 0.24);
     } },
   },
 };

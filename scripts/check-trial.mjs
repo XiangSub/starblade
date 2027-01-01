@@ -34,7 +34,7 @@ export async function checkTrial(page) {
   });
   await page.evaluate(() => window.__STARBLADE_HUB__?.toggle(false));
   await page.click("#btn-armory");
-  await page.click("#btn-daily");
+  await page.evaluate(() => document.getElementById("btn-daily").click()); // 按钮先收起来了，玩法还在
   await page.keyboard.press("p");
   await page.check("#soft-effects");
   const paused = await page.evaluate(() => window.__STARBLADE__.runTime);
@@ -84,7 +84,7 @@ export async function checkTrial(page) {
       g.selectWeapon(id);
       g.startRun(true);
       const player = g.player;
-      const foe = createEnemy("warden", player.x + (id === "lance" ? 410 : 64), player.y, 5);
+      const foe = createEnemy("warden", player.x + (id === "lance" ? 170 : 64), player.y, 5);
       g.enemies = [foe];
       g.barrels = [];
       player.aimAngle = 0;
@@ -124,7 +124,7 @@ export async function checkTrial(page) {
   assert.equal(await page.evaluate(() => window.__STARBLADE__.meta.data.records.trialBest), result);
   assert.equal(await page.evaluate(() => window.__STARBLADE__.vfx.soft), true);
   await page.click("#btn-armory");
-  await page.click("#btn-daily");
+  await page.evaluate(() => document.getElementById("btn-daily").click()); // 按钮先收起来了，玩法还在
   await page.evaluate(() => {
     const g = window.__STARBLADE__;
     g.runTime = 5.95;

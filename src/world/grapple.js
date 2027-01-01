@@ -1,6 +1,6 @@
 // V0041 电磁抓钩（鼠标中键）：勾住灯柱、塔吊与轻型敌人，可荡过断桥，也能将轻敌拉入深渊；靶场同样可随时练习！
 import { glow, rgba, clamp, lerp, HIDING_ALPHA } from "./city.js";
-import { isReady } from "./pacing.js";
+import { isKnown, isReady } from "./pacing.js";
 
 const TAU = Math.PI * 2;
 const MAX_RANGE = 490;
@@ -164,7 +164,7 @@ export class GrappleHook {
       if (g.time > this._lockMsgAt) {
         this._lockMsgAt = g.time + 1.8;
         g.audio?.playParryWhiff?.();
-        g.vfx?.addText?.(p.x, p.y - 42, "击败熔炉首领解锁「电磁抓钩」", "#ffd166", 17, -34, 1.15);
+        g.vfx?.addText?.(p.x, p.y - 42, "还没有抓钩。熔炉的首领身上有一副", "#ffd166", 17, -34, 1.15);
       }
       return false;
     }
@@ -471,7 +471,7 @@ export class GrappleHook {
 
         if (!cr.hideLabel && Math.hypot(p.x - cr.x, p.y - cr.y) < (this.unlocked ? 340 : LOCKED_HINT_RANGE) && isReady(this.game, "sideTools")) {
           const hovered = this.hoverTarget?.obj === cr;
-          const msg = hovered ? cr.name : (this.unlocked ? `${cr.name} · 中键飞渡` : `${cr.name}（熔炉首领掉抓钩）`);
+          const msg = hovered ? cr.name : (this.unlocked ? "塔吊 · 按中键荡过去" : "塔吊 · 有了抓钩才能荡过去");
           this.game.prompts.offer({ kind: "use", text: msg, x: pulley[0], y: pulley[1] - 38, color: this.unlocked ? "#8df7ff" : "#cbd5e1" });
         }
       }
@@ -489,7 +489,7 @@ export class GrappleHook {
 
     // 3. Live rotating Diamond Lock-On Reticle on best grapple target
     const ht = this.hoverTarget;
-    if (ht && this.unlocked && v.sees(ht.x, ht.y, 160)) {
+    if (ht && this.unlocked && isKnown(this.game, "grapple") && v.sees(ht.x, ht.y, 160)) {
       const pt = ht.kind === "enemy" ? [ht.x, ht.y] : v.point(ht.x, ht.y, ht.z);
       const col = ht.plunge ? "#ffd166" : "#38f2ff";
       const r = 20 + Math.sin(t * 9) * 3;
@@ -500,7 +500,7 @@ export class GrappleHook {
       ctx.lineWidth = 2.6;
       ctx.strokeRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
       ctx.restore();
-      const tag = ht.kind === "crane" ? "[中键] 勾塔吊飞渡" : `[中键] ${ht.name}`;
+      const tag = ht.kind === "crane" ? "[中键] 勾住塔吊荡过去" : `[中键] ${ht.name}`;
       this.game.prompts.offer({ kind: "use", text: tag, x: pt[0], y: pt[1] + 33, color: ht.plunge ? "#ffe082" : "#bff7ff", teach: ht.plunge ? undefined : `grapple_${ht.kind}` });
     }
     ctx.restore();
