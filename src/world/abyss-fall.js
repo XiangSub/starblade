@@ -89,8 +89,8 @@ export class AbyssFall {
   }
 
   triggerPlayerFall(edgeX, edgeY, fallX, fallY, ux = 0, uy = 1, knocked = false) {
-    const g = this.game, p = g.player;
-    const dmg = knocked ? Math.max(MIN_KNOCKED, Math.round(p.maxHp * KNOCKED_SHARE)) : Math.max(MIN_FALL, Math.round(p.maxHp * FALL_SHARE));
+    const g = this.game, p = g.player, learning = this.adv.lesson.active; // 学招的时候掉下去只送回边上，不扣血
+    const dmg = learning ? 0 : knocked ? Math.max(MIN_KNOCKED, Math.round(p.maxHp * KNOCKED_SHARE)) : Math.max(MIN_FALL, Math.round(p.maxHp * FALL_SHARE));
     p.x = edgeX; p.y = edgeY; p.vx = 0; p.vy = 0;
     p.safeX = edgeX; p.safeY = edgeY;
     p.dashTimer = 0;
@@ -103,7 +103,7 @@ export class AbyssFall {
       t: 0, dur: 0.58,
     };
 
-    g.audio?.playHurt?.();
+    if (!learning) g.audio?.playHurt?.();
     g.audio?.playWarning?.();
     g.vfx?.addShake?.(11);
     g.vfx?.addRing?.(fallX, fallY, 110, "#ff5a78", 7, 0.42);
@@ -115,9 +115,9 @@ export class AbyssFall {
       this.adv.fall();
     } else {
       p.hp = Math.max(1, p.hp - dmg);
-      p.hitFlash = 0.4;
+      if (!learning) p.hitFlash = 0.4;
       p.invuln = Math.max(p.invuln || 0, 1.15);
-      g.vfx?.addText?.(edgeX, edgeY - 42, `坠落深渊 -${dmg} · 返回边缘`, "#ff8a7a", 20, -46, 1.25);
+      g.vfx?.addText?.(edgeX, edgeY - 42, learning ? "掉下去了 · 送你回来" : `坠落深渊 -${dmg} · 返回边缘`, "#ff8a7a", 20, -46, 1.25);
     }
   }
 

@@ -21,6 +21,10 @@ pass(20); busy = true; queue.push({ title: "等太久" }); pass(16); assert.equa
 queue.push({ title: "上一局的" }); queue.push({ title: "也是上一局的" }); queue.clear(); assert.equal(queue.idle, true, "回标题后还排着上一局的提示");
 queue.push({ title: "新的一局" }); busy = false; pass(1); assert.equal(shown.at(-1), "新的一局", "清空以后新提示出不来");
 
+// 暂停：没看完的先收好，继续以后重新出，一条都不丢；暂停页里新冒出来的照常
+queue.clear(); pass(20); const from = shown.length; queue.push({ title: "看到一半" }); queue.push({ title: "还没轮到" }); pass(1); queue.park(); assert.equal(queue.idle, true, "暂停了提示还亮着"); pass(30);
+queue.push({ title: "暂停页里的" }); pass(5); queue.unpark(); pass(8); assert.deepEqual(shown.slice(from), ["看到一半", "暂停页里的", "看到一半", "还没轮到"], "暂停以后提示丢了或者乱了");
+
 const at = (save, player = {}, world = {}) => ({ player, world: { map: { id: "city" }, fighting: false, ...world, save: { keys: [], ch1Step: 0, ch1Done: false, ...save } } });
 assert.equal(isReady(at({}), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("shop") }), "streetEvents"), false); assert.equal(isReady(at({ ch1Step: stepIndex("lantern") }), "streetEvents"), true);
 assert.equal(isReady(at({}), "alarm"), false); assert.equal(isReady(at({ keys: ["harbor"] }), "alarm"), true);

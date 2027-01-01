@@ -1,6 +1,7 @@
 // V0045 潜行与背刺：从巡逻敌视野盲区接近可一击处决（左键或 X）；正面暴露拉响警报将在 1.15 秒后呼叫增援小队（速杀可中断警报）！
 import { remapKey, actionLabel } from "../settings.js";
 import { createEnemy } from "../enemies.js";
+import { lordFight } from "./boss-lair.js";
 import { isReady } from "./pacing.js";
 
 const TAU = Math.PI * 2;
@@ -95,6 +96,7 @@ export class StealthSystem {
   // Called from adventure._raise(e) when a patrolling enemy spots the player!
   onEnemyAlert(e) {
     if (!e || e.isBoss || e.isLord || e.reinforcement || e._silentBackstab || !e.post) return;
+    if (lordFight(this.game)) return; // 首领战里不叫增援，人已经够多了
     if (this.alarmCd > 0 || this.activeAlarm || !isReady(this.game, "alarm")) return;
     const p = this.game.player;
     if (Math.hypot(e.x - p.x, e.y - p.y) > 480) return;

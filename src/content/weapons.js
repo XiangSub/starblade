@@ -651,6 +651,7 @@ export const weapons = [
   },
   {
     id: "chakram",
+    swapFlies: true,
     onEquip: ensureWeaponMasteryHooks, // 一装备就开始计数，不用等第一次出刀
     name: "相位回旋刃",
     en: "PHASE CHAKRAM",

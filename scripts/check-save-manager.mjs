@@ -9,8 +9,8 @@ const { chromium } = createRequire(import.meta.url)("playwright-core"), SAVE = "
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const url = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] }), errors = [];
 const ready = page => page.waitForFunction(() => window.__STARBLADE_COMPANION__);
-const computer = async (entries = {}) => {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true })).newPage(); page.on("pageerror", e => errors.push(e.message)); page.setDefaultTimeout(8000);
+const computer = async (entries = {}, { now, ...where } = {}) => {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true, ...where })).newPage(); if (now) await page.clock.setFixedTime(now); page.on("pageerror", e => errors.push(e.message)); page.setDefaultTimeout(8000);
   await page.goto(url); await page.evaluate(o => { localStorage.clear(); for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); }, entries); await page.reload(); await ready(page); return page;
 };
 const text = (page, id) => page.textContent(id), stored = page => page.evaluate(k => localStorage.getItem(k), SAVE), copies = page => page.locator("#saves-copies li").allTextContents();
@@ -52,6 +52,31 @@ try {
   assert.ok((await page.evaluate(() => JSON.parse(localStorage.getItem("starblade_adventure_history")).map(o => o.raw))).includes(old), "更新存档格式之前没有留下原档");
   // 六、空间不够：先让出旧备份，主线照样存得进去
   const room = await page.evaluate(() => { const w = window.__STARBLADE__.world, put = Storage.prototype.setItem; window.__STARBLADE__._loop = () => {}; for (const step of [6, 7, 8]) { w.save.ch1Step = step; w._persist(); } const had = JSON.parse(localStorage.getItem("starblade_adventure_history")).length; Storage.prototype.setItem = function (k, v) { if (k === "starblade_adventure_v1" && JSON.parse(localStorage.getItem("starblade_adventure_history")).length > 1) throw new DOMException("满了", "QuotaExceededError"); return put.call(this, k, v); }; w.save.falls = 77; const ok = w._persist(); Storage.prototype.setItem = put; return [had, ok, JSON.parse(localStorage.getItem("starblade_adventure_v1")).falls]; });
-  assert.deepEqual(room, [3, true, 77]); assert.deepEqual(errors, []);
-  console.log("ok 自动留三份；读坏了先让玩家选、原档不动；下载、导入、恢复都能换回来；空间不够先让旧备份");
+  assert.deepEqual(room, [3, true, 77]); await page.close();
+
+  // 七、导入到空位：默认放空位、现在这档一个字不动；放好可以直接换过去
+  const step = raw => JSON.parse(raw).ch1Step, slot = (page, n) => page.evaluate(async n => (await import("/src/save-slots.js")).entriesOf(n)?.starblade_adventure_v1 ?? null, n), active = page => page.evaluate(async () => (await import("/src/save-slots.js")).activeSlot());
+  const asked = page => page.waitForFunction(() => !document.getElementById("saves-ask").classList.contains("hidden"));
+  page = await computer({ [SAVE]: save(9) }); await page.click("#btn-saves"); assert.equal(await page.locator("#btn-saves-download-all").count(), 0, "只有一档时不用一起下载"); const own = await stored(page);
+  await pick(page, file); await asked(page); assert.match(await text(page, "#saves-ask"), /2 号位空着.*不会动现在这档/); assert.equal(await page.evaluate(() => document.activeElement.id), "btn-saves-place", "手快按回车不该把现在这档换掉");
+  if (shots) await page.screenshot({ path: `${shots}/导入-放空位.png` });
+  await page.click("#btn-saves-place"); assert.equal(await stored(page), own, "导入到空位，却动了现在这档"); assert.equal(step(await slot(page, 2)), 5); assert.match(await text(page, "#saves-ask"), /放进 2 号位了/);
+  await Promise.all([page.waitForNavigation(), page.click("#btn-saves-switch")]); await ready(page); assert.equal(await active(page), 2); assert.equal(step(await stored(page)), 5); assert.equal(step(await slot(page, 1)), 9, "换过去以后原来那档不见了");
+
+  // 八、几档一起下载，到另一台电脑一次放回；单独一档也能下载
+  await page.click("#btn-saves"); assert.match(await text(page, "#btn-saves-download-all"), /2 档/); const [whole] = await Promise.all([page.waitForEvent("download"), page.click("#btn-saves-download-all")]), all = fs.readFileSync(await whole.path(), "utf8"); assert.match(whole.suggestedFilename(), /^starblade-save-all-/);
+  await page.keyboard.press("Escape"); await page.click("#btn-new-game"); assert.equal(await page.locator(".ng-keep").count(), 2); if (shots) await page.screenshot({ path: `${shots}/选存档位.png` });
+  const [single] = await Promise.all([page.waitForEvent("download"), page.locator('[data-slot="1"] .ng-keep').click()]), one = JSON.parse(fs.readFileSync(await single.path(), "utf8")); assert.equal(step(one.entries[SAVE]), 9, "下载的不是 1 号位"); await page.close();
+  page = await computer(); await page.click("#btn-saves"); await pick(page, all); await asked(page); assert.match(await text(page, "#saves-ask"), /里面有 2 档.*1、2 号位/); if (shots) await page.screenshot({ path: `${shots}/导入-几档一起.png` });
+  await Promise.all([page.waitForNavigation(), page.click("#btn-saves-place")]); await ready(page); assert.deepEqual([step(await stored(page)), step(await slot(page, 2)), await active(page)], [9, 5, 1]); await page.close();
+  const taken = raw => JSON.stringify({ at: 1, entries: { [SAVE]: raw } }), crowd = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`starblade@slot/${i + 2}`, taken(save(20 + i))]));
+  page = await computer({ [SAVE]: save(9), ...crowd(3) }); await page.click("#btn-saves"); await pick(page, all); await asked(page); assert.match(await text(page, "#saves-ask"), /空位只有 1 个，先放前 1 档/); await page.click("#btn-saves-place"); await page.waitForFunction(() => /5 号位/.test(document.getElementById("saves-ask").textContent)); assert.equal(step(await slot(page, 5)), 9); assert.equal(step(await slot(page, 2)), 20); await page.close();
+  page = await computer({ [SAVE]: save(9), ...crowd(4) }); await page.click("#btn-saves"); await pick(page, all); await page.waitForFunction(() => /五个位子都满了/.test(document.getElementById("saves-message").textContent)); await pick(page, file); await asked(page); assert.match(await text(page, "#saves-ask"), /只能换掉现在这档/); assert.equal(await page.evaluate(() => document.activeElement.id), "btn-saves-no");
+  await pick(page, all.replace(/"slot":1/, '"slot":4')); await page.waitForFunction(() => /损坏或被改动/.test(document.getElementById("saves-message").textContent)); assert.equal(step(await stored(page)), 9);
+
+  // 九、文件名和导入时说的日期是玩家当地的：上海早上五点，世界时间还是前一天
+  page = await computer({ [SAVE]: save(9), ...crowd(1) }, { timezoneId: "Asia/Shanghai", now: new Date("2026-12-31T21:15:00Z") }); await page.click("#btn-saves"); const names = [], fetch = async button => { const [o] = await Promise.all([page.waitForEvent("download"), page.click(button)]); names.push(o.suggestedFilename()); return fs.readFileSync(await o.path(), "utf8"); };
+  const mine = await fetch("#btn-saves-download"); await fetch("#btn-saves-download-all"); assert.deepEqual(names, ["starblade-save-2027-01-01.json", "starblade-save-all-2027-01-01.json"], "文件名写的是前一天"); await pick(page, mine); await asked(page); assert.match(await text(page, "#saves-ask"), /是 2027-01-01 下载的/, "导入时说成了前一天"); await page.close();
+  assert.deepEqual(errors, []);
+  console.log("ok 自动留三份；读坏了先让玩家选、原档不动；下载、导入、恢复都能换回来；空间不够先让旧备份；导入先放空位，几档能一起带走");
 } finally { await browser.close(); server.close(); }

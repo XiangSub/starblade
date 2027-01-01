@@ -35,6 +35,11 @@ try {
   }, null, { timeout: 8000 });
   await page.waitForTimeout(800);
 
+  // 全新存档刚打开就按上下键：每一下都停在看得见的按钮上，不会停到藏起来的「读取存档」
+  const walk = []; for (let i = 0; i < 4; i++) { await page.keyboard.press("ArrowDown"); walk.push(await page.evaluate(() => { const el = document.querySelector(".title-menu button.selected"); return el && el.getClientRects().length ? el.id : "藏着的"; })); }
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp");
+  assert.ok(new Set(walk).size === 4 && !walk.includes("藏着的"), `标题页按 ↓ 走到了 ${walk}`);
+
   // 1) 页面结构：唯一主入口 + 四个次级入口；旧元素/键位表/悬浮条全部移除
   const struct = await page.evaluate(() => {
     const title = document.getElementById("title-overlay");

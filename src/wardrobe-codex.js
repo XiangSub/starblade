@@ -934,7 +934,9 @@ export class WardrobeCodexUI {
             <span><b>左摇杆</b>：全向移动</span><span><b>右摇杆</b>：360° 瞄准</span>
             <span><b>RT / X(□)</b>：兵器连斩</span><span><b>LT / B(○)</b>：兵器右键</span>
             <span><b>A(✕) / RB</b>：残影冲刺</span><span><b>Y(△) / R3</b>：大招/终结</span>
-            <span><b>按一下 L3</b>：加速跑</span>
+            <span><b>按一下 L3</b>：加速跑</span><span><b>LB</b>：换背后那把</span>
+            <span><b>View / Share</b>：互动，身边没东西就开地图</span><span><b>Start</b>：暂停、换装备</span>
+            <span><b>菜单里</b>：方向键选，A 确认，B 返回</span><span><b>LB / RB</b>：翻页签</span>
           </div>
           <button type="button" class="sbx-btn" id="sbx-test-rumble" ${pad.connected ? "" : "disabled"}>测试双马达震动</button>
         </div>
@@ -1113,7 +1115,9 @@ export class WardrobeCodexUI {
     const text = await pickSaveFile();
     if (text === null) return;
     try {
-      this._askImport(readBackup(text));
+      const backup = readBackup(text);
+      if (backup.slots) throw Error("这份是几档一起的，回标题页，在「存档管理」里导入");
+      this._askImport(backup);
     } catch (error) {
       this.game.ui?.showToast?.("没有导入", error.message, "#ff3b6b");
     }

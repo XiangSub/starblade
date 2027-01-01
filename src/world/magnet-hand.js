@@ -4,6 +4,7 @@ import { glow, FONT } from "./city.js";
 import { isReady } from "./pacing.js";
 
 const TAU = Math.PI * 2;
+const HAND_REACH = 120; // 离铁箱、磁锁这么近，算站在跟前
 
 export const MAG_CRATES_INIT = [
   { id: "crate_harbor_1", x: 920,  y: 1790, lockId: "lock_harbor_1" },
@@ -112,6 +113,15 @@ export class MagnetHand {
       if (!this.adv.active && g.sandbox && !d.isBloom) this.drawSandbox(d.ctx, g.time);
     });
   }
+
+  // 身边有没有用得上磁力手的：站在跟前的铁箱和磁锁、飞过来的子弹、追着打的人。手柄上没有就改成开地图
+  get inReach() {
+    const g = this.game, p = g.player, near = (o, r) => Math.hypot(o.x - p.x, o.y - p.y) < r, done = this.adv.save.magLocks || [];
+    if (g.bullets.some(b => !b.friendly && near(b, 330)) || g.enemies.some(e => e.hp > 0 && e.alert && near(e, 240))) return true;
+    return this.adv.map.id === "city" && isReady(g, "sideTools") &&
+      (this.crates.some(c => !c.snapped && near(c, HAND_REACH)) || MAG_LOCKS.some(lk => !done.includes(lk.id) && near(lk, HAND_REACH)));
+  }
+  letGo() { this.holdingG = false; this.pulledCrate = null; } // 不算按过：松手时不推
 
   // Push enemy shells/bullets back! Returns number of reflected projectiles.
   pushProjectiles() {
@@ -518,7 +528,7 @@ export class MagnetHand {
       // Clean contextual pill on nearby unlocked Magnetic Lock
       for (const lk of MAG_LOCKS) {
         if (doneLocks.includes(lk.id) || !v.sees(lk.x, lk.y, 200)) continue;
-        if (Math.hypot(p.x - lk.x, p.y - lk.y) < 120 && isReady(this.game, "sideTools")) {
+        if (Math.hypot(p.x - lk.x, p.y - lk.y) < HAND_REACH && isReady(this.game, "sideTools")) {
           const msg = `${lk.name} · 按住 G 吸铁箱进槽`;
           this.game.prompts.offer({ kind: "use", text: msg, x: lk.x, y: lk.y + 49, color: "#e8c8ff" });
         }

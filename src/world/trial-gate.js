@@ -1,5 +1,5 @@
 // V0070 裂渊试炼门与 1.0 怀旧终端：将十关、无尽、狂潮、Boss Rush、每日与每周挑战统一收进试炼门，并独立保留 1.0 六关规则与纯几何矢量画风！
-import { remapKey, keyLabel, settingsStore } from "../settings.js";
+import { remapKey, actionLabel, inputText, padName } from "../settings.js";
 import { iconSvg } from "../icons.js";
 import { gate, nameplate } from "./landmark-art.js";
 
@@ -385,7 +385,7 @@ export class TrialGateSystem {
     if (this.promptEl) {
       this.promptEl.classList.toggle("show", !!this.nearKind && !this.open);
       if (this.nearKind) {
-        const key = keyLabel(settingsStore.data.keybinds.interact);
+        const key = actionLabel("interact");
         const text = `可选 · 裂渊试炼门　[${key}] 或点击进入`;
         if (this.promptEl.textContent !== text) this.promptEl.querySelector("span").textContent = text;
       }
@@ -455,7 +455,7 @@ export class TrialGateSystem {
     if (g.enemies?.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - p.x, e.y - p.y) < 420)) return;
     const { x, y, label } = TRIAL_GATE_POS;
     if (!v.sees(x, y, 140) || Math.hypot(p.x - x, p.y - y) >= 185) return;
-    nameplate(ctx, g, label + (this.nearKind ? ` [${keyLabel(settingsStore.data.keybinds.interact)}]` : ""), x, y - 56, "#d8b4fe", y + 40);
+    nameplate(ctx, g, label, x, y - 56, "#d8b4fe", y + 40); // 按哪个键，底下的牌子会说
   }
 
   render() {
@@ -467,7 +467,7 @@ export class TrialGateSystem {
             <div class="sbtg-title">裂渊试炼门</div>
             <div class="sbtg-sub">挑一种打法练手，打完会回到${this.adv?.active ? "裂渊城" : "标题"}</div>
           </div>
-          <button type="button" class="sbtg-close" id="sbtg-close">关闭 [ESC]</button>
+          <button type="button" class="sbtg-close" id="sbtg-close">${inputText("关闭 [ESC]")}</button>
         </div>
         <div class="sbtg-grid">
           ${[...TRIAL_MODES, RETRO_CARD].map(m => `
@@ -481,7 +481,7 @@ export class TrialGateSystem {
             </button>
           `).join("")}
         </div>
-        <div class="sbtg-keys"><kbd>←</kbd><kbd>→</kbd>选择 <kbd>回车</kbd>开打 <kbd>ESC</kbd>关闭</div>
+        <div class="sbtg-keys"><kbd>←</kbd><kbd>→</kbd>选择 <kbd>${padName("confirm") ?? "回车"}</kbd>开打 <kbd>${inputText("ESC")}</kbd>关闭</div>
       </div>
     `;
     this.overlay.querySelector("#sbtg-close")?.addEventListener("click", () => this.toggle(false));

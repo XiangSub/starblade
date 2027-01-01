@@ -1,7 +1,7 @@
 // 五个存档位的存取：换档、新建、删除、找回；哪一步写不进去都要原样退回，两档的东西不能串
 // node scripts/check-save-slots.mjs
 import assert from "node:assert/strict";
-import { ACTIVE_KEY, SLOTS, activeSlot, deleteSlot, entriesOf, firstEmpty, recoverSwitch, switchSlot, undoDelete, trashed } from "../src/save-slots.js";
+import { ACTIVE_KEY, SLOTS, activeSlot, deleteSlot, entriesOf, fillSlots, firstEmpty, spareSlots, recoverSwitch, switchSlot, undoDelete, trashed } from "../src/save-slots.js";
 
 // 假的 localStorage：能指定第几次写入开始就写不进去，也能中途「断电」
 class Shelf {
@@ -67,4 +67,15 @@ for (let n = 1; n < 12; n++) {
 // 坏掉的一包：不许换过去，现在这档不动
 { const s = new Shelf(A); s.setItem("starblade@slot/4", "{坏的"); const before = s.dump(); assert.throws(() => switchSlot(4, {}, s)); assert.deepEqual(s.dump(), before); assert.equal(firstEmpty(s), 2); assert.equal(entriesOf(4, s), null, "坏的要和空的分得开"); }
 { const s = new Shelf({ ...A, [ACTIVE_KEY]: "99" }); assert.equal(activeSlot(s), 1); assert.throws(() => switchSlot(6, { fresh: true }, s)); }
+// 导入到空位：正在玩的和有人的都不动；画质音量不跟着进来；写到一半满了，前面放好的也拿走
+{
+  const s = new Shelf(A); switchSlot(3, { fresh: true }, s); s.setItem("starblade_adventure_v1", save(4)); assert.deepEqual(spareSlots(s), [2, 4, 5]);
+  const incoming = step => ({ starblade_adventure_v1: save(step), starblade_fishing_v1: "鱼", starblade_settings_v1: '{"volume":1}' }), before = s.dump();
+  for (const n of [1, 3, 6]) assert.throws(() => fillSlots([{ n, entries: incoming(1) }], s), /有人/); assert.throws(() => fillSlots([{ n: 2, entries: incoming(1) }, { n: 2, entries: incoming(2) }], s)); assert.deepEqual(s.dump(), before);
+  fillSlots([{ n: 2, entries: incoming(6) }, { n: 5, entries: incoming(7) }], s);
+  assert.deepEqual(entriesOf(2, s), { starblade_adventure_v1: save(6), starblade_fishing_v1: "鱼" }); assert.equal(entriesOf(5, s).starblade_adventure_v1, save(7));
+  assert.equal(activeSlot(s), 3); assert.equal(s.getItem("starblade_adventure_v1"), save(4)); assert.equal(entriesOf(1, s).starblade_adventure_v1, save(9)); assert.equal(s.getItem("starblade_settings_v1"), A.starblade_settings_v1, "导入把音量也换了");
+  const full = new Shelf(A), clean = full.dump(), real = full.setItem.bind(full); let n = 0; full.setItem = (k, v) => { if (++n === 2) throw Object.assign(Error("满了"), { name: "QuotaExceededError" }); real(k, v); };
+  assert.throws(() => fillSlots([{ n: 2, entries: incoming(1) }, { n: 4, entries: incoming(2) }], full)); assert.deepEqual(full.dump(), clean, "放到一半失败，没有收回来");
+}
 console.log("ok 五个存档位：换档、新建、删除、找回都对，写不进和断电都不丢档，设置共用");

@@ -49,13 +49,15 @@ try {
 
   // 真的在页面里播：先立绘，再活动画面，按键一行一行亮；不出声、不写存档、正式那一局原样
   let page = await open();
-  await page.click("#btn-armory"); await page.click('#weapon-picker [data-weapon="lance"]');
+  await page.click("#btn-armory"); await page.waitForSelector('#weapon-picker [data-weapon="lance"]');
+  // 点下去的那一刻就看，不隔着网络等：电脑一忙，立绘那一会儿早就过了
+  const first = await page.evaluate(() => { const V = window.__STARBLADE_PREVIEW__; document.querySelector('#weapon-picker [data-weapon="lance"]').click(); return [V.act, V.side.classList.contains("live"), V.poster > 0.3]; });
   await page.evaluate(() => {
     const g = window.__STARBLADE__, noisy = window.noisy = [];
     for (let o = g.audio; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) for (const key of Object.getOwnPropertyNames(o)) if (/^play/.test(key) && typeof g.audio[key] === "function" && !Object.hasOwn(g.audio, key)) { const real = g.audio[key]; g.audio[key] = (...a) => { noisy.push(key); return real.apply(g.audio, a); }; }
     window.before = { saves: JSON.stringify(Object.entries(localStorage).filter(([k]) => !/jukebox/.test(k)).sort()), player: g.player, enemies: g.enemies.length, pools: window.__STARBLADE_POOLS__.bullets, body: document.body.className };
   });
-  assert.deepEqual(await page.evaluate(() => { const V = window.__STARBLADE_PREVIEW__; return [V.act, V.side.classList.contains("live")]; }), [-1, false], "换了兵器要先看立绘");
+  assert.deepEqual(first, [-1, false, true], "换了兵器要先看立绘");
   const lit = () => page.evaluate(() => [...document.querySelectorAll("#weapon-desc span")].map(row => row.classList.contains("on")).indexOf(true));
   for (const act of [0, 1, 2]) { await page.waitForFunction(act => window.__STARBLADE_PREVIEW__.act === act, act); assert.equal(await lit(), act, "亮起来的按键和正在演的不是同一招"); }
   await page.keyboard.press("KeyT"); await page.keyboard.press("Space");

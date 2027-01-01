@@ -97,7 +97,7 @@ export const HOLD = Object.freeze({
     grip: -4, off: -17, drag: true, // 提不起来，不出手时剑尖拖在地上（drag-carry.js）
     rest: 2.9, restHand: [-7, 7],
     runAngle: 2.9, runHand: [-7, 7], runSway: 0,
-    guard: 2.6, reach: 14, move: "smash", from: 2.12, to: 0.72,
+    guard: 2.6, reach: 14, move: "smash", from: 2.12, to: 0.72, chop: true, // 末击是竖劈，砸在地上（chop-pose.js）
   },
   whipsword: {
     grip: 0, off: null,
@@ -370,11 +370,19 @@ export const WEAPON_ART = {
   },
 
   // 镇岳巨盾：半人多高的铁盾，盾面刻着山
-  bulwark(g, t, light, { stowed = false } = {}) {
+  // back：从背面看（定军立起来的墙，朝上放的时候），只有铁板、加强筋和把手
+  bulwark(g, t, light, { stowed = false, back = false } = {}) {
     ink(g, "M-5 -8H4V-3H-5ZM-5 4H4V9H-5Z", DEEP, BLACK, 1.6);
     ink(g, "M3 -35L11 -41L23 -36L29 -14L30 6L25 25L15 38L5 33L0 14L-1 -14Z", NAVY, BLACK, 2.5);
     ink(g, "M5 -32L11.6 -37L21 -33L26.4 -13L27.4 5.6L22.8 23L14.6 33.6L7 29.6L2.8 13L1.8 -13Z", STEEL);
     ink(g, "M5 -32L11.6 -37L13 -36.4L9 -30L5.2 -12L6 12L9.6 30.8L7 29.6L2.8 13L1.8 -13Z", RIM);
+    if (back) {
+      ink(g, "M9.6 -28.6L19 -29.4L23.4 -12L24 5L20 20L13.8 29L9 14L8 -11Z", "#2b3556", BLACK, 1.3);
+      ink(g, "M14 -35L18 -34.6L17.4 31L13.6 32Z", STEEL, BLACK, 1.3); // 中间一根筋
+      ink(g, "M3.4 -21L25 -23.4M4.6 20.4L23.4 19.4", null, GOLD, 2.2);
+      ink(g, "M7.6 -8H24V-3H7.6ZM7.6 4H24V9H7.6Z", DEEP, BLACK, 1.5);
+      return;
+    }
     ink(g, "M9.6 -28.6L19 -29.4L23.4 -12L24 5L20 20L13.8 29L9 14L8 -11Z", stowed ? "#2b3556" : "#3f4f80", BLACK, 1.3);
     ink(g, "M9 13L13.6 -4L16 1L18.6 -8L23.6 7L20 20L13.8 29Z", stowed ? "#4b5a86" : "#8ea6ff"); // 山
     ink(g, "M13.6 -4L16 1L14.6 3.4L12.4 0.6ZM18.6 -8L20.8 -1.4L18.4 -0.4L17 -3Z", WHITE);

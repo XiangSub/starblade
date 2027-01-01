@@ -41,6 +41,8 @@ export function entriesOf(n, storage = localStorage) {
   const raw = storage.getItem(boxKey(n));
   return raw === null ? {} : unpack(raw)?.entries ?? null;
 }
+/** 除了正在玩的，还有哪几个位子没开过冒险 */
+export const spareSlots = (storage = localStorage) => slots().filter(n => n !== activeSlot(storage) && isEmpty(n, storage));
 const isEmpty = (n, storage) => { const entries = entriesOf(n, storage); return !!entries && !("starblade_adventure_v1" in entries); };
 /** 第一个没开过冒险的位子，都满了是 0 */
 export const firstEmpty = (storage = localStorage) => slots().find(n => isEmpty(n, storage)) ?? 0;
@@ -66,6 +68,21 @@ export function switchSlot(to, { fresh = false, seed = {} } = {}, storage = loca
     storage.removeItem(boxKey(to)); // 已经摊开在原来的键里，不占两份地方
   } catch (error) {
     replaceLive(storage, before);
+    for (const [key, value] of held) put(storage, key, value);
+    throw error;
+  }
+}
+
+/**
+ * 把几份进度各放进一个空位，正在玩的这档和有人的位子都不碰。有一份写不进去，前面放好的也拿走，再抛出错误。
+ * @param {{ n: number, entries: Record<string, string> }[]} list
+ */
+export function fillSlots(list, storage = localStorage) {
+  const spare = spareSlots(storage), held = list.map(({ n }) => [boxKey(n), storage.getItem(boxKey(n))]);
+  if (new Set(list.map(o => o.n)).size < list.length || list.some(({ n }) => !spare.includes(n))) throw Error("这个位子有人了");
+  try {
+    for (const { n, entries } of list) storage.setItem(boxKey(n), pack(Object.fromEntries(Object.entries(entries).filter(([key]) => belongs(key))))); // 画质、音量是几档共用的，不带进来
+  } catch (error) {
     for (const [key, value] of held) put(storage, key, value);
     throw error;
   }

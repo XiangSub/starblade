@@ -13,7 +13,7 @@ import { TALENTS, ACHIEVEMENTS } from "./meta.js";
 import { dailyPlan } from "./challenges.js";
 import { UPGRADES, SYNERGIES } from "./upgrades.js";
 import { AutoQuality } from "./auto-quality.js";
-import { settingsStore, KEY_ACTIONS, keyLabel, actionLabel, AUDIO_BUSES } from "./settings.js";
+import { settingsStore, KEY_ACTIONS, keyLabel, actionLabel, inputText, padName, AUDIO_BUSES } from "./settings.js";
 import { audioSettingsFrom } from "./audio-accessibility.js";
 import { CHARACTERS, characterStore } from "./characters.js";
 import { loadoutMoves } from "./loadout-moves.js";
@@ -45,7 +45,8 @@ const isFighting = () => {
   if (!w || g.mode !== "playing" || !p || w.shop?.open || w.smithy?.open || w.dialogue?.open) return false;
   return g.enemies.some(e => (e.alert || !e.post) && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 560);
 };
-const notices = new NoticeQueue({ show: o => ui._drawToast(o), hide: () => ui._clearToast(), isBusy: isFighting });
+const isRecapping = () => !!window.__STARBLADE__?.world?.recap?.showing; // 刚回来，先听那张卡说完
+const notices = new NoticeQueue({ show: o => ui._drawToast(o), hide: () => ui._clearToast(), isBusy: () => isFighting() || isRecapping() });
 setInterval(() => { if (!notices.idle) notices.tick(); }, 200);
 
 const ui = {
@@ -88,16 +89,16 @@ const ui = {
       const story = game.world, lesson = story?.lesson, learning = lesson?.active;
       const exploring = story && !story.fighting;
       const goal = story?.guide?.objective?.title;
-      const finishKey = keyLabel(settingsStore.data.keybinds.finisher);
+      const finishKey = actionLabel("finisher");
       if (learning) lesson.cancelSkip();
       const practicing = !!game.tutorial?.active; // 工坊里的新手引导
       const hint = learning ? "练习时街上没有敌人。返回游戏后，长按回车可跳过教学。"
         : practicing ? "返回后长按回车可以离开练习。"
         : game.trial ? "红圈收拢时冲刺，借落雷击杀敌人。坚持 90 秒可获得 4500 分。"
         : exploring ? "" : `擦弹后 1.5 秒内用左键反击。破防后靠近按 ${finishKey} 终结。`;
-      setText($("pause-hint"), hint);
+      setText($("pause-hint"), inputText(hint));
       setText(document.querySelector("#pause-overlay .up-title"), learning || practicing ? "教学暂停" : exploring ? "探索暂停" : "战斗暂停");
-      $("btn-resume").innerHTML = `${learning || practicing ? "继续练习" : exploring ? "继续探索" : "继续战斗"} <kbd>ESC</kbd>`;
+      $("btn-resume").innerHTML = `${learning || practicing ? "继续练习" : exploring ? "继续探索" : "继续战斗"} <kbd>${padName("pause") ?? "ESC"}</kbd>`;
       const restart = $("btn-restart-pause");
       restart.textContent = learning || practicing ? "重新练习" : story ? "回到存档点" : "重新开局";
       restart.classList.toggle("btn-warn", !story);
@@ -108,6 +109,7 @@ const ui = {
       $("pause-build").textContent = learning ? `雨港训练 · 第 ${lesson.step + 1} 步`
         : goal ? `当前目标：${goal}` : build.length ? build.join("  /  ") : "连续击杀间隔不超过 2 秒，每 3 杀补一段体力。";
     }
+    if (open) notices.park(); else notices.unpark();
     $("pause-overlay").classList.toggle("hidden", !open);
     if (open) $("btn-resume").focus({ preventScroll: true });
   },
@@ -400,7 +402,7 @@ const ui = {
     const enPct = `${Math.max(0, Math.min(100, s.energy)).toFixed(0)}%`;
     $("energy-fill").style.width = enPct;
     $("energy-fill").classList.toggle("ready", s.ultReady);
-    setText($("energy-text"), s.ultReady ? "满能 [Q]" : s.ultEarly ? `${enPct} [Q]` : enPct);
+    setText($("energy-text"), s.ultReady ? `满能 [${actionLabel("burst")}]` : s.ultEarly ? `一半威力 ${enPct} [${actionLabel("burst")}]` : enPct);
 
     $("level-row").classList.toggle("hidden", !s.level); // 只有冒险里有等级
     if (s.level) { setText($("level-text"), `${s.level} 级`); $("level-fill").style.width = `${(s.levelFrac * 100).toFixed(1)}%`; }
@@ -471,7 +473,7 @@ const ui = {
       const bp = `${(s.boss.hpFrac * 100).toFixed(1)}%`;
       $("boss-fill").style.width = bp;
       $("boss-lag").style.width = bp;
-      setText($("boss-phase"), s.boss.isCarrier
+      setText($("boss-phase"), s.boss.lastStand ? `修罗 · ${s.boss.lastStand}` : s.boss.isCarrier
         ? (s.boss.phase === 3 ? "第三阶段 · 轨道齐射" : s.boss.phase === 2 ? "第二阶段 · 舰母过载" : "轨道航母")
         : s.boss.isTwins
         ? (s.boss.phase >= 2 ? "双影狂暴" : "双子形态")
@@ -575,7 +577,7 @@ function renderKeybinds() {
     key("dash"), "按住 " + key("sprint"), key("burst") + " / " + key("finisher"), key("swap"), "F / " + key("map") + " / " + key("pause"),
   ];
   setText(setOverlay.querySelectorAll(".controls-grid .ctrl span")[2], game.weapon.rightName || "兵器右键");
-  setOverlay.querySelectorAll(".controls-grid kbd").forEach((el, i) => setText(el, instructions[i]));
+  setOverlay.querySelectorAll(".settings-controls kbd").forEach((el, i) => setText(el, instructions[i]));
 }
 function syncSettingsUi() {
   const d = settingsStore.data;
@@ -711,7 +713,8 @@ $("btn-daily").addEventListener("click", () => game.startRun(false, true));
 let adventure = null;
 startNewEra();
 new TitleProgress(game, () => adventure);
-const saves = new SaveManager(game, () => adventure);
+const openSlots = wantEmpty => { newGame.wantEmpty = wantEmpty; newGame.open("slot"); };
+const saves = new SaveManager(game, () => adventure, () => openSlots(false));
 const newGame = new NewGame(game, {
   enter: () => { adventure ??= new Adventure(game); adventure.start(); },
   openSaves: () => saves.open(),
@@ -720,7 +723,8 @@ $("btn-adventure").addEventListener("click", () => {
   if (!adventure && saves.broken) { saves.open(); return; } // 存档坏了，先选一份
   newGame.start();
 });
-$("btn-new-game").addEventListener("click", () => { newGame.wantEmpty = newGame.hasProgress; newGame.open("slot"); });
+$("btn-new-game").addEventListener("click", () => openSlots(newGame.hasProgress));
+$("btn-load-save").addEventListener("click", () => openSlots(false));
 $("btn-start").addEventListener("click", () => game.startRun(false));
 $("btn-sandbox").addEventListener("click", () => game.startRun(true));
 function openArmory() {

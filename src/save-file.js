@@ -1,14 +1,14 @@
 // 把全部进度下载成一个文件，或者选一个文件读进来。桌面版走系统的保存、打开窗口
-import { createBackup } from "./save-backup.js";
+import { createBackup, localDay } from "./save-backup.js";
 
-/** 返回存到了哪里（给玩家看的一句话），取消了就是空字串 */
-export async function downloadSave() {
-  const payload = JSON.stringify(createBackup());
+/** 返回存到了哪里（给玩家看的一句话），取消了就是空字串。backup 不写就是正在玩的这档，tag 写进文件名 */
+export async function downloadSave(backup = createBackup(), tag = "") {
+  const payload = JSON.stringify(backup);
   if (window.starbladeDesktop?.exportSave) {
     const res = await window.starbladeDesktop.exportSave(payload);
     return res?.ok ? res.filePath : "";
   }
-  const name = `starblade-save-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `starblade-save-${tag ? `${tag}-` : ""}${localDay(new Date())}.json`;
   const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([payload], { type: "application/json" })), download: name });
   link.click();
   URL.revokeObjectURL(link.href);

@@ -289,6 +289,8 @@ kbd{
 .btn-ghost{background:rgba(255,255,255,.04);color:#cbd5e1;border:1px solid rgba(148,163,184,.36);border-radius:12px}
 .btn-ghost:hover{color:#fff;border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.08)}
 
+body.pad-on, body.pad-on *{cursor:none!important} /* 用着手柄：鼠标指针收起来，动一下鼠标就回来 */
+
 .controls-grid{
   display:grid;grid-template-columns:repeat(3,1fr);gap:7px;
   margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline);text-align:left;

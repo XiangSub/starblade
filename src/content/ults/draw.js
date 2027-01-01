@@ -4,6 +4,7 @@ import { drawChain } from "../../world/whip-chain.js";
 import { WEAPON_ART } from "../../world/hero-weapons.js";
 import { dashSilhouette, drawRonin } from "../../world/ronin.js";
 import { ink } from "../../combat-art.js";
+import { drawRampart } from "./rampart-art.js";
 import { SHOW, firstHint } from "./show.js";
 
 const TAU = Math.PI * 2,
@@ -186,22 +187,6 @@ const ABOVE = {
   wheels(ctx, u, f, time, open) {
     for (const [x, y] of corners(f, open)) art(ctx, "chakram", x, y, time * 3, 1.9, time, u.color);
   },
-  // 一堵盾墙：三面巨盾并排立着
-  rampart(ctx, u, f, time, open) {
-    const side = f.aim + Math.PI / 2;
-    for (const i of [-1, 0, 1].sort((a, b) => Math.sin(side) * (a - b))) {
-      const d = i * f.radius * 0.64;
-      ctx.save();
-      ctx.translate(f.x + Math.cos(side) * d, f.y + Math.sin(side) * d - 14);
-      ctx.scale(1.25, 1.25 * open);
-      ink(ctx, "M-32 -40L0 -52L32 -40L38 6L26 38L0 50L-26 38L-38 6Z", "#29324e", INK, 3.4);
-      ink(ctx, "M-27 -35L0 -45L27 -35L32 5L21 33L0 43L-21 33L-32 5Z", "#52607e");
-      ink(ctx, "M-30 10L-12 -16L-4 -6L10 -28L24 -4L31 8L21 33L0 43L-21 33Z", "#6d86dd");
-      ink(ctx, "M10 -28L24 -4L14 -2L8 -12L2 -4L-1 -11ZM-12 -16L-4 -6L-10 0L-17 -8Z", "#f2feff");
-      ink(ctx, "M-29 -24H29M-28 22H28", null, "#ffcc75", 3);
-      ctx.restore();
-    }
-  },
   // 链刃化成一条龙，绕着人盘
   dragon(ctx, u, f, time, open) {
     const a = f.spin * 5.4, points = Array.from({ length: 19 }, (_, i) => { const b = a - i * 0.23, r = f.radius * open * (0.96 - i * 0.022 + Math.sin(time * 8 + i * 0.7) * 0.04); return { x: f.x + Math.cos(b) * r, y: f.y + Math.sin(b) * r * 0.84 }; }).reverse();
@@ -289,6 +274,7 @@ function arc(ctx, f, a, r, color, span = 0.9) {
 }
 
 export function drawField(ctx, game, u, f, ground) {
+  if (f.art === "rampart") return drawRampart(ctx, game, u, f, ground, ease(f.t * 4)); // 盾墙要看人站在哪一边
   const paint = (ground ? GROUND : ABOVE)[f.art];
   if (!paint) return;
   ctx.save();

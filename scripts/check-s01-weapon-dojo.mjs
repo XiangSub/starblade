@@ -68,6 +68,12 @@ try {
   await page.waitForTimeout(100);
   const backToArmory = await page.evaluate(() => !document.getElementById("armory-overlay").classList.contains("hidden") && document.getElementById("weapon-dojo-overlay").classList.contains("hidden"));
   assert.equal(backToArmory, true, "关闭道场未返回星刃工坊");
+  // 按钮上写着 (ESC)：按下去只关道场这一层，工坊还开着；再按一次才关工坊
+  const layers = () => page.evaluate(() => ["weapon-dojo-overlay", "armory-overlay"].map(id => !document.getElementById(id).classList.contains("hidden")));
+  await page.click("#btn-weapon-dojo"); assert.deepEqual(await layers(), [true, false]);
+  await page.keyboard.press("Escape"); assert.deepEqual(await layers(), [false, true], "道场按 ESC 没有退回工坊");
+  await page.keyboard.press("Escape"); assert.deepEqual(await layers(), [false, false], "退回工坊以后，再按一次 ESC 没有关掉工坊");
+  await page.click("#btn-armory");
   await page.click("#btn-armory-close");
 
   // 逐把兵器完成五步连招

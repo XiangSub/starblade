@@ -17,7 +17,7 @@ function metal(body, accent) {
   return palettes.get(key);
 }
 
-const charging = new Set(["windup", "cast", "chargeWindup", "laserWindup", "slamWindup", "fanWindup", "snipe_aim", "telegraph", "carpetBomb", "broadsideWindup"]);
+const charging = new Set(["windup", "cast", "chargeWindup", "laserWindup", "slamWindup", "fanWindup", "snipe_aim", "telegraph", "carpetBomb", "broadsideWindup", "technique"]);
 export function paintUnit(g, e, time, bloom, model, colors, boss = false) {
   if (!bloom && e.hitFlash > 0) {
     return drawHit(g, e, c => paintUnit(c, { ...e, hitFlash: 0 }, time, false, model, colors, boss));

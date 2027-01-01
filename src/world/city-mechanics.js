@@ -1,5 +1,6 @@
 import { nameplate } from "./landmark-art.js";
 import { ramCap, grate, breaker, coolant, pylon } from "./machine-art.js";
+import { easeAlpha, headHeight, pressAlpha } from "./press-cover.js";
 import { fxRandom } from "../rng.js";
 // 裂渊城各区专属机关（V0055 熔炉区：冲压机/传送带/蒸汽/熔岩/总闸；后续 V0056 水厂 & V0059 近路铁门均在此扩展）
 import { LAVA, THRONE, KEYS } from "./city-data.js";
@@ -37,6 +38,7 @@ export const ICE_SHEETS = [
 
 const BRIDGE_HINT_RANGE = 260;
 export const WATER_BASIN = { x: 255, y: 535, w: 365, h: 138 };
+const POOL_SIDE = 170; // 离池子这么近才提醒涨水
 
 export const CRYO_TANKS_INIT = [
   { id: "ct1", x: 345, y: 315, r: 22 },
@@ -130,6 +132,7 @@ export function createCityMechanics() {
       this.steamTick = 0;
       this.coldTick = 0;
       this.pressSlammed = new Set();
+      this.pressAlphas = FORGE_PRESSES.map(() => 1);
       this.nearSwitch = false;
       this.nearGrapple = null;
       this.nearShortcut = null;
@@ -329,6 +332,12 @@ export function createCityMechanics() {
           }
         }
       }
+
+      // 机头挡到人就变淡（press-cover.js）
+      this.pressAlphas = FORGE_PRESSES.map((pr, i) => {
+        const st = activeMachinery ? pressState(this.t, pr) : { mode: "up", z: 185, warn: 0 };
+        return easeAlpha(this.pressAlphas[i], pressAlpha(w.view, pr, st, p, g.enemies), st.mode, dt);
+      });
 
       // 2. Heavy Stamping Presses (clear floor warning -> slamming piston damages both player & lured enemies!)
       if (activeMachinery) {
@@ -589,6 +598,7 @@ export function createCityMechanics() {
       const v = w.view;
       this._drawShortcutsAbove(w, ctx, true);
       this._drawIceAbove(w, ctx, t);
+      this._warnWater(w);
       this._drawCoreAbove(w, ctx, t);
       this._drawSecretsAbove(w, ctx, t, true);
       if (!v.sees(2850, 620, 820)) return;
@@ -596,13 +606,15 @@ export function createCityMechanics() {
 
       ctx.save();
       // 1. Grounded Oblique Hydraulic Stamping Rams (tight z-range & dark warm cast-iron housing)
-      for (const pr of FORGE_PRESSES) {
+      for (const [i, pr] of FORGE_PRESSES.entries()) {
         if (!v.sees(pr.x, pr.y, 200)) continue;
         const st = activeMachinery ? pressState(this.t, pr) : { mode: "up", z: 185, warn: 0 };
-        const zVis = (st.z / 185) * 92;
+        const zVis = headHeight(st);
         const x0 = pr.x - pr.w * 0.46, y0 = pr.y - pr.h * 0.46;
         const x1 = pr.x + pr.w * 0.46, y1 = pr.y + pr.h * 0.46;
 
+        ctx.save();
+        ctx.globalAlpha *= this.pressAlphas[i];
         ctx.strokeStyle = "#2b2224";
         ctx.lineWidth = 2.6;
         for (const [cx, cy] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
@@ -610,10 +622,6 @@ export function createCityMechanics() {
           ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(topRail[0], topRail[1]); ctx.stroke();
         }
 
-        ctx.save();
-        const p = w.game.player;
-        if (Math.abs(p.x - pr.x) < pr.w / 2 + 32 && Math.abs(p.y - pr.y) < pr.h / 2 + 52)
-          ctx.globalAlpha *= st.mode === "down" ? 0.65 : 0.35;
         ctx.fillStyle = `rgba(0,0,0,${(0.24 + (1 - st.z / 185) * 0.48).toFixed(2)})`;
         ctx.fillRect(x0 + 4, y0 + 4, pr.w - 8, pr.h - 8);
 
@@ -1139,13 +1147,13 @@ export function createCityMechanics() {
       ctx.restore();
     },
 
-    // 屋顶的箱子永远在上面；巷子里的藏匣在主角北边就画在身后
+    // 屋顶的箱子永远在上面；巷子里的藏匣在主角北边就画在身后，被前面的房顶盖住时也先画，不会浮在招牌上
     _drawSecretsAbove(w, ctx, t, inFront) {
       const v = w.view, p = w.game.player;
       const found = w.save.secrets || [];
       ctx.save();
       for (const sec of CITY_SECRETS) {
-        if (!v.sees(sec.x, sec.y, 240) || (sec.kind === "roof" || sec.y > p.y) !== inFront) continue;
+        if (!v.sees(sec.x, sec.y, 240) || (sec.kind === "roof" || (sec.y > p.y && !v.underRoof(sec.x, sec.y))) !== inFront) continue;
         const done = found.includes(sec.id);
         const near = Math.hypot(p.x - sec.x, p.y - sec.y) < 165;
 
@@ -1214,22 +1222,11 @@ export function createCityMechanics() {
       ctx.restore();
     },
 
-    screen(w, ctx, W, H) {
-      const p = w.game.player;
-      if (p.x < 1300 && p.y < 1000 && !w.mapOpen && w.down <= 0) {
-        const c = ((this.t % 24) + 24) % 24;
-        if (c >= 11 && c < 14) {
-          ctx.save();
-          ctx.textAlign = "center";
-          ctx.font = `800 22px ${FONT}`;
-          ctx.lineWidth = 5;
-          ctx.strokeStyle = "rgba(4,8,18,0.85)";
-          ctx.strokeText("冷却池水位上涨 · 避开深水区!", W * 0.5, H * 0.2);
-          ctx.fillStyle = "#9be8ff";
-          ctx.fillText("冷却池水位上涨 · 避开深水区!", W * 0.5, H * 0.2);
-          ctx.restore();
-        }
-      }
+    // 冷却池开始涨水：站在池边的先提醒一声，和别的提示牌一起排队
+    _warnWater(w) {
+      const p = w.game.player, wb = WATER_BASIN, c = ((this.t % 24) + 24) % 24;
+      const beside = p.x > wb.x - POOL_SIDE && p.x < wb.x + wb.w + POOL_SIDE && p.y > wb.y - POOL_SIDE && p.y < wb.y + wb.h + POOL_SIDE;
+      if (c >= 11 && c < 14 && beside) w.game.prompts.offer({ kind: "danger", text: "冷却池涨水了 · 避开深水区", key: "water", x: p.x, y: p.y - 84, color: "#9be8ff", cue: "danger" });
     },
   };
 }

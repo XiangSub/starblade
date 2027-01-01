@@ -92,6 +92,20 @@ try {
   const back = await page.evaluate(() => { const g = window.__STARBLADE__, w = g.world, s = w.map.shrines.find(o => o.id === "market"); return { mode: g.mode, keys: w.save.keys, seals: w.save.seals, near: Math.hypot(g.player.x - s.x, g.player.y - s.y) }; });
   assert.equal(back.mode, "playing"); assert.deepEqual(back.keys, ["harbor", "market"], "钥匙丢了"); assert.deepEqual(back.seals, ["metro"], "封印丢了"); assert.ok(back.near < 160, `没有回到存档点，离它 ${Math.round(back.near)}`);
 
+  // 站在老铁旁边暂停：他说的话、[G] 牌子、右上角的提示都收起来，继续以后再出来；正说着话时切走窗口也一样
+  await page.evaluate(async () => {
+    const { FOLK } = await import("/src/world/city-data.js"), g = window.__STARBLADE__, w = g.world, f = FOLK.bladesmith; g.enemies = []; w.recap.card = null; Object.assign(g.player, { x: f.x, y: f.y + 60, vx: 0, vy: 0, safeX: undefined }); g.camX = f.x; g.camY = f.y + 60;
+    const line = w._streetLine; window.lines = 0; w._streetLine = function (...a) { window.lines++; return line.apply(this, a); };
+  });
+  const toast = title => page.evaluate(title => window.__STARBLADE__.ui.showToast(title, "看它会不会透出来", "#fff"), title);
+  const heard = async () => { await page.waitForTimeout(450); await page.evaluate(() => { window.lines = 0; }); await page.waitForTimeout(250); return page.evaluate(() => { const seen = id => [...document.querySelectorAll(id)].some(e => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })); return { line: window.lines > 0, prompt: seen("#sbdlg-prompt.show"), toast: seen("#toast-stack > *"), talk: seen("#sbdlg-overlay.open .sbdlg-text"), menu: seen("#btn-resume") }; }); };
+  await page.waitForSelector("#sbdlg-prompt.show"); await page.evaluate(() => window.__STARBLADE__.ui.clearToastsInstant()); await toast("暂停以前的提示"); assert.deepEqual(await heard(), { line: true, prompt: true, toast: true, talk: false, menu: false });
+  await page.keyboard.press("KeyP"); assert.deepEqual(await heard(), { line: false, prompt: false, toast: false, talk: false, menu: true }, "暂停页后面透出了别的字");
+  await page.keyboard.press("KeyP"); const later = await heard(); assert.deepEqual([later.prompt, later.toast], [true, true], "继续以后 [G] 和没看完的提示没有回来");
+  await page.keyboard.press("KeyP"); await page.waitForTimeout(450); await toast("在暂停页里点出来的"); assert.equal((await heard()).toast, true, "在暂停页里做的事没有回应"); await page.keyboard.press("KeyP"); await page.evaluate(() => window.__STARBLADE__.ui.clearToastsInstant());
+  await page.evaluate(() => { window.__STARBLADE__.world.dialogue.openNpc("bladesmith"); window.dispatchEvent(new Event("blur")); }); assert.deepEqual(await heard(), { line: false, prompt: false, toast: false, talk: false, menu: true }, "说着话切走窗口，暂停页后面还看得见对话");
+  await page.keyboard.press("KeyP"); assert.equal((await heard()).talk, true, "继续以后对话没了"); await page.keyboard.press("Escape");
+
   await page.evaluate(() => { const g = window.__STARBLADE__; g.returnToTitle(); g.startRun(); g.togglePause(); });
   const arena = await read();
   assert.equal(arena.button, "重新开局"); assert.match(arena.note, /局内种子/);

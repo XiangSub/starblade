@@ -1,3 +1,4 @@
+import { drawTechnique } from "../content/lord-techniques.js";
 import { introPlaying } from "./ult.js";
 import { drawCutIn } from "../content/ults/draw.js";
 import { drawWalls } from "../content/warden-wall.js";
@@ -229,6 +230,7 @@ export const renderWorldMethods = {
   _drawTelegraphs(ctx) {
     ctx.save();
     for (const e of this.enemies) {
+      if (e.state === "technique") { drawTechnique(ctx, e); continue; }
       if (e.type === "assassin" && !this.retroV1 && (e.state === "telegraph" || e.state === "windup")) {
         drawBlink(ctx, e, this.time);
         if (e.state === "telegraph") continue;

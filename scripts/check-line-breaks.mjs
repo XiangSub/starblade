@@ -30,7 +30,11 @@ const out = await page.evaluate(async () => {
   const cv = g.canvas, pen = cv.getContext("2d"); w.save.ch1Step = 9; w.guide.cardTitle = null; g._render();
   pen.save(); pen.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); pen.fillStyle = "#fff"; pen.fillRect(0, 0, 500, 90); w.guide.drawScreen(pen, g.viewW, g.viewH); pen.restore();
   const under = pen.getImageData(Math.round(12 * g.dpr), Math.round(35 * g.dpr), 1, 1).data[0];
-  return { wrapped, orphan: wrapLines(ctx, long, WIDTH).map(l => l.length), many: many.map(l => l.length), under };
+  // 说明有两行时，每一行从头到尾都要压得住底下的招牌：整块涂白，量每行字上沿、下沿两头的亮度（避开字本身，取这一小条里最暗的）
+  const row = hints.map((text, i) => ({ i, lines: wrapLines(ctx, text, WIDTH) })).filter(o => o.lines.length === 2).sort((a, b) => Math.max(...b.lines.map(l => ctx.measureText(l).width)) - Math.max(...a.lines.map(l => ctx.measureText(l).width)))[0];
+  w.save.ch1Step = row.i; w.save.keys = row.i > 11 ? ["harbor", "market"] : row.i > 9 ? ["harbor"] : []; w.guide.cardTitle = null; g._render(); pen.save(); pen.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); pen.fillStyle = "#fff"; pen.fillRect(0, 0, 640, 160); w.guide.drawScreen(pen, g.viewW, g.viewH); pen.restore();
+  const wide = Math.max(...row.lines.map(l => ctx.measureText(l).width)), glare = [60, 80].flatMap(y => [54, 54 + wide].flatMap(x => [-9, 9].map(dy => pen.getImageData(Math.round((x + 3) * g.dpr), Math.round((y + dy) * g.dpr), 1, 1).data[0])));
+  return { glare, wrapped, orphan: wrapLines(ctx, long, WIDTH).map(l => l.length), many: many.map(l => l.length), under };
 });
 await browser.close(); server.close();
 console.log(out.wrapped.filter(o => o.lines.length > 1).map(o => o.lines.join(" / ")).join("\n"));
@@ -45,4 +49,5 @@ for (const { text, lines, last, widest } of out.wrapped) {
 assert.ok(Math.abs(out.orphan[0] - out.orphan.at(-1)) <= 3, "没有标点时两行要差不多长");
 assert.ok(out.many.length >= 3 && out.many.at(-1) > 8, "多行时最后一行也不能只剩几个字");
 assert.ok(out.under < 90, `任务文字底下还是太亮：${out.under}`);
+assert.ok(Math.max(...out.glare) < 70, `说明的字底下压不住发光招牌：${out.glare}`);
 console.log("PASS: 任务说明断句自然，压在亮处也读得清");

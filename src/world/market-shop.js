@@ -1,5 +1,5 @@
 // V0054: Skybridge Market Shop — Permanent Adventure Upgrades & Supplies (NO random 3-choice roguelike cards!)
-import { remapKey, actionLabel } from "../settings.js";
+import { remapKey, actionLabel, inputText } from "../settings.js";
 // Uses vector icons from icons.js; persists purchases in adventure.save.bought so they carry across deaths & reloads.
 
 import { iconSvg } from "../icons.js";
@@ -386,6 +386,7 @@ export class MarketShop {
   render(receipt) {
     const shards = this.game.meta?.data?.shards ?? 0;
     this.overlay.querySelector('[data-sbmkt-tab="items"]').textContent = `道具（按 ${actionLabel("active")} 用）`;
+    this.overlay.querySelector("#sbmkt-close").textContent = inputText("离开 [ESC]");
     const bal = this.overlay.querySelector("#sbmkt-shards");
     if (bal) bal.textContent = `持有星尘 ✦ ${shards}`;
     this.overlay.querySelectorAll("[data-sbmkt-tab]").forEach(b => b.classList.toggle("on", b.dataset.sbmktTab === this.tab));

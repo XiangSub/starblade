@@ -79,16 +79,15 @@ export function bindTitleMenu(game, secondaryOpen) {
   body.addEventListener("scroll", updateMore, { passive: true });
 
   const all = [...document.querySelectorAll(".title-menu button")];
-  let items = all; // 「新的冒险」没有存档时不出现，上下键跳过它
+  const shown = () => all.filter(button => !button.classList.contains("hidden")); // 没有存档时有的按钮不出现，上下键跳过它
   function select(item) {
-    items = all.filter(button => !button.classList.contains("hidden"));
     for (const button of all) button.classList.toggle("selected", button === item);
   }
   for (const item of all) {
     item.addEventListener("pointermove", e => { if (e.movementX || e.movementY) select(item); }); // 菜单自己挪了位置、鼠标没动的时候不算
     item.addEventListener("focus", () => select(item));
   }
-  game.events.on("title", () => select(items[0]));
+  game.events.on("title", () => select(shown()[0]));
   function closeArmory() {
     armory.classList.add("hidden");
     byId("btn-armory").focus();
@@ -136,7 +135,7 @@ export function bindTitleMenu(game, secondaryOpen) {
       return;
     }
     if (e.altKey || e.ctrlKey || e.metaKey || secondaryOpen()) return;
-    const index = items.findIndex(b => b.classList.contains("selected"));
+    const items = shown(), index = items.findIndex(b => b.classList.contains("selected"));
     if (e.code === "ArrowDown" || e.code === "ArrowUp") {
       e.preventDefault();
       const next = items[(index + (e.code === "ArrowDown" ? 1 : -1) + items.length) % items.length];
@@ -145,7 +144,7 @@ export function bindTitleMenu(game, secondaryOpen) {
     } else if (e.key === "Enter") {
       if (e.target.closest?.("button,[role=button],input") && !items.includes(e.target)) return;
       e.preventDefault();
-      if (!e.repeat) items[index].click();
+      if (!e.repeat) items[Math.max(0, index)].click();
     }
   }, true);
 }

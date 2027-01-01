@@ -71,6 +71,17 @@ const houses = await page.evaluate(async () => {
   }
   return { sides, foes };
 });
+// 巷子里的藏匣被前面的房顶盖住时，不许画到房顶和招牌上面；走进巷子就看得见。返回 [它在画面上那一块变了多少, 房顶盖没盖住]
+const chests = await page.evaluate(async () => {
+  const { CITY_SECRETS } = await import("/src/world/city-mechanics.js"), g = window.__STARBLADE__, w = g.world, p = g.player, v = w.view, play = w.map.play, inn = CITY_SECRETS.find(o => o.id === "sec_h_alley_1");
+  const look = (x, y) => {
+    Object.assign(p, { x, y, vx: 0, vy: 0, safeX: x, safeY: y, hp: p.maxHp, invuln: 9 }); g.camX = x; g.camY = y; g.enemies = []; for (let i = 0; i < 6; i++) { g.time += 0.09; g._render(); }
+    const k = g.canvas.width / g.viewW * g.camScale, side = Math.round(46 * k), shot = () => { g._render(); return g.canvas.getContext("2d").getImageData(Math.round(g.canvas.width / 2 + (inn.x - g.camX) * k - side / 2), Math.round(g.canvas.height / 2 + (inn.y - 4 - g.camY) * k - side / 2), side, side).data; };
+    const a = shot(), draw = play._drawSecretsAbove; play._drawSecretsAbove = () => {}; const b = shot(); play._drawSecretsAbove = draw;
+    let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) n++; return +(n / (a.length / 4)).toFixed(2);
+  };
+  return { street: look(610, 1772), alley: look(560, 2007) };
+});
 // 城外的图不许冒出城里的灯笼：站到同一个坐标，数画了几个灯笼
 const strays = await page.evaluate(async () => {
   const { regions, hiddenRegions } = await import("/src/world/region.js"), g = window.__STARBLADE__, w = g.world, real = w.view.constructor.prototype._paintLantern;
@@ -85,6 +96,7 @@ assert.ok(houses.sides.length >= 50, "每栋楼的三面都要查到");
 assert.deepEqual(houses.sides.filter(o => o.share < BESIDE_HOUSE), [], "贴着楼站，人不能被身后的楼切掉");
 assert.deepEqual(houses.sides.filter(o => o.alpha < 0.95), [], "人站在楼前面，楼不许变透明");
 assert.ok(houses.foes.length >= 2 && houses.foes.every(o => o.share < FOE_BEHIND_HOUSE), "躲在楼后面的敌人要被楼挡住");
+assert.ok(chests.street < 0.02, `在街上看，藏匣盖在「旅店」招牌上：${chests.street}`); assert.ok(chests.alley > 0.2, `走进巷子看不见藏匣：${chests.alley}`);
 assert.ok(strays.city > 0 && strays.others.length >= 12, "集市要有灯笼，城外的图都要查到");
 assert.deepEqual(strays.others.filter(n => n > 0), [], "城外的图里冒出了集市的灯笼");
 assert.ok(spots.length >= 8, "裂墙和铁门都要查到");

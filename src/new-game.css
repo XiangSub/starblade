@@ -68,7 +68,7 @@
 .ng-moves .on kbd { background: #ffcf5c; border-color: #ffcf5c; color: #0b0f1e; }
 
 .ng-slot.ng-body { gap: 1.1vh; }
-.ng-save { position: relative; display: flex; align-items: stretch; width: min(72vw, 128vh); margin: 0 auto; }
+.ng-save { position: relative; display: flex; align-items: stretch; width: min(80vw, 128vh); margin: 0 auto; }
 .ng-open { flex: 1; display: flex; align-items: center; gap: 1.6vw; min-height: 11.4vh; padding: 0 2vw; text-align: left; position: relative; isolation: isolate; }
 .ng-open::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-12deg); border: 1px solid var(--line); background: #10152af2; }
 .ng-open:is(:hover, :focus-visible)::before { border-color: #fff; background: linear-gradient(100deg, #a8142f, #2a0d1cf2 70%); }
@@ -76,13 +76,18 @@
 .ng-save.active .ng-open::before { border-left: 5px solid var(--signal); }
 .ng-open b { width: 3vw; color: #fff9f0; font-size: max(24px, 4.4vh); font-weight: 900; transform: skew(-10deg); }
 .ng-open img { width: 9.4vh; height: 9.4vh; object-fit: cover; clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); }
-.ng-open div { flex: 1; display: grid; grid-template-columns: auto 1fr; column-gap: 1.4vw; align-items: baseline; line-height: 1.5; }
+.ng-scene { position: relative; flex: none; align-self: stretch; width: min(25vh, 14vw); margin: 1px 0; clip-path: polygon(2.4vh 0, 100% 0, calc(100% - 2.4vh) 100%, 0 100%); background: linear-gradient(102deg, #1b2340 34%, #8e0f37 34% 37%, #232c4d 37% 66%, #1b2340 66%); }
+.ng-open .ng-scene img { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: none; } /* 不占位，图多高都不把卡片撑高 */
+.ng-open div { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 1.4vw; align-items: baseline; line-height: 1.5; }
 .ng-open strong { color: #fff9f0; font-size: max(16px, 2.2vh); font-weight: 900; }
-.ng-open div span:nth-of-type(2) { grid-column: 1; white-space: nowrap; }
-.ng-open small { color: #a9b2c8; font-size: max(12px, 1.5vh); }
+.ng-open .ng-region { font-size: inherit; font-weight: 800; }
+.ng-open div :is(strong, span) { white-space: nowrap; }
+.ng-open small { grid-column: 1 / -1; color: #a9b2c8; font-size: max(12px, 1.5vh); }
 .ng-open em { color: #ffd98a; font-weight: 800; }
 .ng-save.empty strong { color: #c8cbda; }
-.ng-delete { align-self: center; margin-left: 1.6vw; padding: .8vh 1vw; color: #a9b2c8; }
+.ng-keep, .ng-delete { align-self: center; margin-left: 1.6vw; padding: .8vh 1vw; color: #a9b2c8; }
+.ng-keep + .ng-delete { margin-left: .4vw; }
+.ng .ng-keep:hover { color: #8effdc; text-decoration: underline; text-underline-offset: .3em; }
 .ng .ng-delete:hover { color: #ff8a9c; text-decoration: underline; text-underline-offset: .3em; }
 .ng-gone { margin: .6vh auto 0; color: #c8cbda; }
 .ng-gone button { padding: .3vh .8vw; color: #8effdc; font-weight: 800; text-decoration: underline; text-underline-offset: .3em; }

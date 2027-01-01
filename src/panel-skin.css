@@ -508,6 +508,12 @@ body :is(#sbdlg-prompt, #sbmkt-prompt, #sbtg-prompt):is(:hover,:focus-visible) {
   background: #d3183c; text-decoration: underline; text-underline-offset: .2em;
 }
 
+/* 同一时刻只有一处在说话（prompt-board.js 的 voiceOf）：没轮到居民时，[G] 牌子跟着他的话一起收 */
+body.folk-wait :is(#sbdlg-prompt, #sbmkt-prompt, #sbtg-prompt) { visibility: hidden; }
+/* 暂停页打开时，后面的对话、店铺和提示都不透出来 */
+body:has(#pause-overlay:not(.hidden)) :is(#sbdlg-prompt, #sbmkt-prompt, #sbtg-prompt, #sbdlg-overlay, #sbmkt-overlay, #sbsm-overlay, #sbsq-overlay, #sbtg-overlay, #stage-banner) { visibility: hidden !important; }
+body:has(#pause-overlay:not(.hidden)) #toast-stack { z-index: 230; } /* 在暂停页里点出来的提示要看得见 */
+
 /* ---------- 靶场顶上的按钮 ---------- */
 .sandbox-bar { gap: 0; padding: 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; }
 .sandbox-bar button {

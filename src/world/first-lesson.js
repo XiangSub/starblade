@@ -441,7 +441,8 @@ export class FirstLesson {
   // 提示里的按键。示范时跟着主角的动作亮起来
   _caps(keys = this._instruction().keys) {
     const moves = ["up", "left", "down", "right"].map(action => [label(action), action]);
-    return keys.map(text => ({ text, lit: this.demo.active && this.demo.isLit(moves.find(([name]) => name === text)?.[1]) }));
+    const isLit = text => { const ways = moves.filter(([name]) => name === text); return ways.length ? ways.some(([, action]) => this.demo.isLit(action)) : this.demo.isLit(); };
+    return keys.map(text => ({ text, lit: this.demo.active && isLit(text) }));
   }
 
   _pointer(ctx, w, h, target) {

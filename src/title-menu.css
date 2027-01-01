@@ -317,7 +317,7 @@
 #pause-overlay .pause-seed { font-size: var(--small); line-height: 1.5; color: #a7b1c7; }
 #pause-overlay kbd { border-color: #ffffff88; font-size: .72em; }
 /* 暂停菜单右边：身上带着 */
-#pause-overlay:has(#pause-gear) { background: linear-gradient(107deg,#070a16 0%,#0a0e1dfc 40%,#090e1fef 45%,#f42145 45% 45.45%,#090e1f70 45.45% 45.85%,#ee1b3b96 45.85% 46%,#070a16db 46% 100%); }
+#pause-overlay:has(#pause-gear) { background: linear-gradient(107deg,#070a16 0%,#0a0e1dfc 40%,#090e1fef 45%,#f42145 45% 45.45%,#090e1f70 45.45% 45.85%,#ee1b3b96 45.85% 46%,#070a16f8 46% 100%); }
 #pause-gear {
   width: min(42vw,86vh); max-height: 94vh; margin: 0 4vw 0 auto; overflow-y: auto; scrollbar-width: thin; color: #e9ecf7;
 }
@@ -353,6 +353,8 @@
 }
 #settings-overlay .settings-audio { grid-area: 3/1; border: 0; padding: 0; margin: 0; }
 #settings-overlay .settings-controls { grid-area: 1/2; border: 0; padding: 0; margin: 0; }
+#settings-overlay .settings-pad { margin-top: 2vh; }
+#settings-overlay .pad-controls { display: grid; grid-template-columns: 1fr 1fr; gap: .5vh 1.4vw; }
 #settings-overlay .settings-keys-head { grid-area: 2/2; align-self: end; margin: 0; font-size: var(--copy); color: white; }
 #settings-overlay .settings-keybinds { grid-area: 3/2; gap: .65vh 1.4vw; }
 #settings-overlay .armory-section-title { font-size: max(15px,1.9vh); color: #fff9ef; margin-bottom: 1.2vh; }

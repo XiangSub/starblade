@@ -30,7 +30,7 @@ export const DIFFICULTIES = [
     eliteChance: 0.28,
     shardMult: 1.5,
     scoreMult: 1.5,
-    desc: "敌人更强更快、精英翻倍；星尘结晶与得分 1.5×。",
+    desc: "敌人更强更快，精英翻倍。冒险首领会穿插一招，离开红色区域躲避。星尘与得分 1.5×。",
   },
   {
     id: "nightmare",
@@ -44,7 +44,7 @@ export const DIFFICULTIES = [
     eliteChance: 0.42,
     shardMult: 2.2,
     scoreMult: 2.2,
-    desc: "高密度精英狂潮与高压首领战；星尘与得分 2.2×。",
+    desc: "精英更多，冒险首领连续变招两次，每次重新锁定落点。星尘与得分 2.2×。",
   },
   {
     id: "shura",
@@ -59,7 +59,7 @@ export const DIFFICULTIES = [
     shardMult: 3.0,
     scoreMult: 3.0,
     twoWeapons: true, // 只有这一档能随身带两把兵器，见 off-hand.js
-    desc: "你砍得更狠，挨打也疼三倍。能带两把兵器，按 V 互换。血量、治疗和护盾都照常。星尘与得分 3.0×。",
+    desc: "你砍得更狠，受伤三倍。按 V 互换两把兵器。冒险首领剩 15% 血时解锁三连绝技。血量、治疗和护盾照常。星尘与得分 3.0×。",
   },
 ];
 

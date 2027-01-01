@@ -336,7 +336,7 @@ export class StarbladeGame {
       }
       if (this.mode !== "playing") return;
 
-      if (code === "Space") this.buffers.dash = 0.14;
+      if (code === "Space" && !this.world?.guide?.eatsDash(e.repeat)) this.buffers.dash = 0.14;
       if (code === "KeyE" && !(e.repeat && this.weapon.rightClick)) this.buffers.parry = 0.14;
       if (code === "KeyQ" && !e.repeat) this.buffers.ult = 0.16;
       if (code === "KeyX" && !e.repeat) this.buffers.finisher = 0.14;

@@ -1,5 +1,6 @@
 // 选兵器那一页右边的三行：左键、右键、Q 各是什么。一行说一件事，细节留给兵器道场
 import { ultOf } from "./content/ults/table.js";
+import { inputText } from "./settings.js";
 
 const MOVES = Object.freeze({
   katana: ["三连斩，末击最重。停手收刀，再拔刀砍得更远", "按住架刀挡住正面，刚按下那一瞬是弹反"],
@@ -27,5 +28,5 @@ const AFTER = Object.freeze({ kage: "打中后下一击更重更快", shura: "�
 export function loadoutMoves(weaponId, heroId, ult = "Q") {
   const [left, right] = MOVES[weaponId] || MOVES.katana;
   const { name, tip } = ultOf(weaponId, heroId);
-  return [["左键", left], ["右键", `${right}。${AFTER[heroId] || AFTER.kage}`], [ult, `${name}：${tip}`]];
+  return [["左键", left], ["右键", `${right}。${AFTER[heroId] || AFTER.kage}`], [ult, `${name}：${tip}`]].map(row => row.map(inputText));
 }

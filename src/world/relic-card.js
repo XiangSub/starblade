@@ -1,5 +1,7 @@
 // 打赢送的遗物：等打完、安静下来，时间停住，亮一张卡：是什么、有什么用、什么代价，戴不戴自己选。
 // 东西在亮卡之前就已经存好了，这时候关掉游戏也不会丢
+import { padName } from "../settings.js";
+
 const CALM = 1.6; // 四周安静这么多秒才亮
 const ART = { // 每件一张小图，120×120
   relic_moon: ['<path d="M72 4A54 54 0 1 0 116 82A43 43 0 1 1 72 4Z" fill="#ffe9a8"/><path d="M6 108L92 20L108 34L24 122Q8 124 6 108Z" fill="#dfe7fb"/><path d="M14 110L94 27L100 32L20 116Z" fill="#fff" stroke="none"/><path d="M6 108L20 94L38 108L24 122Q8 124 6 108Z" fill="#7f95d8"/><path d="M82 30L92 20L108 34L98 44Z" fill="#ffcc75"/><path d="M52 62L66 76" stroke="#7f95d8" stroke-width="7"/>'],
@@ -37,7 +39,7 @@ export class RelicCard {
       el("div", { className: "relic-art", innerHTML: `<svg viewBox="-4 -6 128 132" fill="none" stroke="#050817" stroke-width="5" stroke-linejoin="round" aria-hidden="true">${ART[def.id]?.[0] ?? ""}</svg>` }),
       el("div", { className: "relic-say" },
         el("em", { textContent: "得到遗物" }), el("h2", { id: "relic-name", textContent: def.name }), el("p", { textContent: def.trait }), el("p", { className: "price", textContent: `代价：${def.price}` }),
-        el("p", { className: "note", textContent: taken ? `一次只能戴一件，现在戴着「${taken}」。之后按 Esc 随时能换。` : "一次只能戴一件，之后按 Esc 随时能换。" }),
+        el("p", { className: "note", textContent: `一次只能戴一件，${taken ? `现在戴着「${taken}」。` : ""}之后按 ${padName("pause") ?? "Esc"} 随时能换。` }),
         el("div", { className: "relic-pick" },
           el("button", { type: "button", id: "relic-wear", textContent: taken ? "换上这件" : "戴上", onclick: () => this._done(true) }),
           el("button", { type: "button", id: "relic-keep", textContent: "先收着", onclick: () => this._done(false) }))));

@@ -55,6 +55,14 @@ try {
       w.dialogue.openNpc("luo"); w.dialogue.pickOption(0);
       check(line().includes(goal), "阿洛指错路 " + id); w.dialogue.close();
     }
+    const space = () => { for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { code: "Space", bubbles: true })); const dashes = g.buffers.dash > 0; g.buffers.dash = 0; return dashes; };
+    // 听完开场白直接走，或者从对话里点开委托板，都算找到他了，目标要往下走
+    for (const [how, leave] of [["按 Esc 离开", () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true }))], ["点了支线委托", () => document.getElementById("sbdlg-quests").click()]]) {
+      w.save.met = false; w.save.ch1Step = stepIndex("luo"); w.dialogue.openNpc("luo"); leave(); w.sideQuests.toggleBoard(false);
+      check(!w.dialogue.open && w.save.met, `见过阿洛却不算：${how}`); check(!space(), `${how}以后多按的空格变成了冲刺`);
+      step(400); check(w.story.current.id === "shop", `${how}以后目标还是「${w.story.current.title}」`); check(space(), "说完话过了半秒，空格还是不能冲刺");
+    }
+    w.save.met = false; w.dialogue.openNpc("teahouse"); w.dialogue.close(); check(!w.save.met, "跟别人说话也算见过阿洛"); w.save.met = true;
     w.save.ch1Step = oldStep;
     // 拿雨钥匙之后再问一次，不能跳过商店直接让人去熔炉。按键跟随重绑。
     const { settingsStore } = await import("/src/settings.js");

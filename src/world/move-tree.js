@@ -138,6 +138,20 @@ export const WEAPON_TREES = {
   ],
 };
 
+// 从上一张卡的底边拐到下一张卡的顶边，只走两排之间的空。学会了的最后画，压在没学的上面
+function drawLinks(tree, links) {
+  if (!tree.offsetParent) return; // 商店关掉了
+  const card = id => tree.querySelector(`[data-mt-node="${id}"]`);
+  const lines = links.map(({ from, to, lit }) => {
+    const a = card(from), b = card(to), row = a.offsetParent, below = b.offsetParent;
+    const x1 = row.offsetLeft + a.offsetLeft + a.offsetWidth / 2, y1 = row.offsetTop + a.offsetTop + a.offsetHeight, x2 = below.offsetLeft + b.offsetLeft + b.offsetWidth / 2, y2 = below.offsetTop + b.offsetTop;
+    return { lit, d: `M${x1} ${y1}V${(y1 + y2) / 2}H${x2}V${y2}` };
+  }).sort((a, b) => a.lit - b.lit);
+  const svg = tree.querySelector(".sbmt-lines");
+  svg.setAttribute("viewBox", `0 0 ${tree.offsetWidth} ${tree.offsetHeight}`);
+  svg.innerHTML = lines.map(({ d, lit }) => `<path d="${d}" fill="none" stroke="${lit ? "#5ef2c2" : "rgba(148,163,184,0.4)"}" stroke-width="2"/>`).join("");
+}
+
 export class WeaponMoveTree {
   constructor(adventure) {
     this.adv = adventure;
@@ -502,7 +516,7 @@ export class WeaponMoveTree {
       const cls = has ? "owned" : reqMet ? "ready" : "locked";
       const btnText = has ? "已永久解锁" : !reqMet ? "需前置招式" : `解锁 · ✦ ${node.cost}`;
       return `
-        <div class="sbmt-node ${cls}">
+        <div class="sbmt-node ${cls}" data-mt-node="${node.id}">
           <div class="sbmt-ntop">
             <span class="sbmt-nic">${iconSvg(node.icon)}</span>
             <span class="sbmt-nname">${node.name}</span>
@@ -518,8 +532,6 @@ export class WeaponMoveTree {
     const t2 = tree.filter(n => n.tier === 2);
     const t3 = [tree.find(n => n.tier === 3 && n.col === 1), tree.find(n => n.tier === 3 && n.col === 2), tree.find(n => n.tier === 3 && n.col === 3)].filter(Boolean);
 
-    const lineOn = reqs => reqs.every(r => owned.includes(r)) ? "#5ef2c2" : "rgba(148,163,184,0.32)";
-
     container.innerHTML = `
       <div class="sbmt-wrap">
         <div class="sbmt-bar">
@@ -527,20 +539,16 @@ export class WeaponMoveTree {
           <span class="sbmt-total">全兵器已悟招式 ${totalOwned} / ${totalNodes}</span>
         </div>
         <div class="sbmt-tree">
-          <svg class="sbmt-lines" viewBox="0 0 800 320" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="400" y1="68"  x2="240" y2="114" stroke="${lineOn([t1[0].id])}" stroke-width="2.5"/>
-            <line x1="400" y1="68"  x2="560" y2="114" stroke="${lineOn([t1[0].id])}" stroke-width="2.5"/>
-            <line x1="240" y1="184" x2="135" y2="228" stroke="${lineOn([t2[0].id])}" stroke-width="2.5"/>
-            <line x1="240" y1="184" x2="400" y2="228" stroke="${lineOn([t2[0].id])}" stroke-width="2.5"/>
-            <line x1="560" y1="184" x2="400" y2="228" stroke="${lineOn([t2[1].id])}" stroke-width="2.5"/>
-            <line x1="560" y1="184" x2="665" y2="228" stroke="${lineOn([t2[1].id])}" stroke-width="2.5"/>
-          </svg>
+          <svg class="sbmt-lines" aria-hidden="true"></svg>
           <div class="sbmt-row r1">${t1.map(card).join("")}</div>
           <div class="sbmt-row r2">${t2.map(card).join("")}</div>
           <div class="sbmt-row r3">${t3.map(card).join("")}</div>
         </div>
       </div>
     `;
+
+    const box = container.querySelector(".sbmt-tree"), links = [t1[0], ...t2].flatMap((from, row) => (row ? t3.slice(row - 1, row + 1) : t2).map(to => ({ from: from.id, to: to.id, lit: owned.includes(from.id) })));
+    new ResizeObserver(() => drawLinks(box, links)).observe(box); // 卡片跟着字数和窗口变高变矮，线也跟着重画；这一页关掉，观察也就停了
 
     container.querySelectorAll("[data-mt-w]").forEach(b => {
       b.addEventListener("click", () => { this.selectedWeapon = b.dataset.mtW; onRefresh(); });

@@ -141,6 +141,7 @@ export const hudSyncMethods = {
         name: resolvedName,
         hpFrac: Math.max(0, Math.min(1, totalHp / cap)),
         phase: maxPhase,
+        lastStand: inWorld && maxPhase === 3 ? primary.lastStand : null,
         isTwins: bosses.some(b => b.isTwinBoss),
         isCarrier: bosses.some(b => b.isCarrier),
         staggered: anyStagger,

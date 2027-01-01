@@ -4,7 +4,7 @@ import { iconSvg } from "./icons.js";
 import { actionLabel } from "./settings.js";
 import { nextWeapon } from "./swap-chain.js";
 
-export const LINK = Object.freeze({ bonus: 1.3, window: 0.03 }); // 连携多疼；近战那一下算这么短的一刻
+export const LINK = Object.freeze({ bonus: 1.3, window: 0.03, flight: 0.5 }); // 连携多疼；近战那一下算这么短的一刻；飞出去的（swapFlies）最多等它飞这么久
 const EXPLAIN_EVERY = 8; // 别的难度按 V，隔这么多秒才再说一次为什么换不了
 const PAIR = { bow: "katana" }, DEFAULT_PAIR = "bow"; // 没选过第二把：近战配弓，弓配太刀
 
@@ -44,7 +44,7 @@ export function draw(game) {
 // 换刃的那一下：弓和链锯没有挥砍，用自己的方式打
 export function swapStrike(game) {
   const p = game.player, w = game.weapon;
-  p.link = { until: game.time + LINK.window, arrow: null };
+  p.link = { until: game.time + LINK.window, arrow: null, flying: w.swapFlies ? game.time + LINK.flight : 0 };
   if (!w.swapStrike) return game._trySlash();
   p.link.arrow = w.swapStrike(game)?.arrow || null;
   return true;
@@ -83,8 +83,10 @@ body:is(.finale-on,.cut-in,.lesson-on,.intro-on,.fallen,.duel-intro-on) .offhand
   _link(hit) {
     const { game } = this, link = game.player?.link, { enemy: e, cause } = hit;
     if (!link || cause?.phantom || cause?.ult) return;
+    if (!isHeld(e)) return;
+    if (game.time <= link.flying) Object.assign(link, { flying: 0, until: game.time + LINK.window }); // 飞到了，从现在起才算那一刻
     const mine = link.arrow ? cause?.arrow === link.arrow : game.time <= link.until;
-    if (!mine || !isHeld(e)) return;
+    if (!mine) return;
     hit.damage *= LINK.bonus;
     if (link.told) return;
     link.told = true;

@@ -62,7 +62,7 @@ const STEPS = {
     },
   },
   forge_elite: {
-    title: "熔炉重甲 · 一对一", hint: "他一身重甲，正面砍不动。等他砸下来，绕到背后打", x: 3130, y: 520, reward: 50,
+    title: "矿渣傀儡 · 一对一", hint: "他一身重甲，正面砍不动。等他砸下来，绕到背后打", x: 3130, y: 520, reward: 50,
     fight: { waves: [["forge_golem"]], hp: 5 },
   },
   switch: { title: "重启能源 · 拉下熔炉总闸", hint: "在熔炉中轴总闸挥刀或按 G 启动，唤醒熔心监工", ...at(FORGE_SWITCH), reward: 40 },
@@ -167,7 +167,7 @@ export class StoryChapter1 {
   _isDone(step) {
     const s = this.adv.save, { keys = [] } = s, index = stepIndex(step.id);
     if (step.boss) return keys.includes(step.boss);
-    if (step.id === "luo") return !!s.met; // 他要讲清楚钥匙和王座，不能跳过
+    if (step.id === "luo") return !!s.met; // 他要讲清楚钥匙和王座：在旁边听完，或者打开过对话
     if (step.id === "switch") return !!s.forgeSwitch;
     if (CHAPTER_1_STEPS.some((o, i) => i > index && o.boss && keys.includes(o.boss))) return true; // 后面的首领都打过了，前面练手的不用补
     if (step.id === "save") return this._hasShrine("harbor") || s.met;

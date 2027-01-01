@@ -86,10 +86,14 @@ export function ghost(game, u, x, y, life = 0.34) {
   game.vfx.addGhost(x, y, 0, u.color, life, dashSilhouette(game, u.color), 384);
 }
 
+// 起手的地方 reach 以内，离 from 最近的那个。不看这个范围，一个接一个砍下去会跑到街那头，把首领丢下
+const nextFoe = (game, home, reach, from, seen = null) =>
+  nearest(game, home, reach, seen).sort((a, b) => away(a, from) - away(b, from))[0];
+
 // 从 from 出发，每次找没去过的里面最近的，会路过哪几个人
-function route(game, from, reach, count, seen = new Set()) {
-  const next = count > 0 && nearest(game, from, reach, seen)[0];
-  return next ? [{ x: next.x, y: next.y }, ...route(game, next, reach, count - 1, new Set([...seen, next]))] : [];
+function route(game, home, reach, count, from = home, seen = new Set()) {
+  const next = count > 0 && nextFoe(game, home, reach, from, seen);
+  return next ? [{ x: next.x, y: next.y }, ...route(game, home, reach, count - 1, next, new Set([...seen, next]))] : [];
 }
 
 // 瞬身穿过一个又一个敌人，留下斩痕；最后收刀，斩痕一起爆开。人不够就回头再砍同一个
@@ -101,10 +105,10 @@ export function blinkCuts(game, u, { count, reach, gap, damage, wait = 0.24 }) {
   u.safe = Math.max(u.safe, count * gap + wait + 0.35);
   u.stage = [home, ...route(game, home, reach, count)]; // 镜头停在这条路线的正中（camera-follow.js）
   const cut = i => {
-    let e = nearest(game, p, reach, seen)[0];
+    let e = nextFoe(game, home, reach, p, seen);
     if (!e) {
       seen.clear();
-      e = nearest(game, p, reach)[0];
+      e = nextFoe(game, home, reach, p);
     }
     const a = e ? Math.atan2(e.y - p.y, e.x - p.x) + (i % 2 ? 0.5 : -0.5) : u.aim + i * 2.1,
       far = e ? e.r + 44 : 90,

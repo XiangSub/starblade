@@ -30,15 +30,15 @@ try {
 
   // 从头走一遍第一章，每一步记下当时的样子
   let page = await open({});
-  const run = await page.evaluate(() => {
-    const { g, w, p, step, stand, kill } = window.t, log = []; let kills = 0; g.events.on("kill", () => kills++);
+  const run = await page.evaluate(async () => {
+    const { unit } = await import("/src/registry.js"), { g, w, p, step, stand, kill } = window.t, log = []; let kills = 0; g.events.on("kill", () => kills++);
     const bosses = () => g.enemies.filter(e => e.isLord).map(e => e.key.id);
     for (let guard = 0; guard < 40 && w.story.current; guard++) {
       const cur = w.story.current, row = { id: cur.id, kills, level: w.growth.level, dmg: p.dmgMult, bosses: bosses(), moves: w.moveTree.getUnlocked("katana").length, waves: [], ok: w.map.walkable(cur.x, cur.y, 20) };
       stand(cur.x, cur.y); step(cur.fight ? 2 : 200);
       if (cur.fight) {
         for (let i = 0; i < 9000 && !w.save.ch1Fights.includes(cur.id); i++) {
-          if (w.fight.running && w.fight.foes.length && w.fight.wave === row.waves.length) row.waves.push(w.fight.foes.map(e => ({ type: e.type, hp: e.maxHp, ok: w.map.walkable(e.x, e.y, 20), far: Math.hypot(e.x - p.x, e.y - p.y) })));
+          if (w.fight.running && w.fight.foes.length && !row.card) { const o = w.guide.buildObjective(); row.card = { title: o.title, status: o.status, banner: document.getElementById("sb-title").textContent, foe: unit(w.fight.foes[0].type).name }; } if (w.fight.running && w.fight.foes.length && w.fight.wave === row.waves.length) row.waves.push(w.fight.foes.map(e => ({ type: e.type, hp: e.maxHp, ok: w.map.walkable(e.x, e.y, 20), far: Math.hypot(e.x - p.x, e.y - p.y) })));
           for (const e of w.fight.foes.slice()) kill(e); step(1);
         }
         if (cur.shrine) { const s = w.map.shrines.find(o => o.id === cur.shrine); row.guide = [w.story.spot.x === s.x, w.story.spot.y === s.y]; stand(s.x, s.y); }
@@ -68,6 +68,10 @@ try {
   const cuts = Math.round(boss.lord.hp / (THREE_CUTS / 3 * boss.dmg)); assert.ok(cuts <= 150, `第一个首领要砍 ${cuts} 刀`); assert.ok(boss.lord.home < 60, "首领没站在自己的地盘上");
   const lords = run.log.map((o, i) => o.lord && i).filter(Number.isFinite); assert.ok(lords.every((n, i) => !i || n - lords[i - 1] > 1), "两个首领挨在一起");
   assert.deepEqual(at("lantern").guide, [true, true], "打完架没有指去存档点"); assert.deepEqual(run.ice, ["ice"], "第一章打完后，冻湖女王没有出现");
+
+  // 一对一：左上角只说一遍「一对一」；左上角、出场大字和图鉴是同一个名字
+  for (const id of ["duelist", "forge_elite"]) { const { title, status, banner } = at(id).card; assert.equal(`${title} ${status}`.split("一对一").length, 2, `目标栏写成了「${title} ${status}」`); assert.equal(title.split(" · ")[0], banner, `左上角叫「${title}」，出场叫「${banner}」`); }
+  assert.equal(at("forge_elite").card.banner, at("forge_elite").card.foe, "熔炉那场和图鉴里的名字不一样");
 
   // 钱花光了也能淬火，而且只有头一次不收钱
   page = await open({ ch1Plan: 2, ch1Step: 2, ch1Fights: ["first_fight"], shrine: "harbor", visitedShrines: ["harbor"] });

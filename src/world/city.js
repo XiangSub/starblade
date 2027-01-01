@@ -304,6 +304,11 @@ export class CityView {
     return (a.x >= x2 && c.x > x2 - CAMERA_LEAD) || (a.x <= b.x && c.x < b.x + CAMERA_LEAD) ? 1 : -1;
   }
 
+  // 地上的这一点是不是被哪栋楼的房顶盖住了
+  underRoof(x, y) {
+    return this.blocks.some(b => { const [rx, ry, s] = this.point(b.x, b.y, b.h); return x > rx && x < rx + b.w * s && y > ry && y < ry + b.d * s; });
+  }
+
   // 每帧画人物之前算一次：有人站在前面的楼（连同更远的楼）要在人物之前画，返回躲在这些楼后面的敌人，他们要更早画。
   // 不这样分，凡是贴着楼走的人，斗笠和刀光都会被身后的楼切掉。
   plan(time, hero, foes = [], folk = []) {

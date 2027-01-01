@@ -1,3 +1,4 @@
+import { beginTechnique, advanceTechnique } from "./content/lord-techniques.js";
 import { planBlink } from "./content/assassin.js";
 import { prepareSpread, fireSpread } from "./content/spread.js";
 import { updateShooter } from "./content/shooter.js";
@@ -630,6 +631,7 @@ function updateBossAI(b, dt, g, dx, dy, dist, toPlayer) {
   const targetPhase = hpFrac <= 0.30 + enrageShift ? 3 : hpFrac <= 0.65 + enrageShift ? 2 : 1;
   if (targetPhase > b.phase) {
     b.phase = targetPhase;
+    b.technique = null;
     b.state = "idle";
     b.stateTimer = 0.85;
     b.staggerTimer = 0;
@@ -645,12 +647,14 @@ function updateBossAI(b, dt, g, dx, dy, dist, toPlayer) {
   }
 
   if (b.staggerTimer > 0) {
+    if (b.state === "technique") { b.technique = null; b.state = "idle"; b.stateTimer = 0.5; }
     b.staggerTimer = Math.max(0, b.staggerTimer - dt);
     b.vx *= Math.exp(-8 * dt);
     b.vy *= Math.exp(-8 * dt);
     return;
   }
 
+  if (advanceTechnique(b, g, dt)) return;
   const pace = b.phase === 3 ? 1.35 : b.phase === 2 ? 1.18 : 1.0;
   b.stateTimer -= dt * pace;
   b.angle += dt * (b.phase === 3 ? 2.4 : 1.2);
@@ -661,6 +665,7 @@ function updateBossAI(b, dt, g, dx, dy, dist, toPlayer) {
     b.vx += (tvx - b.vx) * Math.min(1, dt * 3);
     b.vy += (tvy - b.vy) * Math.min(1, dt * 3);
     if (b.stateTimer <= 0) {
+      if (g.world?.boss === b && beginTechnique(b, g, b.patternIdx)) return;
       const patterns = b.phase === 1
         ? ["radial", "charge", "slam"]
         : b.phase === 2

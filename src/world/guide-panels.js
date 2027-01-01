@@ -1,5 +1,5 @@
 // Shared graphic language for narrative frames, street dialogue and mission cards.
-import { keyLabel, settingsStore } from "../settings.js";
+import { actionLabel, inputText, padName } from "../settings.js";
 
 export const FONT = '"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 export const CYAN = "#68f3ff", GOLD = "#ffcf66", MINT = "#6cf3c7";
@@ -81,11 +81,11 @@ export function drawSpeech(c, { width, height, image, name, lines, accent, index
 
   const top = height - 37;
   let x = tx;
-  for (const key of ["空格", "回车", "左键"]) x += keycap(c, key, x, top, accent) + 6;
+  for (const key of padName("confirm") ? [padName("confirm")] : ["空格", "回车", "左键"]) x += keycap(c, key, x, top, accent) + 6;
   c.fillStyle = "#b6c8e2"; c.font = `600 13px ${FONT}`;
   c.fillText("下一句", x + 3, top + 11);
   x += 76;
-  x += keycap(c, "Esc", x, top, accent) + 8;
+  x += keycap(c, inputText("Esc"), x, top, accent) + 8;
   c.fillStyle = "#b6c8e2"; c.font = `600 13px ${FONT}`;
   c.fillText(opening ? "跳过开场" : "跳过对白", x, top + 11);
   c.restore();
@@ -105,10 +105,9 @@ export function drawSubtitle(c, { x, y, width, name, text, full = text, accent }
 }
 
 export function drawControls(c, w, h, alpha, rightName = "兵器右键") {
-  const keys = settingsStore.data.keybinds;
-  const move = [keys.up, keys.left, keys.down, keys.right].map(keyLabel).join("");
-  const items = [[move, "移动"], ["左键", "挥刃"], ["右键", rightName],
-    [keyLabel(keys.dash), "冲刺"], [keyLabel(keys.sprint), "加速跑"], [keyLabel(keys.map), "地图"], [keyLabel(keys.journal), "委托"]];
+  const move = [...new Set(["up", "left", "down", "right"].map(actionLabel))].join("");
+  const items = [[move, "移动"], [inputText("左键"), "挥刃"], [inputText("右键"), rightName],
+    [actionLabel("dash"), "冲刺"], [actionLabel("sprint"), "加速跑"], [actionLabel("map"), "地图"], [actionLabel("journal"), "委托"]];
   c.save();
   c.textBaseline = "middle"; c.font = `800 12px ${FONT}`;
   const widths = items.map(([key]) => Math.min(78, Math.ceil(c.measureText(key).width) + 16));

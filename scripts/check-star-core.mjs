@@ -70,7 +70,7 @@ async function edges() {
   });
   await page.context().close();
   assert.deepEqual(r.need, [false, false, true, true]); assert.deepEqual(r.refund, [true, 70]); assert.deepEqual(r.cancel, [true, 70]); assert.deepEqual(r.extend, [4, 2]);
-  const [low, half, full, bare] = r.said; assert.deepEqual(low, ["", "40%"]); assert.match(half[0], /一半/); assert.equal(half[1], "60% [Q]"); assert.doesNotMatch(full[0], /一半/); assert.equal(full[1], "满能 [Q]"); assert.deepEqual(bare, ["", "60%"]);
+  const [low, half, full, bare] = r.said; assert.deepEqual(low, ["", "40%"]); assert.deepEqual(half, ["", "一半威力 60% [Q]"], "一半威力只写在能量条上，不许横在打架的人身上"); assert.match(full[0], /^Q /); assert.doesNotMatch(full[0], /一半/); assert.equal(full[1], "满能 [Q]"); assert.deepEqual(bare, ["", "60%"]);
 }
 
 async function pictures() {

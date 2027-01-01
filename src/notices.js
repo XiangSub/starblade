@@ -4,7 +4,20 @@ const SHOW = 3.6, SHOW_WHEN_CROWDED = 2, GAP = 0.6, QUIET_GAP = 12, LONGEST_WAIT
 export class NoticeQueue {
   // show(提示) 和 hide() 由界面提供；isBusy() 返回是不是正在打斗；now() 返回秒
   constructor({ show, hide, isBusy = () => false, now = () => performance.now() / 1000 }) {
-    Object.assign(this, { show, hide, isBusy, now, current: null, waiting: [], lastEnd: -Infinity });
+    Object.assign(this, { show, hide, isBusy, now, current: null, waiting: [], parked: [], lastEnd: -Infinity });
+  }
+
+  // 暂停：正亮着的和排着队的先收好，继续以后重新出。暂停页里新冒出来的照常
+  park() {
+    this.parked = [...this.parked, ...(this.current ? [this.current] : []), ...this.waiting];
+    this.waiting = [];
+    if (this.current) { this.current = null; this.hide(); }
+  }
+
+  unpark() {
+    this.waiting = [...this.parked.map(o => ({ ...o, at: this.now() })), ...this.waiting].slice(0, LONGEST_LINE);
+    this.parked = [];
+    this.tick();
   }
 
   get idle() { return !this.current && !this.waiting.length; }
@@ -18,7 +31,7 @@ export class NoticeQueue {
     return true;
   }
 
-  clear() { this.waiting = []; this.lastEnd = -Infinity; if (this.current) { this.current = null; this.hide(); } }
+  clear() { this.waiting = []; this.parked = []; this.lastEnd = -Infinity; if (this.current) { this.current = null; this.hide(); } }
 
   tick() {
     const now = this.now();

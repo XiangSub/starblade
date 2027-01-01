@@ -50,6 +50,14 @@ function inspect(smallest) {
     if (scroller !== top && scroller.scrollTop === 0 && box.top < scroller.getBoundingClientRect().top - 1) found.push(`滚不到：${text}`);
     if (e.scrollWidth > e.clientWidth + 2 && /hidden|clip/.test(style.overflowX) && style.textOverflow !== "ellipsis") found.push(`被切掉：${text}`);
   }
+  // 招式树的连线只走卡片之间的空，不从字上穿过去
+  const cards = [...top.querySelectorAll(".sbmt-node")].map(e => e.getBoundingClientRect()), lines = [...top.querySelectorAll(".sbmt-lines *")];
+  if (cards.length && lines.length < 6) found.push(`连线只有 ${lines.length} 条`);
+  for (const line of lines) {
+    const at = line.getScreenCTM(), long = line.getTotalLength(), points = Array.from({ length: 41 }, (_, i) => line.getPointAtLength(long * i / 40).matrixTransform(at));
+    if (points.some(p => cards.some(r => p.x > r.left && p.x < r.right && p.y > r.top + 2 && p.y < r.bottom - 2))) found.push("招式树的连线穿过了卡片");
+    if (!cards.some(r => Math.abs(points[0].y - r.bottom) < 4) || !cards.some(r => Math.abs(points.at(-1).y - r.top) < 4)) found.push("招式树的连线没有接到卡片上");
+  }
   return [...new Set(found)].slice(0, 6);
 }
 const closeAll = () => {

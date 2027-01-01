@@ -1,13 +1,14 @@
 // 钝器打人的画面：兵器到哪，打到哪。没有刀光、没有剑气，只有被推开的空气、碰上那一下的迸裂和地上的裂缝。
-// 巨盾、剑盾的盾拍和盾击、霜鲸锚、两把盾的大招都用这里的
+// 巨盾、剑盾的盾拍和盾击、霜鲸锚、两把盾的大招、断江巨剑的竖劈都用这里的
 import { ink } from "../combat-art.js";
 import { random } from "../rng.js";
 import { isOpen } from "./dagger-step.js";
 
 const BLACK = "#050817", PALE = "#e6ecff", STONE = "#4a5570", DUST = "#8b93ab";
-const LIFE = { push: 0.18, burst: 0.2, slam: 0.42, rift: 0.6 };
+const LIFE = { push: 0.18, burst: 0.2, slam: 0.42, rift: 0.6, gash: 1.4 };
 const SPIKES = [-0.96, -0.5, 0, 0.5, 0.96]; // 碰上那一下往外迸的短刺，左右各这么偏
-const RIFT_STEP = 46;
+const RIFT_STEP = 46, GASH_STEP = 24, GASH_OPEN = 0.07; // 地沟多长一节、多久裂到头（占整段时间的几成）
+const LIP = "#39445f", LIP_HI = "#66738f", PIT = "#1b2440";
 
 const easeOut = k => 1 - (1 - k) ** 3;
 
@@ -16,7 +17,7 @@ function add(game, fx) {
     game.__bluntHits = [];
     game.events.on("step", ({ dt }) => { if (game.__bluntHits.length) game.__bluntHits = game.__bluntHits.map(o => ({ ...o, t: o.t + dt })).filter(o => o.t < LIFE[o.kind]); });
     for (const name of ["start", "title"]) game.events.on(name, () => { game.__bluntHits = []; });
-    game.events.on("draw:ground", ({ ctx }) => paint(ctx, game, ["slam", "rift"]));
+    game.events.on("draw:ground", ({ ctx }) => paint(ctx, game, ["gash", "slam", "rift"]));
     game.events.on("draw", ({ ctx, isBloom }) => { if (!isBloom) paint(ctx, game, ["push", "burst"]); });
   }
   game.__bluntHits = [...game.__bluntHits, { t: 0, ...fx }];
@@ -68,6 +69,24 @@ const DRAW = {
       g.restore();
     }
   },
+  // 重剑劈开的一道沟：近处宽、远处收成一线，两边的地砖被撬起来，裂到头以后慢慢暗下去
+  gash(g, { rim, slabs, length, aim }, k) {
+    const open = easeOut(Math.min(1, k / GASH_OPEN)), far = length * open, fade = 1 - Math.max(0, k - 0.6) / 0.4;
+    const near = rim.filter(o => o.x <= far), tip = [Math.min(far + GASH_STEP * 0.6, length + 12), 0];
+    if (near.length < 2) return;
+    const trace = grow => { g.beginPath(); g.moveTo(near[0].x - 14 - grow, 0); for (const o of near) g.lineTo(o.x, -o.up - grow); g.lineTo(tip[0] + grow, tip[1]); for (const o of [...near].reverse()) g.lineTo(o.x, o.down + grow); g.closePath(); };
+    g.globalAlpha *= fade; g.lineJoin = "miter";
+    trace(5); g.fillStyle = LIP; g.fill();
+    trace(0); g.fillStyle = BLACK; g.fill();
+    g.save(); g.clip(); g.translate(0, Math.max(0.4, Math.abs(Math.cos(aim))) * -rim[1].up * 0.9); trace(-1); g.fillStyle = PIT; g.fill(); g.restore(); // 沟壁：靠里的那一面露出来，看得出是往下裂的
+    for (const o of slabs) {
+      if (o.x > far) continue;
+      const rise = Math.min(1, (open * length - o.x) / 60);
+      g.save(); g.translate(o.x, o.side * (o.off + 5 * rise)); g.scale(o.big * rise, o.big * rise * o.side); g.rotate(o.turn);
+      ink(g, "M-13 0L-9 9L4 12L14 6L11 -1Z", STONE, BLACK, 2.6); ink(g, "M-13 0L-9 4L5 6L14 2L11 -1Z", LIP_HI);
+      g.restore();
+    }
+  },
 };
 
 function paint(ctx, game, kinds) {
@@ -96,13 +115,31 @@ export function clash(game, aim, foes, heavy = false) {
   if (foes.length) game.vfx.addShake(heavy ? 9 : 5, Math.cos(aim), Math.sin(aim));
 }
 
-/** 砸在地上 */
-export function slamGround(game, x, y, size = 92, style = "bulwark") {
+/** 贴地滚开一圈土，几块碎石翘起来。只是画面 */
+export function kickUp(game, x, y, size) {
   const stones = Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * Math.PI * 2 + random() * 0.5, far: 0.7 + random() * 0.5, big: 8 + random() * 8 }));
   add(game, { kind: "slam", x, y, size, stones });
+}
+
+/** 砸在地上。style 是谁砸的，null 就只画不响 */
+export function slamGround(game, x, y, size = 92, style = "bulwark") {
+  kickUp(game, x, y, size);
   game.marks?.add("crack", x, y, { size: size * 1.5 });
+  if (!style) return; // 几处一起落的，声音和震动由叫它的人出一次
   game.vfx.addShake(9);
   game.audio.playWallSlam({ style, x, y });
+}
+
+/** 重剑劈在地上：从剑尖往前裂开一道沟。只是画面，伤害由出刀那一下算。碰到墙就停 */
+export function splitGround(game, { x, y }, aim, length, wide) {
+  const cos = Math.cos(aim), sin = Math.sin(aim);
+  let run = 0;
+  while (run < length && isOpen(game, x + cos * (run + GASH_STEP), y + sin * (run + GASH_STEP))) run += GASH_STEP;
+  if (!run) return;
+  const count = Math.max(2, Math.round(run / GASH_STEP)), thin = i => wide * (i ? 1 - i / (count + 0.6) : 0.5);
+  const rim = Array.from({ length: count + 1 }, (_, i) => ({ x: (i / count) * run, up: thin(i) * (i % 2 ? 0.35 : 0.62) + random() * 2, down: thin(i) * (i % 2 ? 0.6 : 0.32) + random() * 2 }));
+  const slabs = Array.from({ length: count }, (_, i) => ({ x: ((i + 0.4 + random() * 0.4) / count) * run, side: i % 2 ? 1 : -1, off: thin(i) * 0.5, big: (0.5 + random() * 0.4) * (0.6 + 0.5 * thin(i) / wide), turn: (random() - 0.5) * 0.7 }));
+  add(game, { kind: "gash", x, y, aim, length: run, rim, slabs });
 }
 
 /** 砸出一道往前跑的地缝，缝上的人各挨一下。碰到墙就停 */

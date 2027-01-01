@@ -69,6 +69,7 @@ try {
     const bt = window.__STARBLADE_BODY_TEMP__;
     g.audio.muted = true;
     localStorage.setItem("starblade_adventure_v1", JSON.stringify({ introSeen: true }));
+    g._loop = () => {}; // 全程只由这里一格一格推：游戏自己的时钟不停，电脑一忙，截图的工夫就已经冻完解冻了
     document.getElementById("btn-adventure")?.click();
     await new Promise(r => setTimeout(r, 220));
     if (g.world) { g.world.save.introSeen = true; g.world.introStep = -1; g.world.talk = null; }

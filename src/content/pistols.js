@@ -180,6 +180,7 @@ export const pistols = {
   rightClick: pressBlast,
   rightName: "轰退",
   onEquip: hook,
+  swapFlies: true, // 换到双铳：子弹飞到了才算换刃的那一下
   onStow: ({ player: { guns: s } }) => { if (s) s.kick = [0, 0]; },
   onReturn: ({ player: p }, seconds) => { const s = gunsOf(p); if (s.reload > 0 && (s.reload -= seconds) <= 0) Object.assign(s, { reload: 0, ammo: sizeOf(p), tried: false }); }, // 收着的时候也在换弹
 

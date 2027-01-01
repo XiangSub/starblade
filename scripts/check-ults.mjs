@@ -6,7 +6,7 @@ import { createStaticServer } from "../server.mjs";
 import { WEAPON_IDS } from "./weapon-ids.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core"), shots = process.env.SHOTS, PAGES = +process.env.PAGES || 3;
-const WEAPONS = process.env.ONLY?.split(",") || WEAPON_IDS, HEROES = ["kage", "shura", "yuki"];
+const WEAPONS = process.env.ONLY?.split(",") || WEAPON_IDS, HEROES = ["kage", "shura", "yuki"], ROAM = 560; // 一招最多带着主角离开起手的地方多远
 const server = createStaticServer(new URL("../", import.meta.url).pathname); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] }), errors = [], rows = [];
 
@@ -39,6 +39,9 @@ const test = async (page, weapon, hero) => {
     const boss = T.foe(880, 1720, { elite: true, knockImmune: true, guard: 1e9 }); T.set(weapon, hero, boss); const before = T.stats(), shots = g.stats.ultimates; T.cast(def.hold ? Math.round(def.hold.time * 60) : 0); const u = p.ult; out.used = [p.energy < 5, g.stats.ultimates - shots]; const n = T.finish(); out.seconds = +(n / 60).toFixed(1); out.damage = Math.round(1e6 - boss.hp); out.sign = [u.hits, Math.round(Math.hypot(p.x - 760, p.y - 1720) / 60), boss.chillTimer > 0, u.harder, u.leech, u.extend, u.execute || 0, !!u.free, !!u.burst, u.boosts.map(b => b.join("x")).join()].join("|"); out.restored = JSON.stringify(T.stats()) === JSON.stringify(before); out.left = !!p.ult; out.inside = g.world.map.walkable(p.x, p.y, p.r * 0.6);
     // 一群小怪：至少打到两个，谁也没被甩进墙里
     const pack = [T.foe(880, 1690), T.foe(910, 1750), T.foe(950, 1715), T.foe(840, 1740)]; T.set(weapon, hero, ...pack); T.cast(def.hold ? 20 : 0); const spots = pack.map(e => [e.x, e.y]); T.finish(); out.pack = pack.filter(e => e.hp < 1e6).length; out.sign += `|${Math.round(Math.hypot(p.x - 760, p.y - 1720) / 90)}|${Math.round(pack.reduce((s, e, i) => s + Math.hypot(e.x - spots[i][0], e.y - spots[i][1]), 0) / 240)}`; out.stuck = pack.some(e => !g.world.map.walkable(e.x, e.y, e.r * 0.5));
+    // 跟前一个首领，外面隔着站了一串别的小怪：大招只管跟前，不能一路接力跑走，丢下首领、跑出画面
+    { const lord = T.foe(880, 1720, { elite: true, knockImmune: true, guard: 1e9 }), chain = []; let at = { x: 880, y: 1720 }; for (let i = 0; i < 6; i++) { const next = [0, 0.5, -0.5, 1, -1, 1.57, -1.57].map(a => ({ x: at.x + Math.cos(a) * 330, y: at.y + Math.sin(a) * 330 })).find(o => g.world.map.walkable(o.x, o.y, 30)); if (!next) break; at = next; chain.push(T.foe(at.x, at.y)); }
+      T.set(weapon, hero, lord, ...chain); T.cast(); /* 轻按那种 */ let far = 0, off = 0, n = 0; while (p.ult && n++ < 60 * 16) { T.tick(1); far = Math.max(far, Math.hypot(p.x - 760, p.y - 1720)); off = Math.max(off, Math.abs(p.x - g.camX) * g.camScale / g.viewW, Math.abs(p.y - g.camY) * g.camScale / g.viewH); } out.roam = [chain.length, Math.round(far), +off.toFixed(2)]; }
     // 持续的招：期间自己打也有加成，不攒能；再按一次提前收；换兵器立刻还原
     if (def.time) {
       const dummy = T.foe(830, 1720, { elite: true, knockImmune: true, guard: 1e9 }); T.set(weapon, hero, dummy); T.cast(def.hold ? 10 : 0); while (p.ult?.phase === "intro") T.tick(1); for (let i = 0; i < 20; i++) g.damageEnemy(dummy, 5, false, 0, 0, false, false, { slash: true, angle: 0 }); out.noCharge = p.energy < 5; if (def.again) { T.tick(20); const left = p.ult.left; T.cast(); out.again = [left > 1, p.ult ? p.ult.left < left - 1 : true]; } T.finish(); out.after = JSON.stringify(T.stats()) === JSON.stringify(before);
@@ -58,6 +61,7 @@ const test = async (page, weapon, hero) => {
   rows.push({ weapon, hero, ...r });
   const who = `${weapon} ${hero} ${r.name}`;
   assert.deepEqual(r.used, [true, 1], `${who} 没放出来`); assert.ok(!r.left && r.seconds < 14, `${who} 收不了招`); assert.ok(r.restored, `${who} 数值没还原`); assert.ok(r.inside, `${who} 人进了墙`); assert.ok(!r.stuck, `${who} 把怪推进墙里`); assert.ok(r.pack >= (r.kind === "持续觉醒" ? 1 : 2), `${who} 只打到 ${r.pack} 个`);
+  assert.ok(r.roam[0] >= 4, `${who} 小怪没排开`); assert.ok(r.roam[1] <= ROAM, `${who} 跑出去 ${r.roam[1]}，把首领丢下了`); assert.ok(r.roam[2] < 0.5, `${who} 主角跑出了画面 ${r.roam[2]}`);
   if (r.time) { assert.ok(r.noCharge, `${who} 放着大招还在攒能`); assert.ok(r.after, `${who} 提前收招后没还原`); assert.deepEqual(r.swap, [true, true], `${who} 换兵器`); } if (r.again) assert.deepEqual(r.again, [true, true], `${who} 再按一次`);
   if (r.hold) { assert.ok(r.holding, `${who} 长按`); assert.deepEqual(r.cancel, [true, 100], `${who} 取消还花了能量`); }
   if (r.pace) for (const s of r.pace) assert.ok(s > r.charge * 0.55 && s < r.charge * 1.15, `${who} 充能 ${r.pace} 秒，设计 ${r.charge}`);
@@ -92,7 +96,7 @@ const flow = async () => {
 try {
   const jobs = WEAPONS.slice(), failed = [];
   await Promise.all(Array.from({ length: Math.min(PAGES, jobs.length) }, async () => { const page = await enter(); while (jobs.length) { const weapon = jobs.shift(); for (const hero of HEROES) try { await test(page, weapon, hero); } catch (e) { failed.push(`${weapon} ${hero}：${String(e.message).split("\n").slice(0, 3).join(" ").slice(0, 260)}`); } } }));
-  if (process.env.VERBOSE) for (const r of rows) console.log(r.weapon.padEnd(9), r.hero.padEnd(5), r.name.padEnd(6), r.kind, `设计${r.charge}秒`, `充能${r.pace ?? "-"}`, `单体${r.damage}`, `${r.seconds}秒收招`, `群${r.pack}`);
+  if (process.env.VERBOSE) for (const r of rows) console.log(r.weapon.padEnd(9), r.hero.padEnd(5), r.name.padEnd(6), r.kind, `设计${r.charge}秒`, `充能${r.pace ?? "-"}`, `单体${r.damage}`, `${r.seconds}秒收招`, `群${r.pack}`, `跑${r.roam[1]}`, `偏${r.roam[2]}`);
   if (!process.env.ONLY) try { await flow(); } catch (e) { failed.push(`边角：${String(e.message).split("\n").slice(0, 14).join(" ").slice(0, 400)}`); }
   for (const f of failed) console.log("不对", f);
   // 同一把兵器换角色，打法要真的不一样：名字、说明都不同，命中次数、自己挪了多远、减速、幻影、回血、加速这些里至少两样不同

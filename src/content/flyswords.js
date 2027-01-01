@@ -169,6 +169,7 @@ export const flyswords = {
   rightClick: pressRecall,
   rightName: "收剑",
   onEquip: hook,
+  swapFlies: true,
   onStow: ({ player: { swordArray: s } }) => { if (s) { for (const o of s.swords) toHand(o); s.call = null; } }, // 换兵器，剑自己回到背后
 
   update(game, dt) {

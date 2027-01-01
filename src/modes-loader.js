@@ -32,6 +32,7 @@ import { DynamicLightsMode } from "./dynamic-lights.js";
 import { RealtimeShadowsMode } from "./realtime-shadows.js";
 import { WeaponHeatTintMode } from "./weapon-heat-tint.js";
 import { BouncingSparksMode } from "./bouncing-sparks.js";
+import { BossParts } from "./boss-parts.js";
 import { PartBreakVfxMode } from "./part-break-vfx.js";
 import { FinisherCamerasMode } from "./finisher-cameras.js";
 import { ForgeUiSkinMode } from "./forge-ui-skin.js";
@@ -130,6 +131,7 @@ export function bootSeason1Modules(game, hub) {
   const weaponTint = new WeaponHeatTintMode(game);
   const bouncingSparks = new BouncingSparksMode(game);
   const partBreakVfx = new PartBreakVfxMode(game);
+  new BossParts(game);
   const finisherCams = new FinisherCamerasMode(game);
   const forgeUiSkin = new ForgeUiSkinMode(game);
   const maskExpr = new MaskExpressionMode(game);

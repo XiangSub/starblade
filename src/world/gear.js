@@ -1,5 +1,6 @@
 // V0048 装备与外观：斗笠、披风、刀鞘、护手四个部位，既实时改变浪人外形，又各带一条永久实用特性！
 // 第五个部位是遗物：只戴一件，改的是按键，有好处也有代价，做的事在 src/content/relics.js
+import { padName } from "../settings.js";
 import { iconSvg } from "../icons.js";
 import { stepIndex } from "./chapter-ids.js";
 import { GearPanel } from "./gear-panel.js";
@@ -109,7 +110,7 @@ export class GearSystem {
       s.gearOwned = [...s.gearOwned, def.id];
       this.adv._persist();
       if (justWon) this.card.offer(slot, def, s.gear[slot] === DEFAULT_GEAR[slot] ? "" : getGearDef(slot, s.gear[slot]).name);
-      else this.game.ui?.showToast?.(`得到${label}：${def.name}`, `${def.brief}。按 Esc 可以换上`, "#ffd166");
+      else this.game.ui?.showToast?.(`得到${label}：${def.name}`, `${def.brief}。按 ${padName("pause") ?? "Esc"} 可以换上`, "#ffd166");
     }
   }
 

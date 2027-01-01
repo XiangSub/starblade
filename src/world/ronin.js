@@ -212,7 +212,8 @@ function drawWeapon(g, anim, light, bloom, t, pos, angle, hand = 0, optsOverride
     const { hand: from, angle: start, power } = rig.smear;
     for (const [k, alpha] of [[0.25, 0.14], [0.6, 0.3]]) paintWeaponOnce(g, anim, light, false, t, [lerpTo(from[0], pos[0], k), lerpTo(from[1], pos[1], k)], start + Math.atan2(Math.sin(angle - start), Math.cos(angle - start)) * k, hand, alpha * power);
   }
-  if (!bloom && !hand && !optsOverride && Math.abs(rig.angVel) > 8.5 && rig.swingPeak > 0.15) {
+  if (!bloom && !optsOverride) for (const o of rig.ghosts || []) paintWeaponOnce(g, { ...anim, rig: { ...rig, stretch: o.stretch } }, light, false, t, o.hand, o.angle, hand, o.alpha); // 巨剑抡下来的那段路
+  if (!bloom && !hand && !optsOverride && !rig.ghosts && Math.abs(rig.angVel) > 8.5 && rig.swingPeak > 0.15) {
     const lag = Math.max(-0.34, Math.min(0.34, -rig.angVel * 0.011));
     paintWeaponOnce(g, anim, light, false, t, pos, angle + lag * 1.45, hand, 0.14 * rig.swingPeak);
     paintWeaponOnce(g, anim, light, false, t, pos, angle + lag * 0.72, hand, 0.28 * rig.swingPeak);

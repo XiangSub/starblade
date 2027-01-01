@@ -304,9 +304,10 @@ app.whenReady().then(() => {
 
   ipcMain.handle("starblade:export-save", async (_ev, jsonString) => {
     if (!mainWindow || typeof jsonString !== "string") return { ok: false };
+    const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-"); // 玩家当地的日期
     const res = await dialog.showSaveDialog(mainWindow, {
       title: "导出星刃裂渊存档备份",
-      defaultPath: path.join(app.getPath("documents") || app.getPath("desktop"), `starblade-save-${new Date().toISOString().slice(0, 10)}.json`),
+      defaultPath: path.join(app.getPath("documents") || app.getPath("desktop"), `starblade-save-${day}.json`),
       filters: [{ name: "STARBLADE Save JSON", extensions: ["json"] }],
     });
     if (res.canceled || !res.filePath) return { ok: false };

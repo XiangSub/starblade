@@ -1,4 +1,4 @@
-// 断江巨剑：点按马上出刀；按住挥完再蓄力，三级、蓄过头掉一级，松手竖劈；右键肩撞扛一下、撞断出手的、蓄力不断；按秒算不比战锤强；走路时剑尖拖在地上，落在人走过来的那边，收了劲也不背着
+// 断江巨剑：点按马上出刀；按住挥完再蓄力，三级、蓄过头掉一级，松手竖劈；右键肩撞扛一下、撞断出手的、蓄力不断；按秒算不比战锤强；走路时剑尖拖在地上，落在人走过来的那边，收了劲也不背着；竖劈那一下剑砸在地上，没有光束和刀光，地上裂开一道沟
 // NODE_PATH=/tmp/starblade-qa/node_modules node scripts/check-greatsword.mjs   SHOTS=<目录> 另存截图
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -26,6 +26,12 @@ try {
     // 按住：挥完一下开始蓄，不会自己连着挥；各级松手的伤害；蓄过头掉一级
     const charge = secs => { fresh(foe(850)); mouse(0, true); tick(2); while (!p.heave?.charging) tick(1); const from = g.time; let slow = g.weapon.moveMult(g); while (g.time - from < secs) tick(1); const level = p.heave.level, held = cuts.length; log = []; mouse(0, false); tick(3); return { level, held, damage: log[0]?.damage ?? 0, cut: cuts.at(-1), slow }; };
     out.levels = [0.1, ...HEAVE.levels.slice(1).map(o => o.at + 0.06), HEAVE.over + 0.1].map(charge);
+    // 竖劈：举着的时候剑在肩后，算伤害的那一帧剑已经砸在地上（剑尖在身前、贴着脚下那块地），停住一会儿才拔出来；没有光束、没有刀光，只有地沟
+    { const { computeHeroAnim } = await import("/src/world/hero-anim.js"), pose = () => { const { rig, pose: { bodyRot } } = computeHeroAnim(g, p, g.time), a = rig.angle + bodyRot; return [Math.cos(a), Math.sin(a)].map(v => +v.toFixed(2)); }, { addBeam, addSlash } = g.vfx, drawn = { beam: 0, arc: 0 };
+      g.vfx.addBeam = (...a) => { drawn.beam++; return addBeam.apply(g.vfx, a); }; g.vfx.addSlash = (...a) => { drawn.arc++; return addSlash.apply(g.vfx, a); };
+      fresh(foe(850)); mouse(0, true); tick(2); while (!p.heave?.charging) { tick(1); g._render(); } for (let i = 0; i < 90; i++) { tick(1); g._render(); } drawn.beam = drawn.arc = 0; const held = pose(); log = []; mouse(0, false); tick(1); g._render(); const landed = pose(), { rig } = computeHeroAnim(g, p, g.time), hits = log.length, full = { ...drawn }, rift = g.__bluntHits?.find(o => o.kind === "gash"), reach = cuts.at(-1).radius;
+      const stay = []; for (let i = 0; i < 16; i++) { tick(1); g._render(); stay.push(pose()[1]); } drawn.beam = drawn.arc = 0; fresh(foe(850)); for (let i = 0; i < 3; i++) { while (p.slashCd > 0.02) tick(1); if (i === 2) drawn.arc = 0; mouse(0, true); tick(1); mouse(0, false); tick(1); }
+      out.chop = { held, landed, hits, ghosts: rig.ghosts?.length || 0, stay: Math.min(...stay), rift: rift ? Math.round(rift.x + rift.length - p.x) : 0, reach, full, tap: { ...drawn } }; Object.assign(g.vfx, { addBeam, addSlash }); }
     // 肩撞：蓄着力撞，蓄力不断；挨的第一下减半，第二下照旧；撞断正在出手的人算看破，蓄力升一级
     let counters = 0; const off = g.events.on("parry", () => counters++); fresh(foe(1100)); mouse(0, true); tick(2); while (!p.heave?.charging) tick(1); tick(24); const before = p.heave.t, x0 = p.x; mouse(1, true); tick(4); mouse(1, false); const hurt = () => { const hp = p.hp; p.invuln = 0; g.damagePlayer(40, 900, 1720); return hp - p.hp; }; const first = hurt(), second = (p.invuln = 0, hurt()); tick(12); out.ram = { kept: p.heave.charging && p.heave.t > before, moved: Math.round(p.x - x0), first, second };
     fresh(foe(880)); mouse(0, true); tick(2); while (!p.heave?.charging) tick(1); tick(26); Object.assign(g.enemies[0], { state: "windup", stateTimer: 0.6, windupAngle: Math.PI }); const lv = p.heave.level; mouse(1, true); tick(14); mouse(1, false); out.break = { counters, up: p.heave.level - lv }; mouse(0, false); tick(2);
@@ -45,6 +51,8 @@ try {
   assert.equal(r.id, "greatsword", "兵器没有登记"); assert.equal(r.now, 1, "按下没有马上出刀"); assert.deepEqual(r.steps, [0, 1, 2]); assert.ok(r.tapDamage[2] > r.tapDamage[0] * 1.5, `竖劈不够重 ${r.tapDamage}`);
   const [none, one, two, three, over] = r.levels; assert.deepEqual(r.levels.map(o => o.level), [0, 1, 2, 3, 2], "蓄力的级数不对"); assert.ok(r.levels.every(o => o.held === 1), "按住的时候自己又挥了"); assert.ok(r.levels.every(o => o.slow < 0.7), "蓄力时没有走慢");
   assert.equal(none.damage, 0, "刚按住就松手，不该劈出去"); assert.ok(one.damage < two.damage && two.damage < three.damage, `越蓄越重 ${[one, two, three].map(o => o.damage)}`); assert.equal(over.damage, two.damage, "蓄过头该掉回二级"); assert.ok(three.cut.radius > one.cut.radius); assert.equal(three.cut.step, 2, "蓄满的竖劈要算末击");
+  const { chop: c } = r, chopTold = JSON.stringify(c); assert.ok(c.held[0] < -0.3 && c.held[1] < -0.35, `蓄力时剑该举在肩后 ${chopTold}`); assert.ok(c.hits === 1 && c.landed[0] > 0.8 && c.landed[1] > 0, `算伤害的那一帧剑该砸在身前的地上 ${chopTold}`); assert.ok(c.ghosts >= 4, `看不出剑是抡下来的 ${chopTold}`); assert.ok(c.stay > 0, `砸下去要停住 ${chopTold}`);
+  assert.deepEqual([c.full, c.tap], [{ beam: 0, arc: 0 }, { beam: 0, arc: 0 }], `竖劈不该有光束和刀光 ${chopTold}`); assert.ok(Math.abs(c.rift - c.reach) < 40, `地沟该裂到打得到的地方 ${chopTold}`);
   assert.ok(r.ram.kept, "肩撞把蓄力断了"); assert.ok(r.ram.moved > 90, `没有撞出去 ${r.ram.moved}`); assert.ok(Math.abs(r.ram.first / r.ram.second - 0.5) < 0.06, `挨的第一下没有减半 ${r.ram.first} / ${r.ram.second}`); assert.equal(r.break.counters, 1, "撞断出手不算看破"); assert.equal(r.break.up, 1, "看破以后蓄力没有升一级"); assert.ok(r.cooldown.left > 1.5 && r.cooldown.again, `肩撞没有冷却 ${JSON.stringify(r.cooldown)}`);
   assert.ok(r.wall, "撞进楼里了"); assert.ok(r.stow); assert.ok(r.dps.full <= r.dps.hammer * 1.1 && r.dps.tap <= r.dps.hammer * 1.1 && Math.min(r.dps.full, r.dps.tap) >= r.dps.katana * 0.75, `按秒算 ${JSON.stringify(r.dps)}`);
   const { drag: d } = r, tell = JSON.stringify(d); assert.ok(d.right.x < -70 && d.left.x > 70 && d.up.y > 60 && d.down.y < -20, `剑没有拖在走过来的那边 ${tell}`); assert.ok(Math.abs(d.right.y - 26) < 8 && Math.abs(d.left.y - 26) < 8, `剑尖没贴着地 ${tell}`); assert.ok(d.turning.x < -40, `掉头时剑一下就翻过去了 ${tell}`);

@@ -1,5 +1,7 @@
 // 开局：选存档位 → 难度 → 角色 → 兵器，再进城。选到哪一项马上生效，兵器那一页的预览用的就是正式的引擎。
 // 换存档位要重载页面，重载后接着做什么记在 sessionStorage 里（NEXT_KEY）
+import { createSlotBackup } from "./save-backup.js";
+import { downloadSave } from "./save-file.js";
 import { CHARACTERS, characterStore } from "./characters.js";
 import { LoadoutPreview } from "./loadout-preview.js";
 import { loadoutMoves } from "./loadout-moves.js";
@@ -44,6 +46,7 @@ export class NewGame {
     main.textContent = here.state === "used" ? "继续冒险" : "新的冒险";
     other.textContent = here.state === "used" ? "新的冒险" : "读取存档";
     other.classList.toggle("hidden", here.state !== "used" && !cards.some(o => o.state === "used"));
+    document.getElementById("btn-load-save").classList.toggle("hidden", here.state !== "used"); // 跟在「上次玩到」后面，主菜单不多出一行
   }
   /** 标题页的主按钮：有进度接着玩，没有就从选难度开始 */
   start() { if (this.hasProgress) this.enter(); else this.open("level"); }
@@ -91,6 +94,10 @@ export class NewGame {
   }
   // 新档唯一带过去的：现在是不是静音
   _seed() { return this.game.meta.data.muted ? { starblade_save_v2: JSON.stringify({ muted: true }) } : {}; }
+  async _download(card) {
+    const where = await downloadSave(createSlotBackup(card.n), `${card.n}`);
+    if (where) this._show("slot", `${card.n} 号位下载到${where}`);
+  }
   _delete(card) {
     const here = card.active;
     if (here) this.game.world?.abandon?.();
@@ -179,24 +186,27 @@ export class NewGame {
   }
 
   _slot() {
-    const cards = slotCards(), focus = this.wantEmpty ? firstEmpty() : activeSlot(), full = !cards.some(o => o.state === "empty");
+    const cards = slotCards(), focus = (this.wantEmpty && firstEmpty()) || activeSlot(), full = !cards.some(o => o.state === "empty");
     this.body.append(...cards.map(card => {
-      const used = card.state === "used", lines = used ? [el("strong", { textContent: card.hero }), el("span", { textContent: `${card.level} 级 · ${card.gear}` }), el("span", { textContent: card.place }), el("small", { textContent: card.saved })]
+      const used = card.state === "used", lines = used ? [el("strong", { textContent: card.hero }), el("span", { textContent: `${card.level} 级 · ${card.gear}` }), el("strong", { className: "ng-region", textContent: card.region }), el("span", { textContent: card.place }), el("small", { textContent: card.saved })]
         : [el("strong", { textContent: card.state === "broken" ? "这一档读不出来" : "空位" }), el("span", { textContent: card.state === "broken" ? "可以删掉，或者先去下面导入备份" : "在这里开新的冒险" })];
       return el("div", { className: `ng-save ${card.state}${card.active ? " active" : ""}${card.n === focus ? " pick" : ""}`, data: { slot: card.n } },
         el("button", { type: "button", className: "ng-open", disabled: card.state === "broken", onclick: () => this._pickSlot(card) },
-          el("b", { textContent: card.n }), used && el("img", { src: card.portrait, alt: "", draggable: false }), el("div", {}, ...lines), el("em", { textContent: used ? (card.active ? "继续" : "读取") : card.state === "empty" ? "新的冒险" : "" })),
+          el("b", { textContent: card.n }), used && el("img", { src: card.portrait, alt: "", draggable: false }), el("div", {}, ...lines), used && this._scene(card), el("em", { textContent: used ? (card.active ? "继续" : "读取") : card.state === "empty" ? "新的冒险" : "" })),
+        card.state === "used" && el("button", { type: "button", className: "ng-keep", textContent: "下载", aria: { label: `下载 ${card.n} 号位` }, onclick: () => this._download(card) }),
         card.state !== "empty" && el("button", { type: "button", className: "ng-delete", textContent: "删除", aria: { label: `删除 ${card.n} 号位` }, onclick: () => this._ask(card) }));
     }));
     const gone = trashed();
     if (gone) this.body.append(el("p", { className: "ng-gone" }, "刚删掉的那一档还在。", el("button", { type: "button", id: "ng-undo", textContent: "找回来", onclick: () => this._undo() })));
     if (full && !this.message) document.getElementById("ng-message").textContent = "五个位都满了。想开新的，先删掉一档。";
   }
+  // 那个地方的小图（scripts/build-place-shots.mjs 拍的）。图取不到就只剩底下的斜切色块
+  _scene(card) { return el("i", { className: "ng-scene" }, el("img", { src: card.scene, alt: "", draggable: false, onerror: e => e.target.remove() })); }
   _ask(card) {
     this._show("slot");
     this.asking = card;
     this.body.append(el("div", { className: "ng-ask", role: "alertdialog", aria: { labelledby: "ng-ask-text" } },
-      el("p", { id: "ng-ask-text", textContent: card.state === "used" ? `删掉 ${card.n} 号位？${card.hero}，${card.place}。删完还能找回一次，再删别的就找不回了。` : `删掉 ${card.n} 号位里读不出来的东西？` }),
+      el("p", { id: "ng-ask-text", textContent: card.state === "used" ? `删掉 ${card.n} 号位？${card.hero}，在${card.region}，${card.place}。删完还能找回一次，再删别的就找不回了。` : `删掉 ${card.n} 号位里读不出来的东西？` }),
       el("button", { type: "button", id: "ng-yes", textContent: "删掉", onclick: () => { this.asking = null; this._delete(card); } }),
       el("button", { type: "button", id: "ng-no", className: "ng-main", textContent: "先不要", onclick: () => this.back() })));
     this._focus();

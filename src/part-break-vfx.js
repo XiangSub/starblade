@@ -1,5 +1,6 @@
 // V0287 部位破坏表现：按血量/碎甲分三阶段（左肩、右侧、下摆），零件飞出、身上裂开透光的口子，两侧飘出一点烟。
 // 裂纹只走身体边缘，不盖脸：每个首领残血时仍然要看得出是谁（scripts/check-boss-visible.mjs）
+import { partsOf } from "./content/lord-parts.js";
 import { fxRandom } from "./rng.js";
 
 export const PART_SLOTS = Object.freeze([
@@ -127,7 +128,7 @@ export class PartBreakVfxEngine {
 
     // Cross-link with V0286 bouncing sparks & combat callout
     window.__STARBLADE_SPARKS__?.spawnBurst?.(sx, sy, enemy.isBoss ? 18 : 10, { color: "#ffd166" });
-    if (enemy.isBoss) game?.vfx?.addText?.(sx, sy - r - 18, slot.label, slot.color, 15, -36, 0.85); // 小怪一两刀就倒，不逐个喊
+    if (enemy.isBoss && slot.label) game?.vfx?.addText?.(sx, sy - r - 18, slot.label, slot.color, 15, -36, 0.85); // 小怪一两刀就倒，不逐个喊
     game?.events?.emit?.("enemy:part_broken", { enemy, slotId: slot.id, label: slot.label, brokenCount: enemy._brokenParts?.length || 1 });
   }
 
@@ -332,7 +333,7 @@ export class PartBreakVfxMode {
     g.events.on("title", () => this.engine.clear());
     g.events.on("hit", ev => {
       const e = ev?.enemy;
-      if (!e || e.hp <= 0) return;
+      if (!e || e.hp <= 0 || partsOf(e.type)) return; // 有真部位的首领，裂不裂看打坏了没有（boss-parts.js）
       const newly = evaluatePartBreaks(e);
       for (const slot of newly) this.engine.triggerBreak(e, slot, g);
     });

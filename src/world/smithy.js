@@ -1,5 +1,6 @@
 // V0067 永久成长 · 雨港修刀铺（老铁）：消耗星尘永久锻造兵器伤害、生命上限、星核、弹反、攻速与暴击；展示全作永久能力与成长总览，冒险模式绝不出现随机三选一！
 import { iconSvg } from "../icons.js";
+import { inputText } from "../settings.js";
 import { FOLK } from "./city-data.js";
 import { CITY_SECRETS } from "./city-mechanics.js";
 import { WEAPON_TREES } from "./move-tree.js";
@@ -292,7 +293,7 @@ export class BladesmithForge {
           </div>
           <div class="sbsm-right">
             <span class="sbsm-shards">持有星尘 ✦ ${shards}</span>
-            <button type="button" class="sbsm-close" id="sbsm-close">离开 [ESC]</button>
+            <button type="button" class="sbsm-close" id="sbsm-close">${inputText("离开 [ESC]")}</button>
           </div>
         </div>
         <div class="sbsm-summary">

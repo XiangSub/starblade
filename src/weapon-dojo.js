@@ -587,9 +587,16 @@ export class WeaponDojo {
       this.openMenu(true);
     });
     const closeDojo = () => {
-      this.overlay?.classList.add("hidden");
-      if (this._originArmory) document.getElementById("armory-overlay")?.classList.remove("hidden");
+      this.closeMenu();
+      if (!this._originArmory) return;
+      document.getElementById("armory-overlay")?.classList.remove("hidden");
+      document.getElementById("btn-weapon-dojo")?.focus({ preventScroll: true });
     };
+    window.addEventListener("keydown", e => {
+      if (e.code !== "Escape" || !this.overlay || this.overlay.classList.contains("hidden")) return;
+      e.preventDefault(); e.stopImmediatePropagation(); // 只关道场这一层，底下的工坊、暂停都不跟着动
+      if (!e.repeat) closeDojo();
+    }, true);
     document.getElementById("dojo-close")?.addEventListener("click", closeDojo);
     document.getElementById("dojo-x")?.addEventListener("click", closeDojo);
     this.grid?.addEventListener("click", e => {

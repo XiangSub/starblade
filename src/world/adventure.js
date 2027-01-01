@@ -1,3 +1,4 @@
+import { clearLair, nearestLit, offShrine } from "./boss-lair.js";
 import { VIEW_UNITS } from "./art-style.js";
 import { drawControls, drawSubtitle } from "./guide-panels.js";
 import { gate, launchPad, taskPlate, checkpoint, nameplate } from "./landmark-art.js";
@@ -49,7 +50,7 @@ import { dropOldest, keepCopy } from "../save-history.js";
 import { unifiedSave } from "../unified-save.js";
 import { drawTaskDevice, taskStays } from "./task-art.js";
 import { StrikeTargets } from "./strike-targets.js";
-import { TEACH_TIMES } from "./prompt-board.js";
+import { TEACH_TIMES, voiceOf } from "./prompt-board.js";
 import { FirstLesson } from "./first-lesson.js";
 import { TEMPLE_DUELS, heroIdentity } from "../portraits.js";
 
@@ -218,7 +219,7 @@ export class Adventure {
     city.play?.applyOwnedSecrets?.(this);
     this.magnetHand.applyOwnedLocks();
     this.moveTree.applyPassives();
-    this.gear.applyStats(); this.gear.collectGifts(false);
+    this.gear.applyStats();
     this.phases.applyOwnedBountyRewards();
     this.streetEvents.applyMilestoneBonus();
     this.story.applyRewardPassives();
@@ -229,6 +230,7 @@ export class Adventure {
     this.lesson.begin();
     this.guide.maybeStartIntro();
     this.recap.arrive(lastSaved);
+    this.gear.collectGifts(false); // 会出一条提示，排在回来那张卡后面
     this.ending.resume();
   }
 
@@ -470,6 +472,7 @@ export class Adventure {
   fall() {
     if (this.down > 0) return;
     this.down = FALL_DURATION;
+    this.wakeAt = nearestLit(this.map, this.save, this.game.player); // 倒在哪儿，就从最近的、点亮过的那个起来
     this.save.falls++;
     this.mapOpen = false;
     this.shop?.toggle?.(false);
@@ -604,6 +607,7 @@ export class Adventure {
       ? (near(TRIAL_GATE_POS, 92) ? "gate" : null)
       : null;
     this.trialGate.setProximity(gateNearKind);
+    this._syncFolkPrompt();
     // 住民挨得很近。对话、名牌和路过时的声音都跟随当前的交互对象。
     const speaker = pickShop ? keeper : FOLK[this.dialogue.nearNpcId];
     const canSpeak = canBase && !this.guide.offCourse && !this.isModalOpen() && !this.fighting && !g.duelIntro?.active;
@@ -680,6 +684,7 @@ export class Adventure {
     const scale = isLord ? t * this.might * TOUGH.lord : t * t * diffHp * TOUGH.foe;
     const speedMult = isLord ? diffSpd * (1 + this.wins * 0.012) : diffSpd * (0.94 + t * 0.11);
     const e = createEnemy(type, x, y, scale, { elite, speedMult, warm: !isColdSpot(this.map, x, y) });
+    if (!isLord) { [[x, y], [x2, y2]] = offShrine(this.map, [x, y], [x2, y2]); Object.assign(e, { x, y }); } // 存档点旁边不站岗
     e.post = [[x, y], [x2, y2]]; e.leg = 1; e.angle = Math.atan2(y2 - y, x2 - x); return e;
   }
   _patrol(spec) { const e = this._post(...spec.slice(0, 5), !ROOTED.has(spec[0]) && (spec[5] || (this.wins > 0 && random() < 0.06 + this.wins * 0.02))); e.spec = spec; return e; }
@@ -688,7 +693,7 @@ export class Adventure {
     const lord = at([k.lord, 0, 0]); lord.hp = lord.maxHp = Math.round(lord.maxHp * this.story.lordHp(k.id)); lord.post[1] = lord.post[0]; lord.key = k; lord.angle = Math.PI / 2; return [lord, ...k.squad.map(at)];
   }
   _raise(e) {
-    const g = this.game; g.audio.playWarning();
+    const g = this.game; g.audio.playWarning(); if (e.isLord) clearLair(this, e);
     for (const o of g.enemies) if (o.post && !o.alert && !o.disguised && (o === e || (e.squad && o.squad === e.squad && !o.isLord) || (!o.isBoss && Math.hypot(o.x - e.x, o.y - e.y) < 260))) {
       o.alert = true; o.state = "idle"; o.stateTimer = o.isBoss ? 1.1 : 0.35 + random() * 0.5; g.vfx.addText(o.x, o.y - o.r - 18, "!", "#ff5a48", 32, -34, 0.7);
       if (o.isLord) { this._holdForIntro(o, o.type); const u = unit(o.type); g.bossCapacity = 0; g.currentBossName = u.name; g.audio.setBossMode(true); g.audio.playBossRoar(); g.vfx.addShake(16); g.showBanner("", u.name, u.title); }
@@ -702,6 +707,7 @@ export class Adventure {
   }
   _entrance(dt) {
     const o = this.entrance; if (!o) return;
+    this.game.player.invuln = Math.max(this.game.player.invuln, AFTER_INTRO + 0.05); // 画面挡着，机关和飞过来的子弹也不算
     const showing = this.game.duelIntro.active; o.left -= dt; o.shown ||= showing;
     if (o.left > 0 && (showing || !o.shown)) return;
     if (o.boss.state === "idle") o.boss.stateTimer = Math.min(o.boss.stateTimer, AFTER_INTRO);
@@ -730,7 +736,7 @@ export class Adventure {
     this.score.prepareFinal(); g.audio.setBossMode(true); g.audio.playBossRoar(); g.vfx.addShake(24); g.vfx.addRing(THRONE.x, THRONE.y, 330, "#f5c451", 12, 0.8); g.showBanner("王座之门已开", "星渊巨像", "它会叫来你打败过的东西");
   }
   _stand() {
-    const g = this.game, p = g.player, map = this.map, at = map.shrines.find(s => s.id === this.save.shrine) || map.start; this.down = 0; this.reviveFlash = 0.65;
+    const g = this.game, p = g.player, map = this.map, at = this.wakeAt || map.start; this.down = 0; if (this.wakeAt) this.save.shrine = this.wakeAt.id; this.wakeAt = undefined; this.reviveFlash = 0.65;
     g.hitstop = 0; g.slowMoTimer = 0;
     g.enemies = g.enemies.filter(e => e.post && !(e.squad && map.task?.kind === "duel" && !e.isBoss)); if (map.task?.kind === "duel") for (const o of map.task.at) o.called = false;
     this.boss = this.entrance = null; this.arrivedAt = g.time; g.bullets.length = g.hazards.length = this.strikes.length = 0; g.audio.setBossMode(false); this.score.calmDown(); g.audio.setSlowMo(false); for (const e of g.enemies) this._calm(e);
@@ -812,7 +818,7 @@ export class Adventure {
   }
   // 人物之前先画的一批：有人站在前面的楼、主角北边的居民。返回被这些楼挡住的敌人，由 _render 更早画
   coveredEnemies() { const g = this.game; return this.view.plan(g.time, g.player, g.enemies.filter(e => this.sees(e)), this.map === city ? Object.values(FOLK) : []); }
-  behind(ctx) { this.view.behind(ctx, this.game.time); if (this.map === city) this._drawResidents(ctx, false); }
+  behind(ctx) { this.view.behind(ctx, this.game.time); if (!this.lesson.first) this.map.play?.behind?.(this, ctx, this.game.time); if (this.map === city) this._drawResidents(ctx, false); }
   above(ctx) {
     this.lesson.drawAbove(ctx);
     if (this.strolled > STROLL_HINT) this.game.prompts.offer({ kind: "status", text: "按住 Shift 加速跑", x: this.game.player.x, y: this.game.player.y - 84, teach: "sprint" });
@@ -934,7 +940,16 @@ export class Adventure {
   _showControls() {
     return this.wakeHint > 0 && !this.save.lesson && this.map === city && !this.guide.introActive &&
       !this.game.duelIntro?.active && !this.fighting && this.talkAt < 0 &&
-      !this.ambientFolk && !this.isModalOpen() && this.down <= 0;
+      !this.ambientFolk && !this.isModalOpen() && this.down <= 0 && voiceOf(this) === ""; // 在屏幕最底下，和提示牌不挤：不用等牌子收，旁边的练习桩会一直亮着
+  }
+
+  // 轮到这一处说话了吗。暂停页打开时谁都不说
+  _talks(voice) { return this.game.mode === "playing" && this.game.prompts.lets(voice, this); }
+  // [G] 牌子和居民的话一起出、一起收
+  _syncFolkPrompt() { const talks = this._talks("folk"); document.body.classList.toggle("folk-wait", !talks); return talks; }
+  // 走进新地方那几秒的地名横幅，轮不轮得到它另说
+  get zoneCardUp() {
+    return this.card > 0 && !!this.map.info(this.zone) && !this.lesson.active && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && !this.guide.introActive;
   }
 
   screen(ctx, w, h) {
@@ -955,13 +970,13 @@ export class Adventure {
       this.sideQuests.drawScreen(ctx);
       if (!this.guide.offCourse) this._arrow(ctx, w, h);
     }
-    if (!this.guide.introActive && !g.duelIntro?.active) this.recap.draw(ctx, w, h);
-    const z = map.info(this.zone); if (!this.recap.showing && !this.lesson.active && !this.guide.offCourse && this.talkAt < 0 && !this.ambientFolk && !this.game.duelIntro?.active && !this.fighting && !this.isModalOpen() && this.card > 0 && !this.mapOpen && z && !this.guide.introActive) {
+    if (!this.guide.introActive && !g.duelIntro?.active && this._talks("recap")) this.recap.draw(ctx, w, h);
+    const z = map.info(this.zone); if (this._talks("zone")) {
       const a = Math.max(0, Math.min(1, Math.min(this.card, 3 - this.card) * 2));
       const zt = getZoneThreat(this, this.zone, this.tier), dom = getDominanceState(getPlayerPowerRank(this), zt.rank), ph = this.phases.phase;
       drawZoneBanner(ctx, w, h, { name: z.name, note: `${zt.label} · ${dom.text}`, tone: ph.id === "first" ? dom.color : ph.color, hint: controlHint(this.entryHint) }, a);
     }
-    if (!this.guide.offCourse && !this.fighting && !g.duelIntro?.active && !this.isModalOpen() && this.down <= 0) {
+    if (this._syncFolkPrompt() && !this.guide.offCourse && !this.fighting && !g.duelIntro?.active && !this.isModalOpen() && this.down <= 0) {
       if (this.talkAt >= 0 && !this.ambientFolk) {
         const i = Math.min(TALK.length - 1, Math.floor(this.talkAt / 3.6));
         const n = Math.floor((this.talkAt - i * 3.6) * 26);
@@ -986,7 +1001,7 @@ export class Adventure {
       ctx.restore();
     }
     if (this.down > 0) {
-      const shrine = map.shrines.find(o => o.id === this.save.shrine);
+      const shrine = this.wakeAt;
       drawFallen(ctx, w, h, { place: shrine ? `「${shrine.label}」存档点` : "入口", progress: Math.max(0, Math.min(1, 1 - this.down / FALL_DURATION)) });
     }
     if (this.travel) { ctx.globalAlpha = Math.min(1, this.travel.t < 0.35 ? this.travel.t / 0.3 : (0.8 - this.travel.t) / 0.3); ctx.fillStyle = "#04050c"; ctx.fillRect(0, 0, w, h); }

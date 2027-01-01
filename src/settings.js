@@ -136,15 +136,29 @@ export class SettingsStore {
 
 export const settingsStore = new SettingsStore();
 
+// 正在用手柄时，提示里写手柄的键名；用键鼠时是 null。谁在用由 pad-menu.js 说了算
+let padNames = null;
+export function showPadNames(names) { padNames = names; }
+export const padName = id => padNames?.[id] ?? null;
+
 export function actionLabel(action) {
-  return keyLabel(settingsStore.data.keybinds[action] || DEFAULT_KEYBINDS[action]);
+  return padName(action) ?? keyLabel(settingsStore.data.keybinds[action] || DEFAULT_KEYBINDS[action]);
+}
+
+// 一句话里的鼠标键、回车、Esc，用手柄时换成手柄的键名；用键鼠时原样返回
+const SPOKEN_KEYS = { 左键: "attack", 右键: "parry", 回车: "interact", Esc: "back", ESC: "back" };
+const isHan = c => /\p{Script=Han}/u.test(c ?? "");
+export function inputText(text) {
+  if (!padNames) return text;
+  return text.replace(/左键|右键|回车|Esc|ESC/g, (word, at) =>
+    (isHan(text[at - 1]) ? " " : "") + padName(SPOKEN_KEYS[word]) + (isHan(text[at + word.length]) ? " " : ""));
 }
 
 // 任务和机关数据仍用默认键。一次替换，避免交换 G/M 后把同一处提示改两次。
 const HINT_ACTIONS = { G: "interact", M: "map", J: "journal", C: "active", X: "finisher", Q: "burst", 空格: "dash", Shift: "sprint" };
 export function controlHint(text) {
-  return text.replace(/(按住? ?|\[)([GMJCXQ](?![a-zA-Z])|空格|Shift(?!\+))/g,
-    (_, prefix, key) => prefix + actionLabel(HINT_ACTIONS[key]));
+  return inputText(text.replace(/(按住? ?|\[)([GMJCXQ](?![a-zA-Z])|空格|Shift(?!\+))/g,
+    (_, prefix, key) => prefix + actionLabel(HINT_ACTIONS[key])));
 }
 
 // 把玩家实际按下的物理键映射成游戏内部沿用的规范键码；被换走的旧键返回 "__rebound__"（不触发）

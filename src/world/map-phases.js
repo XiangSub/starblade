@@ -272,7 +272,7 @@ export class MapPhaseSystem {
       if (nd.done || !v.sees(nd.x, nd.y, 160)) continue;
       questRing(ctx, nd.x, nd.y, 32, this.phase.color, t);
       drawQuestProp(ctx, "cargo", nd.x, nd.y, t, this.phase.color);
-      nameplate(ctx, this.game, "悬赏箱 · 走过去拿", nd.x, nd.y - questRise("cargo"), this.phase.color, nd.y + 40);
+      this.game.prompts.offer({ kind: "use", text: "悬赏箱 · 走过去拿", key: `bounty:${nd.id}`, x: nd.x, y: nd.y - questRise("cargo"), color: this.phase.color });
     }
     ctx.restore();
   }

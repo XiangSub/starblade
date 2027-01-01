@@ -1,5 +1,8 @@
 import { random, fxRandom } from "../rng.js";
+import { beginTechnique, advanceTechnique } from "./lord-techniques.js";
 import { drawLordArt } from "./lord-art.js";
+import { PART_MOVES, isAlone, lunge } from "./lord-parts.js";
+import { crowdRoom } from "../world/boss-lair.js";
 // 十六个首领。招式库共用，但每个首领的招式组合、节奏和外形都不同。
 // 规则：血量过三分之二、三分之一时变阶段，招式更密；所有招都有预警；冲锋可以弹反，弹中即破防。
 const TAU = Math.PI * 2;
@@ -11,7 +14,8 @@ const shots = (e, g, angles, speed, dmg, gold = -1) => { g.audio.playEnemyShoot(
 const LEAP_FIRST = 0.92, LEAP = 0.72;
 // cast 是预警秒数。fire 在预警结束时触发，返回数字表示招式还要持续多久，期间每帧调用 run。
 const MOVES = {
-  charge: { cast: 0.62, parry: true, track: true, fire(e, g) { e.vx = Math.cos(e.windupAngle) * 860; e.vy = Math.sin(e.windupAngle) * 860; g.audio.playDash(false); g.vfx.addShake(8); set(e, "lunge", 0.42); e.chain = (e.chain ?? e.phase) - 1; return -1; } },
+  ...PART_MOVES, // 部位被打坏以后换上来的
+  charge: { cast: 0.62, parry: true, track: true, fire: (e, g) => lunge(e, g, e.phase) },
   fan: { cast: 0.5, fire(e, g) { const n = 5 + e.phase * 2, a = aimAt(e, g); shots(e, g, Array.from({ length: n }, (_, i) => a + (i / (n - 1) - 0.5) * 1.25), 380, 13, (n - 1) / 2); } },
   ring: { cast: 0.55, fire(e, g) { const n = 16 + e.phase * 4, hole = Math.floor(random() * n), a = random() * TAU; shots(e, g, Array.from({ length: n }, (_, i) => i).filter(i => (i - hole + n) % n > 2).map(i => a + i / n * TAU), 300, 13, 3); } },
   spiral: { cast: 0.4, fire(e) { e.tick = 0; e.spin = random() * TAU; return 1.9; }, run(e, dt, g) { e.tick -= dt; if (e.tick > 0) return; e.tick = 0.1; e.spin += 0.34; const n = 1 + e.phase; shots(e, g, Array.from({ length: n }, (_, i) => e.spin + i / n * TAU), 320, 12, random() < 0.16 ? 0 : -1); } },
@@ -23,7 +27,7 @@ const MOVES = {
   blink: { cast: 0.5, fire(e, g) { const p = g.player, back = p.aimAngle + Math.PI; g.vfx.addRing(e.x, e.y, 90, e.color, 5, 0.3); e.x = p.x + Math.cos(back) * 150; e.y = p.y + Math.sin(back) * 150; g.vfx.addRing(e.x, e.y, 90, e.color, 5, 0.3); g.audio.playWarning(); e.move = "charge"; e.chain = 1; set(e, "windup", 0.42); e.windupAngle = aimAt(e, g); return -1; } },
   wall: { cast: 0.6, fire(e, g) { const a = aimAt(e, g), n = 15, side = a + Math.PI / 2; g.audio.playEnemyShoot(); for (let w = 0; w < Math.min(2, e.phase); w++) { const hole = 2 + Math.floor(random() * (n - 6)); for (let i = 0; i < n; i++) if (i < hole || i > hole + 3) { const o = (i - (n - 1) / 2) * 46; g.spawnBullet(e.x + Math.cos(side) * o - Math.cos(a) * w * 170, e.y + Math.sin(side) * o - Math.sin(a) * w * 170, a, 270, 14, i % 5 ? e.color : "#f5c451", 9, false, i % 5 === 0); } } } },
   pull: { cast: 0.5, fire(e, g) { g.world?.strike(e.x, e.y, 200, 1.25, 24, e.color); return 1.2; }, run(e, dt, g) { const p = g.player, a = aimAt(e, g) + Math.PI, d = Math.hypot(p.x - e.x, p.y - e.y); e.vx *= 0.8; e.vy *= 0.8; if (d < 620 && d > 40) { p.vx += Math.cos(a) * 2300 * dt; p.vy += Math.sin(a) * 2300 * dt; } if (fxRandom() < 0.4) g.vfx.spawnSparks(e.x - Math.cos(a) * 200, e.y - Math.sin(a) * 200, 2, e.color, a, 0.5, 200, 420); } },
-  summon: { cast: 0.65, fire(e, g) { if (g.enemies.filter(o => o.caller === e.id).length < 6) g.world?.call(e, e.adds, 1 + e.phase); } },
+  summon: { cast: 0.65, fire(e, g) { const n = Math.min(1 + e.phase, crowdRoom(g)); if (n > 0) g.world?.call(e, e.adds, n); } },
 };
 
 const lord = (id, name, title, color, accent, stats, look, adds, phases) => ({
@@ -33,13 +37,22 @@ const lord = (id, name, title, color, accent, stats, look, adds, phases) => ({
 });
 
 function update(e, dt, g, { dist, toPlayer }) {
-  if (e.staggerTimer > 0) { e.staggerTimer = Math.max(0, e.staggerTimer - dt); e.beam = null; e.lift = 0; e.vx *= Math.exp(-8 * dt); e.vy *= Math.exp(-8 * dt); if (e.state !== "idle") set(e, "idle", 0.5); return; }
+  if (e.staggerTimer > 0) { e.staggerTimer = Math.max(0, e.staggerTimer - dt); e.technique = null; e.beam = null; e.lift = 0; e.vx *= Math.exp(-8 * dt); e.vy *= Math.exp(-8 * dt); if (e.state !== "idle") set(e, "idle", 0.5); return; }
   const def = e.def ||= LORD_INDEX.get(e.type), phase = e.hp / e.maxHp <= 1 / 3 ? 3 : e.hp / e.maxHp <= 2 / 3 ? 2 : 1, pace = [1.12, 1.34, 1.56][e.phase - 1];
-  if (phase > e.phase) { e.phase = phase; e.turnIdx = 0; e.beam = null; e.lift = 0; set(e, "idle", 1); g.audio.playBossRoar(); g.vfx.addShake(20); g.vfx.addFlash(e.color, 0.2, 0.16); g.vfx.addRing(e.x, e.y, 280, "#f5c451", 9, 0.55); g.vfx.addText(e.x, e.y - e.r - 34, phase === 3 ? "狂怒" : "变招", "#f5c451", 30, -34, 1.2); g.world?.mercy(e); g.world?.call(e, e.adds, phase); return; }
+  if (phase > e.phase) { e.phase = phase; e.turnIdx = 0; e.techTurn = undefined; e.techDue = !e.techNamed; e.technique = null; e.beam = null; e.lift = 0; set(e, "idle", 1); g.audio.playBossRoar(); g.vfx.addShake(20); g.vfx.addFlash(e.color, 0.2, 0.16); g.vfx.addRing(e.x, e.y, 280, "#f5c451", 9, 0.55); g.vfx.addText(e.x, e.y - e.r - 34, phase === 3 ? "狂怒" : "变招", "#f5c451", 30, -34, 1.2); g.world?.mercy(e); if (!isAlone(e)) g.world?.call(e, e.adds, Math.min(phase, crowdRoom(g))); return; }
+  if (advanceTechnique(e, g, dt)) return;
   e.stateTimer -= dt * (pace - 1);
   if (e.state === "idle") {
     const go = dist > e.reach + 50 ? 1 : dist < e.reach - 90 ? -0.7 : 0, a = toPlayer + (go ? 0 : Math.PI / 2 * e.side), s = e.speed * (go || 0.6); e.vx += (Math.cos(a) * s - e.vx) * Math.min(1, dt * 3.4); e.vy += (Math.sin(a) * s - e.vy) * Math.min(1, dt * 3.4); e.angle = toPlayer;
-    if (e.stateTimer <= 0) { const list = def.phases[e.phase - 1]; e.move = list[e.turnIdx++ % list.length]; e.chain = undefined; const m = MOVES[e.move]; e.windupAngle = toPlayer; e.castTime = m.cast; set(e, m.parry ? "windup" : "cast", m.cast); if (m.parry) g.audio.playWarning(); }
+    if (e.stateTimer <= 0) {
+      if (beginTechnique(e, g, e.turnIdx)) return;
+      const list = def.phases[e.phase - 1];
+      e.move = list[e.turnIdx++ % list.length]; e.chain = undefined; e.slump = false;
+      const m = MOVES[e.move];
+      e.windupAngle = toPlayer; e.castTime = m.cast;
+      set(e, m.parry ? "windup" : "cast", m.cast);
+      if (m.parry) g.audio.playWarning();
+    }
     return;
   }
   const m = MOVES[e.move];
@@ -47,7 +60,7 @@ function update(e, dt, g, { dist, toPlayer }) {
     e.vx *= Math.exp(-8 * dt); e.vy *= Math.exp(-8 * dt); if (m.track && e.stateTimer > 0.2) e.windupAngle = toPlayer; e.angle = e.windupAngle;
     if (e.stateTimer <= 0) { const more = m.fire(e, g); if (more === undefined) set(e, "idle", e.rest); else if (more > 0) set(e, "act", more); }
   } else if (e.state === "act") { m.run(e, dt, g); if (e.stateTimer <= 0) set(e, "idle", e.rest); }
-  else if (e.state === "lunge") { if (fxRandom() < 0.7) g.vfx.spawnSparks(e.x, e.y, 2, e.color, e.windupAngle + Math.PI, 0.8, 120, 260); if (e.stateTimer <= 0) { if (e.chain > 0) { e.windupAngle = toPlayer; set(e, "windup", 0.46); } else set(e, "idle", e.rest * 1.15); } }
+  else if (e.state === "lunge") { if (fxRandom() < 0.7) g.vfx.spawnSparks(e.x, e.y, 2, e.color, e.windupAngle + Math.PI, 0.8, 120, 260); if (e.stateTimer <= 0) { if (e.chain > 0) { e.windupAngle = toPlayer; set(e, "windup", 0.46); } else { const down = m.land?.(e, g); set(e, down ? "act" : "idle", down || e.rest * 1.15); } } }
 }
 
 function draw(g, e, time, isBloom) {

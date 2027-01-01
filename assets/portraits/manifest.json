@@ -1927,83 +1927,83 @@
   "lords": {
     "lord_harbor": {
       "file": "lord-lord_harbor.png",
-      "bytes": 165078,
-      "sha1": "3595a829907214af94bd03c6f95df4420f7bf53b"
+      "bytes": 132768,
+      "sha1": "e4bfc70af4ee87605fddbc88b46d41422123e253"
     },
     "lord_market": {
       "file": "lord-lord_market.png",
-      "bytes": 136822,
-      "sha1": "23ee8bab6bf4e628ad990afac100ac3e51fe9f37"
+      "bytes": 141655,
+      "sha1": "d3305259cb268e2dd342232905ae612f3c925008"
     },
     "lord_forge": {
       "file": "lord-lord_forge.png",
-      "bytes": 135550,
-      "sha1": "d0c79c8e83e3209f4100468763889bb6c5e4255e"
+      "bytes": 101661,
+      "sha1": "d91364f88f90416e094ccbad7d8273d512519cf5"
     },
     "lord_ice": {
       "file": "lord-lord_ice.png",
-      "bytes": 155360,
-      "sha1": "6cef067934fad06ef029e4db63b938712d69e062"
+      "bytes": 136878,
+      "sha1": "53b469d19edca910910d25943a2b907768849d75"
     },
     "lord_metro": {
       "file": "lord-lord_metro.png",
-      "bytes": 140896,
-      "sha1": "f70e829114a8b223b8c25688b2471a056fa89617"
+      "bytes": 133007,
+      "sha1": "ed78fbf7e9d2b3e9b41816c348b947a035a3e9fe"
     },
     "lord_wreck": {
       "file": "lord-lord_wreck.png",
-      "bytes": 138527,
-      "sha1": "75f572eecb7af006f71f3342b59bf778e55f3e7b"
+      "bytes": 133861,
+      "sha1": "f7cc253107da8214acfea4bb034e2d433d83ab61"
     },
     "lord_garden": {
       "file": "lord-lord_garden.png",
-      "bytes": 120442,
-      "sha1": "7c9ef7d0a19461823dd9a8fa133569bf07d90164"
+      "bytes": 118037,
+      "sha1": "64df65abdd7ba055a75eea159a93b387ed898d34"
     },
     "lord_park": {
       "file": "lord-lord_park.png",
-      "bytes": 117229,
-      "sha1": "5eff15adf47f426742541cd2a7c53e914496c6f4"
+      "bytes": 108524,
+      "sha1": "60dc4376660fc4656d13c2cd0934c4493a645e06"
     },
     "lord_temple": {
       "file": "lord-lord_temple.png",
-      "bytes": 140953,
-      "sha1": "3bd1b9fc08fc53c7340e6c17287df7d60bff88cb"
+      "bytes": 123141,
+      "sha1": "8ece1c2e4a7eb58d6d9932005f9aaac6d20a1444"
     },
     "lord_prison": {
       "file": "lord-lord_prison.png",
-      "bytes": 81392,
-      "sha1": "533ea7f0d64c6627876f8008263be8471cf47f03"
+      "bytes": 83340,
+      "sha1": "b986e790888340ca001b98ab3106095a1e437105"
     },
     "lord_clock": {
       "file": "lord-lord_clock.png",
-      "bytes": 134015,
-      "sha1": "eaa85a4d387c94c2775c9d70717948ca9078322d"
+      "bytes": 127019,
+      "sha1": "8765089eb6c3e3789b87b5c34905eac65a3cb5d0"
     },
     "lord_mirror": {
       "file": "lord-lord_mirror.png",
-      "bytes": 129908,
-      "sha1": "7f82750d1136e10a7bf9d3976c3d8dad52856de1"
+      "bytes": 116302,
+      "sha1": "fd5bb4e76475e766fd52aa18790e8631763c75f1"
     },
     "lord_power": {
       "file": "lord-lord_power.png",
-      "bytes": 102259,
-      "sha1": "27dca13c7eaa2e8434b43544774e922d83d5d5ef"
+      "bytes": 99486,
+      "sha1": "5690e99cfbf2022420d9793b533a0bc6fa498279"
     },
     "lord_beast": {
       "file": "lord-lord_beast.png",
-      "bytes": 101659,
-      "sha1": "e0485daa85c2968215fe39afe71c7a51417dfcbb"
+      "bytes": 95885,
+      "sha1": "039b1e91eddda6e72aebf279123fad7a8f46d3d9"
     },
     "lord_library": {
       "file": "lord-lord_library.png",
-      "bytes": 119231,
-      "sha1": "f9f4cf91a9b12ee20112227a0fdfeb75fc292d87"
+      "bytes": 107015,
+      "sha1": "43ed0fef92e13237c6740724397aebcbf3370329"
     },
     "lord_airship": {
       "file": "lord-lord_airship.png",
-      "bytes": 103290,
-      "sha1": "62862815b50a92133eb9dac2d5e84388d9016921"
+      "bytes": 100046,
+      "sha1": "98d382f28fe4aeb1f58e267292498495cdcc7ce3"
     }
   },
   "arenaBosses": {

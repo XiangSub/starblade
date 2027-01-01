@@ -1,6 +1,6 @@
 import { characterStore } from "../characters.js";
 import { drawSpeech, objectiveFrame, FONT, GOLD, MINT, CYAN } from "./guide-panels.js";
-import { keyLabel, settingsStore, controlHint, actionLabel } from "../settings.js";
+import { controlHint, actionLabel } from "../settings.js";
 // V0088 任务与目标指引：开场四句话（可跳过）、唯一主目标卡（含去哪/怎么做/完成后）、
 // 第一章之后自动接第二章「四钥八封」与王座决战；支线与街头事件明确标为可选；路标/小地图/大地图/教学统一图标与说法。
 import { KEYS, THRONE, FOLK } from "./city-data.js";
@@ -146,20 +146,22 @@ export function wrapLines(ctx, text, width) {
   });
 }
 
-// 任务文字底下垫一片边缘化开的暗影，后面有发光招牌也读得清。没有框
+// 任务文字底下垫一片边缘化开的暗影，后面有发光招牌也读得清。没有框。字要落在 SHADE_SOLID 这一段里，再往右就化开了
+const SHADE_SOLID = 0.74;
 let shade = null;
 export function drawShade(ctx, x, y, w, h) {
   if (!shade) {
     shade = Object.assign(document.createElement("canvas"), { width: 256, height: 64 });
     const g = shade.getContext("2d"), across = g.createLinearGradient(0, 0, 256, 0), down = g.createLinearGradient(0, 0, 0, 64);
-    across.addColorStop(0, "rgba(5,8,16,0.86)"); across.addColorStop(0.55, "rgba(5,8,16,0.72)"); across.addColorStop(1, "rgba(5,8,16,0)");
-    down.addColorStop(0, "rgba(0,0,0,0)"); down.addColorStop(0.24, "#000"); down.addColorStop(0.76, "#000"); down.addColorStop(1, "rgba(0,0,0,0)");
+    across.addColorStop(0, "rgba(5,8,16,0.94)"); across.addColorStop(SHADE_SOLID, "rgba(5,8,16,0.9)"); across.addColorStop(1, "rgba(5,8,16,0)");
+    down.addColorStop(0, "rgba(0,0,0,0)"); down.addColorStop(0.16, "#000"); down.addColorStop(0.82, "#000"); down.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = across; g.fillRect(0, 0, 256, 64);
     g.globalCompositeOperation = "destination-in"; g.fillStyle = down; g.fillRect(0, 0, 256, 64);
   }
   ctx.drawImage(shade, x, y, w, h);
 }
 
+const HUSH_SECONDS = 0.5; // 说完话以后这么久，还在连点的空格不算冲刺
 const LINE_GUARD_SECONDS = 0.6; // 结局的对白刚换句时，收尾还在连点的键不算数
 const SHORT_LAST_LINE = 0.4; // 最后一行不到这么宽就重新分行
 const CARD_OPEN_SECONDS = 8, COMPACT_CARD_HEIGHT = 40, FIGHT_RANGE = 620;
@@ -176,6 +178,16 @@ export class GuideSystem {
     this.onLinesDone = () => {};
     this.lineImages = new Map();
     this.objective = null;
+    this.hush = 0;
+    this.stillHeld = false;
+  }
+
+  // ---------- 说完话，手还在连按空格 ----------
+  hushDash() { this.hush = HUSH_SECONDS; this.game.buffers.dash = 0; }
+  // 这一下空格是跳对话多按的，不冲刺。那半秒里按下去、一直没松开的也不算；重新按一下就照常
+  eatsDash(isRepeat) {
+    this.stillHeld = this.hush > 0 || (isRepeat && this.stillHeld);
+    return this.stillHeld;
   }
 
   // ---------- 开场四句话（结局也用这套画面） ----------
@@ -196,7 +208,7 @@ export class GuideSystem {
   get isOpening() { return this.lines.at(-1) === INTRO_LINES.at(-1); }
   advanceIntro() {
     if (!this.introActive || (!this.isOpening && this.introTimer < LINE_GUARD_SECONDS)) return;
-    if (this.introIndex >= this.lines.length - 1) { this.finishIntro(); return; }
+    if (this.introIndex >= this.lines.length - 1) { this.finishIntro(); this.hushDash(); return; }
     this.introIndex++;
     this.introTimer = 0;
     this.game.audio?.playUpgradePick?.();
@@ -288,12 +300,14 @@ export class GuideSystem {
   }
 
   update(realDt) {
+    this.hush = Math.max(0, this.hush - realDt);
     if (!this.introActive) { this._trackCourse(realDt); return; }
     const g = this.game, p = g.player, start = this.adv?.map?.start;
     const movedAway = p && start && Math.hypot(p.x - start.x, p.y - start.y) > 200;
     // 移动/攻击/冲刺/弹反/点击或瞬移离场都可跳过，不卡住老玩家与回归测试
     if (this.isOpening && (movedAway || (g.keys && g.keys.size > 0) || g.lmbDown || (g.buffers && (g.buffers.slash > 0 || g.buffers.dash > 0 || g.buffers.parry > 0 || g.buffers.ult > 0)))) {
       this.skipIntro();
+      this.hushDash();
       return;
     }
     this.introTimer += realDt;
@@ -350,7 +364,7 @@ export class GuideSystem {
           how: spot.lord ? PICK_UP(spot) : hint, status,
           outcome: CH1_OUTCOME[cur.id] || `获得 +${cur.reward} 星尘并推进主线`,
           reward: `+${cur.reward} 星尘`,
-          target, distance: adv.fighting || status ? null : dist(target),
+          target, distance: adv.fighting || adv.fight.running ? null : dist(target),
         };
       } else if (!s.done && s.keys.length < 4) {
         const key = KEYS.find(k => !s.keys.includes(k.id)) || KEYS[0];
@@ -493,8 +507,7 @@ export class GuideSystem {
     }
 
     // 可选内容只做一行说明，绝不抢主目标卡
-    const opt = [], keys = settingsStore.data.keybinds;
-    const journal = keyLabel(keys.journal), chart = keyLabel(keys.map);
+    const opt = [], journal = actionLabel("journal"), chart = actionLabel("map");
     if (cityMode) {
       const sq = adv.sideQuests?.activeQuest;
       if (sq) opt.push(`支线「${sq.title}」[${journal}]`);
@@ -548,17 +561,18 @@ export class GuideSystem {
     const obj = this.buildObjective();
     if (!obj) return;
     const turn = this.offCourse && obj.phase === "chapter1" && obj.target;
-    if (turn) this._drawTurn(ctx, w, h, obj);
+    if (turn && this.game.mode === "playing" && this.game.prompts.lets("turn", adv)) this._drawTurn(ctx, w, h, obj);
     const x = 30, y = 26, width = Math.min(440, w * 0.36), open = this.cardOpen = !turn && this._cardOpen(obj, x, y, width), accent = obj.kind === "free" ? MINT : GOLD;
     ctx.save();
     ctx.font = `500 14px ${FONT}`;
-    const how = open ? wrapLines(ctx, obj.how, width - 30).slice(0, 2) : [];
-    drawShade(ctx, 0, y - 20, x + width, 58 + how.length * 20);
+    const how = open ? wrapLines(ctx, obj.how, width - 30).slice(0, 2) : [], howW = Math.max(0, ...how.map(line => ctx.measureText(line).width));
+    const aside = obj.status || (obj.distance != null ? `距目标 ${obj.distance} 米` : "");
+    ctx.font = `700 13px ${FONT}`; const asideW = aside ? ctx.measureText(aside).width + 12 : 0;
+    ctx.font = `800 17px ${FONT}`; const titleW = Math.min(width - 90, ctx.measureText(obj.title).width);
+    drawShade(ctx, 0, y - 20, (x + 24 + Math.max(howW, titleW + asideW)) / SHADE_SOLID, 66 + how.length * 22);
     ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 6;
     drawGuideMarker(ctx, x + 7, y + 8, obj.kind === "free" ? "shrine" : "main", 6);
     ctx.font = `800 17px ${FONT}`; ctx.fillStyle = "#ffffff"; ctx.fillText(obj.title, x + 24, y + 9, width - 90);
-    const titleW = Math.min(width - 90, ctx.measureText(obj.title).width);
-    const aside = obj.status || (obj.distance != null ? `距目标 ${obj.distance} 米` : "");
     if (aside) { ctx.font = `700 13px ${FONT}`; ctx.fillStyle = accent; ctx.fillText(aside, x + 36 + titleW, y + 9); }
     this.cardBottom = y + 24;
     if (open) {

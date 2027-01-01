@@ -26,12 +26,19 @@ const snap = async (page, name) => { if (shots) { await page.waitForTimeout(400)
 
 // 第一次玩：一路按回车就能进城，一共三下；开场白和教学跟着所选的角色、兵器
 async function firstTime() {
-  const page = await visit(); assert.deepEqual((await menu(page)).slice(0, 2), ["新的冒险", "裂渊试炼门"]);
+  const page = await visit(); assert.deepEqual((await menu(page)).slice(0, 2), ["新的冒险", "裂渊试炼门"]); assert.ok(await page.locator("#btn-load-save").isHidden(), "一档都没有，不用给「读取存档」");
   await press(page, "Enter"); assert.equal(await step(page), "level", "没有先问难度");
   const seen = []; for (const want of ["level", "hero", "weapon"]) { seen.push(await page.innerText("#ng-title")); assert.equal(await step(page), want); await press(page, "Enter"); }
   assert.deepEqual(seen, ["选难度", "选角色", "选兵器"]); await inCity(page);
   assert.deepEqual(await state(page).then(({ level, hero, weapon, slot }) => [level, hero, weapon, slot]), ["normal", "kage", "katana", "1"]);
-  assert.ok(await page.evaluate(() => window.__STARBLADE__.world.guide.introActive), "没有从开场放起"); await page.context().close();
+  assert.ok(await page.evaluate(() => window.__STARBLADE__.world.guide.introActive), "没有从开场放起");
+  // 一路按空格跳完四句话，多按的那几下不能变成冲刺；半秒以后空格照常；教学里掉下去不扣血
+  const hero = () => page.evaluate(() => { const g = window.__STARBLADE__, p = g.player; return { x: Math.round(p.x), y: Math.round(p.y), hp: p.hp, dashes: p.dashes, buffer: g.buffers.dash, talking: g.world.guide.introActive }; });
+  const before = await hero(); while ((await hero()).talking) await press(page, "Space"); await press(page, "Space", "Space", "Space");
+  await page.waitForTimeout(120); const after = await hero(); assert.deepEqual([after.x, after.y, after.hp, after.dashes, after.buffer], [before.x, before.y, before.hp, before.dashes, 0], "跳对话多按的空格变成了冲刺");
+  await page.waitForTimeout(700); await press(page, "Space"); await page.waitForFunction(x => Math.abs(window.__STARBLADE__.player.x - x) > 20, before.x, { timeout: 3000 }).catch(() => assert.fail("说完话过了半秒，空格还是不能冲刺"));
+  const fell = await page.evaluate(() => { const g = window.__STARBLADE__, p = g.player, a = g.world.abyssFall; if (!g.world.lesson.active) return "教学已经结束了"; p.hp = p.maxHp; a.triggerPlayerFall(p.x, p.y, p.x - 60, p.y, -1, 0); return [p.hp - p.maxHp, !!a.playerFall]; });
+  assert.deepEqual(fell, [0, true], "教学里掉下去扣了血"); await page.context().close();
 }
 
 // 换着选：鼠标点、方向键挑；返回一步不丢；最高难度多一步挑背后那把；存档位、读取、反悔
@@ -55,6 +62,10 @@ async function whole() {
   await Promise.all([page.waitForNavigation(), press(page, "Enter")]); await ready(page); assert.equal(await step(page), "level"); assert.deepEqual(await state(page).then(o => [o.slot, o.shards, o.level]), ["2", 80, "normal"], "第二档带着第一档的东西（新玩家开局有 80 星尘）");
   await Promise.all([page.waitForNavigation(), press(page, "Escape")]); await ready(page); await settle(page); assert.deepEqual(await state(page).then(o => [o.slot, o.shards, o.weapon]), ["1", 321, "hammer"], "反悔以后没有回到第一档"); assert.equal(await step(page), "");
   await page.click("#btn-new-game"); await Promise.all([page.waitForNavigation(), press(page, "Enter")]); await ready(page); await press(page, "Enter", "ArrowRight", "ArrowRight", "Enter", "Enter"); await inCity(page); assert.deepEqual(await state(page).then(o => [o.slot, o.hero, o.level]), ["2", "yuki", "normal"]); await leave(page, { xp: 50 }); await settle(page);
+
+  // 有进度时，标题页也能直接去五个存档位，光标停在现在这一档；存档管理里也过得去。主菜单不多出一行
+  assert.deepEqual(await menu(page), ["继续冒险", "新的冒险", "裂渊试炼门", "星刃工坊", "存档管理", "设置"]); await page.click("#btn-load-save"); assert.equal(await step(page), "slot"); assert.equal(await page.evaluate(() => document.activeElement.closest(".ng-save")?.dataset.slot), "2"); await press(page, "Escape");
+  await page.click("#btn-saves"); await page.click("#btn-saves-slots"); assert.equal(await step(page), "slot", "存档管理里去不了存档位"); assert.ok(await page.locator("#saves-overlay").isHidden()); await press(page, "Escape");
 
   // 读第一档：直接进城，两档的东西没混
   await page.click("#btn-new-game"); list = await slots(page); assert.match(list[1], /霜月影/); await Promise.all([page.waitForNavigation(), page.click('[data-slot="1"] .ng-open')]); await inCity(page);

@@ -5,7 +5,8 @@ import { hitGuard } from "../finisher.js";
 import { isOpen } from "./dagger-step.js";
 import { glideTo } from "./glide.js";
 import { DragMarks } from "../world/drag-carry.js";
-import { dragTipOf } from "../world/hero-anim.js";
+import { chopSpotOf, dragTipOf } from "../world/hero-anim.js";
+import { kickUp, splitGround } from "./blunt-hit.js";
 import { alongLine, clearBullets, cooldownLeft, cooldownStatus, freshCooldown, inCircle, isFacing, isStriking, landed, pressing, startCooldown, stepCooldown } from "./right-click.js";
 
 export const HEAVE = Object.freeze({
@@ -25,6 +26,7 @@ export const SHOULDER = Object.freeze({
   brace: 0.4, soak: 0.5, // 撞出去这么久内，挨的第一下只算这么多
   reach: 46, damage: 26, push: 430, stun: 0.4, follow: 0.9,
 });
+const BURIED = 46; // 竖劈时剑尖这么长一截埋在沟里
 const FULL = HEAVE.levels.at(-1).at, TOP = HEAVE.levels.length - 1;
 const BRASS = "#e2c275", PALE = "#fff1c9", HOT = "#ff8a3d";
 
@@ -164,13 +166,22 @@ export const greatsword = {
     attack.heave = s.heaving; // 招式树看它
     attack.damageMult *= power.damage * (s.crisp && s.heaving && perk("crisp_edge") ? 1.2 : 1);
     attack.rangeMult *= power.range;
-    game.vfx.addBeam(p.x + Math.cos(aim) * 30, p.y + Math.sin(aim) * 30, p.x + Math.cos(aim) * far, p.y + Math.sin(aim) * far, s.heaving === TOP ? PALE : BRASS, 12 + s.heaving * 7, 0.2 + s.heaving * 0.04);
     if (!s.heaving) return;
     if (s.heaving >= 2 && perk("wave_breaker")) clearBullets(game, alongLine(p, { x: p.x + Math.cos(aim) * far, y: p.y + Math.sin(aim) * far }, 60));
     if (s.heaving === TOP && perk("river_split")) for (const e of game.enemies) if (e.hp > 0 && (e.isBoss || e.elite) && isFacing(p, e, far, 0.5)) hitGuard(game, e, "heavy");
-    game.vfx.spawnSparks(p.x + Math.cos(aim) * far * 0.8, p.y + Math.sin(aim) * far * 0.8, 8 + s.heaving * 8, s.heaving === TOP ? PALE : BRASS, aim, 1.2, 160, 460);
     game.vfx.addShake(6 + s.heaving * 4, Math.cos(aim), Math.sin(aim));
     game.audio.playQuake(s.heaving - 1);
+  },
+
+  // 横扫、反撩是刀光；竖劈是一整块铁砸在地上：剑自己抡下来（chop-pose.js），地上从剑尖往前裂开一道沟，裂到打得到的地方为止
+  swing(game, { aim, radius, isHeavy }) {
+    if (!isHeavy) return false;
+    const p = game.player, { heaving } = heaveState(p), spot = chopSpotOf(p, aim), from = { x: spot.x - Math.cos(aim) * BURIED, y: spot.y - Math.sin(aim) * BURIED };
+    splitGround(game, from, aim, Math.max(BURIED * 2, radius - Math.hypot(from.x - p.x, from.y - p.y) + 20), 12 + heaving * 3);
+    kickUp(game, spot.x, spot.y, 56 + heaving * 14);
+    game.vfx.spawnSparks(spot.x, spot.y, 4 + heaving * 3, heaving === TOP ? PALE : BRASS, aim, 1.4, 120, 340);
+    game.vfx.addShake(5.5, Math.cos(aim), Math.sin(aim));
+    return true;
   },
 
   // 肩撞那一下扛着，只扛一次

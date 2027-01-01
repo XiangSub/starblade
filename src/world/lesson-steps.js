@@ -1,8 +1,6 @@
 // 教学和练招的每一步：教什么、按什么键、写什么字。流程在 first-lesson.js，慢动作示范在 lesson-demo.js
-import { keyLabel, settingsStore } from "../settings.js";
-
-const DEFAULT_KEYS = { up: "KeyW", left: "KeyA", down: "KeyS", right: "KeyD", dash: "Space", parry: "KeyE" };
-export const label = action => keyLabel(settingsStore.data.keybinds?.[action] || DEFAULT_KEYS[action]);
+import { actionLabel as label } from "../settings.js";
+export { label };
 
 export const FIRST_STEPS = ["move", "slash", "dash", "parry", "save"]; // 第一次进城
 export const WEAPON_STEPS = ["slash", "combo", "parry"]; // 换了一把没用过的兵器

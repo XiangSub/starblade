@@ -1,5 +1,6 @@
 import { chargeBonus, chargeOnHit } from "./ult.js";
 import { onAllyDeath, traitDamage } from "../content/elite-traits.js";
+import { holdLastStand } from "../content/lord-techniques.js";
 // V0096 敌人更新、空间分离、伤害击杀、自爆蜂、油桶与激光（从 src/game.js 拆分）
 import { renderUnitImage } from "../content/unit-image.js";
 import { random } from "../rng.js";
@@ -13,7 +14,7 @@ export const enemyMethods = {
     dmg = this.events.emit("before:hit", { enemy: e, damage: dmg, cause }).damage;
     const bossStaggerMult = e.isBoss && e.staggerTimer > 0 ? 2.5 : 1;
     const thermalProc = p.synergies.has("thermal_shatter") && e.chillTimer > 0 && (triggerChains || e.burnTimer > 0);
-    const finalDmg = traitDamage(this, e, Math.round(dmg * bossStaggerMult * (thermalProc ? 1.85 : 1)));
+    const finalDmg = holdLastStand(this, e, traitDamage(this, e, Math.round(dmg * bossStaggerMult * (thermalProc ? 1.85 : 1))));
     if (e.hp <= finalDmg && this.finale.begin(e, () => this.damageEnemy(e, dmg, isCrit, kbX, kbY, triggerChains, isBarrelKill, cause))) return;
     e.hp -= finalDmg;
     this.events.emit("hit", { enemy: e, damage: finalDmg, isCrit, isBarrelKill, cause });
@@ -31,7 +32,7 @@ export const enemyMethods = {
 
     const hitAng = Math.atan2(kbY || e.y - p.y, kbX || e.x - p.x);
     this.vfx.spawnSparks(e.x, e.y, isCrit ? 16 : 9, isCrit ? "#f5c451" : "#38f2ff", hitAng, 1.35, 140, 440);
-    this.vfx.addText(e.x, e.y - e.r - 8, isCrit ? `${finalDmg}!` : String(finalDmg), bossStaggerMult > 1 ? "#ff8a3d" : isCrit ? "#f5c451" : "#ffffff", isCrit ? 22 : 16, -72, 0.65);
+    if (finalDmg > 0) this.vfx.addText(e.x, e.y - e.r - 8, isCrit ? `${finalDmg}!` : String(finalDmg), bossStaggerMult > 1 ? "#ff8a3d" : isCrit ? "#f5c451" : "#ffffff", isCrit ? 22 : 16, -72, 0.65);
 
     if (thermalProc) {
       e.chillTimer = 0;
@@ -443,7 +444,7 @@ export const enemyMethods = {
         if (p.parryActive > 0 && (e.state === "lunge" || e.state === "windup")) {
           this._resolveParryInstant();
         } else {
-          const brushed = (e.isLord || (e.isBoss && this.world)) && e.state !== "lunge" && e.state !== "act"; // 首领没在出招时只是蹭到，不该和撞上来一样痛
+          const brushed = (e.isLord || (e.isBoss && this.world)) && e.state !== "lunge" && (e.state !== "act" || e.slump); // 首领没在出招、或者瘫着时只是蹭到，不该和撞上来一样痛
           this.damagePlayer(brushed ? 10 : e.isBoss ? 22 : e.state === "lunge" ? 16 : 11, e.x, e.y);
         }
       }

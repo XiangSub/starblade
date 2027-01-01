@@ -5,12 +5,12 @@ import { FONT } from "./city.js";
 import { DIM, GOLD, PAPER, slab, slanted, unitOf } from "./slant-art.js";
 
 export const AWAY = 20 * 60 * 1000; // 离开超过二十分钟才说，刚关掉又打开的不用提醒
-const SHOW = 10, FADE = 0.35, LINE = 34; // 亮几秒；进出多久；一行说明最多多少字
+const SHOW = 10, SHOW_WHEN_WAITED = 5, FADE = 0.35, LINE = 34; // 亮几秒；后面有人等着说话时亮几秒；进出多久；一行说明最多多少字
 const TITLE = Symbol("大字那一行");
 const DID = {
   save: "在雨港的存档点醒了过来", first_fight: "打退了街头混混", smith: "在修刀铺给刀淬了火", docks: "清掉了码头偷货的人", luo: "过桥见到了机修师阿洛", shop: "在老陈那里挑了装备",
   lantern: "赶走了灯笼主街收保护费的", duelist: "赢了街头剑客", guards: "清掉了刽子手的手下", lord_harbor: "打倒雨夜刽子手，拿到雨钥匙", north: "在集市北街追上了逃走的同伙", lord_market: "打倒千面商人，拿到灯钥匙",
-  forge_gate: "打进了熔炉区", forge_elite: "打赢了熔炉重甲", switch: "拉下了熔炉总闸", lord_forge: "打倒熔心监工，拿到火钥匙",
+  forge_gate: "打进了熔炉区", forge_elite: "打赢了矿渣傀儡", switch: "拉下了熔炉总闸", lord_forge: "打倒熔心监工，拿到火钥匙",
 };
 
 export function awayText(ms) {
@@ -48,8 +48,13 @@ export class Recap {
     if (adv.isModalOpen() || adv.mapOpen) return; // 开着地图、说着话，先不走字
     adv.card = 0; // 地名那条横幅让位
     if (adv.guide.objective) Object.assign(this.card, this._next(adv.guide.objective)); // 刚进来主线就往前走了一步，跟着改
-    if ((this.t += realDt) >= SHOW) this.card = null;
+    this.t += realDt;
+    if (this.t > SHOW_WHEN_WAITED && this._isWaitedFor()) this.t = Math.max(this.t, SHOW - FADE);
+    if (this.t >= SHOW) this.card = null;
   }
+
+  // 身边有人要搭话，或者有别的提示牌在排队
+  _isWaitedFor() { const { adv } = this; return adv.game.prompts.waiting || !!(adv.dialogue?.nearNpcId || adv.shop?.nearKeeper || adv.trialGate?.nearKind); }
 
   draw(ctx, w, h) {
     const { card } = this;

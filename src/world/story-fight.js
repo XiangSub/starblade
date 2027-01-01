@@ -40,7 +40,7 @@ export class StoryFight {
     const { step } = this;
     if (!step || this.id !== step.id || !this.running) return "";
     const total = this._waves(step).length;
-    return total > 1 ? `第 ${this.wave + 1}/${total} 批 · 还剩 ${this.foes.length} 个` : "一对一";
+    return total > 1 ? `第 ${this.wave + 1}/${total} 批 · 还剩 ${this.foes.length} 个` : ""; // 一对一的标题里已经写着了
   }
 
   // 正在打的时候，路标指着最近的那只

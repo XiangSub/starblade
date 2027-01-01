@@ -24,7 +24,7 @@ export class SupplyDropManager {
 
     window.addEventListener("keydown", e => {
       if (remapKey(e.code) === "KeyG" && !e.repeat && !e.defaultPrevented && this.game.mode === "playing" && !this.game.world?.isModalOpen?.()) {
-        this.tryClaimNearest(145);
+        if (this.tryClaimNearest(145)) e.preventDefault();
       }
     });
   }

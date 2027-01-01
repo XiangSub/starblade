@@ -62,7 +62,8 @@ try {
     w.save.ch1Done = true;
     for (const k of KEYS) { w.enterLord(k.id); const squad = g.enemies.filter(e => e.squad === k.id); slay(squad); const d = w.drops.find(d => d.id === k.id); must(d, `${k.name} 没有掉落`); go(d.x, d.y); step(4); must(w.save.keys.includes(k.id), `没捡到 ${k.name}`); }
     // 倒下：从存档点站起来，钥匙还在
-    p.invuln = 0; p.revivesLeft = 0; g.hitstop = 0; g.damagePlayer(99999, p.x + 10, p.y); must(g.mode === "playing", "倒下后不该结算"); step(60 * 8); must(p.hp === p.maxHp && Math.hypot(p.x - s.x, p.y - s.y) < 80 && w.save.keys.length === 4, "没有从存档点站起来");
+    const lit = SHRINES.filter(o => w.save.visitedShrines.includes(o.id) || o.id === w.save.shrine), home = lit.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    p.invuln = 0; p.revivesLeft = 0; g.hitstop = 0; g.damagePlayer(99999, p.x + 10, p.y); must(g.mode === "playing", "倒下后不该结算"); step(60 * 8); must(p.hp === p.maxHp && Math.hypot(p.x - home.x, p.y - home.y) < 80 && w.save.keys.length === 4, "没有从最近的、点亮过的存档点站起来");
     // 不管拿了哪几道封印，下一站都要有路可走；总闸前按 G 不能弹出对话
     const { nextSealRoute } = await import("/src/world/guide.js"), { regions } = await import("/src/world/region.js");
     for (let bits = 0; bits < 2 ** regions.length; bits += 7) { const seals = regions.filter((_, i) => bits >> i & 1).map(r => r.id); if (seals.length > 7) continue; const r = nextSealRoute("city", seals); must(r && w.map.gates.some(k => k.to === r.via.id), `拿了 ${seals.join()} 之后没有指引`); for (const id of seals) { const from = nextSealRoute(id, seals), doors = regions.find(k => k.id === id).gates; must(from && doors.includes(from.via.id), `在 ${id} 拿到封印后没有下一站`); } }

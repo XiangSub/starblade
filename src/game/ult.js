@@ -354,13 +354,13 @@ function teach(game) {
     def = u?.def || currentUlt(game),
     where = { x: p.x, y: p.y - 104 };
   if (!game.enemies.some(e => e.hp > 0 && e.alert && Math.hypot(e.x - p.x, e.y - p.y) < 420)) return;
-  const early = p.energy < 100;
-  if (!u && p.energy >= ultNeed(game))
+  // 戴着逆流星核过半就能放，「只有一半威力」写在能量条上（main.js），不横在打架的人身上
+  if (!u && p.energy >= 100)
     game.prompts.offer({
       kind: "strike",
-      text: `Q ${def.name}${early ? " · 现在放只有一半威力" : def.hold ? " · 按住能瞄准" : ""}`,
-      key: early ? "ult-early" : "ult-ready",
-      teach: early ? "ult-early" : def.hold ? "ult-hold" : "ult-ready",
+      text: `Q ${def.name}${def.hold ? " · 按住能瞄准" : ""}`,
+      key: "ult-ready",
+      teach: def.hold ? "ult-hold" : "ult-ready",
       brief: TELL, // 攒着不放的时候别一直盖在敌人身上，左下角的 [Q] 一直都在
       ...where,
       color: COLORS[heroOf(game)],

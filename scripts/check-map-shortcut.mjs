@@ -26,7 +26,7 @@ try {
     const pad = w.phases.shortcutPads[0], tips = new Set(), pick = g.prompts.pick.bind(g.prompts); g.prompts.pick = game => { const best = pick(game); if (best) tips.add(best.text); return best; };
     const run = n => { for (let i = 0; i < n; i++) { p.invuln = 1e9; g._stepPlaying(1 / 60); } g._render(); }, far = o => Math.hypot(p.x - o.x, p.y - o.y);
     const press = () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG", key: "g", bubbles: true }));
-    Object.assign(p, { x: pad.x, y: pad.y, vx: 0, vy: 0, safeX: undefined }); g.camX = p.x; g.camY = p.y; run(90);
+    Object.assign(p, { x: pad.x, y: pad.y, vx: 0, vy: 0, safeX: undefined }); g.camX = p.x; g.camY = p.y; run(5); w.skipAreaEntry(); run(90); // 刚进来那几秒先报地名
     const stayed = far(pad) < 60, tip = [...tips];
     press(); run(60); const arrived = far(pad.to) < 60;
     Object.assign(p, { x: pad.x + 400, y: pad.y, safeX: undefined }); run(120); const before = [p.x, p.y]; press(); run(60); const farAway = Math.hypot(p.x - before[0], p.y - before[1]) < 60;

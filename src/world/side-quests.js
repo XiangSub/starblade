@@ -1,6 +1,6 @@
 // V0066 十条支线系统：覆盖 找人 / 护送 / 清据点 / 追赃 / 解谜 五大类共 10 条独立支线，每条目标玩法互不重复，支持对话接取与 [J] 委托日志切换追踪！
 import { drawPasserby } from "./passersby.js";
-import { remapKey, actionLabel } from "../settings.js";
+import { remapKey, actionLabel, padName } from "../settings.js";
 import { createEnemy } from "../enemies.js";
 import { iconSvg } from "../icons.js";
 import { FOLK } from "./city-data.js";
@@ -711,7 +711,7 @@ export class SideQuestSystem {
         </div>
       </div>
     `;
-    this.overlay.querySelector("#sbsq-close").textContent = `关闭 [${actionLabel("journal")} / ESC]`;
+    this.overlay.querySelector("#sbsq-close").textContent = `关闭 [${padName("back") ?? `${actionLabel("journal")} / ESC`}]`;
     this.overlay.querySelector("#sbsq-close")?.addEventListener("click", () => this.toggleBoard(false));
     this.overlay.querySelectorAll("[data-sq-id]").forEach(btn => {
       btn.addEventListener("click", () => {

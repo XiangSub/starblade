@@ -1,5 +1,7 @@
 // Full 360° Dual-Stick Gamepad & Force-Feedback Rumble Controller for STARBLADE
 // Supports Xbox, PlayStation DualSense/DualShock, Switch Pro, 8BitDo & Steam Deck via Standard Gamepad API.
+// 这里只管打架。菜单、对话、地图和 View 键在 pad-menu.js
+import { PadMenu } from "./pad-menu.js";
 
 const DEADZONE = 0.22;
 
@@ -13,6 +15,8 @@ export class GamepadController {
     this.usingVirtualMove = false;
     this.usingGamepadAttack = false;
     this.rafId = 0;
+    this.muted = new Set(); // 关掉菜单的那一下还按着的键，松开之前不算战斗
+    this.menu = new PadMenu(game, this);
 
     this._installRumbleHooks();
     this._bindEvents();
@@ -31,6 +35,7 @@ export class GamepadController {
         this.activePadIndex = -1;
         this.activePadId = null;
         this._clearVirtualInputs();
+        this.menu.use(null);
         this.onStatusChange?.(this.getStatus(), false);
       }
     });
@@ -127,15 +132,10 @@ export class GamepadController {
     this.running = this.wasRunning = false;
   }
 
-  _pressed(pad, idx) {
-    const cur = !!(pad.buttons[idx] && (pad.buttons[idx].pressed || pad.buttons[idx].value > 0.45));
-    const prev = !!this.prevButtons[idx];
-    return cur && !prev;
-  }
-
-  _held(pad, idx) {
-    return !!(pad.buttons[idx] && (pad.buttons[idx].pressed || pad.buttons[idx].value > 0.45));
-  }
+  _down(pad, idx) { return !!(pad.buttons[idx] && (pad.buttons[idx].pressed || pad.buttons[idx].value > 0.45)); }
+  _pressed(pad, idx) { return this._down(pad, idx) && !this.prevButtons[idx]; }
+  _held(pad, idx) { return this._down(pad, idx) && !this.muted.has(idx); }
+  _remember(pad) { this.prevButtons = pad.buttons.map((_, i) => this._down(pad, i)); }
 
   _loop() {
     this.rafId = requestAnimationFrame(() => this._loop());
@@ -144,42 +144,17 @@ export class GamepadController {
     const g = this.game;
     if (!g) return;
 
-    if (g.mode === "playing" && g.world?.blocksCombatInput) {
+    if (g.mode === "upgrade" && this._pressed(pad, 3)) g.rerollDraft?.(); // 三选一时 Y 重随
+    if (this.menu.update(pad)) {
       this._clearVirtualInputs();
-      this.prevButtons = pad.buttons.map(b => b.pressed || b.value > 0.45);
+      this._remember(pad);
+      this.muted = new Set(pad.buttons.keys());
       return;
     }
+    this.muted = new Set([...this.muted].filter(i => this._down(pad, i)));
 
-    // Start / Options -> Pause toggle
-    if (this._pressed(pad, 9)) {
-      if (g.mode === "playing" || g.mode === "paused") g.togglePause();
-      else if (g.mode === "title") g.startRun(false);
-    }
-
-    // Upgrade Draft Navigation via Gamepad! (X=1, Y=2, B=3, LB/Reroll)
-    if (g.mode === "upgrade") {
-      this._clearVirtualInputs();
-      if (this._pressed(pad, 2) || this._pressed(pad, 14)) g.pickUpgrade(0);
-      else if (this._pressed(pad, 0) || this._pressed(pad, 12)) g.pickUpgrade(1);
-      else if (this._pressed(pad, 1) || this._pressed(pad, 15)) g.pickUpgrade(2);
-      else if (this._pressed(pad, 3) || this._pressed(pad, 4)) g.rerollDraft?.();
-      this.prevButtons = pad.buttons.map(b => b.pressed || b.value > 0.45);
-      return;
-    }
-
-    // End Screen quick restart with A (uses restartRun so Daily Trial replays Daily Trial!)
-    if ((g.mode === "gameover" || g.mode === "victory") && this._pressed(pad, 0)) {
-      if (typeof g.restartRun === "function") g.restartRun();
-      else g.startRun(false);
-      this.prevButtons = pad.buttons.map(b => b.pressed || b.value > 0.45);
-      return;
-    }
-
-    if (g.mode !== "playing") {
-      this._clearVirtualInputs();
-      this.prevButtons = pad.buttons.map(b => b.pressed || b.value > 0.45);
-      return;
-    }
+    // Start / Options -> Pause
+    if (this._pressed(pad, 9)) { g.togglePause(); this._remember(pad); return; }
 
     // 1. Left Stick + D-Pad Movement
     const lx = pad.axes[0] || 0;
@@ -236,10 +211,10 @@ export class GamepadController {
     if (guardHeld) g.rmbDown = true;
     else if (this.wasGuarding) g.rmbDown = false;
     this.wasGuarding = guardHeld;
-    if (g.tutorial?.active && this._pressed(pad, g.tutorial.completed ? 0 : 3)) { g.tutorial.confirm(); return; } // 练完按 A 进城，卡久了按 Y 跳过一步
+    if (g.tutorial?.active && this._pressed(pad, g.tutorial.completed ? 0 : 3)) { this._remember(pad); g.tutorial.confirm(); return; } // 练完按 A 进城，卡久了按 Y 跳过一步
     if (this._pressed(pad, 0) || this._pressed(pad, 5)) {
       g.audio.unlock();
-      g.buffers.dash = 0.14; // A(Cross) / RB
+      if (!g.world?.guide?.eatsDash(false)) g.buffers.dash = 0.14; // A(Cross) / RB
     }
     if (this._pressed(pad, 3)) {
       g.audio.unlock();
@@ -260,6 +235,6 @@ export class GamepadController {
       else window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyX" }));
     }
 
-    this.prevButtons = pad.buttons.map(b => b.pressed || b.value > 0.45);
+    this._remember(pad);
   }
 }

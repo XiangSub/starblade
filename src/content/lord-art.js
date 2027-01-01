@@ -1,7 +1,19 @@
 import { paintUnit, dark, gold, pearl } from "./field-art.js";
+import { PART_MOVES } from "./lord-parts.js";
 
-function mantle({ plate, facet, neon, line, mid, edge, pair, at, pulse, attack }, wide = 1) {
+// 被打坏的部位（content/lord-parts.js）：gone.blade 是真的，就画断掉的刀
+const goneOf = q => Object.fromEntries(q.broken.map(id => [id, true]));
+
+function mantle({ plate, facet, neon, line, mid, edge, pair, at, pulse, attack }, wide = 1, torn = false) {
   pair(() => {
+    if (torn) { // 斗篷撕掉了：肩上剩几条破布，两条腿露在外面
+      plate("M4 -20L25 -13L31 4L25 0L24 13L18 5L14 15L9 4L2 8Z");
+      facet("M9 -14L22 -10L26 0L20 -3L16 6L12 -2Z");
+      plate("M2 6L13 8L16 24L12 25L15 36H3L1 22Z", "#32486b");
+      facet("M4 10L11 11L12 21L5 21Z", "#7fa3cc");
+      line("M3 23L13 23", edge, 1.8);
+      return;
+    }
     at(0, 0, attack * 0.09 + pulse * 0.026, () => {
       plate(wide > 1 ? "M0 -20L27 -12L43 27L26 21L32 36L0 24Z" :
         "M0 -21L15 -13L27 32L15 26L10 41L0 28Z");
@@ -52,19 +64,63 @@ function gun({ plate, facet, neon, edge, light, line }) {
   facet("M-5 1L13 4L9 8L-6 6Z");
 }
 
+// 千面商人腰上挂的红灯笼。好的时候是一盏纸灯；破了就歪着，纸烧没了半边，火从里面往外窜
+function marketLantern({ plate, facet, neon, line, at, t, pulse }, torn) {
+  at(0, 15, torn ? 0.32 + pulse * 0.05 : pulse * 0.05, () => {
+    line("M0 -3V4", gold, 2);
+    if (torn) {
+      const lick = n => Math.sin(t * n) * 2;
+      neon(`M-9 17L${-17 + lick(13)} 5L-9 8L${-11 + lick(17)} -6L-3 3L${3 + lick(23)} ${-12 + lick(11)}L6 3L${16 + lick(19)} -5L12 10L8 18Z`, "#ff6a2e");
+      neon(`M-5 17L-7 10L-2 11L${1 + lick(21)} 1L4 11L8 9L5 17Z`, "#ffe08a");
+      line("M-6 5L-11 12L-6 20M0 5V20M6 5L11 12L6 20", dark, 2.4);
+      plate("M-6 20L-11 12L-7 13L-5 10L-2 15L1 14L2 20Z", "#b3262e", 2);
+    } else {
+      plate("M-6 5H6L12 12L6 20H-6L-12 12Z", "#b3262e");
+      facet("M-4 7H1L-1 18H-4L-9 12Z", "#e8574a");
+      neon("M0 8L4 12L0 17L-4 12Z", "#ffe08a");
+      line("M6 7L9 12L6 18", "#7d1620", 1.6);
+    }
+    plate("M-6 2H6V6H-6Z", gold, 2);
+    plate("M-5 19H5V22H-5Z", gold, 2);
+    if (!torn) line("M-2 23V28M2 23V28", "#e8574a", 1.8);
+  });
+}
+
+// 千面商人的面具全碎了：底下是一张吓了一跳的光脸，头上只剩半边冠
+function bareFace({ plate, facet, line, neon }) {
+  plate("M-15 -21L-12 -34L-3 -39L7 -37L14 -30L15 -20L8 -7L0 -3L-8 -7Z", "#26162e");
+  plate("M-12 -21L-9 -30L1 -33L10 -30L12 -21L7 -10L0 -6L-7 -10Z", "#e9c9a4");
+  facet("M1 -33L10 -30L12 -21L7 -10L0 -6L5 -18Z", "#c99a78");
+  facet("M-10 -21L-6 -26L-1 -21L-6 -16ZM2 -21L6 -26L11 -21L6 -16Z", pearl);
+  line("M-6 -21.5V-20.5M6 -21.5V-20.5", dark, 3);
+  line("M-10 -29L-4 -30M4 -30L9 -29", dark, 1.8);
+  plate("M-2 -11L0 -14L3 -11L1 -8Z", "#7d1f2a", 1.4);
+  plate("M-21 -20L-15 -39L-9 -35L-12 -30L-7 -28L-10 -23Z", "#5a4630", 2.1);
+  neon("M-15 -33L-12 -31L-15 -26L-17 -25Z", "#ff5fa2");
+}
+
 const models = {
   lord_harbor(q) {
-    const { plate, facet, neon, line, at, jewel, attack, pulse, light, edge } = q;
-    mantle(q, 2);
+    const { plate, facet, neon, line, at, jewel, attack, pulse, light } = q, gone = goneOf(q);
+    mantle(q, 2, gone.cloak);
     // 高反差冷钢雨披 + 绯红内衬肩甲与护颈，在暗钢蓝雨港街面上清晰压住主角并拉开剪影层次
-    plate("M-26 -7L-17 -37L-4 -47L14 -41L23 -20L19 -7L12 -22L1 -26L-10 -20L-14 -6Z", "#263b57");
-    facet("M-24 -10L-15 -35L-4 -45L11 -39L-3 -35L-9 -24Z", "#9fc4e8");
+    if (gone.hood) { // 兜帽掉了：露出湿头发和扎着的布条，领口剩一圈毛边
+      plate("M-25 -6L-22 -16L-17 -11L-13 -18L-9 -9L9 -9L13 -19L17 -11L21 -15L22 -5Z", "#263b57");
+      plate("M12 -27L25 -32L20 -26L27 -23L13 -21Z", "#8c1d38", 2);
+      plate("M-13 -15L-17 -26L-11 -25L-12 -35L-4 -31L1 -39L6 -31L14 -34L12 -26L17 -24L13 -14Z", "#1d2740");
+      facet("M-10 -26L-9 -31L-3 -28L1 -34L4 -28L9 -30L8 -25Z", "#54709c");
+      line("M-13 -25L14 -26", "#cf2a4d", 3);
+    } else {
+      plate("M-26 -7L-17 -37L-4 -47L14 -41L23 -20L19 -7L12 -22L1 -26L-10 -20L-14 -6Z", "#263b57");
+      facet("M-24 -10L-15 -35L-4 -45L11 -39L-3 -35L-9 -24Z", "#9fc4e8");
+    }
     plate("M-18 -6L-12 10L0 14L13 10L18 -6L9 -2L0 2L-9 -2Z", "#8c1d38");
-    neon("M-18 -13L-11 -28L3 -33L16 -26L1 -27L-9 -22Z");
+    if (!gone.hood) neon("M-18 -13L-11 -28L3 -33L16 -26L1 -27L-9 -22Z");
     // 猩红高反差战地半面甲与双道炽亮激光眼缝
     plate("M-11 -20L2 -26L14 -20L9 -6L2 -2L-8 -7Z", dark);
     facet("M-8 -13L2 -10L10 -14L6 -5L2 -3Z", "#cf2a4d");
-    neon("M-9 -19L12 -20L7 -15L-4 -14Z", light);
+    if (gone.hood) { neon("M-9 -19L-1 -19.5L-3 -15L-6 -15Z", light); line("M4 -20L11 -15M11 -20L4 -15", "#ff4d6d", 2); } // 雨打进眼睛，睁不开一只
+    else neon("M-9 -19L12 -20L7 -15L-4 -14Z", light);
     line("M-6 -12L1 -8M2 -13L6 -10M-16 8L-7 22M14 8L8 22", "#ff4d6d", 2.1);
     at(-20, -3, pulse * 0.12, () => {
       line("M0 0Q-26 18 -14 31", gold, 2.2);
@@ -72,6 +128,12 @@ const models = {
     });
     at(14, 5, -0.9 + attack * 0.76, () => {
       plate("M-16 -3H28V3H-16Z", dark);
+      if (gone.blade) { // 刀断了：柄上只剩一截带豁口的刀根
+        plate("M18 -13L25 -15L23 -8L29 -6L25 0L31 5L25 8L27 15L16 13L22 5L22 -6Z", "#284366");
+        facet("M20 -11L23 -13L21 -7L27 -5L23 0Z", "#c8ebff");
+        line("M25 -15L23 -8L29 -6L25 0L31 5L25 8L27 15", pearl, 1.8);
+        return;
+      }
       plate("M18 -18L42 -13L49 12L33 24L16 14L24 5L24 -6Z", "#284366");
       facet("M23 -15L40 -11L45 10L35 4Z", "#c8ebff");
       neon("M40 -13L49 12L33 24L16 14L33 17L44 10Z");
@@ -80,10 +142,10 @@ const models = {
   },
   lord_market(q) {
     // 千面商人：多层赛博黑市戏法大衣 + 宽肩锦甲 + 悬浮光丝金面具阵 + 双折扇光刃
-    const { wheel, pair, at, t, plate, neon, facet, line, jewel, edge, attack, pulse } = q;
+    const { wheel, pair, at, t, plate, neon, facet, line, jewel, edge, attack, pulse } = q, gone = goneOf(q);
     mantle(q, 1.68);
-    wheel(6, t * 0.44, () => at(0, -36 + attack * 4, Math.PI, () => {
-      line("M0 10L0 21", gold, 1.4);
+    if (!gone.masks) wheel(6, t * 0.44, () => at(0, -36 + attack * 4, Math.PI, () => {
+      line("M0 10L0 16", gold, 1.4); // 再长的话，转到正上正下时总高会超过 170
       plate("M-9 -10L0 -5L9 -10L8 4L0 11L-8 4Z", "#26162e");
       facet("M-7 -8L0 -3L7 -8L5 2L0 8L-5 2Z", "#f5d79c");
       facet("M0 -3L7 -8L5 2L0 8Z", "#c93c69");
@@ -98,6 +160,15 @@ const models = {
       line("M7 10L16 28M5 -8L19 -4", gold, 1.6);
       // 两侧手持鎏金霓虹折扇刃
       at(26, 2, -0.35 + pulse * 0.08 + attack * 0.42, () => {
+        if (gone.fans) { // 扇子从中间撕开：里半边还立着，外半边折下来耷拉着
+          line("M5 7L14 13L12 24M6 7L10 -7", dark, 4.4);
+          line("M5 7L14 13L12 24M6 7L10 -7", gold, 1.7);
+          plate("M9 12L16 12L17 20L13 18L12 25L8 20Z", "#1e122c", 2);
+          facet("M11 13.5L14.5 13.5L15 17.5L12 16.5L11.5 21L10 19Z", "#c97a22");
+          plate("M-5 8L0 -16L6 -13L3 -8L8 -5L4 0L8 4L6 9Z", "#1e122c");
+          facet("M0 -13L3 -12L0 -8L4 -4L1 0L3 5L-2 5Z", edge);
+          return;
+        }
         plate("M-4 8L2 -16L18 -8L14 10Z", "#1e122c");
         facet("M2 -16L18 -8L11 4Z", edge);
         neon("M3 -14L17 -7L13 8L7 4Z");
@@ -109,29 +180,50 @@ const models = {
     facet("M-12 -11L0 -18L12 -11L9 9L0 18L-9 9Z", "#4c2246");
     neon("M-11 2L0 12L11 2L0 20Z");
     line("M0 -16V20M-9 -4H9", gold, 1.5);
+    marketLantern(q, gone.lantern);
+    jewel(0, 4, 5.2, "#ffb347");
+    if (gone.masks) { bareFace(q); return; }
     // 尖角戏法金冠与霓虹双瞳面具
     mask(q, "M-21 -20L-15 -39L-3 -31L0 -45L3 -31L15 -39L21 -20L7 -24L0 -19L-7 -24Z");
     line("M-15 -24L0 -38L15 -24", gold, 1.6);
-    jewel(0, 4, 5.2, "#ffb347");
     jewel(0, -33, 2.8, "#ff5fa2");
   },
   lord_forge(q) {
     // 熔心监工：厚重铆接高炉胸甲 + 炽焰炉膛肋格 + 双重蒸汽锻锤 + 工业重盔
-    const { pair, plate, facet, line, neon, at, attack, edge, jewel } = q;
+    const { pair, plate, facet, line, neon, at, attack, edge, jewel, t } = q, gone = goneOf(q);
     mantle(q, 2.1);
     pair(() => {
-      plate("M13 -10L19 -40L29 -37L27 -8Z", dark);
-      neon("M19 -40L24 -53L29 -36L23 -30Z");
+      // 液压腿：好的时候两截套筒撑着，坏了护板掉光，只剩歪着的骨架
+      if (gone.legs) {
+        line("M5 22L12 30L7 39", dark, 5.4);
+        line("M5 22L12 30L7 39", "#8a5a44", 2.6);
+        neon("M9 27L15 29L11 33Z");
+      } else {
+        plate("M3 20L14 18L16 31L19 41H4L6 32Z", "#3e2218");
+        facet("M5 22L12 21L13 30L6 31Z", "#7c422a");
+        line("M10 31V37M5 39H17", gold, 1.8);
+      }
+      // 背上的冷却管：蓝色冷表；裂了就剩半截，往外喷火
+      if (gone.cooler) {
+        plate("M13 -10L17 -29L21 -26L24 -32L28 -27L27 -8Z", dark);
+        neon(`M17 -29L${20 + Math.sin(t * 17) * 2} ${-41 - Math.sin(t * 23) * 6}L23 -35L${27 + Math.sin(t * 13) * 2} ${-43 + Math.sin(t * 19) * 5}L28 -27Z`, "#ff9a3c");
+      } else {
+        plate("M13 -10L18 -47L24 -50L30 -44L27 -8Z", dark);
+        line("M17 -38L29 -36M16 -30L28 -28", gold, 1.8);
+        neon("M20 -46L26 -47L27 -40L20 -41Z", "#8fdcff");
+      }
       // 厚重钢肩甲
       plate("M6 -20L24 -16L31 2L20 14L8 8Z", "#3e2218");
       facet("M9 -17L22 -14L27 0L16 6Z", "#7c422a");
       line("M12 -10L23 -6M13 -2L22 2", gold, 1.7);
       at(27, 2, -0.3 + attack * 0.49, () => {
-        plate("M-3 -19H4V31H-3Z", gold);
-        plate("M-9 -21L10 -24L21 -17V2L10 8L-10 4Z");
-        facet("M-9 -21L10 -24L20 -17L9 -14L-8 -16Z", edge);
-        neon("M9 -14L21 -17V2L10 8L15 -2V-10Z");
-        line("M-6 -10H7M-6 -5H7M-6 0H7", gold, 2);
+        if (gone.hammer) { plate("M-3 -14H4V8L1 2L-1 7L-3 1Z", gold); neon("M-3 1L-1 7L1 2L4 8V3L0 -2L-3 -3Z"); return; } // 只剩半截锤柄
+        plate("M-3 -14H4V14H-3Z", gold);
+        plate("M-13 9L-9 6H13L18 9V26L13 30H-9L-13 26Z", dark);
+        facet("M-11 10L-8 8H12L16 10V14H-11Z", edge);
+        facet("M-11 16H-4V28H-8L-11 25Z", "#7c422a");
+        neon("M10 15H16V25L12 28H10Z");
+        line("M-1 16V28M5 16V28", gold, 2.2);
       });
     });
     // 宽厚铆接炉膛胸甲
@@ -548,11 +640,16 @@ function drawBoss(q, id) {
       q.neon("M0 -60L4 -48L0 -43Z", q.phase === 3 ? gold : q.light);
     });
   }
+  if (q.stoop) { q.g.translate(q.stoop * 7, q.stoop * 15); q.g.rotate(q.stoop * 0.95); q.g.scale(1, 1 - q.stoop * 0.12); } // 绊倒了趴着、弯腰捡东西
   models[id](q);
 }
+
+// 趴下是一下子，快结束时才慢慢直起身
+const RISE = 0.25;
+const stoopOf = e => (e.state === "act" && e.slump ? (PART_MOVES[e.move]?.stoop || 0) * Math.min(1, Math.max(0, e.stateTimer) / RISE) : 0);
 
 export function drawLordArt(g, e, time, bloom, def) {
   const trim = e.color, glow = def?.look?.accent || trialColors[e.type];
   const body = def?.look?.mid || "#1a213b";
-  paintUnit(g, e, time, bloom, q => drawBoss(q, e.type), { body, trim, glow }, true);
+  paintUnit(g, e, time, bloom, q => drawBoss({ ...q, broken: e.brokenParts || [], stoop: stoopOf(e) }, e.type), { body, trim, glow }, true);
 }

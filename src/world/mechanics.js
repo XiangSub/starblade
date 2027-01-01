@@ -1,8 +1,10 @@
 import { random } from "../rng.js";
 // 每张城外地图自己的玩法。enter 进图时重置，update 每帧推进，below/above/screen 画在角色下面、上面和屏幕上。
+// behind 画在地面和人之间（有人站在前面的大东西）。
 // w 是冒险模式本身，w.game 是引擎。shows 返回 false 的敌人不画本体。
 import { glow, rgba } from "./city.js";
 import { unit } from "../registry.js";
+import { drawCarriage, drawTrainLight, standsBefore, traceCarriages } from "./train-art.js";
 const TAU = Math.PI * 2, U = 11, FONT = '"PingFang SC","Microsoft YaHei",sans-serif';
 const done = (w, i) => (w.save.tasks[w.map.id] || []).includes(i);
 const everyone = w => [w.game.player, ...w.game.enemies.filter(e => !e.isBoss && (!e.post || e.alert))];
@@ -32,12 +34,18 @@ export const PLAY = {
         for (let c = 0; c < CARS; c++) { const [x, y, a] = at(this.s - c * GAP), cos = Math.cos(a), sin = Math.sin(a); for (const o of everyone(w)) { const dx = o.x - x, dy = o.y - y, u = dx * cos + dy * sin, v = -dx * sin + dy * cos; if (Math.abs(u) > 86 + o.r || Math.abs(v) > 40 + o.r * 0.7) continue; const side = v < 0 ? -1 : 1; o.vx = -sin * side * 620 + cos * 260; o.vy = cos * side * 620 + sin * 260; if (o === p) g.damagePlayer(24, x, y); else if (!(o.railAt > g.time)) { o.railAt = g.time + 0.8; g.damageEnemy(o, 90, true, 0, 0); } } }
       },
       below(w, ctx) {
-        ctx.save(); ctx.lineJoin = "round"; for (const [width, color, dash] of [[70, "rgba(8,12,22,0.55)", []], [56, "rgba(150,170,200,0.28)", [8, 22]]]) { ctx.lineWidth = width; ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.beginPath(); track.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
-        ctx.setLineDash([]); ctx.lineWidth = 4; ctx.strokeStyle = "rgba(200,220,245,0.6)"; for (const side of [-24, 24]) for (const l of legs) { const nx = -(l.b[1] - l.a[1]) / l.d * side, ny = (l.b[0] - l.a[0]) / l.d * side; ctx.beginPath(); ctx.moveTo(l.a[0] + nx, l.a[1] + ny); ctx.lineTo(l.b[0] + nx, l.b[1] + ny); ctx.stroke(); }
-        ctx.globalCompositeOperation = "lighter"; for (let k = 0; k < 10; k++) { const [x, y] = at(this.s + 60 + k * 90); if (w.view.sees(x, y, 160)) { ctx.globalAlpha = (0.75 - k * 0.07) * (Math.sin(w.game.time * 18) * 0.25 + 0.75); ctx.drawImage(glow("#ffd166"), x - 110, y - 110, 220, 220); } } ctx.restore();
+        ctx.save(); ctx.lineJoin = "round"; for (const [width, color, dash] of [[70, "rgba(8,12,22,0.55)", []], [56, "rgba(120,140,172,0.26)", [8, 22]]]) { ctx.lineWidth = width; ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.beginPath(); track.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+        ctx.setLineDash([]); ctx.lineCap = "round"; for (const [width, color] of [[8, "#070b19"], [3, "#6d80a0"]]) { ctx.lineWidth = width; ctx.strokeStyle = color; for (const side of [-24, 24]) for (const l of legs) { const nx = -(l.b[1] - l.a[1]) / l.d * side, ny = (l.b[0] - l.a[0]) / l.d * side; ctx.beginPath(); ctx.moveTo(l.a[0] + nx, l.a[1] + ny); ctx.lineTo(l.b[0] + nx, l.b[1] + ny); ctx.stroke(); } }
+        ctx.restore();
+        if ([76, 460, 840].some(k => w.view.sees(...at(this.s + k), 260))) drawTrainLight(ctx, Array.from({ length: 24 }, (_, i) => at(this.s + 76 + i * 33)));
+        const people = [w.game.player, ...w.game.enemies.filter(e => e.hp > 0)];
+        this.cars = Array.from({ length: CARS }, (_, c) => { const [x, y, a] = at(this.s - c * GAP); return { x, y, a, lead: !c, tail: c === CARS - 1 }; }).filter(o => w.view.sees(o.x, o.y, 200)).sort((p, q) => p.y - q.y).map(o => ({ ...o, early: people.some(e => standsBefore(o, e)) }));
       },
-      above(w, ctx) {
-        for (let c = CARS - 1; c >= 0; c--) { const [x, y, a] = at(this.s - c * GAP); if (!w.view.sees(x, y, 200)) continue; const p = w.view.point(x, y, 62); ctx.save(); ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.translate(x, y); ctx.rotate(a); ctx.fillRect(-84, -44, 168, 88); ctx.restore(); ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a); ctx.scale(p[2], p[2]); ctx.fillStyle = "#223247"; ctx.beginPath(); ctx.roundRect(-82, -40, 164, 80, c ? 8 : 22); ctx.fill(); ctx.strokeStyle = "#5ef2c2"; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = "#ffe9b0"; for (let i = 0; i < 5; i++) { ctx.fillRect(-68 + i * 28, -36, 18, 7); ctx.fillRect(-68 + i * 28, 29, 18, 7); } ctx.fillStyle = "#16202f"; ctx.fillRect(-60, -16, 110, 32); if (!c) { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(glow("#fff4cf"), 20, -130, 300, 260); } ctx.restore(); }
+      behind(w, ctx) { for (const o of this.cars || []) if (o.early) drawCarriage(ctx, o); }, // 有人站在车前面，车先画，不然他的头会被车厢切掉
+      above(w, ctx, t) {
+        const late = (this.cars || []).filter(o => !o.early); if (!late.length) return;
+        for (const o of late) drawCarriage(ctx, o);
+        ctx.save(); ctx.beginPath(); traceCarriages(ctx, late); ctx.clip(); w.view._drawAir(ctx, t); ctx.restore(); // 雾在人物上面画过一遍了，后画的车要补上，不然一节深一节浅
       },
       screen(w, ctx, W, H) { if (this.warn) notice(ctx, W, H, "列车来了，贴边！", "#ffd166", 1, w); },
     };

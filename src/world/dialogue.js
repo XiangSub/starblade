@@ -1,5 +1,5 @@
 // V0065 住民与对话系统：8 名裂渊城住民，各有专属矢量肖像头像、3 个分支对话选项，且台词随主线进度（初入→相识→熔炉重燃→终战后）实时演变！
-import { remapKey, keyLabel, settingsStore, controlHint } from "../settings.js";
+import { remapKey, actionLabel, controlHint, inputText, padName } from "../settings.js";
 import { FOLK } from "./city-data.js";
 import { STEP_IDS } from "./chapter-ids.js";
 import { iconSvg } from "../icons.js";
@@ -22,12 +22,12 @@ const LUO_SAYS = {
   lantern: "灯笼主街上有一伙收保护费的。打退他们，点亮旁边的存档点。",
   duelist: "主街南边有个剑客专等人比试。他拔刀那一下弹得开。练熟这一手，再去碰首领。",
   guards: "刽子手的人守在雨港桥头。先把他们清掉，他自己会出来。",
-  lord_harbor: "雨港码头的刽子手守着雨钥匙。他冲过来之前刀会先指着你，看准了往旁边躲。",
+  lord_harbor: "雨港码头的刽子手守着雨钥匙。他冲过来之前刀会先指着你，看准了往旁边躲。站他旁边能打断砍刀，上边能掀兜帽，下边能撕斗篷，坏了他就得换招。",
   north: "集市往北那条街，刽子手的同伙正在逃。追上去，别让他们缓过来。",
-  lord_market: "千面商人守着灯钥匙。他会叫帮手，先清帮手再打他，倒下后记得捡钥匙。",
+  lord_market: "千面商人守着灯钥匙。他会叫帮手，绕到他上边打碎面具，就再也叫不来了。倒下后记得捡钥匙。",
   forge_gate: "往北过吊桥就是熔炉区。打退守门的，点亮那里的存档点。",
-  forge_elite: "炉膛边上有个重甲守卫，正面砍不动。等他砸空，绕到背后去。",
-  switch: "重甲倒了，去中轴把总闸拉下来。监工会醒，先把血回满。",
+  forge_elite: "炉膛边上守着一只矿渣傀儡，一身重甲，正面砍不动。等他砸空，绕到背后去。",
+  switch: "傀儡倒了，去中轴把总闸拉下来。监工会醒，先把血回满。",
   lord_forge: "总闸已经拉下。去打倒熔心监工，捡起火钥匙和电磁抓钩。",
 };
 
@@ -170,7 +170,7 @@ export const NPC_SCRIPTS = {
       },
       {
         label: "询问东广场灯钥匙首领的情报",
-        reply: () => "「千面商人」爱丢星雷又会召幻影帮手，先清外围杂兵避开雷区，抓准他蓄力红光那一下，用右键看破破防，一轮爆发即可克敌。",
+        reply: () => "「千面商人」爱丢星雷又会召幻影帮手，先清外围杂兵避开雷区，抓准他蓄力红光那一下，用右键看破破防，一轮爆发即可克敌。他身上三样都打得坏：旁边打折扇，上边打面具，下边打灯笼。面具一碎，他就叫不来帮手了。",
       },
       {
         label: "谢过老先生指点",
@@ -213,7 +213,7 @@ export const NPC_SCRIPTS = {
     choices: [
       {
         label: "询问熔心监工与熔炉机关的应对方法",
-        reply: () => "黄黑斜纹一闪，冲压机就要砸下来了。把追兵引过去，自己先冲出去。监工抡锤时，留着右键打断他。",
+        reply: () => "黄黑斜纹一闪，冲压机就要砸下来了。把追兵引过去，自己先冲出去。监工手里的重锤、背上的冷却管、两条腿都能打坏：站他旁边打锤，绕到上边打管子，在下边打腿。坏了他就得换招。",
       },
       {
         label: "询问熔炉东侧城门通往哪",
@@ -449,7 +449,7 @@ export class DialogueSystem {
       this.promptEl.classList.toggle("show", !!this.nearNpcId && !this.open);
       if (this.nearNpcId) {
         const f = FOLK[this.nearNpcId];
-        const key = keyLabel(settingsStore.data.keybinds.interact);
+        const key = actionLabel("interact");
         const text = this._isErrand(this.nearNpcId) ? `[${key}] 找${f.name}淬火` : `[${key}] 与${f.name}对话`;
         if (this.promptEl.textContent !== text) {
           this.promptEl.innerHTML = `${iconSvg("clash")}<span></span>`;
@@ -492,7 +492,6 @@ export class DialogueSystem {
     this.currentText = ch.reply(stage, already, this.adv);
     if (ch.onceKey && !already) this.adv.earn(ch.stardust || 0, save => { save.npcGifts = { ...save.npcGifts, [ch.onceKey]: true }; });
     ch.effect?.(this.adv, already);
-    // All three replies complete the introduction. Opening the menu alone does not.
     if (id === "luo") {
       this.adv.finishLuoTalk();
       // 首次见面时，领补给或问近路也会推进主线。把去向带在同一句回复里。
@@ -504,8 +503,11 @@ export class DialogueSystem {
   }
 
   close() {
+    const { open, currentId } = this;
     this.open = false;
     this.currentId = null;
+    if (open && currentId === "luo") this.adv.finishLuoTalk(); // 开场白就讲了钥匙和王座，听完直接走也算找到他了
+    if (open && !this.adv.brawl) this.adv.guide.hushDash();
     this.overlay?.classList.remove("open");
     if (this.nearNpcId) this.promptEl?.classList.add("show");
   }
@@ -530,7 +532,7 @@ export class DialogueSystem {
             </div>
             <div class="sbdlg-actions">
               <button type="button" class="sbdlg-close" id="sbdlg-quests"></button>
-              <button type="button" class="sbdlg-close${answered ? " answered" : ""}" id="sbdlg-close">${answered ? "结束对话" : "离开"} [Esc]</button>
+              <button type="button" class="sbdlg-close${answered ? " answered" : ""}" id="sbdlg-close">${answered ? "结束对话" : "离开"} ${inputText("[Esc]")}</button>
             </div>
           </div>
           <p class="sbdlg-text" id="sbdlg-text" aria-live="polite"></p>
@@ -561,7 +563,7 @@ export class DialogueSystem {
     guardRepeatClicks(this.overlay.querySelector(".sbdlg-box"));
     this.overlay.querySelector("#sbdlg-text").textContent = controlHint(this.currentText);
     this.overlay.querySelector("#sbdlg-quests").textContent =
-      `支线委托 [${keyLabel(settingsStore.data.keybinds.journal)}]`;
+      `支线委托${padName("back") ? "" : ` [${actionLabel("journal")}]`}`; // 手柄在对话里没有直达的键，走过去按 A
     this.overlay.querySelector("#sbdlg-close")?.addEventListener("click", () => this.close());
     this.overlay.querySelector("#sbdlg-open-smithy")?.addEventListener("click", () => {
       this.close();

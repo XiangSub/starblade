@@ -4,7 +4,7 @@ import { iconSvg } from "./icons.js";
 import { STEP } from "./content/dagger-step.js";
 import { PUNCH } from "./content/gauntlet-punch.js";
 import { createEnemy } from "./enemies.js";
-import { actionLabel } from "./settings.js";
+import { actionLabel, padName } from "./settings.js";
 import { drawGroundRing, drawLessonLine } from "./world/lesson-line.js";
 import { RIGHT_STEPS, STEPS as LESSON } from "./world/lesson-steps.js";
 
@@ -231,7 +231,7 @@ export class CombatTutorial {
 
   _line() {
     const step = STEPS[this.stepIdx];
-    if (this.completed) return { keys: [{ text: "回车" }], text: "进入裂渊城", above: this.note, corner: window.__STARBLADE_GAMEPAD__?.getStatus().connected ? "手柄按 A 也行    想回标题按 Esc" : "想回标题按 Esc" };
+    if (this.completed) return { keys: [{ text: padName("confirm") ?? "回车" }], text: "进入裂渊城", above: this.note, corner: `想回标题按 ${padName("pause") ?? "Esc"}` };
     const corner = `${this.stepIdx + 1} / ${STEPS.length}    长按回车跳过引导`, held = this.held === null ? null : Math.min(1, this.held / SKIP_HOLD);
     if (this.wait > 0) return { text: step.done, tone: "done", corner, held };
     const { keys, ...tip } = step.tip(this);
